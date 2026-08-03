@@ -1,0 +1,47 @@
+{
+  "name": "n0ro",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test src/lib/requirements/**/*.test.ts src/lib/use-cases/**/*.test.ts src/lib/domain-model/**/*.test.ts src/lib/engineering/*.test.ts src/lib/engineering/**/*.test.ts src/lib/build-planner/**/*.test.ts src/lib/product-generator/**/*.test.ts src/lib/universal-artifact-generator/**/*.test.ts src/lib/backend-package/**/*.test.ts src/lib/database-package/**/*.test.ts src/lib/api-package/**/*.test.ts src/lib/frontend-package/**/*.test.ts src/lib/qa-package/**/*.test.ts src/lib/project-assembly/**/*.test.ts src/lib/cursor-package/**/*.test.ts src/lib/claude-package/**/*.test.ts src/lib/github-package/**/*.test.ts src/lib/package-orchestrator/**/*.test.ts src/lib/control-center/**/*.test.ts src/lib/knowledge-graph/**/*.test.ts src/lib/execution-os/**/*.test.ts src/lib/execution-sandbox/**/*.test.ts src/lib/build-agent/**/*.test.ts src/lib/ai-factory/**/*.test.ts src/lib/implementation-factory/**/*.test.ts src/lib/production-factory/**/*.test.ts src/lib/product/**/*.test.ts src/lib/product-preview/**/*.test.ts src/lib/product-synthesis/**/*.test.ts",
+    "db:push": "prisma db push",
+    "db:generate": "prisma generate",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@react-pdf/renderer": "^4.5.1",
+    "@supabase/ssr": "^0.12.4",
+    "@supabase/supabase-js": "^2.112.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "framer-motion": "^12.43.0",
+    "lucide-react": "^1.28.0",
+    "next": "16.2.12",
+    "openai": "^7.1.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "resend": "^6.18.1",
+    "uuid": "^14.0.1",
+    "zod": "^4.4.3",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/uuid": "^10.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.12",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.1",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,938 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?
+  authMethod   String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+}
+
+model Project {
+  id     String  @id @default(cuid())
+  status String  @default("draft")
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  startupName     String?
+  ideaDescription String?
+  customers       String?
+  problem         String?
+  platform        String?
+  needsAuth       Boolean?
+  payments        String?
+  needsAdmin      Boolean?
+  needsFileUpload Boolean?
+  aiFeatures      String?
+  integrations    String?
+  launchDate      String?
+  budget          Float?
+
+  currentStep    Int       @default(0)
+  analysisStage  String?
+  completedAt    DateTime?
+  blueprintReadyAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  businessAnalysis  BusinessAnalysis?
+  technicalAnalysis TechnicalAnalysis?
+  architecture      Architecture?
+  databaseDesign    DatabaseDesign?
+  apiDesign         ApiDesign?
+  roadmap           Roadmap?
+  pricing            Pricing?
+  proposals          Proposal[]
+  invoices           Invoice[]
+  intelligenceReport IntelligenceReport?
+  engineeringDecisionSets EngineeringDecisionSet[]
+  requirementsPackages RequirementsPackage[]
+  useCasesPackages UseCasesPackage[]
+  domainModelPackages DomainModelPackage[]
+  engineeringSessions EngineeringSession[]
+  buildPlannerSessions BuildPlannerSession[]
+  productGenerationSessions ProductGenerationSession[]
+  universalArtifactSessions UniversalArtifactSession[]
+  backendPackageSessions BackendPackageSession[]
+  databasePackageSessions DatabasePackageSession[]
+  apiPackageSessions ApiPackageSession[]
+  frontendPackageSessions FrontendPackageSession[]
+  qaPackageSessions QaPackageSession[]
+  projectAssemblySessions ProjectAssemblySession[]
+  cursorPackageSessions CursorPackageSession[]
+  packageOrchestratorSessions PackageOrchestratorSession[]
+  claudePackageSessions ClaudePackageSession[]
+  githubPackageSessions GithubPackageSession[]
+  controlCenterSessions ControlCenterSession[]
+  knowledgeGraphSessions KnowledgeGraphSession[]
+  executionOsSessions ExecutionOsSession[]
+  executionSandboxSessions ExecutionSandboxSession[]
+  buildAgentSessions BuildAgentSession[]
+  aiFactorySessions AiFactorySession[]
+  implementationFactorySessions ImplementationFactorySession[]
+  productionFactorySessions ProductionFactorySession[]
+  productPreviewSessions ProductPreviewSession[]
+}
+
+model ProductPreviewSession {
+  id         String    @id @default(cuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version    Int
+  status     String    @default("draft")
+  payload    String
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model IntelligenceReport {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  payload           String
+  healthStatus      String
+  validationStatus  String
+  confidenceScore   Float
+  version           Int      @default(1)
+  lastValidatedAt   DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EngineeringDecisionSet {
+  id                   String    @id @default(cuid())
+  projectId            String
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version              Int
+  status               String    @default("draft")
+  blueprintVersion     String
+  intelligenceVersion  String
+  arbitrationJson      String?
+  approvedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  decisions EngineeringDecision[]
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model EngineeringDecision {
+  id                   String                @id @default(cuid())
+  decisionSetId        String
+  decisionSet          EngineeringDecisionSet @relation(fields: [decisionSetId], references: [id], onDelete: Cascade)
+  architectId          String
+  architect            String
+  decision             String?
+  optionsConsidered    String
+  rationale            String
+  blueprintVersion     String
+  intelligenceVersion  String
+  status               String                @default("draft")
+  supersedesId         String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@index([decisionSetId, architectId])
+}
+
+model RequirementsPackage {
+  id                   String    @id @default(cuid())
+  projectId            String
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version              Int
+  status               String    @default("draft")
+  blueprintVersion     String
+  intelligenceVersion  String
+  payload              String
+  approvedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model UseCasesPackage {
+  id                          String    @id @default(cuid())
+  projectId                   String
+  project                     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                     Int
+  status                      String    @default("draft")
+  requirementsPackageId       String
+  requirementsPackageVersion  Int
+  payload                     String
+  approvedAt                  DateTime?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model DomainModelPackage {
+  id                          String    @id @default(cuid())
+  projectId                   String
+  project                     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                     Int
+  status                      String    @default("draft")
+  requirementsPackageId       String
+  requirementsPackageVersion  Int
+  useCasesPackageId           String
+  useCasesPackageVersion      Int
+  payload                     String
+  approvedAt                  DateTime?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model EngineeringSession {
+  id                     String    @id @default(cuid())
+  projectId              String
+  project                Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                Int
+  status                 String    @default("draft")
+  domainModelPackageId   String
+  domainModelVersion     Int
+  payload                String
+  approvedAt             DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model BuildPlannerSession {
+  id                         String    @id @default(cuid())
+  projectId                  String
+  project                    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                    Int
+  status                     String    @default("draft")
+  engineeringSessionId       String
+  engineeringSessionVersion  Int
+  ctoReviewId                String
+  payload                    String
+  approvedAt                 DateTime?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ProductGenerationSession {
+  id                   String    @id @default(cuid())
+  projectId            String
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version              Int
+  status               String    @default("draft")
+  buildPlanId          String
+  buildPlanVersion     Int
+  payload              String
+  approvedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model UniversalArtifactSession {
+  id                          String    @id @default(cuid())
+  projectId                   String
+  project                     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                     Int
+  status                      String    @default("draft")
+  productGenerationSessionId  String?
+  productGenerationVersion    Int?
+  payload                     String
+  approvedAt                  DateTime?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model BackendPackageSession {
+  id                   String    @id @default(cuid())
+  projectId            String
+  project              Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version              Int
+  status               String    @default("draft")
+  uagSessionId         String?
+  uagSessionVersion    Int?
+  domainModelId        String?
+  domainModelVersion   Int?
+  buildPlanId          String?
+  buildPlanVersion     Int?
+  payload              String
+  approvedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model DatabasePackageSession {
+  id                      String    @id @default(cuid())
+  projectId               String
+  project                 Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                 Int
+  status                  String    @default("draft")
+  uagSessionId            String?
+  uagSessionVersion       Int?
+  backendPackageId        String?
+  backendPackageVersion   Int?
+  domainModelId           String?
+  domainModelVersion      Int?
+  buildPlanId             String?
+  buildPlanVersion        Int?
+  payload                 String
+  approvedAt              DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ApiPackageSession {
+  id                        String    @id @default(cuid())
+  projectId                 String
+  project                   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                   Int
+  status                    String    @default("draft")
+  uagSessionId              String?
+  uagSessionVersion         Int?
+  backendPackageId          String?
+  backendPackageVersion     Int?
+  databasePackageId         String?
+  databasePackageVersion    Int?
+  domainModelId             String?
+  domainModelVersion        Int?
+  buildPlanId               String?
+  buildPlanVersion          Int?
+  payload                   String
+  approvedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model FrontendPackageSession {
+  id                        String    @id @default(cuid())
+  projectId                 String
+  project                   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                   Int
+  status                    String    @default("draft")
+  uagSessionId              String?
+  uagSessionVersion         Int?
+  backendPackageId          String?
+  backendPackageVersion     Int?
+  databasePackageId         String?
+  databasePackageVersion    Int?
+  apiPackageId              String?
+  apiPackageVersion         Int?
+  domainModelId             String?
+  domainModelVersion        Int?
+  buildPlanId               String?
+  buildPlanVersion          Int?
+  payload                   String
+  approvedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model QaPackageSession {
+  id                        String    @id @default(cuid())
+  projectId                 String
+  project                   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                   Int
+  status                    String    @default("draft")
+  uagSessionId              String?
+  uagSessionVersion         Int?
+  frontendPackageId         String?
+  frontendPackageVersion    Int?
+  apiPackageId              String?
+  apiPackageVersion         Int?
+  backendPackageId          String?
+  backendPackageVersion     Int?
+  domainModelId             String?
+  domainModelVersion        Int?
+  buildPlanId               String?
+  buildPlanVersion          Int?
+  payload                   String
+  approvedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ProjectAssemblySession {
+  id                  String    @id @default(cuid())
+  projectId           String
+  project             Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version             Int
+  status              String    @default("draft")
+  uagSessionId        String?
+  uagSessionVersion   Int?
+  payload             String
+  approvedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model CursorPackageSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model PackageOrchestratorSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ClaudePackageSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model GithubPackageSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ControlCenterSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model KnowledgeMemoryStore {
+  id        String   @id
+  version   Int      @default(0)
+  payload   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model KnowledgeGraphSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  memoryVersion                 Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ExecutionOsSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model WorkerTrustStore {
+  id        String   @id
+  version   Int      @default(0)
+  payload   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ExecutionSandboxSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  trustVersion                  Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model BuildAgentSession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  buildPlanId                   String?
+  buildPlanVersion              Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  checkpoints       BuildCheckpoint[]
+  moduleExecutions  ModuleExecution[]
+  workerAssignments WorkerAssignment[]
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model BuildCheckpoint {
+  id         String   @id @default(cuid())
+  sessionId  String
+  session    BuildAgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  projectId  String
+  moduleId   String
+  moduleName String
+  workerId   String
+  validation String
+  payload    String
+  createdAt  DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([projectId, moduleId])
+}
+
+model ModuleExecution {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   BuildAgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  projectId String
+  moduleId  String
+  workerId  String
+  status    String
+  payload   String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([projectId, moduleId])
+}
+
+model WorkerAssignment {
+  id            String   @id @default(cuid())
+  sessionId     String
+  session       BuildAgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  projectId     String
+  version       Int
+  workerId      String
+  moduleId      String
+  moduleName    String
+  status        String
+  parallelGroup Int
+  payload       String
+  createdAt     DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([projectId, workerId])
+}
+
+model AiFactorySession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  cursorPackageId               String?
+  cursorPackageVersion          Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ImplementationFactorySession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model ProductionFactorySession {
+  id                            String    @id @default(cuid())
+  projectId                     String
+  project                       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version                       Int
+  status                        String    @default("draft")
+  uagSessionId                  String?
+  uagSessionVersion             Int?
+  projectSpecificationId        String?
+  projectSpecificationVersion   Int?
+  implementationFactoryId       String?
+  implementationFactoryVersion  Int?
+  payload                       String
+  approvedAt                    DateTime?
+  createdAt                     DateTime  @default(now())
+  updatedAt                     DateTime  @updatedAt
+
+  @@unique([projectId, version])
+  @@index([projectId, status])
+}
+
+model BusinessAnalysis {
+  id        String   @id @default(cuid())
+  projectId String   @unique
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  businessSummary   String
+  problem           String
+  solution          String
+  targetCustomers   String
+  marketOpportunity String
+  businessModel     String
+  risks             String
+  recommendations   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TechnicalAnalysis {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  recommendedFeatures String
+  userRoles           String
+  platformStrategy    String
+  complexityAssessment String
+  integrationNeeds    String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Architecture {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  applicationPages    String
+  navigationStructure String
+  uxRecommendations   String
+  technicalStack      String
+  frontendStack       String
+  backendStack        String
+  authentication      String
+  payments            String
+  storage             String
+  notifications       String
+  folderStructure     String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DatabaseDesign {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  tables        String
+  relationships String
+  indexingNotes String
+  dataRules     String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ApiDesign {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  endpoints     String
+  authModel     String
+  versioning    String
+  errorStrategy String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Roadmap {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  phases            String
+  estimatedTimeline String
+  recommendedTeam   String
+  milestones        String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Pricing {
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  estimatedFixedPrice Float
+  currency            String  @default("USD")
+  priceBreakdown      String
+  assumptions         String
+  exclusions          String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Proposal {
+  id             String    @id @default(cuid())
+  projectId      String
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  publicToken    String    @unique
+  status         String    @default("draft")
+  title          String
+  customerEmail  String?
+  currentVersion Int       @default(1)
+  sentAt         DateTime?
+  acceptedAt     DateTime?
+  rejectedAt     DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  versions      ProposalVersion[]
+  statusHistory ProposalStatusHistory[]
+  invoices      Invoice[]
+
+  @@index([projectId])
+  @@index([status])
+}
+
+model ProposalVersion {
+  id            String   @id @default(cuid())
+  proposalId    String
+  proposal      Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  changeNote    String?
+  createdAt     DateTime @default(now())
+
+  sections ProposalSection[]
+  pricing  ProposalPricing?
+
+  @@unique([proposalId, versionNumber])
+}
+
+model ProposalSection {
+  id        String          @id @default(cuid())
+  versionId String
+  version   ProposalVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  key       String
+  title     String
+  content   String
+  sortOrder Int
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([versionId, key])
+  @@index([versionId, sortOrder])
+}
+
+model ProposalPricing {
+  id               String          @id @default(cuid())
+  versionId        String          @unique
+  version          ProposalVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  currency         String          @default("EUR")
+  featureCount     Int
+  complexityScore  Float
+  integrationCount Int
+  aiModuleCount    Int
+  platformCount    Int
+  timelineFactor   Float
+  riskLevel        String
+  breakdown        String
+  subtotal         Float
+  taxRate          Float
+  taxAmount        Float
+  depositPercent   Float
+  depositAmount    Float
+  remainingBalance Float
+  total            Float
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model ProposalStatusHistory {
+  id         String   @id @default(cuid())
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  fromStatus String?
+  toStatus   String
+  note       String?
+  actor      String?
+  createdAt  DateTime @default(now())
+
+  @@index([proposalId, createdAt])
+}
+
+model Invoice {
+  id               String   @id @default(cuid())
+  projectId        String
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  proposalId       String
+  proposal         Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  type             String   @default("deposit")
+  amount           Float
+  currency         String   @default("EUR")
+  status           String   @default("pending")
+  readyForCheckout Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([proposalId])
+}

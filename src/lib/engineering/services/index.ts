@@ -1,0 +1,12 @@
+export { buildEngineeringSession } from "../session";
+export { buildDefaultRegistry, enabledArchitects } from "../registry";
+export { createEmptyDecisions } from "../decisions";
+export { buildDependencyGraph, detectCircularDependencies, topologicalOrder } from "../graph";
+export { detectConflicts } from "../conflicts";
+export { canTransition, assertTransition, transitionStatus, ALLOWED_TRANSITIONS } from "../workflow";
+export { openArbitrationsFromConflicts } from "../approval";
+export { appendAudit } from "../audit";
+export { addComment } from "../comments";
+export { appendHistory } from "../history";
+export { diffSessions, restoreDecisionSnapshot } from "../versioning";
+export { validateEngineeringSession, validateTransitionAttempt } from "../validators";

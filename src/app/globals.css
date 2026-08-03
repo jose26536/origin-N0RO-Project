@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+:root {
+  --background: #05060a;
+  --foreground: #f5f4f8;
+  --muted: #9b98a8;
+  --surface: #0e1118;
+  --ring: rgba(255, 255, 255, 0.08);
+
+  --mkt-bg: #05060a;
+  --mkt-bg-elev: #090b11;
+  --mkt-card: #0e1118;
+  --mkt-card-hover: #12161f;
+  --mkt-border: rgba(255, 255, 255, 0.08);
+  --mkt-border-soft: rgba(255, 255, 255, 0.05);
+  --mkt-text: #f5f4f8;
+  --mkt-text-dim: #9b98a8;
+  --mkt-text-dimmer: #6b7280;
+  --mkt-purple: #a855f7;
+  --mkt-violet: #a855f7;
+  --mkt-pink: #ff2ec8;
+  --mkt-blue: #6ea8ff;
+  --mkt-cyan: #22d3ee;
+  --mkt-green: #34d399;
+  --mkt-orange: #fb923c;
+  --mkt-grad-brand: linear-gradient(135deg, #ff2ec8 0%, #a855f7 48%, #6ea8ff 100%);
+  --mkt-grad-btn: linear-gradient(90deg, #a855f7 0%, #7c3aed 45%, #6ea8ff 100%);
+  --mkt-grad-btn-alt: linear-gradient(90deg, #a855f7, #ff2ec8);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-instrument);
+  --font-mono: var(--font-geist-mono);
+  --font-marketing: var(--font-inter);
+  --color-mkt-bg: var(--mkt-bg);
+  --color-mkt-bg-elev: var(--mkt-bg-elev);
+  --color-mkt-card: var(--mkt-card);
+  --color-mkt-card-hover: var(--mkt-card-hover);
+  --color-mkt-text: var(--mkt-text);
+  --color-mkt-dim: var(--mkt-text-dim);
+  --color-mkt-dimmer: var(--mkt-text-dimmer);
+  --color-mkt-purple: var(--mkt-purple);
+  --color-mkt-violet: var(--mkt-violet);
+  --color-mkt-pink: var(--mkt-pink);
+  --color-mkt-blue: var(--mkt-blue);
+  --color-mkt-cyan: var(--mkt-cyan);
+  --color-mkt-green: var(--mkt-green);
+  --color-mkt-orange: var(--mkt-orange);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-instrument), ui-serif, Georgia, serif;
+}
+
+.marketing-root {
+  font-family: var(--font-inter), var(--font-geist-sans), ui-sans-serif, system-ui,
+    sans-serif;
+  background: var(--mkt-bg);
+  color: var(--mkt-text);
+  letter-spacing: -0.01em;
+  overflow-x: clip;
+}
+
+.marketing-root h1,
+.marketing-root h2,
+.marketing-root h3 {
+  letter-spacing: -0.03em;
+}
+
+.mkt-grad-text {
+  background: linear-gradient(90deg, #ff2ec8 0%, #a855f7 50%, #6ea8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mkt-grad-btn {
+  background: var(--mkt-grad-btn);
+  position: relative;
+  overflow: hidden;
+}
+
+.mkt-grad-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 45%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+
+.mkt-grad-btn:hover::after {
+  transform: translateX(120%);
+}
+
+.mkt-grad-brand {
+  background: var(--mkt-grad-brand);
+}
+
+.mkt-scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mkt-scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.mkt-card {
+  background: var(--mkt-card);
+  border: 1px solid var(--mkt-border);
+}
+
+.marketing-root :focus-visible {
+  outline: 2px solid var(--mkt-purple);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-grad-btn::after {
+    display: none;
+  }
+}
+
+::selection {
+  background: rgba(168, 85, 247, 0.35);
+  color: #fff;
+}
+
+.bg-atmosphere {
+  background:
+    radial-gradient(
+      1200px 700px at 50% -10%,
+      rgba(120, 113, 108, 0.18),
+      transparent 55%
+    ),
+    radial-gradient(
+      800px 500px at 80% 100%,
+      rgba(68, 64, 60, 0.22),
+      transparent 50%
+    ),
+    linear-gradient(180deg, #0b0b0b 0%, #070707 45%, #050505 100%);
+}
+
+.bg-atmosphere-subtle {
+  background:
+    radial-gradient(
+      900px 500px at 50% -20%,
+      rgba(120, 113, 108, 0.12),
+      transparent 55%
+    ),
+    linear-gradient(180deg, #090909 0%, #070707 100%);
+}
+
+.bg-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
