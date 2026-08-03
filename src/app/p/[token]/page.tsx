@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getPublicProposalForCustomer } from "@/lib/actions/proposal";
 import { CustomerProposalPage } from "@/components/proposal/CustomerProposalPage";
 
+export const dynamic = "force-dynamic";
+
 export default async function PublicProposalRoute({
   params,
 }: {

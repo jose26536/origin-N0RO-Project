@@ -103,12 +103,16 @@ export async function ensureProductPreview(
     existing.current.app
   ) {
     const current = existing.current;
+    const app = current.app;
+    if (!app) {
+      return generateAndPersistPreview(projectId, { forceNew: true });
+    }
     if (!current.collaboration) {
-      const registry = buildComponentRegistry(current.app);
+      const registry = buildComponentRegistry(app);
       current.collaboration = {
         ...emptyCollaboration(),
         registry,
-        suggestions: generateAiSuggestions({ app: current.app, registry }),
+        suggestions: generateAiSuggestions({ app, registry }),
       };
       const session = await prisma.productPreviewSession.findFirst({
         where: {
