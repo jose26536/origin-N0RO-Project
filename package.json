@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test src/lib/requirements/**/*.test.ts src/lib/use-cases/**/*.test.ts src/lib/domain-model/**/*.test.ts src/lib/engineering/*.test.ts src/lib/engineering/**/*.test.ts src/lib/build-planner/**/*.test.ts src/lib/product-generator/**/*.test.ts src/lib/universal-artifact-generator/**/*.test.ts src/lib/backend-package/**/*.test.ts src/lib/database-package/**/*.test.ts src/lib/api-package/**/*.test.ts src/lib/frontend-package/**/*.test.ts src/lib/qa-package/**/*.test.ts src/lib/project-assembly/**/*.test.ts src/lib/cursor-package/**/*.test.ts src/lib/claude-package/**/*.test.ts src/lib/github-package/**/*.test.ts src/lib/package-orchestrator/**/*.test.ts src/lib/control-center/**/*.test.ts src/lib/knowledge-graph/**/*.test.ts src/lib/execution-os/**/*.test.ts src/lib/execution-sandbox/**/*.test.ts src/lib/build-agent/**/*.test.ts src/lib/ai-factory/**/*.test.ts src/lib/implementation-factory/**/*.test.ts src/lib/production-factory/**/*.test.ts src/lib/product/**/*.test.ts src/lib/product-preview/**/*.test.ts src/lib/product-synthesis/**/*.test.ts",
@@ -23,6 +23,7 @@
     "lucide-react": "^1.28.0",
     "next": "16.2.12",
     "openai": "^7.1.0",
+    "prisma": "^6.19.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "resend": "^6.18.1",
@@ -39,7 +40,6 @@
     "@types/uuid": "^10.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
-    "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.1",
     "typescript": "^5"
