@@ -41,13 +41,15 @@ npm run db:push
 npm run dev
 ```
 
-Required `.env`:
+Required `.env` / Vercel env:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://fxyyzhqnznxudpvqluev.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
-DATABASE_URL=postgresql://postgres:[PASSWORD]@db.fxyyzhqnznxudpvqluev.supabase.co:5432/postgres
+# Vercel MUST use Transaction pooler :6543 (not db.*:5432)
+DATABASE_URL=postgresql://postgres.fxyyzhqnznxudpvqluev:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1
+DIRECT_URL=postgresql://postgres:[PASSWORD]@db.fxyyzhqnznxudpvqluev.supabase.co:5432/postgres
 OPENAI_API_KEY=
 PROPOSAL_CURRENCY=EUR
 PROPOSAL_TAX_RATE=0.20
@@ -56,4 +58,10 @@ RESEND_API_KEY=
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-Local SQLite (`file:./dev.db`) is no longer supported.
+Copy pooler + direct URIs from **Supabase → Database → Connect**. Local SQLite (`file:./dev.db`) is not supported.
+
+After setting `DATABASE_URL` / `DIRECT_URL`, push the schema once:
+
+```bash
+npm run db:push
+```
