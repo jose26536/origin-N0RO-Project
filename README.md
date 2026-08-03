@@ -60,8 +60,15 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 Copy pooler + direct URIs from **Supabase → Database → Connect**. Local SQLite (`file:./dev.db`) is not supported.
 
-After setting `DATABASE_URL` / `DIRECT_URL`, push the schema once:
+After setting `DATABASE_URL` (Transaction pooler `:6543`) on Vercel, tables are created automatically on deploy via `prisma db push`.
+
+To bootstrap manually (Supabase SQL editor or local):
 
 ```bash
+# local — use DIRECT_URL / direct :5432 when possible
 npm run db:push
+# or
+npm run db:bootstrap
 ```
+
+`prisma/supabase-bootstrap.sql` is the full Postgres DDL if you prefer pasting into the Supabase SQL editor.
