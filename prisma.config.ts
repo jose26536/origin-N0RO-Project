@@ -6,11 +6,16 @@ import { defineConfig } from "prisma/config";
 const placeholder =
   "postgresql://postgres:postgres@127.0.0.1:5432/postgres";
 
-// Prefer DIRECT_URL for CLI migrate/push when set; else DATABASE_URL; else placeholder.
-const databaseUrl =
-  process.env.DIRECT_URL?.trim() ||
-  process.env.DATABASE_URL?.trim() ||
-  placeholder;
+/**
+ * On Vercel, always use DATABASE_URL (Transaction pooler :6543).
+ * DIRECT_URL is typically the IPv6-only direct host and is unreachable from Vercel.
+ * Locally, prefer DIRECT_URL for migrations when set.
+ */
+const databaseUrl = process.env.VERCEL
+  ? process.env.DATABASE_URL?.trim() || placeholder
+  : process.env.DIRECT_URL?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    placeholder;
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -19,8 +24,6 @@ export default defineConfig({
   },
   engine: "classic",
   datasource: {
-    // For `db push` / migrate, DIRECT_URL (direct :5432) is preferred when present.
-    // Runtime app uses process.env.DATABASE_URL via PrismaClient (pooler on Vercel).
     url: databaseUrl,
   },
 });
