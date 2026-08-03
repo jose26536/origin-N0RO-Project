@@ -16,20 +16,82 @@ function appendQueryParam(url: string, key: string, value: string): string {
   return `${url}${url.includes("?") ? "&" : "?"}${key}=${value}`;
 }
 
+/** Strip quotes Vercel UI sometimes wraps around env values. */
+function stripWrappingQuotes(value: string): string {
+  const v = value.trim();
+  if (
+    (v.startsWith('"') && v.endsWith('"')) ||
+    (v.startsWith("'") && v.endsWith("'"))
+  ) {
+    return v.slice(1, -1).trim();
+  }
+  return v;
+}
+
+/**
+ * Parse host:port from a postgres URL without `new URL()` (passwords break it).
+ * Uses the last `@` so an unescaped `@` in the password still yields a host candidate.
+ */
+function extractHostPort(url: string): string | null {
+  const bare = url.replace(/^postgresql?:\/\//i, "");
+  const at = bare.lastIndexOf("@");
+  if (at < 0) return null;
+  const afterAt = bare.slice(at + 1);
+  const hostPort = afterAt.split(/[/?]/)[0] ?? "";
+  return hostPort || null;
+}
+
+function assertDatabaseUrlSane(url: string): void {
+  if (!/^postgresql?:\/\//i.test(url)) {
+    throw new Error(
+      "DATABASE_URL must start with postgresql:// — paste the full URI from Supabase → Database → Connect.",
+    );
+  }
+
+  const hostPort = extractHostPort(url);
+  if (!hostPort) {
+    throw new Error(
+      "DATABASE_URL is missing host. Expected …@HOST:PORT/postgres. " +
+        "If your password contains @ # ! etc., percent-encode it (e.g. @ → %40, ! → %21).",
+    );
+  }
+
+  const host = hostPort.split(":")[0] ?? "";
+  const looksLikeSupabase =
+    /\.supabase\.co$/i.test(host) ||
+    /\.pooler\.supabase\.com$/i.test(host) ||
+    host === "localhost" ||
+    host === "127.0.0.1";
+
+  if (!looksLikeSupabase || /!/.test(host) || !host.includes(".")) {
+    throw new Error(
+      `DATABASE_URL host looks invalid ("${hostPort}"). ` +
+        "This usually means the database password has special characters (@, !, #, %) that were not percent-encoded, " +
+        "so Prisma parsed part of the password as the hostname. " +
+        "Fix: Supabase → Database → Connect → copy Transaction pooler URI, or encode the password with encodeURIComponent. " +
+        "Example: password 2026!Supabase → 2026%21Supabase",
+    );
+  }
+
+  if (
+    process.env.VERCEL &&
+    process.env.NEXT_PHASE !== "phase-production-build" &&
+    /^db\.[a-z0-9]+\.supabase\.co:5432$/i.test(hostPort)
+  ) {
+    throw new Error(
+      "DATABASE_URL uses Supabase direct host :5432 (unreachable from Vercel / IPv6). " +
+        "Use the Transaction pooler URI (*.pooler.supabase.com:6543) instead.",
+    );
+  }
+}
+
 /**
  * Normalize DATABASE_URL for Prisma on serverless (Vercel).
- * Avoid `new URL()` — Postgres passwords often contain characters that break the URL parser.
+ * Avoid `new URL()` — Postgres passwords often break the URL parser.
  */
 function normalizeDatabaseUrl(url: string): string {
-  let next = url.trim();
-
-  // Strip wrapping quotes sometimes pasted into Vercel env UI
-  if (
-    (next.startsWith('"') && next.endsWith('"')) ||
-    (next.startsWith("'") && next.endsWith("'"))
-  ) {
-    next = next.slice(1, -1).trim();
-  }
+  let next = stripWrappingQuotes(url);
+  assertDatabaseUrlSane(next);
 
   const isPooler =
     /pooler\.supabase\.com:6543/i.test(next) ||
@@ -41,33 +103,15 @@ function normalizeDatabaseUrl(url: string): string {
     next = appendQueryParam(next, "connection_limit", "1");
   }
 
-  if (
-    process.env.VERCEL &&
-    process.env.NEXT_PHASE !== "phase-production-build" &&
-    /db\.[a-z0-9]+\.supabase\.co:5432/i.test(next)
-  ) {
-    throw new Error(
-      "DATABASE_URL points at Supabase direct host :5432, which Vercel cannot reach (IPv6). " +
-        "In Supabase → Project Settings → Database → Connect, copy the Transaction pooler URI " +
-        "(port 6543 / pooler.supabase.com) into Vercel DATABASE_URL.",
-    );
-  }
-
   return next;
 }
 
-/**
- * Application persistence via Prisma → production Supabase Postgres.
- * On Vercel, DATABASE_URL must be the Supabase Transaction pooler (port 6543).
- */
 function databaseUrl() {
   const raw = process.env.DATABASE_URL?.trim();
   const isBuild =
     process.env.NEXT_PHASE === "phase-production-build" ||
     process.env.npm_lifecycle_event === "build";
 
-  // During `next build`, never parse/touch a live DATABASE_URL — page data
-  // collection imports this module and must not crash on connection-string quirks.
   if (isBuild) {
     return PLACEHOLDER;
   }
