@@ -123,7 +123,13 @@ export async function ensureProposalFromBlueprint(projectId: string) {
   }
 
   const blueprint = await loadBlueprint(projectId);
-  if (!blueprint || blueprint.status !== "blueprint_ready") {
+  // Project status advances past blueprint_ready (preview_ready → preview_approved →
+  // building). Gate on blueprint artifacts, not the exact status string.
+  if (
+    !blueprint?.business ||
+    !blueprint.technical ||
+    !blueprint.architecture
+  ) {
     throw new Error("Blueprint must be ready before generating a proposal.");
   }
 
