@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { getIntelligence } from "@/lib/actions/intelligence";
 import {
   applyArbitration,
@@ -11,6 +12,12 @@ import {
   type EngineeringDecisionSetPayload,
 } from "@/lib/engineering-brain";
 import { ARCHITECTS } from "@/lib/engineering-brain/types";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("engineering", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function mapSet(
   row: {
@@ -190,6 +197,7 @@ export async function runEngineeringArbitration(
 ): Promise<EngineeringDecisionSetPayload | null> {
   const row = await loadSet(decisionSetId);
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "approved" || row.status === "superseded") {
     return mapSet(row);
   }
@@ -213,6 +221,7 @@ export async function approveEngineeringDecisionSet(
 ): Promise<EngineeringDecisionSetPayload | null> {
   const row = await loadSet(decisionSetId);
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
 
   let payload = mapSet(row);
   if (!payload.arbitration) {
@@ -265,8 +274,10 @@ export async function recordArchitectDecision(input: {
 }): Promise<EngineeringDecisionSetPayload | null> {
   const row = await loadSet(input.decisionSetId);
   if (!row || row.status === "approved" || row.status === "superseded") {
+    if (row) await requireCustomerBrainMode("engineering", row.projectId);
     return row ? mapSet(row) : null;
   }
+  await requireCustomerBrainMode("engineering", row.projectId);
 
   const architect = ARCHITECTS.find((a) => a.id === input.architectId);
   if (!architect || architect.id === "cto") {

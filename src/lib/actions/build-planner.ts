@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import {
   applyIntelligenceToPackage,
   type RequirementsPackagePayload,
@@ -16,6 +17,12 @@ import {
   type BuildPlannerOverview,
   type BuildPlannerStatus,
 } from "@/lib/build-planner";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("build_planner", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -224,6 +231,7 @@ export async function transitionBuildPlanner(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("build_planner", row.projectId);
   const plan = parsePlan(row.payload);
   const from = plan.status;
   assertBuildPlannerTransition(from, to);
@@ -284,6 +292,7 @@ export async function approveBuildPlanner(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("build_planner", row.projectId);
   const plan = parsePlan(row.payload);
   if (plan.status === "draft") {
     await transitionBuildPlanner(sessionId, "review");
@@ -300,6 +309,7 @@ export async function commentBuildPlanner(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("build_planner", row.projectId);
   const plan = parsePlan(row.payload);
   const now = new Date().toISOString();
   const next: BuildPlanPayload = {

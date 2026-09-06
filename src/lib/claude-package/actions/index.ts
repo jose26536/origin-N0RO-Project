@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { ExportFormat } from "@/lib/universal-artifact-generator";
 import {
@@ -11,6 +12,12 @@ import {
   type ClaudePackagePayload,
   type ClaudePackageStatus,
 } from "@/lib/claude-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("claude_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): ClaudePackagePayload {
   return JSON.parse(raw) as ClaudePackagePayload;
@@ -134,6 +141,7 @@ export async function exportClaudePackageSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("claude_package", row.projectId);
   const next = applyClaudeExport(parse(row.payload), format);
   await prisma.claudePackageSession.update({
     where: { id: sessionId },

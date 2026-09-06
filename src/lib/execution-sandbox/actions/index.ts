@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { BuildPlanPayload } from "@/lib/build-planner";
 import type { EngineeringSessionPayload } from "@/lib/engineering";
@@ -30,6 +31,12 @@ import {
   type SandboxStatus,
   type TrustStore,
 } from "@/lib/execution-sandbox";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("execution_sandbox", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 const TRUST_ID = "global";
 
@@ -353,6 +360,7 @@ export async function exportSandboxSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("execution_sandbox", row.projectId);
   const next = applySandboxExport(parseSession(row.payload), format);
   await prisma.executionSandboxSession.update({
     where: { id: sessionId },

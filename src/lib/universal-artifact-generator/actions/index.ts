@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import {
   applyExport,
@@ -13,6 +14,12 @@ import {
   type UagSessionPayload,
   type UagSessionStatus,
 } from "@/lib/universal-artifact-generator";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("universal_artifact", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseSession(raw: string): UagSessionPayload {
   return JSON.parse(raw) as UagSessionPayload;
@@ -122,6 +129,7 @@ export async function runUagInfrastructureSample(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("universal_artifact", row.projectId);
 
   const current = parseSession(row.payload);
   const phase = "UAG Infrastructure";
@@ -150,6 +158,7 @@ export async function exportUagSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("universal_artifact", row.projectId);
   const next = applyExport(parseSession(row.payload), format);
   await prisma.universalArtifactSession.update({
     where: { id: sessionId },
@@ -166,6 +175,7 @@ export async function transitionUagSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("universal_artifact", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -235,6 +245,7 @@ export async function commentUagSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("universal_artifact", row.projectId);
   const session = parseSession(row.payload);
   const next: UagSessionPayload = {
     ...session,

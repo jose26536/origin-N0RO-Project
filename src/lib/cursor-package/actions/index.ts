@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { BuildPlanPayload } from "@/lib/build-planner";
@@ -19,6 +20,12 @@ import {
   type CursorPackagePayload,
   type CursorPackageStatus,
 } from "@/lib/cursor-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("cursor_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseSession(raw: string): CursorPackagePayload {
   return JSON.parse(raw) as CursorPackagePayload;
@@ -231,6 +238,7 @@ export async function exportCursorPackageSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("cursor_package", row.projectId);
   const next = applyCursorExport(parseSession(row.payload), format);
   await prisma.cursorPackageSession.update({
     where: { id: sessionId },
@@ -247,6 +255,7 @@ export async function transitionCursorPackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("cursor_package", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -301,6 +310,7 @@ export async function commentCursorPackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("cursor_package", row.projectId);
   const session = parseSession(row.payload);
   const next: CursorPackagePayload = {
     ...session,

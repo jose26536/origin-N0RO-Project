@@ -1,4 +1,5 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
 import { getControlCenterOverview } from "@/lib/control-center/actions";
@@ -26,6 +27,7 @@ async function latestSession(
 export async function getLiveOsOverview(
   projectId: string,
 ): Promise<LiveOsOverview | null> {
+  await requireCustomerBrainMode("command_center", projectId);
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: { id: true, status: true, startupName: true },

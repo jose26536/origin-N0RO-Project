@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { ExportFormat } from "@/lib/universal-artifact-generator";
 import {
@@ -11,6 +12,12 @@ import {
   type GitHubPackagePayload,
   type GitHubPackageStatus,
 } from "@/lib/github-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("github_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): GitHubPackagePayload {
   return JSON.parse(raw) as GitHubPackagePayload;
@@ -134,6 +141,7 @@ export async function exportGitHubPackageSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("github_package", row.projectId);
   const next = applyGitHubExport(parse(row.payload), format);
   await prisma.githubPackageSession.update({
     where: { id: sessionId },

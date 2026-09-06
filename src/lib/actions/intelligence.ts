@@ -1,12 +1,20 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { runIntelligence, type IntelligencePayload } from "@/lib/intelligence";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("intelligence", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 export async function getIntelligence(
   projectId: string,
 ): Promise<IntelligencePayload | null> {
+  await requireCustomerBrainMode("intelligence", projectId);
   const existing = await prisma.intelligenceReport.findUnique({
     where: { projectId },
   });

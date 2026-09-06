@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { DomainModelPackagePayload } from "@/lib/domain-model";
@@ -23,6 +24,12 @@ import {
   type ImplementationFactoryPayload,
   type ImplementationFactoryStatus,
 } from "@/lib/implementation-factory";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("implementation_factory", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): ImplementationFactoryPayload {
   return JSON.parse(raw) as ImplementationFactoryPayload;
@@ -287,6 +294,7 @@ export async function exportImplementationFactorySession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("implementation_factory", row.projectId);
   const next = applyImplementationFactoryExport(parse(row.payload), format);
   await prisma.implementationFactorySession.update({
     where: { id: sessionId },
@@ -303,6 +311,7 @@ export async function transitionImplementationFactory(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("implementation_factory", row.projectId);
   const session = parse(row.payload);
   const from =
     session.status === "completed"
@@ -357,6 +366,7 @@ export async function commentImplementationFactory(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("implementation_factory", row.projectId);
   const session = parse(row.payload);
   const next: ImplementationFactoryPayload = {
     ...session,

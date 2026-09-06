@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import {
   applyIntelligenceToPackage,
@@ -23,6 +24,12 @@ import {
   type FrontendPackagePayload,
   type FrontendPackageStatus,
 } from "@/lib/frontend-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("frontend_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -272,6 +279,7 @@ export async function exportFrontendPackageSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("frontend_package", row.projectId);
   const next = applyFrontendExport(parseSession(row.payload), format);
   await prisma.frontendPackageSession.update({
     where: { id: sessionId },
@@ -288,6 +296,7 @@ export async function transitionFrontendPackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("frontend_package", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -343,6 +352,7 @@ export async function commentFrontendPackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("frontend_package", row.projectId);
   const session = parseSession(row.payload);
   const next: FrontendPackagePayload = {
     ...session,

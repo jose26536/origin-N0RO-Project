@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { CursorPackagePayload } from "@/lib/cursor-package";
 import type { ClaudePackagePayload } from "@/lib/claude-package";
@@ -15,6 +16,12 @@ import {
   type ControlCenterPayload,
   type ControlCenterStatus,
 } from "@/lib/control-center";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("control_center", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): ControlCenterPayload {
   return JSON.parse(raw) as ControlCenterPayload;
@@ -188,6 +195,7 @@ export async function exportControlCenterSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("control_center", row.projectId);
   const next = applyControlCenterExport(parse(row.payload), format);
   await prisma.controlCenterSession.update({
     where: { id: sessionId },

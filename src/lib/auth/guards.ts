@@ -147,12 +147,14 @@ async function readCookies(): Promise<{
   operatorKey: string | null;
 }> {
   try {
-    const { cookies } = await import("next/headers");
+    const { cookies, headers } = await import("next/headers");
     const jar = await cookies();
+    const hdrs = await headers();
+    const fromHeader = hdrs.get(OPERATOR_HEADER)?.trim() || null;
     return {
       userId: parseUserSessionToken(jar.get(USER_SESSION_COOKIE)?.value),
       draftProjectId: parseDraftGrantToken(jar.get(DRAFT_GRANT_COOKIE)?.value),
-      operatorKey: jar.get(OPERATOR_COOKIE)?.value?.trim() || null,
+      operatorKey: fromHeader || jar.get(OPERATOR_COOKIE)?.value?.trim() || null,
     };
   } catch {
     return { userId: null, draftProjectId: null, operatorKey: null };

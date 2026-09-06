@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { BuildPlanPayload } from "@/lib/build-planner";
 import type { CursorPackagePayload } from "@/lib/cursor-package";
@@ -20,6 +21,12 @@ import {
   type ExecutionOsPayload,
   type ExecutionOsStatus,
 } from "@/lib/execution-os";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("execution_os", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): ExecutionOsPayload {
   return JSON.parse(raw) as ExecutionOsPayload;
@@ -228,6 +235,7 @@ export async function exportExecutionOsSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("execution_os", row.projectId);
   const next = applyExecutionOsExport(parse(row.payload), format);
   await prisma.executionOsSession.update({
     where: { id: sessionId },

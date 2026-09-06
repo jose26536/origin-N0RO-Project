@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import {
   applyIntelligenceToPackage,
   type RequirementsPackagePayload,
@@ -25,6 +26,12 @@ import {
   type ProductGeneratorOverview,
 } from "@/lib/product-generator";
 import { assertTransition } from "@/lib/engineering/workflow";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("product_generator", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -222,6 +229,7 @@ export async function executeProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const { context } = await loadApprovedContext(row.projectId);
   const current = parseSession(row.payload);
   const next = await runKernelExecution({ session: current, context });
@@ -242,6 +250,7 @@ export async function retryProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const next = retryFailedGenerators(parseSession(row.payload));
   await prisma.productGenerationSession.update({
     where: { id: sessionId },
@@ -257,6 +266,7 @@ export async function resumeProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const next = resumeSession(parseSession(row.payload));
   await prisma.productGenerationSession.update({
     where: { id: sessionId },
@@ -272,6 +282,7 @@ export async function abortProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const next = abortSession(parseSession(row.payload));
   next.audit = appendAudit(next.audit, {
     action: "abort",
@@ -297,6 +308,7 @@ export async function rollbackProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const next = rollbackSession(parseSession(row.payload));
   next.audit = appendAudit(next.audit, {
     action: "rollback",
@@ -323,6 +335,7 @@ export async function transitionProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const session = parseSession(row.payload);
   // Map kernel statuses onto package workflow where possible
   const from =
@@ -407,6 +420,7 @@ export async function commentProductGenerator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("product_generator", row.projectId);
   const session = parseSession(row.payload);
   const now = new Date().toISOString();
   const next: ProductGenerationSessionPayload = {

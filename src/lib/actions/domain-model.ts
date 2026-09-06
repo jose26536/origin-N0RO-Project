@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import {
   applyIntelligenceToPackage,
   type RequirementsPackagePayload,
@@ -12,6 +13,12 @@ import {
   type DomainModelOverview,
   type DomainModelPackagePayload,
 } from "@/lib/domain-model";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("domain_model", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -181,6 +188,7 @@ export async function approveDomainModelPackage(
     where: { id: packageId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("domain_model", row.projectId);
 
   const pkg = parseDomain(row.payload);
   const errors = pkg.validation.filter((v) => v.severity === "error");
