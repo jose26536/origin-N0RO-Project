@@ -275,6 +275,39 @@ describe("gateway", () => {
   });
 });
 
+describe("frankfurter v2 parser", () => {
+  it("maps row arrays into a rates object", async () => {
+    const { createFrankfurterProvider } = await import("./providers/fx");
+    const fx = createFrankfurterProvider({
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify([
+            { date: "2026-09-04", base: "EUR", quote: "USD", rate: 1.17 },
+            { date: "2026-09-04", base: "EUR", quote: "GBP", rate: 0.86 },
+          ]),
+          { status: 200 },
+        ),
+    });
+    const latest = await fx.fetch({ action: "latest", base: "EUR" });
+    assert.equal(latest.ok, true);
+    if (!latest.ok) return;
+    assert.equal(latest.normalized.fields.date?.value, "2026-09-04");
+    assert.deepEqual(latest.normalized.fields.rates?.value, {
+      USD: 1.17,
+      GBP: 0.86,
+    });
+    const converted = await fx.fetch({
+      action: "convert",
+      base: "EUR",
+      quote: "USD",
+      amount: 10,
+    });
+    assert.equal(converted.ok, true);
+    if (!converted.ok) return;
+    assert.equal(converted.normalized.fields.converted?.value, 11.7);
+  });
+});
+
 describe("html extract", () => {
   it("strips scripts and returns visible text", () => {
     const text = htmlToText(

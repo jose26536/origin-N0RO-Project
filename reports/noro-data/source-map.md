@@ -13,7 +13,7 @@ Classes: A Official API · B Licensed third-party · C NORO-owned connector · D
 | Class | D |
 | Accessible | yes |
 | Commercially redistributable | yes, with attribution, unmodified statistics |
-| Primary | https://api.frankfurter.dev/v2/rates?providers=ECB |
+| Primary | https://api.frankfurter.dev/v2/rates?providers=ECB — **v2 returns a JSON array of `{date,base,quote,rate}` rows** (live fetch 2026-09-06), not a `{rates:{}}` map. Parser in `providers/fx.ts` handles both. |
 | Fallback | ECB published XML/CSV (not implemented as a live parser this cycle; static snapshot used in tests) |
 | Pricing | $0. Frankfurter FAQ “Is the API free for commercial use? Yes.” Retrieved 2026-09-06 from https://frankfurter.dev/ . Self-host MIT. |
 | Rate limits | No quotas; anti-abuse rate limiting. High volume: cache or self-host. |
