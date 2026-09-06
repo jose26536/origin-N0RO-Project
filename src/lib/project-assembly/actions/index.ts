@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import {
   applyIntelligenceToPackage,
@@ -25,6 +26,12 @@ import {
   type ProjectAssemblyPayload,
   type ProjectAssemblyStatus,
 } from "@/lib/project-assembly";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("project_specification", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -286,6 +293,7 @@ export async function exportProjectAssemblySession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("project_specification", row.projectId);
   const next = applyProjectAssemblyExport(parseSession(row.payload), format);
   await prisma.projectAssemblySession.update({
     where: { id: sessionId },
@@ -302,6 +310,7 @@ export async function transitionProjectAssembly(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("project_specification", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -356,6 +365,7 @@ export async function commentProjectAssembly(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("project_specification", row.projectId);
   const session = parseSession(row.payload);
   const next: ProjectAssemblyPayload = {
     ...session,

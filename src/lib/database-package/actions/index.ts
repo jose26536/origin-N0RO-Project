@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import {
   applyIntelligenceToPackage,
@@ -21,6 +22,12 @@ import {
   type DatabasePackagePayload,
   type DatabasePackageStatus,
 } from "@/lib/database-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("database_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -250,6 +257,7 @@ export async function exportDatabasePackageSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("database_package", row.projectId);
   const next = applyDatabaseExport(parseSession(row.payload), format);
   await prisma.databasePackageSession.update({
     where: { id: sessionId },
@@ -266,6 +274,7 @@ export async function transitionDatabasePackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("database_package", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -321,6 +330,7 @@ export async function commentDatabasePackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("database_package", row.projectId);
   const session = parseSession(row.payload);
   const next: DatabasePackagePayload = {
     ...session,

@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { EngineeringSessionPayload } from "@/lib/engineering";
 import type { CursorPackagePayload } from "@/lib/cursor-package";
@@ -21,6 +22,12 @@ import {
   type KnowledgeGraphStatus,
   type SearchHit,
 } from "@/lib/knowledge-graph";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("knowledge_graph", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 const MEMORY_ID = "global";
 
@@ -263,6 +270,7 @@ export async function exportKnowledgeGraphSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("knowledge_graph", row.projectId);
   const next = applyKnowledgeGraphExport(parseSession(row.payload), format);
   await prisma.knowledgeGraphSession.update({
     where: { id: sessionId },

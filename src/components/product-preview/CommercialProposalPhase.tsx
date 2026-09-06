@@ -29,6 +29,8 @@ import {
   StatusPill,
 } from "@/components/product/primitives";
 import { DashboardSkeleton } from "@/components/brain/studio/ui";
+import { TestModePaymentNotice } from "@/components/payments/TestModePaymentNotice";
+import { TEST_MODE_PAYMENT_NOTICE } from "@/lib/payments/provenance";
 
 type Tab =
   | "summary"
@@ -163,7 +165,9 @@ export function CommercialProposalPhase({
       await completeCheckoutForProject(projectId);
       onPaid();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Payment failed");
+      setError(
+        err instanceof Error ? err.message : "Test payment confirmation failed",
+      );
     } finally {
       setBusy(false);
     }
@@ -740,7 +744,8 @@ export function CommercialProposalPhase({
 
           <aside className="space-y-4">
             <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-5">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-300/90">
+              <TestModePaymentNotice className="text-[12px] font-medium tracking-wide text-amber-200" />
+              <p className="mt-3 text-[11px] uppercase tracking-[0.16em] text-emerald-300/90">
                 Ready when you are
               </p>
               <p className="mt-2 text-[1.5rem] font-semibold">
@@ -760,7 +765,7 @@ export function CommercialProposalPhase({
                   </PrimaryButton>
                 ) : (
                   <PrimaryButton disabled={busy} onClick={() => void pay()}>
-                    {busy ? "Processing…" : "Pay deposit → Unlock Execution OS"}
+                    {busy ? "Processing…" : "Confirm test payment"}
                   </PrimaryButton>
                 )}
                 <Link href={`/p/${proposal.publicToken}`}>
@@ -768,19 +773,19 @@ export function CommercialProposalPhase({
                 </Link>
               </div>
               <p className="mt-3 text-[11px] text-[#6b7280]">
-                Stripe Checkout connects in production. This control records payment and
-                unlocks the build dashboard — never before.
+                {TEST_MODE_PAYMENT_NOTICE} This control records a local test
+                mark-paid flag and opens the build dashboard. No card is charged.
               </p>
             </div>
 
             <div className="rounded-2xl border border-white/[0.08] bg-[#0e1118]/90 p-4">
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">
-                After payment
+                After test payment confirmation
               </p>
               <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] text-[#c4c2d0]">
-                <li>Contract frozen from this proposal version</li>
-                <li>Execution OS unlocks</li>
-                <li>Workers implement the approved product</li>
+                <li>Local test mark-paid is stored (not a verified charge)</li>
+                <li>Build dashboard opens in test mode</li>
+                <li>Operational workers remain gated until independently enabled</li>
               </ol>
             </div>
 

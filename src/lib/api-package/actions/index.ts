@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import {
   applyIntelligenceToPackage,
@@ -22,6 +23,12 @@ import {
   type ApiPackagePayload,
   type ApiPackageStatus,
 } from "@/lib/api-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("api_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -265,6 +272,7 @@ export async function exportApiPackageSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("api_package", row.projectId);
   const next = applyApiExport(parseSession(row.payload), format);
   await prisma.apiPackageSession.update({
     where: { id: sessionId },
@@ -281,6 +289,7 @@ export async function transitionApiPackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("api_package", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -336,6 +345,7 @@ export async function commentApiPackage(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("api_package", row.projectId);
   const session = parseSession(row.payload);
   const next: ApiPackagePayload = {
     ...session,

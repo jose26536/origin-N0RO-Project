@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { DomainModelPackagePayload } from "@/lib/domain-model";
 import {
   applyIntelligenceToPackage,
@@ -35,6 +36,12 @@ import {
   type ScalabilityArchitectureDecision,
   type CtoReviewDecision,
 } from "@/lib/engineering";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("engineering", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -234,6 +241,7 @@ export async function transitionEngineeringSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
 
   const session = parseSession(row.payload);
   assertTransition(session.status, to);
@@ -367,6 +375,7 @@ export async function runSoftwareArchitect(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error("Cannot run Software Architect on an archived session.");
   }
@@ -438,6 +447,7 @@ export async function transitionSoftwareArchitecture(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.softwareArchitecture) {
     throw new Error("Run Software Architect before changing decision status.");
@@ -591,6 +601,7 @@ export async function runBackendArchitect(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error("Cannot run Backend Architect on an archived session.");
   }
@@ -670,6 +681,7 @@ export async function transitionBackendArchitecture(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.backendArchitecture) {
     throw new Error("Run Backend Architect before changing decision status.");
@@ -824,6 +836,7 @@ export async function runDatabaseArchitect(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error("Cannot run Database Architect on an archived session.");
   }
@@ -912,6 +925,7 @@ export async function transitionDatabaseArchitecture(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.databaseArchitecture) {
     throw new Error("Run Database Architect before changing decision status.");
@@ -1064,6 +1078,7 @@ export async function runApiArchitect(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error("Cannot run API Architect on an archived session.");
   }
@@ -1152,6 +1167,7 @@ export async function transitionApiArchitecture(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.apiArchitecture) {
     throw new Error("Run API Architect before changing decision status.");
@@ -1304,6 +1320,7 @@ export async function runSecurityArchitect(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error("Cannot run Security Architect on an archived session.");
   }
@@ -1398,6 +1415,7 @@ export async function transitionSecurityArchitecture(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.securityArchitecture) {
     throw new Error("Run Security Architect before changing decision status.");
@@ -1578,6 +1596,7 @@ export async function runPerformanceArchitect(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error(
       "Cannot run Performance & Scalability Architect on an archived session.",
@@ -1679,6 +1698,7 @@ export async function transitionPerformanceArchitecture(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.performanceArchitecture || !session.scalabilityArchitecture) {
     throw new Error(
@@ -1880,6 +1900,7 @@ export async function runCtoReview(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   if (row.status === "archived" || row.status === "superseded") {
     throw new Error("Cannot run CTO Review on an archived session.");
   }
@@ -1972,6 +1993,7 @@ export async function transitionCtoReview(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("engineering", row.projectId);
   const session = parseSession(row.payload);
   if (!session.ctoReview) {
     throw new Error("Run CTO Review before changing decision status.");

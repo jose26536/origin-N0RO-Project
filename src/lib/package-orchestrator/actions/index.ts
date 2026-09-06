@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { ExportFormat } from "@/lib/universal-artifact-generator";
@@ -14,6 +15,12 @@ import {
   type OrchestratorPayload,
   type OrchestratorSessionStatus,
 } from "@/lib/package-orchestrator";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("package_orchestrator", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseOrch(raw: string): OrchestratorPayload {
   return JSON.parse(raw) as OrchestratorPayload;
@@ -142,6 +149,7 @@ export async function exportOrchestratorSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("package_orchestrator", row.projectId);
   const next = applyOrchestratorExport(parseOrch(row.payload), format);
   await prisma.packageOrchestratorSession.update({
     where: { id: sessionId },
@@ -158,6 +166,7 @@ export async function transitionOrchestrator(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("package_orchestrator", row.projectId);
   const session = parseOrch(row.payload);
   const from =
     session.status === "completed"

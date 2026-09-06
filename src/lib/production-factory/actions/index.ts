@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { EngineeringSessionPayload } from "@/lib/engineering";
@@ -21,6 +22,12 @@ import {
   type ProductionFactoryPayload,
   type ProductionFactoryStatus,
 } from "@/lib/production-factory";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("production_factory", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): ProductionFactoryPayload {
   return JSON.parse(raw) as ProductionFactoryPayload;
@@ -265,6 +272,7 @@ export async function exportProductionFactorySession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("production_factory", row.projectId);
   const next = applyProductionFactoryExport(parse(row.payload), format);
   await prisma.productionFactorySession.update({
     where: { id: sessionId },
@@ -281,6 +289,7 @@ export async function transitionProductionFactory(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("production_factory", row.projectId);
   const session = parse(row.payload);
   const from =
     session.status === "completed"
@@ -335,6 +344,7 @@ export async function commentProductionFactory(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("production_factory", row.projectId);
   const session = parse(row.payload);
   const next: ProductionFactoryPayload = {
     ...session,

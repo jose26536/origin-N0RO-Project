@@ -3,6 +3,8 @@
 import { prisma } from "@/lib/db";
 import { loadBlueprint } from "@/lib/brain/persist";
 import { runBrainPipeline } from "@/lib/brain/pipeline";
+import { logRequest } from "@/lib/obs/log";
+import { requireProjectAccess } from "@/lib/auth/guards";
 import {
   ANALYSIS_STAGES,
   type AnalysisStageId,
@@ -21,6 +23,7 @@ function stageIndex(stage: string | null): number {
 export async function startBrainAnalysis(
   projectId: string,
 ): Promise<AnalysisStatus> {
+  await requireProjectAccess(projectId);
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project) {
     throw new Error("Project not found.");
@@ -51,7 +54,12 @@ export async function startBrainAnalysis(
 
   // Fire and forget — client polls status
   void runBrainPipeline(projectId).catch(async (error) => {
-    console.error("[brain] pipeline failed", error);
+    logRequest({
+      requestId: crypto.randomUUID(),
+      action: "brain.pipeline",
+      path: "/start",
+      error,
+    });
     await prisma.project.update({
       where: { id: projectId },
       data: { analysisStage: "business", status: "analysing" },
@@ -64,6 +72,7 @@ export async function startBrainAnalysis(
 export async function getAnalysisStatus(
   projectId: string,
 ): Promise<AnalysisStatus> {
+  await requireProjectAccess(projectId);
   const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project) {
     throw new Error("Project not found.");

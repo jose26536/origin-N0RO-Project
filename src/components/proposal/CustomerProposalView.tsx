@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ProposalSectionContent, ProposalSnapshot } from "@/lib/proposal/types";
 import { CUSTOMER_VISIBLE_SECTIONS } from "@/lib/proposal/types";
+import { TestModePaymentNotice } from "@/components/payments/TestModePaymentNotice";
 
 function money(amount: number, currency: string) {
   return new Intl.NumberFormat("en-EU", {
@@ -153,8 +154,9 @@ export function CustomerProposalView({
 
         {proposal.invoice?.readyForCheckout ? (
           <div className="mb-8 rounded-2xl bg-stone-950/70 p-5 ring-1 ring-white/[0.06]">
+            <TestModePaymentNotice className="mb-2 text-[13px] font-medium text-amber-200/90" />
             <p className="text-[14px] text-stone-300">
-              Deposit invoice generated — ready for Stripe Checkout.
+              Deposit invoice generated. No Stripe session exists on this tree.
             </p>
             <p className="mt-2 tabular-nums text-stone-100">
               {money(proposal.invoice.amount, proposal.invoice.currency)}

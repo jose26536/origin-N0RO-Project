@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import type { ProjectAssemblyPayload } from "@/lib/project-assembly";
 import type { BuildPlanPayload } from "@/lib/build-planner";
 import type { BackendPackagePayload } from "@/lib/backend-package";
@@ -19,6 +20,12 @@ import {
   type BuildAgentPayload,
   type BuildAgentStatus,
 } from "@/lib/build-agent";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("build_agent", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parse(raw: string): BuildAgentPayload {
   return JSON.parse(raw) as BuildAgentPayload;
@@ -281,6 +288,7 @@ export async function exportBuildAgentSession(
     where: { id: sessionId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("build_agent", row.projectId);
   const next = applyBuildAgentExport(parse(row.payload), format);
   await prisma.buildAgentSession.update({
     where: { id: sessionId },

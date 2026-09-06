@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { assertTransition } from "@/lib/engineering/workflow";
 import {
   applyIntelligenceToPackage,
@@ -24,6 +25,12 @@ import {
   type QaPackagePayload,
   type QaPackageStatus,
 } from "@/lib/qa-package";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("qa_package", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -267,6 +274,7 @@ export async function exportQaPackageSession(
 ): Promise<QaPackagePayload | null> {
   const row = await prisma.qaPackageSession.findUnique({ where: { id: sessionId } });
   if (!row) return null;
+  await requireCustomerBrainMode("qa_package", row.projectId);
   const next = applyQaExport(parseSession(row.payload), format);
   await prisma.qaPackageSession.update({
     where: { id: sessionId },
@@ -281,6 +289,7 @@ export async function transitionQaPackage(
 ): Promise<QaPackagePayload | null> {
   const row = await prisma.qaPackageSession.findUnique({ where: { id: sessionId } });
   if (!row) return null;
+  await requireCustomerBrainMode("qa_package", row.projectId);
   const session = parseSession(row.payload);
   const from =
     session.status === "completed"
@@ -333,6 +342,7 @@ export async function commentQaPackage(
 ): Promise<QaPackagePayload | null> {
   const row = await prisma.qaPackageSession.findUnique({ where: { id: sessionId } });
   if (!row) return null;
+  await requireCustomerBrainMode("qa_package", row.projectId);
   const session = parseSession(row.payload);
   const next: QaPackagePayload = {
     ...session,

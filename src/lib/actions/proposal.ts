@@ -1,6 +1,11 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import {
+  requireInternalOperator,
+  requireOwnedProject,
+  requireProjectAccess,
+} from "@/lib/auth/guards";
 import { sendProposalReadyEmail } from "@/lib/proposal/mail";
 import {
   ensureProposalFromBlueprint,
@@ -23,16 +28,19 @@ function appBaseUrl() {
 }
 
 export async function generateProposalForProject(projectId: string) {
+  await requireOwnedProject(projectId);
   const { assertPreviewApproved } = await import("@/lib/product-preview/actions");
   await assertPreviewApproved(projectId);
   return ensureProposalFromBlueprint(projectId);
 }
 
 export async function getProposal(proposalId: string) {
+  await requireInternalOperator();
   return getProposalSnapshot(proposalId);
 }
 
 export async function getPublicProposal(token: string) {
+  await requireInternalOperator();
   const proposal = await getProposalByToken(token);
   if (!["sent", "accepted"].includes(proposal.status)) {
     // Allow internal preview via token only when sent/accepted for customers.
@@ -53,6 +61,7 @@ export async function getPublicProposalForCustomer(token: string) {
 }
 
 export async function listPendingProposals() {
+  await requireInternalOperator();
   return listProposals();
 }
 
@@ -68,6 +77,7 @@ export async function updateProposalContent(input: {
   depositPercent?: number;
   changeNote?: string;
 }) {
+  await requireInternalOperator();
   return saveProposalEdits({
     proposalId: input.proposalId,
     sections: input.sections,
@@ -81,6 +91,7 @@ export async function updateProposalContent(input: {
 }
 
 export async function approveProposal(proposalId: string) {
+  await requireInternalOperator();
   await transitionProposalStatus({
     proposalId,
     toStatus: "approved",
@@ -91,6 +102,7 @@ export async function approveProposal(proposalId: string) {
 }
 
 export async function rejectProposal(proposalId: string, note?: string) {
+  await requireInternalOperator();
   await transitionProposalStatus({
     proposalId,
     toStatus: "rejected",
@@ -102,6 +114,7 @@ export async function rejectProposal(proposalId: string, note?: string) {
 }
 
 export async function sendProposal(proposalId: string) {
+  await requireInternalOperator();
   const proposal = await getProposalSnapshot(proposalId);
   if (!proposal.customerEmail) {
     throw new Error("Customer email is required before sending.");
@@ -178,8 +191,12 @@ export async function acceptProposal(token: string) {
   return { ...snapshot, invoice };
 }
 
-/** Stripe success / checkout completion — unlocks build phase. */
+/**
+ * TEST / INTERNAL MARK-PAID. Does not call Stripe or any provider.
+ * Unlocks Project.status=building after requireOwnedProject.
+ */
 export async function completeCheckoutForProject(projectId: string) {
+  await requireOwnedProject(projectId);
   const { markProjectPaidAfterCheckout } = await import(
     "@/lib/product-preview/actions"
   );
@@ -201,6 +218,7 @@ export async function requestProposalChanges(
 }
 
 export async function getProposalStatusHistory(proposalId: string) {
+  await requireInternalOperator();
   return prisma.proposalStatusHistory.findMany({
     where: { proposalId },
     orderBy: { createdAt: "asc" },

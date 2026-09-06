@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import { getIntelligence } from "@/lib/actions/intelligence";
 import {
   applyIntelligenceToPackage,
@@ -10,6 +11,12 @@ import {
   type RequirementsOverview,
   type RequirementsPackagePayload,
 } from "@/lib/requirements";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("requirements", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parsePayload(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -195,6 +202,7 @@ export async function approveRequirementsPackage(
     where: { id: packageId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("requirements", row.projectId);
 
   const pkg = parsePayload(row.payload);
   if (pkg.traceability.defectCount > 0) {
@@ -245,6 +253,7 @@ export async function archiveRequirementsPackage(
     where: { id: packageId },
   });
   if (!row) return null;
+  await requireCustomerBrainMode("requirements", row.projectId);
 
   const pkg = parsePayload(row.payload);
   pkg.status = "archived";

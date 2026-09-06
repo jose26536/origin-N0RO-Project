@@ -8,6 +8,7 @@ import {
   getStoredProjectId,
   storeProjectId,
 } from "@/lib/storage";
+import { decideClientProjectPointer } from "@/lib/client-project-pointer";
 import { getSalesPhase } from "@/lib/product-preview/actions";
 import { AnalysisProgress } from "@/components/brain/AnalysisProgress";
 import { InterviewChat } from "@/components/interview/InterviewChat";
@@ -36,27 +37,26 @@ export function AppExperience() {
 
     async function hydrate() {
       const storedId = getStoredProjectId();
-      if (!storedId) {
-        if (!cancelled) setIsBooting(false);
-        return;
-      }
 
       try {
-        const project = await getProject(storedId);
-        if (!project || cancelled) {
+        const project = storedId ? await getProject(storedId) : null;
+        const decision = decideClientProjectPointer(storedId, project);
+        if (decision.clearStorage) {
           clearStoredProjectId();
+        }
+        if (decision.action !== "hydrate" || cancelled || !project) {
           return;
         }
 
-        setProjectId(project.id);
+        setProjectId(decision.projectId);
 
-        if (project.status === "draft") {
+        if (decision.status === "draft") {
           setInitialStep(project.currentStep);
           setPhase("interview");
           return;
         }
 
-        if (project.status === "analysing") {
+        if (decision.status === "analysing") {
           setPhase("analysing");
           return;
         }

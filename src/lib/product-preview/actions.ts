@@ -1,7 +1,12 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { requireOwnedProject, requireProjectAccess } from "@/lib/auth/guards";
 import { loadBlueprint } from "@/lib/brain/persist";
+import {
+  type MarkPaidResult,
+  testMarkPaidResult,
+} from "@/lib/payments/provenance";
 import {
   applyImprovementHeuristics,
   generateProductPreview,
@@ -61,6 +66,7 @@ async function isPaid(projectId: string): Promise<boolean> {
 export async function getProductPreviewOverview(
   projectId: string,
 ): Promise<ProductPreviewOverview | null> {
+  await requireProjectAccess(projectId);
   const blueprint = await loadBlueprint(projectId);
   if (!blueprint?.business) return null;
 
@@ -134,6 +140,7 @@ export async function generateAndPersistPreview(
   projectId: string,
   options?: { forceNew?: boolean },
 ): Promise<ProductPreviewPayload> {
+  await requireProjectAccess(projectId);
   const blueprint = await loadBlueprint(projectId);
   if (!blueprint?.business) {
     throw new Error("Blueprint is required before product preview.");
@@ -220,6 +227,7 @@ export async function improveProductPreview(
   projectId: string,
   instruction: string,
 ): Promise<ProductPreviewPayload> {
+  await requireProjectAccess(projectId);
   const trimmed = instruction.trim();
   if (!trimmed) throw new Error("Describe what to improve.");
 
@@ -340,6 +348,7 @@ export async function improveProductPreview(
 export async function approveProductPreview(
   projectId: string,
 ): Promise<ProductPreviewPayload> {
+  await requireProjectAccess(projectId);
   const latest = await prisma.productPreviewSession.findFirst({
     where: { projectId, status: { notIn: ["archived", "superseded"] } },
     orderBy: { version: "desc" },
@@ -386,6 +395,7 @@ export async function approveProductPreview(
 }
 
 export async function assertPreviewApproved(projectId: string): Promise<void> {
+  await requireProjectAccess(projectId);
   const approved = await prisma.productPreviewSession.findFirst({
     where: { projectId, status: "approved" },
   });
@@ -408,7 +418,8 @@ export async function assertExecutionUnlocked(projectId: string): Promise<void> 
 
 export async function markProjectPaidAfterCheckout(
   projectId: string,
-): Promise<{ ok: true; status: string }> {
+): Promise<MarkPaidResult> {
+  await requireOwnedProject(projectId);
   await assertPreviewApproved(projectId);
 
   const invoice = await prisma.invoice.findFirst({
@@ -430,7 +441,8 @@ export async function markProjectPaidAfterCheckout(
     data: { status: "building" },
   });
 
-  return { ok: true, status: "building" };
+  // Local "paid"/"building" unlocks the test dashboard. Not a provider charge.
+  return testMarkPaidResult("building");
 }
 
 export async function getSalesPhase(projectId: string): Promise<{
@@ -443,6 +455,7 @@ export async function getSalesPhase(projectId: string): Promise<{
   approvedPreview: boolean;
   paid: boolean;
 }> {
+  await requireProjectAccess(projectId);
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: { status: true },
@@ -475,6 +488,7 @@ export async function getSalesPhase(projectId: string): Promise<{
 }
 
 async function loadMutablePreview(projectId: string) {
+  await requireProjectAccess(projectId);
   const latest = await prisma.productPreviewSession.findFirst({
     where: { projectId, status: { notIn: ["archived", "superseded"] } },
     orderBy: { version: "desc" },

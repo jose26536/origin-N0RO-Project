@@ -1,7 +1,8 @@
 "use server";
+import { requireCustomerBrainMode } from "@/lib/auth/guards";
 
 import { prisma } from "@/lib/db";
-import { loadBlueprint } from "@/lib/brain/persist";
+import { loadBlueprint as loadBlueprintUnchecked } from "@/lib/brain/persist";
 import {
   applyIntelligenceToPackage,
   type RequirementsPackagePayload,
@@ -11,6 +12,12 @@ import {
   type UseCasesOverview,
   type UseCasesPackagePayload,
 } from "@/lib/use-cases";
+
+async function loadBlueprint(projectId: string) {
+  await requireCustomerBrainMode("use_cases", projectId);
+  return loadBlueprintUnchecked(projectId);
+}
+
 
 function parseRequirements(raw: string): RequirementsPackagePayload {
   const pkg = JSON.parse(raw) as RequirementsPackagePayload;
@@ -152,6 +159,7 @@ export async function approveUseCasesPackage(
 ): Promise<UseCasesPackagePayload | null> {
   const row = await prisma.useCasesPackage.findUnique({ where: { id: packageId } });
   if (!row) return null;
+  await requireCustomerBrainMode("use_cases", row.projectId);
 
   const pkg = parseUseCases(row.payload);
   if (pkg.coverage.uncoveredRequirementIds.length > 0) {
@@ -207,6 +215,7 @@ export async function archiveUseCasesPackage(
 ): Promise<UseCasesPackagePayload | null> {
   const row = await prisma.useCasesPackage.findUnique({ where: { id: packageId } });
   if (!row) return null;
+  await requireCustomerBrainMode("use_cases", row.projectId);
   const pkg = parseUseCases(row.payload);
   pkg.status = "archived";
   pkg.updatedAt = new Date().toISOString();
