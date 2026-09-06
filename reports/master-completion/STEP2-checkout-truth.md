@@ -103,9 +103,13 @@ Button: `Confirm test payment`. Dashboard pill: `Test payment confirmed`.
 
 ## 2.5 Tests
 
-Targeted: `src/lib/payments/**/*.test.ts` plus existing ownership guards.
+Targeted: `npx tsx --test src/lib/payments/**/*.test.ts` — 9 pass / 0 fail.
 
-Full suite: recorded after `npm test`.
+Also covered by existing `src/lib/auth/guards.test.ts` (User B cannot mark User A paid).
+
+Full suite after change: **126 pass / 19 fail**.
+
+The 19 failures are **PRE-EXISTING** `Missing DATABASE_URL` at `src/lib/db.ts` import (same count as unmodified `origin/main` and as Step 1.5). Step 2 added 9 passing tests and did not add failures.
 
 ## 2.6 Independent proof
 
@@ -140,4 +144,12 @@ Yes, only if it is **removed from customer `/start` UI** and gated (env or `requ
 
 ## Verdict table (filled after tests)
 
-See the closing table in the agent report. Schema unchanged.
+| Gate | Before | After | Targeted Tests | Full Suite | Independent Proof | Verdict |
+|---|---|---|---|---|---|---|
+| Fake checkout trace | UNKNOWN | Documented in this file | PASS (static chain) | 126 / 19 pre-existing `DATABASE_URL` | BLOCKED — ENVIRONMENT | **PASS** |
+| Customer honesty label | FAIL | Exact TEST MODE string on checkout, dashboard, `/p/[token]` | PASS | same 19 | BLOCKED — ENVIRONMENT | **PASS** |
+| Payment provenance | UNKNOWN | `TEST_INTERNAL_MARK_PAID`; local `paid` ≠ verified | PASS | same 19 | code-level | **PASS** |
+| Commercial claim safety | FAIL | No Stripe/charge claims on this path | PASS | same 19 | BLOCKED — ENVIRONMENT | **PASS** |
+
+Schema unchanged. Fake mark-paid behavior retained.
+
