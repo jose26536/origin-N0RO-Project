@@ -37,6 +37,11 @@ import { BuildAgentView } from "./build-agent/BuildAgentView";
 import { AiFactoryView } from "./ai-factory/AiFactoryView";
 import { ImplementationFactoryView } from "./implementation-factory/ImplementationFactoryView";
 import { ProductionFactoryView } from "./production-factory/ProductionFactoryView";
+import {
+  CUSTOMER_MODE_GATE_MESSAGE,
+  filterNavGroupsForCustomer,
+  isBlueprintModeAllowedForCustomer,
+} from "@/lib/brain/customer-mode-gate";
 
 type BlueprintViewProps = {
   projectId: string;
@@ -172,18 +177,24 @@ export function BlueprintView({ projectId }: BlueprintViewProps) {
     | "knowledge"
   >("home");
 
-  const flatItems = useMemo(
-    () => NAV_GROUPS.flatMap((g) => g.items),
+  const customerNav = useMemo(
+    () => filterNavGroupsForCustomer(NAV_GROUPS),
     [],
+  );
+  const flatItems = useMemo(
+    () => customerNav.flatMap((g) => g.items),
+    [customerNav],
   );
   const activeMeta = flatItems.find((i) => i.id === mode);
 
   const navigate = (id: string) => {
     if (COMMAND_TABS.has(id)) {
+      if (!isBlueprintModeAllowedForCustomer("command_center")) return;
       setMode("command_center");
       setCommandTab(id as typeof commandTab);
       return;
     }
+    if (!isBlueprintModeAllowedForCustomer(id)) return;
     if (id === "command_center") {
       setMode("command_center");
       setCommandTab("home");
@@ -244,6 +255,17 @@ export function BlueprintView({ projectId }: BlueprintViewProps) {
     };
   }, [projectId]);
 
+  if (customerNav.length === 0) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-6">
+        <EmptyState
+          title="Modules unavailable"
+          description={CUSTOMER_MODE_GATE_MESSAGE}
+        />
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="min-h-dvh bg-[#05060a]">
@@ -265,6 +287,9 @@ export function BlueprintView({ projectId }: BlueprintViewProps) {
       </div>
     );
   }
+
+  const can = (m: Mode) =>
+    mode === m && isBlueprintModeAllowedForCustomer(m);
 
   const context = (
     <ContextRail
@@ -318,7 +343,7 @@ export function BlueprintView({ projectId }: BlueprintViewProps) {
       </div>
       {mobileNav ? (
         <div className="border-b border-white/[0.08] bg-[#090b11] px-4 py-3 lg:hidden">
-          {NAV_GROUPS.map((g) => (
+          {customerNav.map((g) => (
             <div key={g.label} className="mb-3">
               <p className="mb-1 text-[10px] uppercase tracking-wider text-[#6b7280]">
                 {g.label}
@@ -350,20 +375,19 @@ export function BlueprintView({ projectId }: BlueprintViewProps) {
       <OsShell
         projectName={blueprint.startupName}
         activeId={mode}
-        groups={NAV_GROUPS}
+        groups={customerNav}
         onNavigate={navigate}
         context={context}
         statusBar={
           <SystemStatusBar
             live={live}
             onOpenSearch={() => {
-              setMode("command_center");
-              setCommandTab("search");
+              navigate("search");
             }}
           />
         }
       >
-        {mode === "command_center" ? (
+        {can("command_center") ? (
           <CommandCenterView
             projectId={projectId}
             onNavigate={navigate}
@@ -373,83 +397,83 @@ export function BlueprintView({ projectId }: BlueprintViewProps) {
             onTabChange={setCommandTab}
           />
         ) : null}
-        {mode === "studio" ? <BlueprintStudio blueprint={blueprint} /> : null}
-        {mode === "intelligence" ? (
+        {can("studio") ? <BlueprintStudio blueprint={blueprint} /> : null}
+        {can("intelligence") ? (
           <BlueprintIntelligence projectId={projectId} />
         ) : null}
-        {mode === "requirements" ? (
+        {can("requirements") ? (
           <RequirementsEngineView projectId={projectId} />
         ) : null}
-        {mode === "use_cases" ? (
+        {can("use_cases") ? (
           <UseCasesEngineView projectId={projectId} />
         ) : null}
-        {mode === "domain_model" ? (
+        {can("domain_model") ? (
           <DomainModelEngineView projectId={projectId} />
         ) : null}
-        {mode === "engineering" ? (
+        {can("engineering") ? (
           <EngineeringBrainView projectId={projectId} />
         ) : null}
-        {mode === "build_planner" ? (
+        {can("build_planner") ? (
           <BuildPlannerView projectId={projectId} />
         ) : null}
-        {mode === "product_generator" ? (
+        {can("product_generator") ? (
           <ProductGeneratorView projectId={projectId} />
         ) : null}
-        {mode === "universal_artifact" ? (
+        {can("universal_artifact") ? (
           <UniversalArtifactGeneratorView projectId={projectId} />
         ) : null}
-        {mode === "backend_package" ? (
+        {can("backend_package") ? (
           <BackendPackageView projectId={projectId} />
         ) : null}
-        {mode === "database_package" ? (
+        {can("database_package") ? (
           <DatabasePackageView projectId={projectId} />
         ) : null}
-        {mode === "api_package" ? (
+        {can("api_package") ? (
           <ApiPackageView projectId={projectId} />
         ) : null}
-        {mode === "frontend_package" ? (
+        {can("frontend_package") ? (
           <FrontendPackageView projectId={projectId} />
         ) : null}
-        {mode === "qa_package" ? (
+        {can("qa_package") ? (
           <QaPackageView projectId={projectId} />
         ) : null}
-        {mode === "project_specification" ? (
+        {can("project_specification") ? (
           <ProjectAssemblyView projectId={projectId} />
         ) : null}
-        {mode === "cursor_package" ? (
+        {can("cursor_package") ? (
           <CursorPackageView projectId={projectId} />
         ) : null}
-        {mode === "claude_package" ? (
+        {can("claude_package") ? (
           <ClaudePackageView projectId={projectId} />
         ) : null}
-        {mode === "github_package" ? (
+        {can("github_package") ? (
           <GitHubPackageView projectId={projectId} />
         ) : null}
-        {mode === "package_orchestrator" ? (
+        {can("package_orchestrator") ? (
           <PackageOrchestratorView projectId={projectId} />
         ) : null}
-        {mode === "control_center" ? (
+        {can("control_center") ? (
           <ControlCenterView projectId={projectId} />
         ) : null}
-        {mode === "knowledge_graph" ? (
+        {can("knowledge_graph") ? (
           <KnowledgeGraphView projectId={projectId} />
         ) : null}
-        {mode === "execution_os" ? (
+        {can("execution_os") ? (
           <ExecutionOsView projectId={projectId} />
         ) : null}
-        {mode === "execution_sandbox" ? (
+        {can("execution_sandbox") ? (
           <ExecutionSandboxView projectId={projectId} />
         ) : null}
-        {mode === "build_agent" ? (
+        {can("build_agent") ? (
           <BuildAgentView projectId={projectId} />
         ) : null}
-        {mode === "ai_factory" ? (
+        {can("ai_factory") ? (
           <AiFactoryView projectId={projectId} />
         ) : null}
-        {mode === "implementation_factory" ? (
+        {can("implementation_factory") ? (
           <ImplementationFactoryView projectId={projectId} />
         ) : null}
-        {mode === "production_factory" ? (
+        {can("production_factory") ? (
           <ProductionFactoryView projectId={projectId} />
         ) : null}
       </OsShell>
