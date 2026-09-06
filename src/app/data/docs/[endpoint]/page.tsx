@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CAPABILITIES } from "@/lib/noro-data/catalog";
+
+export function generateStaticParams() {
+  return CAPABILITIES.map((c) => ({ endpoint: c.id }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ endpoint: string }>;
+}) {
+  const { endpoint } = await params;
+  const spec = CAPABILITIES.find((c) => c.id === endpoint);
+  return {
+    title: spec ? `${spec.id} — NORO Data` : "NORO Data",
+    description: spec?.summary,
+  };
+}
+
+export default async function EndpointDoc({
+  params,
+}: {
+  params: Promise<{ endpoint: string }>;
+}) {
+  const { endpoint } = await params;
+  const spec = CAPABILITIES.find((c) => c.id === endpoint);
+  if (!spec) notFound();
+
+  const sample =
+    spec.id === "fx.convert"
+      ? '{ "base": "EUR", "quote": "USD", "amount": 10 }'
+      : spec.id === "geo.lookup"
+        ? '{ "ip": "1.1.1.1" }'
+        : spec.id.startsWith("web.")
+          ? '{ "url": "https://example.com" }'
+          : '{ "base": "EUR" }';
+
+  const py =
+    spec.category === "web"
+      ? `import requests\n\nr = requests.post(\n  "https://YOUR_HOST/api/v1/noro-data/${spec.category}/${spec.action}",\n  headers={"Authorization": "Bearer nd_sandbox_…"},\n  json={"url": "https://example.com"},\n)\nprint(r.json())`
+      : `import requests\n\nr = requests.post(\n  "https://YOUR_HOST/api/v1/noro-data/${spec.category}/${spec.action}",\n  headers={"Authorization": "Bearer nd_sandbox_…"},\n  json=${sample},\n)\nprint(r.json())`;
+
+  return (
+    <div className="min-h-dvh bg-[#05060a] text-white">
+      <div className="mx-auto max-w-3xl px-5 py-16">
+        <Link href="/data/docs" className="text-[12px] text-[#9b98a8]">
+          ← All endpoints
+        </Link>
+        <h1 className="mt-4 font-display text-4xl">
+          noro.data.{spec.category}.{spec.action}
+        </h1>
+        <p className="mt-3 text-[15px] text-[#9b98a8]">{spec.summary}</p>
+        <dl className="mt-8 grid grid-cols-2 gap-3 text-[13px]">
+          <Fact label="State" value={spec.state} />
+          <Fact label="Credits" value={String(spec.credits)} />
+          <Fact label="Legal" value={spec.legal} />
+          <Fact label="Source class" value={spec.sourceClass} />
+          <Fact
+            label="Redistributable"
+            value={spec.commerciallyRedistributable ? "yes" : "no"}
+          />
+          <Fact label="Accessible" value={spec.accessible ? "yes" : "no"} />
+        </dl>
+        <p className="mt-6 text-[13px] leading-relaxed text-[#9b98a8]">{spec.legalNote}</p>
+        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+          Request
+        </h2>
+        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+          {`POST /api/v1/noro-data/${spec.category}/${spec.action}\n${sample}`}
+        </pre>
+        <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+          Python
+        </h2>
+        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+          {py}
+        </pre>
+        <p className="mt-8 text-[12px] text-[#6b7280]">
+          Raw vs inferred fields are labeled in <code>fieldProvenance</code>. Total provider
+          failure returns an error with <code>fabricated: false</code> — never a silent fake.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-white/[0.06] p-3">
+      <dt className="text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">{label}</dt>
+      <dd className="mt-1">{value}</dd>
+    </div>
+  );
+}

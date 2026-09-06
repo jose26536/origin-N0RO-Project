@@ -1,0 +1,248 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+type Payload = {
+  metrics: {
+    requests: number;
+    errorRate: number;
+    latencyP50: number;
+    latencyP95: number;
+    cacheHitRate: number;
+    signups: number;
+    activationRate: number;
+    freeToPaidConversionRate: number;
+    payingCustomers: number;
+    milestoneTarget: number;
+    supportTickets: number;
+    byEndpoint: Array<{
+      id: string;
+      state: string;
+      requests: number;
+      errors: number;
+      costUsd: number;
+      assumedRevenueUsd: number;
+    }>;
+    accounts: Array<{
+      id: string;
+      email: string;
+      credits: number;
+      paidCentsLifetime: number;
+      expansionFlag: string | null;
+    }>;
+  };
+  capabilities: Array<{ id: string; state: string; legal: string }>;
+  candidates: Array<{ id: string; title: string; priority: number; state: string }>;
+  kill: string[];
+  tickets: Array<{
+    id: string;
+    accountId: string;
+    subject: string;
+    body: string;
+    status: string;
+    createdAt: string;
+    reply?: string;
+  }>;
+  policy: { marginFloorPctAt1000Customers: number; source: string };
+};
+
+export function OperatorConsole({ initial }: { initial: Payload }) {
+  const [data, setData] = useState<Payload>(initial);
+  const [reply, setReply] = useState<Record<string, string>>({});
+
+  async function post(body: Record<string, unknown>) {
+    const res = await fetch("/api/noro-data/operator", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    setData((await res.json()) as Payload);
+  }
+
+  const m = data.metrics;
+
+  return (
+    <div className="min-h-dvh bg-[#05060a] text-stone-100">
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
+              Internal only — never exposed externally
+            </p>
+            <h1 className="font-display text-[36px]">NORO Data operator</h1>
+            <p className="text-[13px] text-stone-500">
+              Provider health, routing, spend, portfolio. Milestone {m.payingCustomers}/
+              {m.milestoneTarget} paying customers.
+            </p>
+          </div>
+          <div className="flex gap-4 text-[13px] text-stone-500">
+            <Link href="/data/console" className="hover:text-stone-200">
+              Customer console
+            </Link>
+            <Link href="/internal/proposals" className="hover:text-stone-200">
+              Proposals
+            </Link>
+          </div>
+        </header>
+
+        <div className="mb-6 grid gap-4 md:grid-cols-4">
+          <Tile label="Requests" value={String(m.requests)} />
+          <Tile label="Error rate" value={`${Math.round(m.errorRate * 1000) / 10}%`} />
+          <Tile label="p95 latency" value={`${m.latencyP95} ms`} />
+          <Tile
+            label="Free→paid"
+            value={`${Math.round(m.freeToPaidConversionRate * 1000) / 10}%`}
+          />
+        </div>
+
+        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+          <h2 className="text-sm font-semibold">Kill switches</h2>
+          <p className="mt-1 text-[12px] text-stone-500">Active: {data.kill.join(", ") || "none"}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {["global", ...data.capabilities.map((c) => c.id)].map((target) => {
+              const on = data.kill.includes(target);
+              return (
+                <button
+                  key={target}
+                  type="button"
+                  onClick={() => void post({ action: "kill", target, on: !on })}
+                  className={`rounded-full px-3 py-1.5 text-[12px] ${
+                    on ? "bg-rose-500/20 text-rose-200" : "border border-white/[0.1] text-stone-400"
+                  }`}
+                >
+                  {on ? "Resume" : "Pause"} {target}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mb-8 overflow-hidden rounded-2xl border border-white/[0.08]">
+          <table className="w-full text-left text-[13px]">
+            <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.12em] text-stone-500">
+              <tr>
+                <th className="px-4 py-3">Capability</th>
+                <th>State</th>
+                <th>Reqs</th>
+                <th>Errors</th>
+                <th>COGS USD</th>
+                <th>Assumed rev</th>
+              </tr>
+            </thead>
+            <tbody>
+              {m.byEndpoint.map((row) => (
+                <tr key={row.id} className="border-t border-white/[0.06]">
+                  <td className="px-4 py-2 font-mono text-[12px]">{row.id}</td>
+                  <td>{row.state}</td>
+                  <td>{row.requests}</td>
+                  <td>{row.errors}</td>
+                  <td>{row.costUsd.toFixed(5)}</td>
+                  <td>{row.assumedRevenueUsd.toFixed(3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+          <h2 className="text-sm font-semibold">Priority board (Stage 3)</h2>
+          <ul className="mt-3 space-y-2 text-[13px]">
+            {[...data.candidates]
+              .sort((a, b) => b.priority - a.priority)
+              .map((c) => (
+                <li key={c.id} className="flex justify-between gap-4">
+                  <span>
+                    {c.title}{" "}
+                    <span className="text-stone-500">({c.state})</span>
+                  </span>
+                  <span className="font-mono text-violet-200">{c.priority}</span>
+                </li>
+              ))}
+          </ul>
+          <p className="mt-3 text-[11px] text-stone-600">{data.policy.source}</p>
+        </section>
+
+        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+          <h2 className="text-sm font-semibold">Accounts / expansion pipeline</h2>
+          <ul className="mt-3 space-y-2 text-[13px]">
+            {m.accounts.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {a.email} · {a.credits} cr · paid {a.paidCentsLifetime}¢
+                </span>
+                <button
+                  type="button"
+                  className="rounded-full border border-white/[0.1] px-2 py-1 text-[11px]"
+                  onClick={() =>
+                    void post({
+                      action: "flag_expansion",
+                      accountId: a.id,
+                      flag: a.expansionFlag ? null : "team-shaped",
+                    })
+                  }
+                >
+                  {a.expansionFlag ?? "flag team-shaped"}
+                </button>
+              </li>
+            ))}
+            {m.accounts.length === 0 ? (
+              <li className="text-stone-500">No accounts yet.</li>
+            ) : null}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border border-white/[0.08] p-5">
+          <h2 className="text-sm font-semibold">Support queue</h2>
+          <div className="mt-3 space-y-4">
+            {data.tickets.map((t) => (
+              <div key={t.id} className="rounded-xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
+                <p className="text-[13px] font-medium">{t.subject}</p>
+                <p className="mt-1 text-[12px] text-stone-500">{t.body}</p>
+                {t.reply ? (
+                  <p className="mt-2 text-[12px] text-emerald-300">{t.reply}</p>
+                ) : (
+                  <form
+                    className="mt-3 flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void post({
+                        action: "reply",
+                        ticketId: t.id,
+                        reply: reply[t.id] ?? "",
+                      });
+                    }}
+                  >
+                    <input
+                      className="flex-1 rounded-lg border border-white/[0.1] bg-black px-3 py-2 text-[12px]"
+                      placeholder="Personal reply — speed is a scored retention lever"
+                      value={reply[t.id] ?? ""}
+                      onChange={(e) =>
+                        setReply((r) => ({ ...r, [t.id]: e.target.value }))
+                      }
+                    />
+                    <button type="submit" className="rounded-full bg-white px-3 py-1 text-[12px] text-black">
+                      Reply
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
+            {data.tickets.length === 0 ? (
+              <p className="text-[13px] text-stone-500">No tickets.</p>
+            ) : null}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
+      <p className="text-[11px] uppercase tracking-[0.14em] text-stone-500">{label}</p>
+      <p className="mt-2 font-display text-[28px] text-stone-50">{value}</p>
+    </div>
+  );
+}
