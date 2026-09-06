@@ -26,6 +26,9 @@ Blueprint → fixed-price proposal → internal review → customer acceptance �
 
 - App: [http://localhost:3000](http://localhost:3000)
 - Internal review: [http://localhost:3000/internal/proposals](http://localhost:3000/internal/proposals)
+- NORO Data (sandbox): [http://localhost:3000/data](http://localhost:3000/data)
+- NORO Data console: `/data/console`
+- NORO Data operator: `/internal/data`
 - Customer proposal: `/p/[token]`
 - PDF: `/p/[token]/pdf`
 

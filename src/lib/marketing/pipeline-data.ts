@@ -47,9 +47,9 @@ export const NAV_LINKS: NavLink[] = [
   { href: "#product", label: "Product" },
   { href: "#how-it-works", label: "How It Works" },
   { href: "#features", label: "Features" },
+  { href: "/data", label: "Data" },
   { href: "#pricing", label: "Pricing" },
   { href: "#docs", label: "Docs" },
-  { href: "#company", label: "Company" },
 ];
 
 export const HERO = {
@@ -317,8 +317,8 @@ export const FOOTER = {
       links: [
         { href: "#features", label: "Features" },
         { href: "#workers", label: "AI Workers" },
+        { href: "/data", label: "NORO Data" },
         { href: "#pricing", label: "Pricing" },
-        { href: "#how-it-works", label: "Roadmap" },
       ],
     },
     {

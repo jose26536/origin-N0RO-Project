@@ -937,3 +937,88 @@ model Invoice {
 
   @@index([proposalId])
 }
+
+model NoroDataAccount {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  plan               String   @default("sandbox")
+  creditBalance      Int      @default(0)
+  killSwitch         Boolean  @default(false)
+  expansionFlag      String?
+  paidCentsLifetime  Int      @default(0)
+  external           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  keys    NoroDataApiKey[]
+  ledger  NoroDataLedger[]
+  usage   NoroDataUsage[]
+  tickets NoroDataTicket[]
+}
+
+model NoroDataApiKey {
+  id         String    @id @default(cuid())
+  accountId  String
+  account    NoroDataAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name       String
+  prefix     String
+  hash       String    @unique
+  scopes     String
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([accountId])
+}
+
+model NoroDataLedger {
+  id        String   @id @default(cuid())
+  accountId String
+  account   NoroDataAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  delta     Int
+  reason    String
+  endpoint  String?
+  requestId String?
+  createdAt DateTime @default(now())
+
+  @@index([accountId, createdAt])
+}
+
+model NoroDataUsage {
+  id        String   @id @default(cuid())
+  accountId String
+  account   NoroDataAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  keyId     String
+  endpoint  String
+  provider  String
+  credits   Int
+  cogsUsd   Float
+  latencyMs Int
+  cacheHit  Boolean
+  status    String
+  errorCode String?
+  createdAt DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([endpoint, createdAt])
+}
+
+model NoroDataTicket {
+  id              String    @id @default(cuid())
+  accountId       String
+  account         NoroDataAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  subject         String
+  body            String
+  status          String    @default("open")
+  reply           String?
+  firstResponseAt DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([accountId, createdAt])
+}
+
+model NoroDataKillSwitch {
+  id        String   @id
+  on        Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
