@@ -4,6 +4,10 @@ import { prisma } from "@/lib/db";
 import { requireOwnedProject, requireProjectAccess } from "@/lib/auth/guards";
 import { loadBlueprint } from "@/lib/brain/persist";
 import {
+  type MarkPaidResult,
+  testMarkPaidResult,
+} from "@/lib/payments/provenance";
+import {
   applyImprovementHeuristics,
   generateProductPreview,
   computeDesignScore,
@@ -414,7 +418,7 @@ export async function assertExecutionUnlocked(projectId: string): Promise<void> 
 
 export async function markProjectPaidAfterCheckout(
   projectId: string,
-): Promise<{ ok: true; status: string }> {
+): Promise<MarkPaidResult> {
   await requireOwnedProject(projectId);
   await assertPreviewApproved(projectId);
 
@@ -437,7 +441,8 @@ export async function markProjectPaidAfterCheckout(
     data: { status: "building" },
   });
 
-  return { ok: true, status: "building" };
+  // Local "paid"/"building" unlocks the test dashboard. Not a provider charge.
+  return testMarkPaidResult("building");
 }
 
 export async function getSalesPhase(projectId: string): Promise<{

@@ -191,7 +191,10 @@ export async function acceptProposal(token: string) {
   return { ...snapshot, invoice };
 }
 
-/** Stripe success / checkout completion — unlocks build phase. */
+/**
+ * TEST / INTERNAL MARK-PAID. Does not call Stripe or any provider.
+ * Unlocks Project.status=building after requireOwnedProject.
+ */
 export async function completeCheckoutForProject(projectId: string) {
   await requireOwnedProject(projectId);
   const { markProjectPaidAfterCheckout } = await import(
