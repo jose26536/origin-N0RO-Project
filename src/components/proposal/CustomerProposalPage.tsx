@@ -7,6 +7,7 @@ import {
 } from "@/lib/actions/proposal";
 import type { ProposalSnapshot } from "@/lib/proposal/types";
 import { CustomerProposalView } from "@/components/proposal/CustomerProposalView";
+import { TEST_MODE_PAYMENT_NOTICE } from "@/lib/payments/provenance";
 
 export function CustomerProposalPage({
   initial,
@@ -30,7 +31,7 @@ export function CustomerProposalPage({
             const next = await acceptProposal(proposal.publicToken);
             setProposal(next);
             setMessage(
-              "Proposal accepted. Deposit invoice is ready for Stripe Checkout.",
+              `Proposal accepted. ${TEST_MODE_PAYMENT_NOTICE} Deposit invoice is a local record only.`,
             );
           } catch (error) {
             setMessage(

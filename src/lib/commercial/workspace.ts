@@ -307,7 +307,7 @@ export function createCommercialWorkspace(input: {
       "Provide brand assets and access credentials promptly",
       "Nominate a single decision-maker for scope calls",
       "Accept or reject milestones within the SLA",
-      "Complete Stripe payment before Execution OS unlocks",
+      "Confirm test-mode payment on NORO (no real charge) before Execution OS unlocks",
     ],
     negotiationLog: [],
     changeLog: [
