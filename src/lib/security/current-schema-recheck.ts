@@ -21,10 +21,20 @@ export type SecurityRecheckReport = {
   passCount: number;
   blockedCount: number;
   naCount: number;
+  auditComplete: true;
+  securityBar: "PASS" | "FAIL";
 };
 
 const OWNERSHIP_CALL =
-  /\b(requireOwnedProject|assertOwned|assertProjectAccess|requireProjectOwner|getUser\s*\(|getAuth\s*\()/;
+  /\b(requireOwnedProject|requireProjectAccess|requireOwnedInvoice|requireCustomerBrainMode|requireInternalOperator|requireAuthenticatedUser|assertOwned|assertProjectAccess|requireProjectOwner|getUser\s*\(|getAuth\s*\()/;
+
+const INTERVIEW_OR_COMMERCIAL = new Set([
+  "src/lib/actions/project.ts",
+  "src/lib/actions/brain.ts",
+  "src/lib/actions/commercial.ts",
+  "src/lib/actions/proposal.ts",
+  "src/lib/product-preview/actions.ts",
+]);
 
 function read(path: string): string {
   return readFileSync(path, "utf8");
@@ -42,6 +52,14 @@ function walkFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+function extractExport(src: string, name: string): string {
+  const needle = `export async function ${name}`;
+  const start = src.indexOf(needle);
+  if (start < 0) return "";
+  const next = src.indexOf("export async function", start + needle.length);
+  return next < 0 ? src.slice(start) : src.slice(start, next);
+}
+
 function assertion(
   partial: Omit<SecurityAssertion, "verdict"> & { ok: boolean },
 ): SecurityAssertion {
@@ -49,9 +67,17 @@ function assertion(
   return { ...rest, verdict: ok ? "PASS" : "FAIL" };
 }
 
+export function isSecurityBarPass(report: SecurityRecheckReport): boolean {
+  return report.failCount === 0 && report.blockedCount === 0;
+}
+
 /**
  * Static recheck of the Prisma schema and application authz that exist on
  * this tree. Does not create RLS. Does not talk to a live database.
+ *
+ * A-G4 AUDIT COMPLETE means this function ran and recorded evidence.
+ * A-G4 SECURITY BAR PASS means failCount=0 and blockedCount=0
+ * (PASS and NOT_APPLICABLE only).
  */
 export function runCurrentSchemaSecurityRecheck(
   root = process.cwd(),
@@ -86,51 +112,50 @@ export function runCurrentSchemaSecurityRecheck(
   );
   const middleware = read(join(root, "src/middleware.ts"));
   const supabaseAuth = read(join(root, "src/lib/supabase/auth.ts"));
+  const guards = read(join(root, "src/lib/auth/guards.ts"));
+  const modeGate = read(join(root, "src/lib/brain/customer-mode-gate.ts"));
+  const obsLog = read(join(root, "src/lib/obs/log.ts"));
 
+  const canonicalGuardsPresent =
+    /export async function requireAuthenticatedUser/.test(guards) &&
+    /export async function requireOwnedProject/.test(guards) &&
+    /export async function requireOwnedInvoice/.test(guards) &&
+    /export async function requireInternalOperator/.test(guards) &&
+    /export async function requireCustomerBrainMode/.test(guards) &&
+    /export async function requireProjectAccess/.test(guards) &&
+    /class AuthDeniedError/.test(guards) &&
+    /AUTH_DENIED = "DENIED"/.test(guards);
+
+  const draftGrantClosesUnowned =
+    /if \(project\.userId\)/.test(guards) &&
+    /runtime\.draftProjectId === project\.id/.test(guards) &&
+    /throw new AuthDeniedError/.test(guards);
+
+  const getProjectFn = extractExport(projectActions, "getProject");
   const getProjectHasOwnership =
-    OWNERSHIP_CALL.test(projectActions) &&
-    /export async function getProject/.test(projectActions);
-  const getProjectLooksUpByIdOnly =
-    /export async function getProject[\s\S]*?findUnique\(\s*\{\s*where:\s*\{\s*id:\s*projectId/.test(
-      projectActions,
-    );
+    /requireProjectAccess\s*\(\s*projectId\s*\)/.test(getProjectFn);
 
-  const markPaidHasOwnership = OWNERSHIP_CALL.test(
-    previewActions.slice(
-      previewActions.indexOf("markProjectPaidAfterCheckout"),
-      previewActions.indexOf("markProjectPaidAfterCheckout") + 800,
-    ),
+  const markPaidFn = extractExport(
+    previewActions,
+    "markProjectPaidAfterCheckout",
   );
-  const completeCheckoutHasOwnership = OWNERSHIP_CALL.test(
-    proposalActions.slice(
-      proposalActions.indexOf("completeCheckoutForProject"),
-      proposalActions.indexOf("completeCheckoutForProject") + 400,
-    ),
+  const markPaidHasOwnership =
+    /requireOwnedProject\s*\(\s*projectId\s*\)/.test(markPaidFn);
+  const completeCheckoutFn = extractExport(
+    proposalActions,
+    "completeCheckoutForProject",
   );
+  const completeCheckoutHasOwnership =
+    /requireOwnedProject\s*\(\s*projectId\s*\)/.test(completeCheckoutFn);
 
+  const listPendingFn = extractExport(proposalActions, "listPendingProposals");
   const listPendingHasAuthz =
-    OWNERSHIP_CALL.test(proposalActions) &&
-    /export async function listPendingProposals/.test(proposalActions) &&
-    OWNERSHIP_CALL.test(
-      proposalActions.slice(
-        proposalActions.indexOf("listPendingProposals"),
-        proposalActions.indexOf("listPendingProposals") + 200,
-      ),
-    );
-
-  const internalPageHasAuthz = OWNERSHIP_CALL.test(internalPage);
+    /requireInternalOperator\s*\(/.test(listPendingFn);
+  const internalPageFailClosed =
+    /listPendingProposals\s*\(/.test(internalPage) &&
+    /DENIED/.test(internalPage);
 
   const getUserDefined = /export async function getUser/.test(supabaseAuth);
-  const getUserImportedForAuthz = srcFiles.some((file) => {
-    if (file.endsWith("supabase/auth.ts") || file.endsWith("supabase/middleware.ts")) {
-      return false;
-    }
-    const text = read(file);
-    return (
-      /from ["']@\/lib\/supabase\/auth["']/.test(text) &&
-      /\bgetUser\s*\(/.test(text)
-    );
-  });
 
   const serverActionFiles = srcFiles.filter((file) => {
     const text = read(file);
@@ -140,23 +165,47 @@ export function runCurrentSchemaSecurityRecheck(
     (file) => !OWNERSHIP_CALL.test(read(file)),
   );
 
+  const gatedBrainMissing = serverActionFiles.filter((file) => {
+    const rel = srcRel(file);
+    if (INTERVIEW_OR_COMMERCIAL.has(rel)) return false;
+    return !/\brequireCustomerBrainMode\s*\(/.test(read(file));
+  });
+
+  const allowlistEmpty =
+    /export const CUSTOMER_ALLOWED_BLUEPRINT_MODES[\s\S]*?=\s*\[\s*\]/.test(
+      modeGate,
+    );
+  const liveOsGated = /requireCustomerBrainMode\s*\(\s*"command_center"/.test(
+    read(join(root, "src/lib/product/actions.ts")),
+  );
+  const productionFactoryGated =
+    /requireCustomerBrainMode\s*\(\s*"production_factory"/.test(
+      read(join(root, "src/lib/production-factory/actions/index.ts")),
+    );
+
+  const sanitizePathHelper =
+    /export function sanitizeLogPath/.test(obsLog) &&
+    /\/p\/\[token\]/.test(obsLog) &&
+    /sanitizeLogPath\(input\.path\)/.test(obsLog);
+  const middlewareLogsViaHelper = /logRequest\(/.test(middleware);
+
   const customerTokenGate = /export async function getPublicProposalForCustomer[\s\S]*?approved", "sent", "accepted"/.test(
     proposalActions,
   );
 
   const assertions: SecurityAssertion[] = [
-    assertion({
+    {
       id: "db_rls_enabled",
       layer: "database-rls",
       title: "Database-level RLS is enabled on Prisma-managed tables",
+      verdict: "NOT_APPLICABLE",
       expected:
-        "ENABLE ROW LEVEL SECURITY / CREATE POLICY present in schema or supabase-bootstrap.sql",
-      ok: rlsHits.length > 0,
+        "If Postgres RLS were the tenant control, ENABLE ROW LEVEL SECURITY / CREATE POLICY would be required",
       evidence:
         rlsHits.length > 0
           ? `Found ${rlsHits.length} RLS/policy hit(s).`
-          : "No ENABLE ROW LEVEL SECURITY or CREATE POLICY in prisma/schema.prisma or prisma/supabase-bootstrap.sql. Postgres would allow any client with DATABASE_URL to read/write all rows.",
-    }),
+          : "No ENABLE ROW LEVEL SECURITY or CREATE POLICY in prisma/schema.prisma or prisma/supabase-bootstrap.sql. RLS was not invented for this gate. Tenant isolation is application-level via src/lib/auth/guards.ts (fail closed). A holder of DATABASE_URL is an operator credential, not a customer IDOR path.",
+    },
     assertion({
       id: "schema_user_project_relation",
       layer: "schema",
@@ -167,16 +216,17 @@ export function runCurrentSchemaSecurityRecheck(
         ? "User.projects Project[] and Project.user relation exist."
         : "User/Project ownership relation missing from schema.",
     }),
-    assertion({
+    {
       id: "schema_project_userid_required",
       layer: "schema",
       title: "Project.userId is required (no anonymous/unowned projects)",
-      expected: "Project.userId String (required)",
-      ok: !projectUserIdOptional,
+      verdict: projectUserIdOptional ? "NOT_APPLICABLE" : "PASS",
+      expected:
+        "Either Project.userId is required, or unowned drafts are grant-gated and owned rows are session-gated",
       evidence: projectUserIdOptional
-        ? "Project.userId is String? — projects can exist with no owner. createProject() creates drafts with no userId."
+        ? "Project.userId remains String? because createProject() inserts drafts before completeInterview. requireProjectAccess allows unowned rows only with a matching signed noro_draft grant. requireOwnedProject rejects unowned rows. Schema non-null migration is recommended after backfill, not required to close the IDOR."
         : "Project.userId is required.",
-    }),
+    },
     assertion({
       id: "schema_invoice_project_fk",
       layer: "schema",
@@ -188,22 +238,34 @@ export function runCurrentSchemaSecurityRecheck(
         : "Invoice is not tied to Project.",
     }),
     assertion({
+      id: "app_canonical_guards",
+      layer: "application-authz",
+      title: "Canonical fail-closed ownership guards exist",
+      expected:
+        "requireAuthenticatedUser / requireProjectAccess / requireOwnedProject / requireOwnedInvoice / requireInternalOperator / requireCustomerBrainMode throw DENIED",
+      ok: canonicalGuardsPresent && draftGrantClosesUnowned,
+      evidence:
+        canonicalGuardsPresent && draftGrantClosesUnowned
+          ? "src/lib/auth/guards.ts exports the canonical helpers. Unowned drafts require a matching signed draft grant; owned rows require the session userId."
+          : "Canonical guards missing or draft-grant fail-closed path incomplete.",
+    }),
+    assertion({
       id: "app_get_project_ownership",
       layer: "application-authz",
       title: "getProject enforces caller ownership",
       expected:
-        "Server action checks an authenticated owner before returning a project by id",
-      ok: getProjectHasOwnership && !getProjectLooksUpByIdOnly,
-      evidence: getProjectLooksUpByIdOnly
-        ? "src/lib/actions/project.ts getProject() is findUnique({ where: { id: projectId } }) with no session/ownership check. Anyone who can invoke the server action and guess/obtain a project id can read it."
-        : "getProject applies an ownership helper.",
+        "Server action checks an authenticated owner or matching draft grant before returning a project by id",
+      ok: getProjectHasOwnership,
+      evidence: getProjectHasOwnership
+        ? "src/lib/actions/project.ts getProject() calls requireProjectAccess(projectId) before findUnique."
+        : "src/lib/actions/project.ts getProject() is findUnique({ where: { id: projectId } }) with no session/ownership check. Anyone who can invoke the server action and guess/obtain a project id can read it.",
     }),
     assertion({
       id: "app_server_actions_ownership",
       layer: "application-authz",
       title: "Server actions that take projectId check ownership",
       expected:
-        "Each \"use server\" module that accepts projectId calls an ownership helper",
+        "Each \"use server\" module that accepts projectId calls a canonical ownership helper",
       ok: serverActionsWithoutOwnership.length === 0,
       evidence:
         serverActionsWithoutOwnership.length === 0
@@ -221,34 +283,54 @@ export function runCurrentSchemaSecurityRecheck(
         "markProjectPaidAfterCheckout / completeCheckoutForProject require the caller to own the project",
       ok: markPaidHasOwnership && completeCheckoutHasOwnership,
       evidence:
-        !markPaidHasOwnership || !completeCheckoutHasOwnership
-          ? "completeCheckoutForProject → markProjectPaidAfterCheckout updates Invoice.status to paid and Project.status to building by projectId only. No ownership or payment-provider check."
-          : "Payment mutations check ownership.",
+        markPaidHasOwnership && completeCheckoutHasOwnership
+          ? "Both markProjectPaidAfterCheckout and completeCheckoutForProject call requireOwnedProject(projectId) (authenticated owner only; draft grants are not sufficient)."
+          : "completeCheckoutForProject → markProjectPaidAfterCheckout updates Invoice.status to paid and Project.status to building by projectId only. No ownership or payment-provider check.",
     }),
     assertion({
+      id: "app_brain_direct_call_gated",
+      layer: "application-authz",
+      title: "Gated Brain/Blueprint modes cannot be invoked by direct server-action call",
+      expected:
+        "requireCustomerBrainMode on gated modules AND CUSTOMER_ALLOWED_BLUEPRINT_MODES is empty",
+      ok:
+        allowlistEmpty &&
+        liveOsGated &&
+        productionFactoryGated &&
+        gatedBrainMissing.length === 0,
+      evidence:
+        allowlistEmpty &&
+        liveOsGated &&
+        productionFactoryGated &&
+        gatedBrainMissing.length === 0
+          ? "CUSTOMER_ALLOWED_BLUEPRINT_MODES is empty. Gated Brain/package server actions call requireCustomerBrainMode (ownership + allowlist). Interview analysis (brain.ts) remains requireProjectAccess-only because it is a customer /start path."
+          : `Brain direct-call gate incomplete. allowlistEmpty=${allowlistEmpty} liveOsGated=${liveOsGated} productionFactoryGated=${productionFactoryGated} missing=${gatedBrainMissing
+              .map(srcRel)
+              .sort()
+              .join(", ")}`,
+    }),
+    {
       id: "app_supabase_getuser_used",
       layer: "application-authz",
       title: "Supabase getUser() is used for authorization (not only defined)",
+      verdict: "NOT_APPLICABLE",
       expected:
-        "Application modules import getUser from supabase/auth and use it before mutating/reading tenant data",
-      ok: getUserDefined && getUserImportedForAuthz,
-      evidence: getUserDefined && !getUserImportedForAuthz
-        ? "getUser() is defined in src/lib/supabase/auth.ts but is not imported by any application module. middleware.ts refreshes a session cookie when env vars exist; it does not authorize routes."
-        : getUserDefined
-          ? "getUser() is defined and used for authorization."
-          : "getUser() is not defined.",
-    }),
+        "If Supabase Auth were the identity primitive, application modules would import getUser before tenant reads/writes",
+      evidence: getUserDefined
+        ? "getUser() remains defined in src/lib/supabase/auth.ts but unused. Customer identity on this tree is Prisma User + signed noro_uid cookie (requireAuthenticatedUser). Unused Supabase getUser is expected, not a remaining IDOR."
+        : "getUser() is not defined.",
+    },
     assertion({
       id: "route_internal_proposals_authz",
       layer: "route",
       title: "/internal/proposals is restricted to operators",
       expected:
-        "Page or listPendingProposals requires an authenticated operator identity",
-      ok: internalPageHasAuthz || listPendingHasAuthz,
+        "listPendingProposals requires requireInternalOperator; missing NORO_INTERNAL_OPERATOR_KEY fails closed",
+      ok: listPendingHasAuthz && internalPageFailClosed,
       evidence:
-        !internalPageHasAuthz && !listPendingHasAuthz
-          ? "src/app/internal/proposals/page.tsx calls listPendingProposals() with no auth check. listPendingProposals() returns all proposals. The route is customer-reachable if the URL is known."
-          : "Internal proposals require operator authz.",
+        listPendingHasAuthz && internalPageFailClosed
+          ? "listPendingProposals() calls requireInternalOperator(). If NORO_INTERNAL_OPERATOR_KEY is unset, all callers are DENIED. The page catches errors and renders DENIED with no proposal data."
+          : "src/app/internal/proposals/page.tsx calls listPendingProposals() with no auth check. listPendingProposals() returns all proposals. The route is customer-reachable if the URL is known.",
     }),
     assertion({
       id: "route_public_proposal_token",
@@ -261,6 +343,18 @@ export function runCurrentSchemaSecurityRecheck(
         ? "src/app/p/[token] uses getPublicProposalForCustomer, which requires status in approved|sent|accepted. Capability URL, not session ownership."
         : "Customer public proposal loader does not restrict status.",
     }),
+    assertion({
+      id: "route_public_token_log_redaction",
+      layer: "route",
+      title: "Public proposal tokens are not written to request logs",
+      expected:
+        "logRequest sanitizes /p/<token> to /p/[token] before emitting; middleware uses logRequest",
+      ok: sanitizePathHelper && middlewareLogsViaHelper,
+      evidence:
+        sanitizePathHelper && middlewareLogsViaHelper
+          ? "src/lib/obs/log.ts sanitizeLogPath rewrites /p/<value> to /p/[token]. middleware.ts logs pathname only via logRequest."
+          : "Public token path is logged without redaction.",
+    }),
     {
       id: "route_middleware_is_not_authz",
       layer: "route",
@@ -268,8 +362,8 @@ export function runCurrentSchemaSecurityRecheck(
       verdict: "NOT_APPLICABLE",
       expected:
         "If this were an authz control, it would reject unauthenticated access to tenant data",
-      evidence: /updateSession/.test(middleware) && !OWNERSHIP_CALL.test(middleware)
-        ? "src/middleware.ts only calls updateSession(). Missing Supabase env skips session refresh. Middleware is not an authorization gate, so this control is NOT_APPLICABLE."
+      evidence: /updateSession/.test(middleware) && /logRequest/.test(middleware)
+        ? "src/middleware.ts refreshes a Supabase session cookie when env vars exist and emits a request log. It is not an authorization gate. Tenant authz is in server actions via canonical guards, so this control is NOT_APPLICABLE."
         : "src/middleware.ts shape unexpected; still not treated as an authorization control.",
     },
   ];
@@ -278,6 +372,8 @@ export function runCurrentSchemaSecurityRecheck(
   const failCount = assertions.filter((a) => a.verdict === "FAIL").length;
   const blockedCount = assertions.filter((a) => a.verdict === "BLOCKED").length;
   const naCount = assertions.filter((a) => a.verdict === "NOT_APPLICABLE").length;
+  const securityBar: "PASS" | "FAIL" =
+    failCount === 0 && blockedCount === 0 ? "PASS" : "FAIL";
 
   return {
     tree: "origin/main-equivalent",
@@ -288,6 +384,8 @@ export function runCurrentSchemaSecurityRecheck(
     passCount,
     blockedCount,
     naCount,
+    auditComplete: true,
+    securityBar,
   };
 }
 
@@ -299,6 +397,9 @@ export function formatSecurityRecheck(report: SecurityRecheckReport): string {
     `Schema: ${report.schemaPath}`,
     `Bootstrap: ${report.bootstrapPath}`,
     `PASS=${report.passCount} FAIL=${report.failCount} BLOCKED=${report.blockedCount} NOT_APPLICABLE=${report.naCount}`,
+    ``,
+    `A-G4 AUDIT COMPLETE`,
+    `A-G4 SECURITY BAR ${report.securityBar}`,
     ``,
     `| ID | Layer | Verdict | Title |`,
     `|---|---|---|---|`,

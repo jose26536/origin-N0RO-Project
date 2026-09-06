@@ -4,6 +4,7 @@ import {
   deliberateObservabilityProbe,
   logRequest,
   redactValue,
+  sanitizeLogPath,
   withObsSink,
   type ObsLogLine,
 } from "./log";
@@ -46,5 +47,40 @@ describe("A-G5 minimal observability", () => {
     });
     assert.match(line.errorMessage ?? "", /\[redacted\]/);
     assert.doesNotMatch(line.errorMessage ?? "", /sk_live_abc/);
+  });
+
+  it("does not log public proposal tokens from /p/<token> paths", async () => {
+    assert.equal(sanitizeLogPath("/p/SECRET_TOKEN_VALUE"), "/p/[token]");
+    assert.equal(
+      sanitizeLogPath("/p/SECRET_TOKEN_VALUE/pdf"),
+      "/p/[token]/pdf",
+    );
+    assert.equal(sanitizeLogPath("/start"), "/start");
+
+    const lines: ObsLogLine[] = [];
+    await withObsSink(
+      (line) => {
+        lines.push(line);
+      },
+      async () => {
+        logRequest({
+          requestId: "req-token",
+          method: "GET",
+          path: "/p/SECRET_TOKEN_VALUE",
+        });
+        logRequest({
+          requestId: "req-token-pdf",
+          method: "GET",
+          path: "/p/SECRET_TOKEN_VALUE/pdf",
+        });
+      },
+    );
+
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0]?.path, "/p/[token]");
+    assert.equal(lines[1]?.path, "/p/[token]/pdf");
+    const dumped = JSON.stringify(lines);
+    assert.equal(dumped.includes("SECRET_TOKEN_VALUE"), false);
+    assert.match(dumped, /\/p\/\[token\]/);
   });
 });
