@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { loadBlueprint } from "@/lib/brain/persist";
 import { runBrainPipeline } from "@/lib/brain/pipeline";
+import { logRequest } from "@/lib/obs/log";
 import {
   ANALYSIS_STAGES,
   type AnalysisStageId,
@@ -51,7 +52,12 @@ export async function startBrainAnalysis(
 
   // Fire and forget — client polls status
   void runBrainPipeline(projectId).catch(async (error) => {
-    console.error("[brain] pipeline failed", error);
+    logRequest({
+      requestId: crypto.randomUUID(),
+      action: "brain.pipeline",
+      path: "/start",
+      error,
+    });
     await prisma.project.update({
       where: { id: projectId },
       data: { analysisStage: "business", status: "analysing" },
