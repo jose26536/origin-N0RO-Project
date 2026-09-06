@@ -65,6 +65,10 @@ function redactErrorMessage(message: string): string {
   );
 }
 
+export function sanitizeLogPath(path: string): string {
+  return path.replace(/^\/p\/[^/]+/i, "/p/[token]");
+}
+
 export function logRequest(input: {
   requestId: string;
   method?: string;
@@ -77,7 +81,7 @@ export function logRequest(input: {
     ts: new Date().toISOString(),
     requestId: input.requestId,
     method: input.method,
-    path: input.path,
+    path: input.path ? sanitizeLogPath(input.path) : input.path,
     action: input.action,
     durationMs: input.durationMs,
   };
