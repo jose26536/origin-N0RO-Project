@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { requireProjectAccess } from "@/lib/auth/guards";
 import type {
   ApiDesignOutput,
   ArchitectureOutput,
@@ -191,6 +192,7 @@ export async function savePricing(projectId: string, data: PricingOutput) {
 }
 
 export async function loadBlueprint(projectId: string) {
+  await requireProjectAccess(projectId);
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     include: {

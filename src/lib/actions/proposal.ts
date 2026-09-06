@@ -1,6 +1,10 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import {
+  requireOwnedProject,
+  requireProjectAccess,
+} from "@/lib/auth/guards";
 import { sendProposalReadyEmail } from "@/lib/proposal/mail";
 import {
   ensureProposalFromBlueprint,
@@ -23,6 +27,7 @@ function appBaseUrl() {
 }
 
 export async function generateProposalForProject(projectId: string) {
+  await requireOwnedProject(projectId);
   const { assertPreviewApproved } = await import("@/lib/product-preview/actions");
   await assertPreviewApproved(projectId);
   return ensureProposalFromBlueprint(projectId);
@@ -180,6 +185,7 @@ export async function acceptProposal(token: string) {
 
 /** Stripe success / checkout completion — unlocks build phase. */
 export async function completeCheckoutForProject(projectId: string) {
+  await requireOwnedProject(projectId);
   const { markProjectPaidAfterCheckout } = await import(
     "@/lib/product-preview/actions"
   );
