@@ -148,11 +148,11 @@ Recheck **executed**. Security bar is **closed** on the Step 1.5 defects: FAIL a
 
 **Targeted:** `npx tsx --test src/lib/security/**/*.test.ts src/lib/auth/**/*.test.ts src/lib/obs/**/*.test.ts src/lib/brain/customer-mode-gate.test.ts` — 35 pass / 0 fail.
 
-**Full suite after change:** recorded in the Step 1.5 commit message / follow-up proof section after `npm test`.
+**Full suite after change:** 117 pass / 19 fail.
 
 **Full suite on unmodified `origin/main` (same environment, no DATABASE_URL):** 79 pass / 19 fail.
 
-The 19 `Missing DATABASE_URL` failures at `src/lib/db.ts` import time are **PRE-EXISTING** on `origin/main`. They are not treated as A-G4 regressions.
+The 19 failures are **PRE-EXISTING**: `Error: Missing DATABASE_URL` at `src/lib/db.ts` import time in package/session test files that import Prisma at module load. Same count as unmodified `origin/main`. Step 1.5 added passing authorization tests and did not add failures.
 
 ## Remaining caveats
 
