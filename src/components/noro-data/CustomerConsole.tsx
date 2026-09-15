@@ -88,8 +88,9 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
         </p>
         <h1 className="mt-2 font-display text-4xl text-white">Get a sandbox key</h1>
         <p className="mt-3 text-[14px] text-[#9b98a8]">
-          No sales call. Email only. This is not a paid product yet — billing is wired as a
-          design, not a charge.
+          No sales call. Email only. After signup you get one <code className="text-white">noro_</code> key
+          (shown once), a playground, usage, and 500 free developer-beta credits. This is not a paid
+          product yet — billing is a design, not a charge.
         </p>
         <form
           className="mt-8 space-y-3"
