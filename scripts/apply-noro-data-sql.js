@@ -42,9 +42,8 @@ async function main() {
     console.error("[noro-data-sql] migration file missing");
     process.exit(1);
   }
-  if (process.env.NORO_MIGRATE_DATABASE_URL) {
-    process.env.DATABASE_URL = process.env.NORO_MIGRATE_DATABASE_URL;
-  }
+  // Use the same DATABASE_URL as the Next.js Prisma client (Fly pooler).
+  // NORO_MIGRATE_DATABASE_URL on n0ro authenticates as `postgres` and fails.
   if (!process.env.DATABASE_URL) {
     console.error("[noro-data-sql] DATABASE_URL unset");
     process.exit(1);

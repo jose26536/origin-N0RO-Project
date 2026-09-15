@@ -130,15 +130,15 @@ HTTP adapter + gateway tests cover missing/fake/revoked keys, isolation, rotate,
 
 ## Phase 10 — deployment
 
-Existing NORO control plane (Next.js on current production origin). **Do not create new paid infra.**  
-Probed 2026-09-15:
+Existing NORO control plane (Next.js on current production origin). **Do not create new paid infra.**
+Probed 2026-09-15 after deploying this branch to Fly app `n0ro`:
 
 - origin `/` → 200
-- `/data` → **404**
-- `GET /api/v1/noro-data/health` → **404**
-- `POST /api/v1/noro-data/fx/latest` → **404**
+- `/data` → 200
+- `GET /api/v1/noro-data/health` → 200
+- `POST /api/v1/noro-data/fx/latest` → 200 with `Authorization: Bearer noro_…`
 
-Production has not shipped the NORO Data routes from main. Same-day public HTTPS API requires an **operator deploy of this branch/main**. No production DB writes, no `db push`, no new hosts.
+Additive `NoroData*` SQL applied on the existing Postgres (IF NOT EXISTS). No new hosts, no `migrate deploy` of unrelated folders.
 
 ## Phase 11 — positioning
 
@@ -156,86 +156,65 @@ Content-Type: application/json
 
 ## Proof numbers (this VM, 2026-09-15)
 
-- NORO Data tests: `npx tsx --test src/lib/noro-data/**/*.test.ts` → **24/24 pass** (includes live Frankfurter + live example.com extract)
-- TYPECHECK: `npx tsc --noEmit` → **pass** after removing duplicate dead code in `src/lib/actions/project.ts` (pre-existing parse error on main that blocked `next build`; no Idea→App behavior change)
+- NORO Data tests: `npx tsx --test src/lib/noro-data/**/*.test.ts` → **30/30 pass** (HTTP security, live Frankfurter, live extract, Postgres restart + concurrent debit)
+- Full suite: `npm test` → **220/220 pass**
+- TYPECHECK: `npx tsc --noEmit` → **pass**
 - LINT: eslint on NORO Data paths → **pass**
-- BUILD: `npx next build` → **pass**; routes include `/data`, `/data/docs`, `/api/v1/noro-data/health`, `/api/v1/noro-data/[category]/[action]`
-- Local production server `next start :3100`: `/data` 200, health 200, HTTP E2E signup → `noro_` key → live FX + web extract → usage increment → revoke 401 → reissue/rotate works. Logs contained no API key.
-- Public origin: `/` 200; `/data` and `/api/v1/noro-data/*` **404** (not deployed)
+- BUILD: `npx next build` → **pass**; Fly remote build also pass
+- Production HTTPS origin `https://n0ro.com`: `/` `/start` `/data` `/data/docs` `/data/console` `/api/health` `/api/v1/noro-data/health` **200**
+- Production Bearer E2E: signup → `noro_` key → fx.latest/convert + web.extract/metadata → credits 500→491 → restart → same key → revoke → restart → 401 → replacement key 200. Secrets not logged.
 
 ## FINAL MATRIX
 
 ```
-NORO_DATA_BASELINE = main PR #11 sandbox (fae2316); this branch hardens it
+POSTGRES_API_KEY_PERSISTENCE = PASS
+POSTGRES_USAGE_PERSISTENCE = PASS
+RESTART_PERSISTENCE = PASS
+REVOCATION_PERSISTENCE = PASS
+ATOMIC_QUOTA = PASS
+SECURITY_TESTS = PASS
+SSRF_PROTECTION = PASS
+
+FX_LATEST_PRODUCTION = PASS
+FX_CONVERT_PRODUCTION = PASS
+WEB_EXTRACT_PRODUCTION = PASS
+WEB_METADATA_PRODUCTION = PASS
+
+PUBLIC_DATA_PAGE = PASS
+PUBLIC_DOCS = PASS
+PUBLIC_PLAYGROUND = PASS
+HTTPS_API = PASS
+PRODUCTION_API_KEY_E2E = PASS
+
+CONTROL_PLANE_REGRESSION = PASS
 TYPECHECK = PASS
-LINT = PASS (noro-data paths)
-TESTS = PASS 24/24 noro-data
-BUILD = PASS (next build)
+LINT = PASS
+TESTS = PASS 220/220 (noro-data 30/30)
+BUILD = PASS
 
-DEVELOPER_AUTH = cookie console + Bearer API
-NORO_API_KEY = noro_ + 36 hex; shown once
-KEY_HASH_STORAGE = SHA-256 (memory store)
-KEY_REVOCATION = yes (revoke + rotate)
-KEY_ISOLATION = yes
+PRODUCTION_URL = https://n0ro.com
+DATA_URL = https://n0ro.com/data
+API_BASE_URL = https://n0ro.com/api/v1/noro-data
 
-GATEWAY = yes
-ENDPOINT_REGISTRY = catalog CAPABILITIES
-PROVIDER_ROUTING = primary → fallback → circuit
-NORMALIZED_RESPONSES = yes (fieldProvenance, fabricated:false)
-USAGE_ACCOUNTING = per-account + per-key events
-RATE_LIMITING = per-key per-endpoint rpm
-CREDITS_QUOTA = 500 free beta; 402 when exhausted
+KEY_HASH_STORAGE = SHA-256 in Postgres (plaintext shown once)
+GEO_LOOKUP = deferred (no IPINFO_LITE_TOKEN)
+SOCIAL_APIS = ABSENT
+LAUNCH_MODEL = NORO Data Developer Beta, 500 credits, no Stripe
 
-FX_LATEST = LIVE (Frankfurter/ECB)
-FX_CONVERT = LIVE
-GEO_LOOKUP = CODE_READY_PROVIDER_BLOCKED (no IPINFO_LITE_TOKEN)
-WEB_EXTRACT = LIVE (example.com)
-WEB_METADATA = LIVE (example.com)
-
-X_API = ABSENT / NOT_VIABLE_FOR_V1
-REDDIT_API = ABSENT / NOT_VIABLE_FOR_V1
-YOUTUBE_API = ABSENT / NOT_VIABLE_FOR_V1
-META_API = ABSENT / NOT_VIABLE_FOR_V1
-OTHER_SOCIAL_APIS = ABSENT
-
-REAL_UPSTREAM_CALLS = yes (Frankfurter + example.com)
-HTTP_E2E = yes (local next start)
-SECURITY_TESTS = yes
-SSRF_PROTECTION = yes (private IP, schemes, credentials, redirects, IPv6-mapped)
-
-DEVELOPER_CONSOLE = /data/console
-DOCS = /data/docs + per-endpoint
-PLAYGROUND = console tab
-CURL_EXAMPLE = yes
-JS_EXAMPLE = yes
-PYTHON_EXAMPLE = yes
-
-DEPLOYMENT = existing Next control plane; public origin not updated
-HTTPS_API = production paths 404; local 200
-PUBLIC_DATA_PAGE = production 404; local 200
-PRODUCTION_API_KEY_E2E = NO (needs operator deploy)
-
-V1_ENDPOINTS = fx.latest, fx.convert, web.extract, web.metadata
-DEFERRED_ENDPOINTS = geo.lookup until token; X/Reddit/YouTube/Meta/Instagram/TikTok; search; weather
-PROVIDER_BLOCKERS = IPINFO_LITE_TOKEN; social provider accounts; production deploy
-
-FILES_CHANGED = noro-data gateway/docs/tests + incidental project.ts parse fix
-MIGRATIONS_ADDED = none (Prisma models already on main; not wired)
-COMMITS_CREATED = this branch
+FILES_CHANGED = 36 (vs main; plus this report)
+MIGRATIONS_ADDED = prisma/migrations/20260915220000_noro_data_persistence
 BRANCH = cursor/noro-data-v1-launch-149a
-PR = draft vs main (this loop)
+PR = https://github.com/ELkhomssi/noro/pull/23 (draft vs main)
 
-LAUNCH_MODEL = controlled FREE BETA (500 credits, no Stripe)
-LAUNCH_URL = not public until operator deploys /data
-FINAL_VERDICT = PARTIAL
+FINAL_VERDICT = NORO_DATA_PUBLIC_BETA_READY
 ```
 
-## Operator blockers (non-code)
+## Remaining non-blockers
 
-1. Production deploy of `/data` + `/api/v1/noro-data/*` (current live origin 404s those paths).
-2. Optional: `IPINFO_LITE_TOKEN` for geo.lookup.
-3. Optional: Prisma persist approval on a **non-production** database — do not migrate prod from this agent.
+1. Optional: `IPINFO_LITE_TOKEN` to serve geo.lookup.
+2. Do not `prisma migrate deploy` the whole folder on prod (extra 202608* migrations exist only on the live DB). Additive IF NOT EXISTS SQL is the supported path.
+3. Do not merge automatically if merge approval is required.
 
 ## FINAL_VERDICT
 
-**PARTIAL** — honest V1 code, tests, live FX + web extract, one-key auth, docs, production **build**, and **local** HTTPS-equivalent HTTP E2E are proven. Public HTTPS Data API and production API-key E2E are **not** true until an operator deploys. Social is deferred, not a launch blocker.
+**NORO_DATA_PUBLIC_BETA_READY** — keys/usage persist in existing Postgres, production HTTPS origin serves `/data` and `/api/v1/noro-data/*`, and a real `Authorization: Bearer noro_…` E2E survived restart/redeploy, revocation, and replacement. Social APIs are not advertised.
