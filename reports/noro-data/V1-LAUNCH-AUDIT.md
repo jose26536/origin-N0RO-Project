@@ -154,6 +154,82 @@ Content-Type: application/json
 { "base": "EUR" }
 ```
 
+## Proof numbers (this VM, 2026-09-15)
+
+- NORO Data tests: `npx tsx --test src/lib/noro-data/**/*.test.ts` → **24/24 pass** (includes live Frankfurter + live example.com extract)
+- TYPECHECK: `npx tsc --noEmit` → **pass** after removing duplicate dead code in `src/lib/actions/project.ts` (pre-existing parse error on main that blocked `next build`; no Idea→App behavior change)
+- LINT: eslint on NORO Data paths → **pass**
+- BUILD: `npx next build` → **pass**; routes include `/data`, `/data/docs`, `/api/v1/noro-data/health`, `/api/v1/noro-data/[category]/[action]`
+- Local production server `next start :3100`: `/data` 200, health 200, HTTP E2E signup → `noro_` key → live FX + web extract → usage increment → revoke 401 → reissue/rotate works. Logs contained no API key.
+- Public origin: `/` 200; `/data` and `/api/v1/noro-data/*` **404** (not deployed)
+
+## FINAL MATRIX
+
+```
+NORO_DATA_BASELINE = main PR #11 sandbox (fae2316); this branch hardens it
+TYPECHECK = PASS
+LINT = PASS (noro-data paths)
+TESTS = PASS 24/24 noro-data
+BUILD = PASS (next build)
+
+DEVELOPER_AUTH = cookie console + Bearer API
+NORO_API_KEY = noro_ + 36 hex; shown once
+KEY_HASH_STORAGE = SHA-256 (memory store)
+KEY_REVOCATION = yes (revoke + rotate)
+KEY_ISOLATION = yes
+
+GATEWAY = yes
+ENDPOINT_REGISTRY = catalog CAPABILITIES
+PROVIDER_ROUTING = primary → fallback → circuit
+NORMALIZED_RESPONSES = yes (fieldProvenance, fabricated:false)
+USAGE_ACCOUNTING = per-account + per-key events
+RATE_LIMITING = per-key per-endpoint rpm
+CREDITS_QUOTA = 500 free beta; 402 when exhausted
+
+FX_LATEST = LIVE (Frankfurter/ECB)
+FX_CONVERT = LIVE
+GEO_LOOKUP = CODE_READY_PROVIDER_BLOCKED (no IPINFO_LITE_TOKEN)
+WEB_EXTRACT = LIVE (example.com)
+WEB_METADATA = LIVE (example.com)
+
+X_API = ABSENT / NOT_VIABLE_FOR_V1
+REDDIT_API = ABSENT / NOT_VIABLE_FOR_V1
+YOUTUBE_API = ABSENT / NOT_VIABLE_FOR_V1
+META_API = ABSENT / NOT_VIABLE_FOR_V1
+OTHER_SOCIAL_APIS = ABSENT
+
+REAL_UPSTREAM_CALLS = yes (Frankfurter + example.com)
+HTTP_E2E = yes (local next start)
+SECURITY_TESTS = yes
+SSRF_PROTECTION = yes (private IP, schemes, credentials, redirects, IPv6-mapped)
+
+DEVELOPER_CONSOLE = /data/console
+DOCS = /data/docs + per-endpoint
+PLAYGROUND = console tab
+CURL_EXAMPLE = yes
+JS_EXAMPLE = yes
+PYTHON_EXAMPLE = yes
+
+DEPLOYMENT = existing Next control plane; public origin not updated
+HTTPS_API = production paths 404; local 200
+PUBLIC_DATA_PAGE = production 404; local 200
+PRODUCTION_API_KEY_E2E = NO (needs operator deploy)
+
+V1_ENDPOINTS = fx.latest, fx.convert, web.extract, web.metadata
+DEFERRED_ENDPOINTS = geo.lookup until token; X/Reddit/YouTube/Meta/Instagram/TikTok; search; weather
+PROVIDER_BLOCKERS = IPINFO_LITE_TOKEN; social provider accounts; production deploy
+
+FILES_CHANGED = noro-data gateway/docs/tests + incidental project.ts parse fix
+MIGRATIONS_ADDED = none (Prisma models already on main; not wired)
+COMMITS_CREATED = this branch
+BRANCH = cursor/noro-data-v1-launch-149a
+PR = draft vs main (this loop)
+
+LAUNCH_MODEL = controlled FREE BETA (500 credits, no Stripe)
+LAUNCH_URL = not public until operator deploys /data
+FINAL_VERDICT = PARTIAL
+```
+
 ## Operator blockers (non-code)
 
 1. Production deploy of `/data` + `/api/v1/noro-data/*` (current live origin 404s those paths).
@@ -162,4 +238,4 @@ Content-Type: application/json
 
 ## FINAL_VERDICT
 
-**PARTIAL** — honest V1 code, tests, live FX + web extract, one-key auth, docs, and production **build** can be proven in this VM. Public HTTPS Data API and production API-key E2E are **not** true until an operator deploys. Social is deferred, not a launch blocker.
+**PARTIAL** — honest V1 code, tests, live FX + web extract, one-key auth, docs, production **build**, and **local** HTTPS-equivalent HTTP E2E are proven. Public HTTPS Data API and production API-key E2E are **not** true until an operator deploys. Social is deferred, not a launch blocker.
