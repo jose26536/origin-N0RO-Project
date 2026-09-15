@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
-import { CAPABILITIES } from "@/lib/noro-data/catalog";
+import { v1Endpoints } from "@/lib/noro-data/catalog";
 import { CREDIT_PACKS, PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 
 export const SESSION_COOKIE = "noro_data_sid";
@@ -13,16 +13,22 @@ export async function readAccountId() {
 export async function requireAccount() {
   const id = await readAccountId();
   if (!id) return null;
-  return getStore().accounts.get(id) ?? null;
+  return (await getStore().getAccount(id)) ?? null;
 }
 
-export function consoleSnapshot(accountId: string) {
+export async function consoleSnapshot(accountId: string) {
   const store = getStore();
-  const account = store.accounts.get(accountId);
+  const account = await store.getAccount(accountId);
   if (!account) return null;
-  const keys = [...store.keys.values()]
-    .filter((k) => k.accountId === accountId)
-    .map((k) => ({
+  const keys = await store.listKeys(accountId);
+  const usage = await store.listUsage(accountId, 50);
+  const tickets = await store.listTickets(accountId);
+  const ledger = await store.listLedger(accountId, 30);
+  const nearCeiling =
+    account.creditBalance <= Math.max(25, PORTFOLIO_POLICY.freeTierCredits * 0.15);
+  return {
+    account,
+    keys: keys.map((k) => ({
       id: k.id,
       name: k.name,
       prefix: k.prefix,
@@ -31,20 +37,12 @@ export function consoleSnapshot(accountId: string) {
       createdAt: k.createdAt,
       lastUsedAt: k.lastUsedAt,
       plaintextOnce: k.plaintextOnce ?? null,
-    }));
-  const usage = store.usage.filter((e) => e.accountId === accountId).slice(-50).reverse();
-  const tickets = store.tickets.filter((t) => t.accountId === accountId).reverse();
-  const ledger = store.ledger.filter((e) => e.accountId === accountId).slice(-30).reverse();
-  const nearCeiling =
-    account.creditBalance <= Math.max(25, PORTFOLIO_POLICY.freeTierCredits * 0.15);
-  return {
-    account,
-    keys,
+    })),
     usage,
     tickets,
     ledger,
     nearCeiling,
-    capabilities: CAPABILITIES,
+    capabilities: v1Endpoints(),
     packs: CREDIT_PACKS,
     policy: PORTFOLIO_POLICY,
   };

@@ -43,8 +43,8 @@ function mockFx(): DataProvider {
 
 async function issueHttpKey(email = "http@example.com") {
   const store = getStore();
-  const account = store.createAccount(email);
-  const issued = store.issueKey(account.id, "primary", ["*"]);
+  const account = await store.createAccount(email);
+  const issued = await store.issueKey(account.id, "primary", ["*"]);
   return { store, account, secret: issued.plaintextOnce!, key: issued };
 }
 
@@ -82,7 +82,7 @@ describe("NORO Data V1 HTTP + security", () => {
     });
     assert.equal(malformed.status, 401);
 
-    store.revokeKey(key.accountId, key.id);
+    await store.revokeKey(key.accountId, key.id);
     const revoked = await handleV1Post({
       authorization: `Bearer ${secret}`,
       category: "fx",
@@ -96,10 +96,10 @@ describe("NORO Data V1 HTTP + security", () => {
 
   it("isolates two accounts and rotates a key", async () => {
     const store = createMemoryStore();
-    const a = store.createAccount("a@example.com");
-    const b = store.createAccount("b@example.com");
-    const keyA = store.issueKey(a.id, "a", ["*"]);
-    const keyB = store.issueKey(b.id, "b", ["*"]);
+    const a = await store.createAccount("a@example.com");
+    const b = await store.createAccount("b@example.com");
+    const keyA = await store.issueKey(a.id, "a", ["*"]);
+    const keyB = await store.issueKey(b.id, "b", ["*"]);
     const gw = createGateway({
       store,
       router: new ProviderRouter([mockFx()]),
@@ -111,8 +111,8 @@ describe("NORO Data V1 HTTP + security", () => {
       input: { base: "EUR" },
     });
     assert.equal(fromA.ok, true);
-    assert.equal(store.accounts.get(a.id)?.creditBalance, 499);
-    assert.equal(store.accounts.get(b.id)?.creditBalance, 500);
+    assert.equal((await store.getAccount(a.id))?.creditBalance, 499);
+    assert.equal((await store.getAccount(b.id))?.creditBalance, 500);
 
     const stolen = await gw.handle({
       apiKey: keyA.plaintextOnce!,
@@ -121,10 +121,10 @@ describe("NORO Data V1 HTTP + security", () => {
       input: { n: 1 },
     });
     assert.equal(stolen.ok, true);
-    assert.equal(store.accounts.get(b.id)?.creditBalance, 500);
+    assert.equal((await store.getAccount(b.id))?.creditBalance, 500);
 
     const previousSecret = keyA.plaintextOnce!;
-    const rotated = store.rotateKey(a.id, keyA.id);
+    const rotated = await store.rotateKey(a.id, keyA.id);
     assert.ok(rotated?.plaintextOnce);
     const oldRejected = await gw.handle({
       apiKey: previousSecret,
@@ -173,8 +173,7 @@ describe("NORO Data V1 HTTP + security", () => {
 
   it("returns 402 when credits are exhausted", async () => {
     const { store, account, secret } = await issueHttpKey("quota@example.com");
-    account.creditBalance = 0;
-    store.accounts.set(account.id, account);
+    await store.forceCreditBalance(account.id, 0);
     const res = await handleV1Post({
       authorization: `Bearer ${secret}`,
       category: "fx",
@@ -193,7 +192,11 @@ describe("NORO Data V1 HTTP + security", () => {
       () => assertPublicHttpUrl("http://169.254.169.254/latest/meta-data"),
       /Private IP/,
     );
-    await assert.rejects(() => assertPublicHttpUrl("http://127.1/secret"), /Private IP/);
+    await assert.rejects(() => assertPublicHttpUrl("http://10.0.0.8/"), /Private IP/);
+    await assert.rejects(() => assertPublicHttpUrl("http://192.168.1.1/"), /Private IP/);
+    await assert.rejects(() => assertPublicHttpUrl("http://172.16.0.1/"), /Private IP/);
+    await assert.rejects(() => assertPublicHttpUrl("http://[fc00::1]/"), /Private IP/);
+    await assert.rejects(() => assertPublicHttpUrl("http://[fe80::1]/"), /Private IP/);
     await assert.rejects(() => assertPublicHttpUrl("http://[::1]/"), /Private IP/);
     await assert.rejects(() => assertPublicHttpUrl("http://[::ffff:127.0.0.1]/"), /Private IP/);
     await assert.rejects(() => assertPublicHttpUrl("http://2130706433/"), /not allowed/);
@@ -224,8 +227,8 @@ describe("NORO Data V1 HTTP + security", () => {
 
   it("maps upstream HTTP failures without leaking secrets", async () => {
     const store = getStore();
-    const account = store.createAccount("up@example.com");
-    const key = store.issueKey(account.id, "k", ["*"]);
+    const account = await store.createAccount("up@example.com");
+    const key = await store.issueKey(account.id, "k", ["*"]);
     const secret = key.plaintextOnce!;
     const statuses = [401, 429, 500] as const;
     for (const status of statuses) {
@@ -251,6 +254,43 @@ describe("NORO Data V1 HTTP + security", () => {
       }
     }
   });
+
+  it("treats extract timeouts as fail-closed upstream errors", async () => {
+    const store = getStore();
+    const account = await store.createAccount("timeout@example.com");
+    const key = await store.issueKey(account.id, "k", ["*"]);
+    const web = createNoroFetchProvider({
+      skipDns: true,
+      fetchImpl: async () => {
+        throw Object.assign(new Error("The operation was aborted due to timeout"), {
+          name: "TimeoutError",
+        });
+      },
+    });
+    const res = await createGateway({ store, router: new ProviderRouter([web]) }).handle({
+      apiKey: key.plaintextOnce!,
+      category: "web",
+      action: "extract",
+      input: { url: "https://example.com/slow" },
+    });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.code, "upstream_failure");
+      assert.equal(res.fabricated, false);
+    }
+  });
+
+  it("does not serve deferred geo.lookup", async () => {
+    const { secret } = await issueHttpKey("geo@example.com");
+    const res = await handleV1Post({
+      authorization: `Bearer ${secret}`,
+      category: "geo",
+      action: "lookup",
+      rawBody: '{"ip":"1.1.1.1"}',
+    });
+    assert.equal(res.status, 400);
+    assert.equal((res.body as { code?: string }).code, "capability_not_served");
+  });
 });
 
 describe("NORO Data live Frankfurter", () => {
@@ -258,8 +298,8 @@ describe("NORO Data live Frankfurter", () => {
     resetStore();
     resetRuntime();
     const store = getStore();
-    const account = store.createAccount("live@example.com");
-    const key = store.issueKey(account.id, "live", ["*"]);
+    const account = await store.createAccount("live@example.com");
+    const key = await store.issueKey(account.id, "live", ["*"]);
     const runtime = getRuntime();
     const res = await runtime.gateway.handle({
       apiKey: key.plaintextOnce!,
@@ -274,15 +314,16 @@ describe("NORO Data live Frankfurter", () => {
     assert.equal(res.data.base, "EUR");
     const rates = res.data.rates as Record<string, number>;
     assert.ok(rates && typeof rates.USD === "number");
-    assert.equal(store.usage.at(-1)?.status, "ok");
+    const usage = await store.listAllUsage();
+    assert.equal(usage.at(-1)?.status, "ok");
   });
 
   it("converts EUR to USD against live ECB rates", async () => {
     resetStore();
     resetRuntime();
     const store = getStore();
-    const account = store.createAccount("convert@example.com");
-    const key = store.issueKey(account.id, "live", ["*"]);
+    const account = await store.createAccount("convert@example.com");
+    const key = await store.issueKey(account.id, "live", ["*"]);
     const res = await handleV1Post({
       authorization: `Bearer ${key.plaintextOnce}`,
       category: "fx",
@@ -299,15 +340,15 @@ describe("NORO Data live Frankfurter", () => {
     assert.equal(typeof body.data?.converted, "number");
     assert.equal(body.data?.source, "ECB statistics");
     assert.equal(body.meta?.creditBalance, 499);
-    assert.equal(store.accounts.get(account.id)?.creditBalance, 499);
+    assert.equal((await store.getAccount(account.id))?.creditBalance, 499);
   });
 
   it("extracts live public HTML from example.com", async () => {
     resetStore();
     resetRuntime();
     const store = getStore();
-    const account = store.createAccount("web@example.com");
-    const key = store.issueKey(account.id, "live", ["*"]);
+    const account = await store.createAccount("web@example.com");
+    const key = await store.issueKey(account.id, "live", ["*"]);
     const res = await handleV1Post({
       authorization: `Bearer ${key.plaintextOnce}`,
       category: "web",

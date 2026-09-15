@@ -1,8 +1,8 @@
 import type { NoroDataStore } from "./store";
 import { CAPABILITIES } from "./catalog";
 
-export function portfolioMetrics(store: NoroDataStore) {
-  const usage = store.usage;
+export async function portfolioMetrics(store: NoroDataStore) {
+  const usage = await store.listAllUsage();
   const ok = usage.filter((e) => e.status === "ok");
   const err = usage.filter((e) => e.status === "error");
   const lat = ok.map((e) => e.latencyMs).sort((a, b) => a - b);
@@ -29,11 +29,11 @@ export function portfolioMetrics(store: NoroDataStore) {
     };
   });
 
-  const accounts = [...store.accounts.values()];
+  const accounts = await store.listAccounts();
   const signups = accounts.length;
   const activated = new Set(usage.map((e) => e.accountId)).size;
   const converted = accounts.filter((a) => a.paidCentsLifetime > 0).length;
-  const tickets = store.tickets;
+  const tickets = await store.listAllTickets();
   const responded = tickets.filter((t) => t.firstResponseAt);
   const responseMs = responded.map(
     (t) =>

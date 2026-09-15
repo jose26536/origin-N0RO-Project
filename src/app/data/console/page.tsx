@@ -9,7 +9,7 @@ export const metadata = {
 
 export default async function DataConsolePage() {
   const id = await readAccountId();
-  const snap = id ? consoleSnapshot(id) : null;
+  const snap = id ? await consoleSnapshot(id) : null;
   return (
     <div className="min-h-dvh bg-[#05060a] text-white">
       <CustomerConsole initial={snap} />

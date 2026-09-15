@@ -16,13 +16,18 @@ function requestId() {
 export function createGateway(deps: GatewayDeps) {
   return {
     async handle(opts: {
-      apiKey: string;
+      apiKey?: string;
+      sessionAccountId?: string;
       category: string;
       action: string;
       input: Record<string, unknown>;
     }): Promise<GatewayResponse> {
       const id = requestId();
-      const key = deps.store.findKey(opts.apiKey);
+      const key = opts.apiKey
+        ? await deps.store.findKey(opts.apiKey)
+        : opts.sessionAccountId
+          ? await deps.store.findActiveKey(opts.sessionAccountId)
+          : undefined;
       if (!key) {
         return {
           ok: false,
@@ -32,7 +37,7 @@ export function createGateway(deps: GatewayDeps) {
           fabricated: false,
         };
       }
-      const account = deps.store.accounts.get(key.accountId);
+      const account = await deps.store.getAccount(key.accountId);
       if (!account) {
         return {
           ok: false,
@@ -42,7 +47,7 @@ export function createGateway(deps: GatewayDeps) {
           fabricated: false,
         };
       }
-      if (account.killSwitch || deps.store.isKilled(key.accountId)) {
+      if (account.killSwitch || (await deps.store.isKilled(key.accountId))) {
         return {
           ok: false,
           requestId: id,
@@ -62,7 +67,7 @@ export function createGateway(deps: GatewayDeps) {
           fabricated: false,
         };
       }
-      if (deps.store.isKilled(spec.id) || deps.store.isKilled("global")) {
+      if ((await deps.store.isKilled(spec.id)) || (await deps.store.isKilled("global"))) {
         return {
           ok: false,
           requestId: id,
@@ -95,8 +100,8 @@ export function createGateway(deps: GatewayDeps) {
       }
 
       const rateBucket = `${key.id}:${spec.id}`;
-      if (deps.store.hitRateLimit(rateBucket, spec.rateLimitPerMinute)) {
-        deps.store.recordUsage({
+      if (await deps.store.hitRateLimit(rateBucket, spec.rateLimitPerMinute)) {
+        await deps.store.recordUsage({
           accountId: account.id,
           keyId: key.id,
           endpoint: spec.id,
@@ -140,7 +145,7 @@ export function createGateway(deps: GatewayDeps) {
       const latencyMs = Date.now() - started;
 
       if (!routed.result.ok) {
-        deps.store.recordUsage({
+        await deps.store.recordUsage({
           accountId: account.id,
           keyId: key.id,
           endpoint: spec.id,
@@ -162,19 +167,30 @@ export function createGateway(deps: GatewayDeps) {
       }
 
       const charged = routed.cached ? 0 : spec.credits;
-      if (charged > 0 && !deps.store.debit(account.id, charged, "api_call", spec.id, id)) {
-        return {
-          ok: false,
-          requestId: id,
-          code: "insufficient_credits",
-          message: "Credits changed underfoot; retry.",
-          fabricated: false,
-        };
+      let creditBalance = account.creditBalance;
+      if (charged > 0) {
+        const debited = await deps.store.debit(
+          account.id,
+          charged,
+          "api_call",
+          spec.id,
+          id,
+        );
+        if (!debited.ok) {
+          return {
+            ok: false,
+            requestId: id,
+            code: "insufficient_credits",
+            message: "Credits changed underfoot; retry.",
+            fabricated: false,
+          };
+        }
+        creditBalance = debited.creditBalance;
       }
 
-      key.lastUsedAt = new Date().toISOString();
+      await deps.store.touchKey(key.id);
       const flat = flattenNormalized(routed.result);
-      deps.store.recordUsage({
+      await deps.store.recordUsage({
         accountId: account.id,
         keyId: key.id,
         endpoint: spec.id,
@@ -196,7 +212,7 @@ export function createGateway(deps: GatewayDeps) {
           provider: routed.providerId,
           cached: routed.cached,
           creditsCharged: charged,
-          creditBalance: account.creditBalance,
+          creditBalance,
           freshnessSlaSeconds: spec.freshnessSlaSeconds,
           commerciallyRedistributable: spec.commerciallyRedistributable,
         },

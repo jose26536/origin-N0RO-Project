@@ -7,6 +7,6 @@ export const metadata = {
   title: "NORO Data operator",
 };
 
-export default function InternalDataPage() {
-  return <OperatorConsole initial={operatorPayload() as never} />;
+export default async function InternalDataPage() {
+  return <OperatorConsole initial={await operatorPayload()} />;
 }

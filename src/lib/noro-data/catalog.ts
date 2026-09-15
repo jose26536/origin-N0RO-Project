@@ -78,7 +78,7 @@ export const CAPABILITIES: CapabilitySpec[] = [
     title: "IP country lookup",
     summary:
       "Country-level IP geolocation and ASN. Attribution and share-alike apply.",
-    state: "internal-beta",
+    state: "deferred",
     sourceClass: "D",
     legal: "CLEARED WITH CONDITIONS",
     legalNote:

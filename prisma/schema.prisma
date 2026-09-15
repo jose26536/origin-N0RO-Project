@@ -1022,3 +1022,13 @@ model NoroDataKillSwitch {
   on        Boolean  @default(false)
   updatedAt DateTime @updatedAt
 }
+
+model NoroDataRateWindow {
+  id        String   @id
+  bucket    String
+  window    Int
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([bucket, window])
+}

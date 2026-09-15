@@ -24,7 +24,7 @@ function cookieOptions() {
 export async function GET() {
   const id = await readAccountId();
   if (!id) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
-  const snap = consoleSnapshot(id);
+  const snap = await consoleSnapshot(id);
   if (!snap) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
   return NextResponse.json({ ok: true, ...snap });
 }
@@ -39,18 +39,19 @@ export async function POST(request: NextRequest) {
     if (!email.includes("@")) {
       return NextResponse.json({ ok: false, error: "Valid email required" }, { status: 400 });
     }
-    const existing = store.findAccountByEmail(email);
-    const account = existing ?? store.createAccount(email, { external: true });
-    if (![...store.keys.values()].some((k) => k.accountId === account.id && !k.revokedAt)) {
-      store.issueKey(account.id, "default", ["*"]);
+    const existing = await store.findAccountByEmail(email);
+    const account = existing ?? (await store.createAccount(email, { external: true }));
+    const keys = await store.listKeys(account.id);
+    if (!keys.some((k) => !k.revokedAt)) {
+      await store.issueKey(account.id, "default", ["*"]);
     }
     const jar = await cookies();
     jar.set(SESSION_COOKIE, account.id, cookieOptions());
-    return NextResponse.json({ ok: true, ...consoleSnapshot(account.id) });
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
   }
 
   const accountId = await readAccountId();
-  if (!accountId || !store.accounts.get(accountId)) {
+  if (!accountId || !(await store.getAccount(accountId))) {
     return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
   }
 
@@ -59,18 +60,18 @@ export async function POST(request: NextRequest) {
     const scopes = Array.isArray(body.scopes)
       ? (body.scopes as unknown[]).map(String)
       : ["*"];
-    store.issueKey(accountId, name, scopes);
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.issueKey(accountId, name, scopes);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "revoke_key") {
-    store.revokeKey(accountId, String(body.keyId ?? ""));
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.revokeKey(accountId, String(body.keyId ?? ""));
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "rotate_key") {
-    store.rotateKey(accountId, String(body.keyId ?? ""));
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.rotateKey(accountId, String(body.keyId ?? ""));
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "support") {
@@ -79,18 +80,16 @@ export async function POST(request: NextRequest) {
     if (!subject || !text) {
       return NextResponse.json({ ok: false, error: "Subject and message required" }, { status: 400 });
     }
-    store.openTicket(accountId, subject, text);
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.openTicket(accountId, subject, text);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "playground") {
     const category = String(body.category ?? "");
     const endpointAction = String(body.endpointAction ?? "");
     const input = (body.input as Record<string, unknown>) ?? {};
-    const key = [...store.keys.values()].find(
-      (k) => k.accountId === accountId && !k.revokedAt && k.plaintextOnce,
-    );
-    if (!key?.plaintextOnce) {
+    const key = await store.findActiveKey(accountId);
+    if (!key) {
       return NextResponse.json({ ok: false, error: "Issue an API key first" }, { status: 400 });
     }
     const spec = CAPABILITIES.find(
@@ -100,12 +99,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: "Unknown endpoint" }, { status: 400 });
     }
     const result = await getRuntime().gateway.handle({
-      apiKey: key.plaintextOnce,
+      sessionAccountId: accountId,
       category,
       action: endpointAction,
       input,
     });
-    return NextResponse.json({ ok: true, result, ...consoleSnapshot(accountId) });
+    return NextResponse.json({ ok: true, result, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "signout") {

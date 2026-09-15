@@ -10,21 +10,66 @@ import { PORTFOLIO_POLICY } from "./policy";
 
 export const NORO_DATA_KEY_PREFIX = "noro_";
 
-function id(prefix: string) {
+export function id(prefix: string) {
   return `${prefix}_${randomBytes(8).toString("hex")}`;
 }
 
-function now() {
+export function now() {
   return new Date().toISOString();
 }
 
-export type NoroDataStore = ReturnType<typeof createMemoryStore>;
+export type DebitResult =
+  | { ok: true; creditBalance: number }
+  | { ok: false };
+
+export type NoroDataStore = {
+  createAccount(email: string, opts?: { external?: boolean }): Promise<AccountRecord>;
+  issueKey(accountId: string, name: string, scopes: string[]): Promise<ApiKeyRecord>;
+  findKey(plaintext: string): Promise<ApiKeyRecord | undefined>;
+  findActiveKey(accountId: string): Promise<ApiKeyRecord | undefined>;
+  getAccount(id: string): Promise<AccountRecord | undefined>;
+  findAccountByEmail(email: string): Promise<AccountRecord | undefined>;
+  listKeys(accountId: string): Promise<ApiKeyRecord[]>;
+  listUsage(accountId: string, limit?: number): Promise<UsageEvent[]>;
+  listTickets(accountId: string): Promise<SupportTicket[]>;
+  listLedger(accountId: string, limit?: number): Promise<LedgerEntry[]>;
+  listAccounts(): Promise<AccountRecord[]>;
+  listAllUsage(): Promise<UsageEvent[]>;
+  listAllTickets(): Promise<SupportTicket[]>;
+  listKill(): Promise<string[]>;
+  revokeKey(accountId: string, keyId: string): Promise<boolean>;
+  rotateKey(
+    accountId: string,
+    keyId: string,
+    name?: string,
+  ): Promise<ApiKeyRecord | undefined>;
+  debit(
+    accountId: string,
+    credits: number,
+    reason: string,
+    endpoint: string,
+    requestId: string,
+  ): Promise<DebitResult>;
+  grant(accountId: string, credits: number, reason: string): Promise<void>;
+  recordUsage(event: Omit<UsageEvent, "id" | "createdAt">): Promise<void>;
+  touchKey(keyId: string): Promise<void>;
+  openTicket(accountId: string, subject: string, body: string): Promise<SupportTicket>;
+  replyTicket(ticketId: string, reply: string): Promise<SupportTicket | undefined>;
+  setKill(target: string, on: boolean): Promise<void>;
+  isKilled(target: string): Promise<boolean>;
+  hitRateLimit(bucket: string, limit: number): Promise<boolean>;
+  forceCreditBalance(accountId: string, credits: number): Promise<void>;
+  flagExpansion(
+    accountId: string,
+    flag: AccountRecord["expansionFlag"],
+  ): Promise<void>;
+};
 
 export function hashSecret(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-export function createMemoryStore() {
+export function createMemoryStore(): NoroDataStore {
   const accounts = new Map<string, AccountRecord>();
   const keys = new Map<string, ApiKeyRecord>();
   const ledger: LedgerEntry[] = [];
@@ -33,16 +78,8 @@ export function createMemoryStore() {
   const kill = new Set<string>();
   const rate = new Map<string, { window: number; count: number }>();
 
-  return {
-    accounts,
-    keys,
-    ledger,
-    usage,
-    tickets,
-    kill,
-    rate,
-
-    createAccount(email: string, opts?: { external?: boolean }) {
+  const store: NoroDataStore = {
+    async createAccount(email: string, opts?: { external?: boolean }) {
       const account: AccountRecord = {
         id: id("acct"),
         email: email.trim().toLowerCase(),
@@ -65,7 +102,7 @@ export function createMemoryStore() {
       return account;
     },
 
-    issueKey(accountId: string, name: string, scopes: string[]) {
+    async issueKey(accountId: string, name: string, scopes: string[]) {
       const secret = `${NORO_DATA_KEY_PREFIX}${randomBytes(18).toString("hex")}`;
       const record: ApiKeyRecord = {
         id: id("key"),
@@ -83,7 +120,7 @@ export function createMemoryStore() {
       return record;
     },
 
-    findKey(plaintext: string): ApiKeyRecord | undefined {
+    async findKey(plaintext: string) {
       const secret = typeof plaintext === "string" ? plaintext.trim() : "";
       if (!secret || !secret.startsWith(NORO_DATA_KEY_PREFIX)) return undefined;
       const hashed = hashSecret(secret);
@@ -93,22 +130,18 @@ export function createMemoryStore() {
       return undefined;
     },
 
-    revokeKey(accountId: string, keyId: string) {
-      const key = keys.get(keyId);
-      if (!key || key.accountId !== accountId) return false;
-      key.revokedAt = now();
-      key.plaintextOnce = undefined;
-      return true;
+    async findActiveKey(accountId: string) {
+      for (const key of keys.values()) {
+        if (key.accountId === accountId && !key.revokedAt) return key;
+      }
+      return undefined;
     },
 
-    rotateKey(accountId: string, keyId: string, name?: string) {
-      const previous = keys.get(keyId);
-      if (!previous || previous.accountId !== accountId) return undefined;
-      this.revokeKey(accountId, keyId);
-      return this.issueKey(accountId, name ?? previous.name, previous.scopes);
+    async getAccount(accountId: string) {
+      return accounts.get(accountId);
     },
 
-    findAccountByEmail(email: string) {
+    async findAccountByEmail(email: string) {
       const needle = email.trim().toLowerCase();
       for (const a of accounts.values()) {
         if (a.email === needle) return a;
@@ -116,10 +149,57 @@ export function createMemoryStore() {
       return undefined;
     },
 
-    debit(accountId: string, credits: number, reason: string, endpoint: string, requestId: string) {
+    async listKeys(accountId: string) {
+      return [...keys.values()].filter((k) => k.accountId === accountId);
+    },
+
+    async listUsage(accountId: string, limit = 50) {
+      return usage.filter((e) => e.accountId === accountId).slice(-limit).reverse();
+    },
+
+    async listTickets(accountId: string) {
+      return tickets.filter((t) => t.accountId === accountId).reverse();
+    },
+
+    async listLedger(accountId: string, limit = 30) {
+      return ledger.filter((e) => e.accountId === accountId).slice(-limit).reverse();
+    },
+
+    async listAccounts() {
+      return [...accounts.values()];
+    },
+
+    async listAllUsage() {
+      return [...usage];
+    },
+
+    async listAllTickets() {
+      return [...tickets];
+    },
+
+    async listKill() {
+      return [...kill];
+    },
+
+    async revokeKey(accountId: string, keyId: string) {
+      const key = keys.get(keyId);
+      if (!key || key.accountId !== accountId) return false;
+      key.revokedAt = now();
+      key.plaintextOnce = undefined;
+      return true;
+    },
+
+    async rotateKey(accountId: string, keyId: string, name?: string) {
+      const previous = keys.get(keyId);
+      if (!previous || previous.accountId !== accountId) return undefined;
+      await store.revokeKey(accountId, keyId);
+      return store.issueKey(accountId, name ?? previous.name, previous.scopes);
+    },
+
+    async debit(accountId, credits, reason, endpoint, requestId) {
       const account = accounts.get(accountId);
-      if (!account) return false;
-      if (account.creditBalance < credits) return false;
+      if (!account) return { ok: false };
+      if (account.creditBalance < credits) return { ok: false };
       account.creditBalance -= credits;
       ledger.push({
         id: id("led"),
@@ -130,10 +210,10 @@ export function createMemoryStore() {
         requestId,
         createdAt: now(),
       });
-      return true;
+      return { ok: true, creditBalance: account.creditBalance };
     },
 
-    grant(accountId: string, credits: number, reason: string) {
+    async grant(accountId, credits, reason) {
       const account = accounts.get(accountId);
       if (!account) return;
       account.creditBalance += credits;
@@ -146,11 +226,16 @@ export function createMemoryStore() {
       });
     },
 
-    recordUsage(event: Omit<UsageEvent, "id" | "createdAt">) {
+    async recordUsage(event) {
       usage.push({ ...event, id: id("use"), createdAt: now() });
     },
 
-    openTicket(accountId: string, subject: string, body: string) {
+    async touchKey(keyId) {
+      const key = keys.get(keyId);
+      if (key) key.lastUsedAt = now();
+    },
+
+    async openTicket(accountId, subject, body) {
       const ticket: SupportTicket = {
         id: id("tkt"),
         accountId,
@@ -164,7 +249,7 @@ export function createMemoryStore() {
       return ticket;
     },
 
-    replyTicket(ticketId: string, reply: string) {
+    async replyTicket(ticketId, reply) {
       const ticket = tickets.find((t) => t.id === ticketId);
       if (!ticket) return undefined;
       ticket.reply = reply;
@@ -173,16 +258,16 @@ export function createMemoryStore() {
       return ticket;
     },
 
-    setKill(target: string, on: boolean) {
+    async setKill(target, on) {
       if (on) kill.add(target);
       else kill.delete(target);
     },
 
-    isKilled(target: string) {
+    async isKilled(target) {
       return kill.has("global") || kill.has(target);
     },
 
-    hitRateLimit(bucket: string, limit: number) {
+    async hitRateLimit(bucket, limit) {
       const window = Math.floor(Date.now() / 60_000);
       const current = rate.get(bucket);
       if (!current || current.window !== window) {
@@ -193,36 +278,43 @@ export function createMemoryStore() {
       return current.count > limit;
     },
 
-    snapshot() {
-      return {
-        accounts: [...accounts.values()].map((a) => ({ ...a })),
-        keys: [...keys.values()].map((k) => ({
-          id: k.id,
-          accountId: k.accountId,
-          name: k.name,
-          prefix: k.prefix,
-          hash: k.hash,
-          scopes: k.scopes,
-          revokedAt: k.revokedAt,
-          createdAt: k.createdAt,
-          lastUsedAt: k.lastUsedAt,
-        })),
-        ledger: [...ledger],
-        usage: [...usage],
-        tickets: [...tickets],
-        kill: [...kill],
-      };
+    async forceCreditBalance(accountId, credits) {
+      const account = accounts.get(accountId);
+      if (account) account.creditBalance = credits;
+    },
+
+    async flagExpansion(accountId, flag) {
+      const account = accounts.get(accountId);
+      if (account) account.expansionFlag = flag;
     },
   };
+
+  return store;
 }
 
 const globalStore = globalThis as unknown as {
   __noroDataStore?: NoroDataStore;
 };
 
+export function shouldUsePrismaStore(): boolean {
+  if (process.env.NORO_DATA_STORE === "memory") return false;
+  if (process.env.NODE_TEST_CONTEXT && process.env.NORO_DATA_PERSIST_TEST !== "1") {
+    return false;
+  }
+  const url = process.env.DATABASE_URL?.trim() ?? "";
+  return Boolean(url) && !url.startsWith("file:");
+}
+
 export function getStore(): NoroDataStore {
   if (!globalStore.__noroDataStore) {
-    globalStore.__noroDataStore = createMemoryStore();
+    if (shouldUsePrismaStore()) {
+      // Lazy load so memory-only unit tests do not construct Prisma.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { createPrismaStore } = require("./persist") as typeof import("./persist");
+      globalStore.__noroDataStore = createPrismaStore();
+    } else {
+      globalStore.__noroDataStore = createMemoryStore();
+    }
   }
   return globalStore.__noroDataStore;
 }
@@ -230,4 +322,9 @@ export function getStore(): NoroDataStore {
 export function resetStore() {
   globalStore.__noroDataStore = createMemoryStore();
   return globalStore.__noroDataStore;
+}
+
+export function setStore(store: NoroDataStore) {
+  globalStore.__noroDataStore = store;
+  return store;
 }

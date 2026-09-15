@@ -38,8 +38,8 @@ export default function DataDocsIndex() {
           Known limitations
         </h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
-          <li>Sandbox keys live in process memory until Prisma persistence is operator-approved.</li>
-          <li>geo.lookup needs an operator-held IPINFO_LITE_TOKEN; without it the API returns provider_unconfigured.</li>
+          <li>API keys are hashed (SHA-256) in Postgres. The secret is shown once at creation.</li>
+          <li>geo.lookup is deferred until an operator-held IPINFO_LITE_TOKEN exists.</li>
           <li>X, Reddit, YouTube, Meta, Instagram, and TikTok are not served.</li>
         </ul>
         <ul className="mt-8 space-y-3">

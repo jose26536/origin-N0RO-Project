@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CAPABILITIES } from "@/lib/noro-data/catalog";
+import { v1Endpoints } from "@/lib/noro-data/catalog";
 import { PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
 
@@ -30,18 +30,16 @@ export function DataLanding() {
 
       <main className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8">
         <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          Product 2 · Free developer beta · One NORO API key
+          NORO Data Developer Beta · One NORO API key
         </p>
         <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white">
-          NORO Data — one key, five real endpoints.
+          One NORO API key. Real FX + Web Data APIs.
         </h1>
         <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-[#9b98a8]">
-          A standalone data API for external developers. Authenticate with{" "}
-          <code className="text-white">Authorization: Bearer noro_…</code>. You do not bring
-          Frankfurter, IPinfo, or site-scrape credentials. X, Reddit, YouTube, and Meta are{" "}
-          <strong className="text-white">not in V1</strong> — they are deferred until NORO holds
-          a permitted provider relationship. Billing is not live: this is a limited free beta
-          (currently <strong className="text-white">0/10</strong> paying customers).
+          Authenticate with <code className="text-white">Authorization: Bearer noro_…</code>.
+          V1 serves ECB-attributed FX and NORO-owned URL extract/metadata. You do not bring
+          upstream credentials. This is a limited free beta (500 credits). Paid billing is not
+          live. X, Reddit, YouTube, Meta, Instagram, and TikTok are not in this beta.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
@@ -105,7 +103,7 @@ export function DataLanding() {
               </tr>
             </thead>
             <tbody>
-              {CAPABILITIES.map((c) => (
+              {v1Endpoints().map((c) => (
                 <tr key={c.id} className="border-t border-white/[0.06]">
                   <td className="px-4 py-3">
                     <Link href={`/data/docs/${c.id}`} className="text-violet-300 hover:text-white">

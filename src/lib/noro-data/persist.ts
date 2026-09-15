@@ -1,0 +1,467 @@
+import type { PrismaClient } from "@prisma/client";
+import { randomBytes } from "node:crypto";
+import { prisma as defaultPrisma } from "../db";
+import { PORTFOLIO_POLICY } from "./policy";
+import {
+  hashSecret,
+  id,
+  NORO_DATA_KEY_PREFIX,
+  now,
+  type DebitResult,
+  type NoroDataStore,
+} from "./store";
+import type {
+  AccountRecord,
+  ApiKeyRecord,
+  LedgerEntry,
+  SupportTicket,
+  UsageEvent,
+} from "./types";
+
+type AccountRow = {
+  id: string;
+  email: string;
+  plan: string;
+  creditBalance: number;
+  killSwitch: boolean;
+  expansionFlag: string | null;
+  paidCentsLifetime: number;
+  external: boolean;
+  createdAt: Date;
+};
+
+type KeyRow = {
+  id: string;
+  accountId: string;
+  name: string;
+  prefix: string;
+  hash: string;
+  scopes: string;
+  revokedAt: Date | null;
+  createdAt: Date;
+  lastUsedAt: Date | null;
+};
+
+function toAccount(row: AccountRow): AccountRecord {
+  return {
+    id: row.id,
+    email: row.email,
+    plan: (row.plan as AccountRecord["plan"]) || "sandbox",
+    creditBalance: row.creditBalance,
+    killSwitch: row.killSwitch,
+    createdAt: row.createdAt.toISOString(),
+    expansionFlag: (row.expansionFlag as AccountRecord["expansionFlag"]) ?? null,
+    paidCentsLifetime: row.paidCentsLifetime,
+    external: row.external,
+  };
+}
+
+function parseScopes(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) return parsed.map(String);
+  } catch {
+    /* scopes stored as comma list */
+  }
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function toKey(row: KeyRow, plaintextOnce?: string): ApiKeyRecord {
+  return {
+    id: row.id,
+    accountId: row.accountId,
+    name: row.name,
+    prefix: row.prefix,
+    hash: row.hash,
+    plaintextOnce,
+    scopes: parseScopes(row.scopes),
+    revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    lastUsedAt: row.lastUsedAt ? row.lastUsedAt.toISOString() : null,
+  };
+}
+
+function toUsage(row: {
+  id: string;
+  accountId: string;
+  keyId: string;
+  endpoint: string;
+  provider: string;
+  credits: number;
+  cogsUsd: number;
+  latencyMs: number;
+  cacheHit: boolean;
+  status: string;
+  errorCode: string | null;
+  createdAt: Date;
+}): UsageEvent {
+  return {
+    id: row.id,
+    accountId: row.accountId,
+    keyId: row.keyId,
+    endpoint: row.endpoint,
+    provider: row.provider,
+    credits: row.credits,
+    cogsUsd: row.cogsUsd,
+    latencyMs: row.latencyMs,
+    cacheHit: row.cacheHit,
+    status: row.status === "ok" ? "ok" : "error",
+    errorCode: row.errorCode ?? undefined,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDataStore {
+  const plaintextOnce = new Map<string, string>();
+  const rateFallback = new Map<string, { window: number; count: number }>();
+
+  const store: NoroDataStore = {
+    async createAccount(email, opts) {
+      const normalized = email.trim().toLowerCase();
+      const existing = await client.noroDataAccount.findUnique({
+        where: { email: normalized },
+      });
+      if (existing) return toAccount(existing);
+      const account = await client.noroDataAccount.create({
+        data: {
+          id: id("acct"),
+          email: normalized,
+          plan: "sandbox",
+          creditBalance: PORTFOLIO_POLICY.freeTierCredits,
+          killSwitch: false,
+          expansionFlag: null,
+          paidCentsLifetime: 0,
+          external: opts?.external ?? true,
+        },
+      });
+      await client.noroDataLedger.create({
+        data: {
+          id: id("led"),
+          accountId: account.id,
+          delta: account.creditBalance,
+          reason: "free_tier_grant",
+        },
+      });
+      return toAccount(account);
+    },
+
+    async issueKey(accountId, name, scopes) {
+      const secret = `${NORO_DATA_KEY_PREFIX}${randomBytes(18).toString("hex")}`;
+      const record = await client.noroDataApiKey.create({
+        data: {
+          id: id("key"),
+          accountId,
+          name,
+          prefix: secret.slice(0, 16),
+          hash: hashSecret(secret),
+          scopes: JSON.stringify(scopes),
+        },
+      });
+      plaintextOnce.set(record.id, secret);
+      return toKey(record, secret);
+    },
+
+    async findKey(plaintext) {
+      const secret = typeof plaintext === "string" ? plaintext.trim() : "";
+      if (!secret || !secret.startsWith(NORO_DATA_KEY_PREFIX)) return undefined;
+      const row = await client.noroDataApiKey.findUnique({
+        where: { hash: hashSecret(secret) },
+      });
+      if (!row || row.revokedAt) return undefined;
+      return toKey(row, plaintextOnce.get(row.id));
+    },
+
+    async findActiveKey(accountId) {
+      const row = await client.noroDataApiKey.findFirst({
+        where: { accountId, revokedAt: null },
+        orderBy: { createdAt: "desc" },
+      });
+      if (!row) return undefined;
+      return toKey(row, plaintextOnce.get(row.id));
+    },
+
+    async getAccount(accountId) {
+      const row = await client.noroDataAccount.findUnique({ where: { id: accountId } });
+      return row ? toAccount(row) : undefined;
+    },
+
+    async findAccountByEmail(email) {
+      const row = await client.noroDataAccount.findUnique({
+        where: { email: email.trim().toLowerCase() },
+      });
+      return row ? toAccount(row) : undefined;
+    },
+
+    async listKeys(accountId) {
+      const rows = await client.noroDataApiKey.findMany({
+        where: { accountId },
+        orderBy: { createdAt: "desc" },
+      });
+      return rows.map((row) => toKey(row, plaintextOnce.get(row.id)));
+    },
+
+    async listUsage(accountId, limit = 50) {
+      const rows = await client.noroDataUsage.findMany({
+        where: { accountId },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      });
+      return rows.map(toUsage);
+    },
+
+    async listTickets(accountId) {
+      const rows = await client.noroDataTicket.findMany({
+        where: { accountId },
+        orderBy: { createdAt: "desc" },
+      });
+      return rows.map((t) => ({
+        id: t.id,
+        accountId: t.accountId,
+        subject: t.subject,
+        body: t.body,
+        status: (t.status as SupportTicket["status"]) || "open",
+        createdAt: t.createdAt.toISOString(),
+        firstResponseAt: t.firstResponseAt ? t.firstResponseAt.toISOString() : null,
+        reply: t.reply ?? undefined,
+      }));
+    },
+
+    async listLedger(accountId, limit = 30) {
+      const rows = await client.noroDataLedger.findMany({
+        where: { accountId },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      });
+      return rows.map(
+        (row): LedgerEntry => ({
+          id: row.id,
+          accountId: row.accountId,
+          delta: row.delta,
+          reason: row.reason,
+          endpoint: row.endpoint ?? undefined,
+          requestId: row.requestId ?? undefined,
+          createdAt: row.createdAt.toISOString(),
+        }),
+      );
+    },
+
+    async listAccounts() {
+      const rows = await client.noroDataAccount.findMany({ orderBy: { createdAt: "desc" } });
+      return rows.map(toAccount);
+    },
+
+    async listAllUsage() {
+      const rows = await client.noroDataUsage.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 500,
+      });
+      return rows.map(toUsage);
+    },
+
+    async listAllTickets() {
+      const rows = await client.noroDataTicket.findMany({ orderBy: { createdAt: "desc" } });
+      return rows.map((t) => ({
+        id: t.id,
+        accountId: t.accountId,
+        subject: t.subject,
+        body: t.body,
+        status: (t.status as SupportTicket["status"]) || "open",
+        createdAt: t.createdAt.toISOString(),
+        firstResponseAt: t.firstResponseAt ? t.firstResponseAt.toISOString() : null,
+        reply: t.reply ?? undefined,
+      }));
+    },
+
+    async listKill() {
+      const rows = await client.noroDataKillSwitch.findMany({ where: { on: true } });
+      return rows.map((r) => r.id);
+    },
+
+    async revokeKey(accountId, keyId) {
+      const row = await client.noroDataApiKey.findUnique({ where: { id: keyId } });
+      if (!row || row.accountId !== accountId) return false;
+      await client.noroDataApiKey.update({
+        where: { id: keyId },
+        data: { revokedAt: new Date() },
+      });
+      plaintextOnce.delete(keyId);
+      return true;
+    },
+
+    async rotateKey(accountId, keyId, name) {
+      const previous = await client.noroDataApiKey.findUnique({ where: { id: keyId } });
+      if (!previous || previous.accountId !== accountId) return undefined;
+      await store.revokeKey(accountId, keyId);
+      return store.issueKey(accountId, name ?? previous.name, parseScopes(previous.scopes));
+    },
+
+    async debit(accountId, credits, reason, endpoint, requestId): Promise<DebitResult> {
+      return client.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<Array<{ creditBalance: number }>>`
+          UPDATE "NoroDataAccount"
+          SET "creditBalance" = "creditBalance" - ${credits},
+              "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = ${accountId} AND "creditBalance" >= ${credits}
+          RETURNING "creditBalance"
+        `;
+        if (rows.length !== 1) return { ok: false as const };
+        await tx.noroDataLedger.create({
+          data: {
+            id: id("led"),
+            accountId,
+            delta: -credits,
+            reason,
+            endpoint,
+            requestId,
+          },
+        });
+        return { ok: true as const, creditBalance: Number(rows[0]!.creditBalance) };
+      });
+    },
+
+    async grant(accountId, credits, reason) {
+      await client.$transaction(async (tx) => {
+        await tx.noroDataAccount.update({
+          where: { id: accountId },
+          data: { creditBalance: { increment: credits } },
+        });
+        await tx.noroDataLedger.create({
+          data: {
+            id: id("led"),
+            accountId,
+            delta: credits,
+            reason,
+          },
+        });
+      });
+    },
+
+    async recordUsage(event) {
+      await client.noroDataUsage.create({
+        data: {
+          id: id("use"),
+          accountId: event.accountId,
+          keyId: event.keyId,
+          endpoint: event.endpoint,
+          provider: event.provider,
+          credits: event.credits,
+          cogsUsd: event.cogsUsd,
+          latencyMs: event.latencyMs,
+          cacheHit: event.cacheHit,
+          status: event.status,
+          errorCode: event.errorCode,
+        },
+      });
+    },
+
+    async touchKey(keyId) {
+      await client.noroDataApiKey.update({
+        where: { id: keyId },
+        data: { lastUsedAt: new Date() },
+      });
+    },
+
+    async openTicket(accountId, subject, body) {
+      const ticket = await client.noroDataTicket.create({
+        data: {
+          id: id("tkt"),
+          accountId,
+          subject,
+          body,
+          status: "open",
+        },
+      });
+      return {
+        id: ticket.id,
+        accountId: ticket.accountId,
+        subject: ticket.subject,
+        body: ticket.body,
+        status: "open",
+        createdAt: ticket.createdAt.toISOString(),
+        firstResponseAt: null,
+      };
+    },
+
+    async replyTicket(ticketId, reply) {
+      const existing = await client.noroDataTicket.findUnique({ where: { id: ticketId } });
+      if (!existing) return undefined;
+      const ticket = await client.noroDataTicket.update({
+        where: { id: ticketId },
+        data: {
+          reply,
+          status: "replied",
+          firstResponseAt: existing.firstResponseAt ?? new Date(),
+        },
+      });
+      return {
+        id: ticket.id,
+        accountId: ticket.accountId,
+        subject: ticket.subject,
+        body: ticket.body,
+        status: "replied",
+        createdAt: ticket.createdAt.toISOString(),
+        firstResponseAt: ticket.firstResponseAt?.toISOString() ?? now(),
+        reply: ticket.reply ?? undefined,
+      };
+    },
+
+    async setKill(target, on) {
+      await client.noroDataKillSwitch.upsert({
+        where: { id: target },
+        create: { id: target, on, updatedAt: new Date() },
+        update: { on },
+      });
+    },
+
+    async isKilled(target) {
+      const rows = await client.noroDataKillSwitch.findMany({
+        where: { id: { in: ["global", target] }, on: true },
+      });
+      return rows.length > 0;
+    },
+
+    async hitRateLimit(bucket, limit) {
+      const window = Math.floor(Date.now() / 60_000);
+      try {
+        await client.$executeRaw`
+          INSERT INTO "NoroDataRateWindow" ("id", "bucket", "window", "count", "updatedAt")
+          VALUES (${id("rw")}, ${bucket}, ${window}, 1, CURRENT_TIMESTAMP)
+          ON CONFLICT ("bucket", "window")
+          DO UPDATE SET "count" = "NoroDataRateWindow"."count" + 1,
+                        "updatedAt" = CURRENT_TIMESTAMP
+        `;
+        const row = await client.noroDataRateWindow.findUnique({
+          where: { bucket_window: { bucket, window } },
+        });
+        return (row?.count ?? 1) > limit;
+      } catch {
+        const current = rateFallback.get(bucket);
+        if (!current || current.window !== window) {
+          rateFallback.set(bucket, { window, count: 1 });
+          return false;
+        }
+        current.count += 1;
+        return current.count > limit;
+      }
+    },
+
+    async forceCreditBalance(accountId, credits) {
+      await client.noroDataAccount.update({
+        where: { id: accountId },
+        data: { creditBalance: credits },
+      });
+    },
+
+    async flagExpansion(accountId, flag) {
+      await client.noroDataAccount.update({
+        where: { id: accountId },
+        data: { expansionFlag: flag },
+      });
+    },
+  };
+
+  return store;
+}
