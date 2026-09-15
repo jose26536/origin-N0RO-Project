@@ -74,7 +74,7 @@ export function DataLanding() {
             },
             {
               title: "Legal gate",
-              body: "Every capability carries accessible ≠ commercially redistributable. V1 is 5 endpoints, not a platform.",
+              body: "Every capability carries accessible ≠ commercially redistributable. V1 is 4 endpoints (geo.lookup deferred), not a platform.",
             },
           ].map((card) => (
             <div
@@ -89,8 +89,8 @@ export function DataLanding() {
 
         <h2 className="mt-16 font-display text-3xl text-white">V1 endpoints</h2>
         <p className="mt-2 text-[13px] text-[#9b98a8]">
-          Capped at 3–5. Free sandbox grant: {PORTFOLIO_POLICY.freeTierCredits} credits
-          (placeholder policy).
+          Free developer beta grant: {PORTFOLIO_POLICY.freeTierCredits} credits. Paid
+          billing is not live.
         </p>
         <div className="mt-6 overflow-hidden rounded-2xl border border-white/[0.08]">
           <table className="w-full text-left text-[13px]">
@@ -113,7 +113,9 @@ export function DataLanding() {
                   </td>
                   <td className="px-4 py-3 text-white">{c.credits}</td>
                   <td className="px-4 py-3 text-[#c4c2d0]">{c.legal}</td>
-                  <td className="px-4 py-3 text-emerald-300">{c.state}</td>
+                  <td className="px-4 py-3 text-emerald-300">
+                    {c.state === "internal-beta" ? "developer beta" : c.state}
+                  </td>
                 </tr>
               ))}
             </tbody>

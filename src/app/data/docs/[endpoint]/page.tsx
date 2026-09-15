@@ -38,7 +38,8 @@ export default async function EndpointDoc({
           : '{ "base": "EUR" }';
 
   const host =
-    (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "") || "https://YOUR_HOST";
+    (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "https://n0ro.com")
+      .replace(/\/$/, "") || "https://n0ro.com";
   const path = `/api/v1/noro-data/${spec.category}/${spec.action}`;
   const curl = `curl -sS ${host}${path} \\\n  -H "Authorization: Bearer noro_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${sample}'`;
   const js = `const res = await fetch("${host}${path}", {\n  method: "POST",\n  headers: {\n    Authorization: "Bearer noro_YOUR_KEY",\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(${sample}),\n});\nconsole.log(await res.json());`;

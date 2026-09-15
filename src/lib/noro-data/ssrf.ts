@@ -66,7 +66,10 @@ export async function assertPublicHttpUrl(
     host.endsWith(".localhost") ||
     host.endsWith(".internal") ||
     host.endsWith(".local") ||
-    /^\d+$/.test(host)
+    /^\d+$/.test(host) ||
+    /^0x[0-9a-f]+$/i.test(host) ||
+    /^0[0-7.]+$/.test(host) ||
+    /^(?:\d{1,3}\.){1,2}\d{1,3}$/.test(host)
   ) {
     throw new UnsafeUrlError("This host is not allowed");
   }

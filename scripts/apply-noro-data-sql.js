@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+/**
+ * Additive NoroData DDL via PrismaClient (same DATABASE_URL as the app).
+ * Prisma 6 `db execute` + prisma.config.ts is unreliable on Fly.
+ * Never prints connection strings.
+ */
+const fs = require("fs");
+const path = require("path");
+const { PrismaClient } = require("@prisma/client");
+
+function splitSql(sql) {
+  const statements = [];
+  let buf = "";
+  let inDo = false;
+  for (const line of sql.split("\n")) {
+    const trimmed = line.trim();
+    if (!inDo && (trimmed === "" || trimmed.startsWith("--"))) continue;
+    if (/^DO\s+\$\$/.test(trimmed)) inDo = true;
+    buf += `${line}\n`;
+    if (inDo && /END\s+\$\$;?\s*$/.test(trimmed)) {
+      statements.push(buf.trim());
+      buf = "";
+      inDo = false;
+      continue;
+    }
+    if (!inDo && trimmed.endsWith(";")) {
+      statements.push(buf.trim());
+      buf = "";
+    }
+  }
+  if (buf.trim()) statements.push(buf.trim());
+  return statements;
+}
+
+async function main() {
+  const file = path.join(
+    __dirname,
+    "..",
+    "prisma/migrations/20260915220000_noro_data_persistence/migration.sql",
+  );
+  if (!fs.existsSync(file)) {
+    console.error("[noro-data-sql] migration file missing");
+    process.exit(1);
+  }
+  if (process.env.NORO_MIGRATE_DATABASE_URL) {
+    process.env.DATABASE_URL = process.env.NORO_MIGRATE_DATABASE_URL;
+  }
+  if (!process.env.DATABASE_URL) {
+    console.error("[noro-data-sql] DATABASE_URL unset");
+    process.exit(1);
+  }
+  const sql = fs.readFileSync(file, "utf8");
+  const prisma = new PrismaClient();
+  try {
+    for (const stmt of splitSql(sql)) {
+      await prisma.$executeRawUnsafe(stmt);
+    }
+    const tables = await prisma.$queryRawUnsafe(
+      "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'NoroData%' ORDER BY 1",
+    );
+    console.log(
+      "[noro-data-sql] tables",
+      tables.map((t) => t.tablename).join(","),
+    );
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((err) => {
+  console.error("[noro-data-sql] fail", err.name, String(err.message || err).slice(0, 180));
+  process.exit(1);
+});

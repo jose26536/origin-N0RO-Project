@@ -199,7 +199,12 @@ describe("NORO Data V1 HTTP + security", () => {
     await assert.rejects(() => assertPublicHttpUrl("http://[fe80::1]/"), /Private IP/);
     await assert.rejects(() => assertPublicHttpUrl("http://[::1]/"), /Private IP/);
     await assert.rejects(() => assertPublicHttpUrl("http://[::ffff:127.0.0.1]/"), /Private IP/);
+    await assert.rejects(() => assertPublicHttpUrl("http://[fd12:3456:789a:1::1]/"), /Private IP/);
     await assert.rejects(() => assertPublicHttpUrl("http://2130706433/"), /not allowed/);
+    await assert.rejects(() => assertPublicHttpUrl("http://0x7f000001/"), /not allowed/);
+    await assert.rejects(() => assertPublicHttpUrl("http://127.1/"), /not allowed/);
+    await assert.rejects(() => assertPublicHttpUrl("http://localhost/"), /not allowed/);
+    await assert.rejects(() => assertPublicHttpUrl("http://localtest.me/"), /private|not allowed/i);
     await assert.rejects(
       () => assertPublicHttpUrl("http://user:pass@example.com/"),
       /credentials/,
@@ -278,6 +283,38 @@ describe("NORO Data V1 HTTP + security", () => {
       assert.equal(res.code, "upstream_failure");
       assert.equal(res.fabricated, false);
     }
+  });
+
+  it("returns 429 when the per-key rate limit is exceeded", async () => {
+    const { secret } = await issueHttpKey("ratelimit@example.com");
+    let limited = false;
+    for (let i = 0; i < 62; i += 1) {
+      const res = await handleV1Post({
+        authorization: `Bearer ${secret}`,
+        category: "fx",
+        action: "latest",
+        rawBody: `{"i":${i}}`,
+      });
+      if (res.status === 429) {
+        limited = true;
+        assert.equal((res.body as { code?: string }).code, "rate_limited");
+        break;
+      }
+    }
+    assert.equal(limited, true);
+  });
+
+  it("fails closed on localhost extract over the HTTP adapter", async () => {
+    const { secret } = await issueHttpKey("ssrf-http@example.com");
+    const res = await handleV1Post({
+      authorization: `Bearer ${secret}`,
+      category: "web",
+      action: "extract",
+      rawBody: JSON.stringify({ url: "http://127.0.0.1/" }),
+    });
+    assert.equal(res.status, 400);
+    assert.equal((res.body as { ok?: boolean }).ok, false);
+    assert.equal((res.body as { fabricated?: boolean }).fabricated, false);
   });
 
   it("does not serve deferred geo.lookup", async () => {

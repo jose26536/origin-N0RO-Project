@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CAPABILITIES } from "@/lib/noro-data/catalog";
+import { CAPABILITIES, v1Endpoints } from "@/lib/noro-data/catalog";
 
 export const metadata = {
   title: "NORO Data docs",
@@ -43,7 +43,7 @@ export default function DataDocsIndex() {
           <li>X, Reddit, YouTube, Meta, Instagram, and TikTok are not served.</li>
         </ul>
         <ul className="mt-8 space-y-3">
-          {CAPABILITIES.map((c) => (
+          {v1Endpoints().map((c) => (
             <li key={c.id}>
               <Link
                 href={`/data/docs/${c.id}`}
@@ -55,6 +55,11 @@ export default function DataDocsIndex() {
             </li>
           ))}
         </ul>
+        {CAPABILITIES.filter((c) => c.state === "deferred").map((c) => (
+          <p key={c.id} className="mt-4 text-[13px] text-[#6b7280]">
+            Deferred: noro.data.{c.category}.{c.action} — {c.summary}
+          </p>
+        ))}
         <p className="mt-10 text-[13px] text-[#6b7280]">
           <Link href="/data">← NORO Data</Link>
         </p>
