@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRuntime } from "@/lib/noro-data/runtime";
+import { handleV1Post, NORO_DATA_MAX_BODY_BYTES } from "@/lib/noro-data/http";
 
 export const runtime = "nodejs";
 
@@ -8,32 +8,38 @@ export async function POST(
   context: { params: Promise<{ category: string; action: string }> },
 ) {
   const { category, action } = await context.params;
-  const auth = request.headers.get("authorization") ?? "";
-  const apiKey = auth.toLowerCase().startsWith("bearer ")
-    ? auth.slice(7).trim()
-    : "";
-  let input: Record<string, unknown> = {};
-  try {
-    input = (await request.json()) as Record<string, unknown>;
-  } catch {
-    input = {};
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > NORO_DATA_MAX_BODY_BYTES) {
+    return NextResponse.json(
+      {
+        ok: false,
+        requestId: "rejected",
+        code: "payload_too_large",
+        message: `JSON body must be ≤ ${NORO_DATA_MAX_BODY_BYTES} bytes.`,
+        fabricated: false,
+      },
+      { status: 413 },
+    );
   }
-  const result = await getRuntime().gateway.handle({
-    apiKey,
+  const raw = await request.text();
+  const result = await handleV1Post({
+    authorization: request.headers.get("authorization"),
     category,
     action,
-    input,
+    rawBody: raw,
+    contentLength: Number.isFinite(declared) ? declared : undefined,
   });
-  const status = result.ok
-    ? 200
-    : result.code === "unauthorized"
-      ? 401
-      : result.code === "rate_limited"
-        ? 429
-        : result.code === "insufficient_credits"
-          ? 402
-          : result.code === "kill_switch"
-            ? 423
-            : 400;
-  return NextResponse.json(result, { status });
+  return NextResponse.json(result.body, { status: result.status });
+}
+
+export async function GET() {
+  return NextResponse.json(
+    {
+      ok: false,
+      code: "method_not_allowed",
+      message: "Use POST. Health: GET /api/v1/noro-data/health",
+      fabricated: false,
+    },
+    { status: 405 },
+  );
 }

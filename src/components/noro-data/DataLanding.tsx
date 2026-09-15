@@ -30,16 +30,18 @@ export function DataLanding() {
 
       <main className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8">
         <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          Product 2 of 2 · Sandbox · Internal beta · Not for sale this cycle
+          Product 2 · Free developer beta · One NORO API key
         </p>
         <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white">
-          NORO Data — one API gateway, many capabilities.
+          NORO Data — one key, five real endpoints.
         </h1>
         <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-[#9b98a8]">
-          A standalone data / API / intelligence product for external developers.
-          The App Factory is an internal customer, not the reason this exists.
-          Milestone #1 is 10 real external paying API customers — currently{" "}
-          <strong className="text-white">0/10</strong>.
+          A standalone data API for external developers. Authenticate with{" "}
+          <code className="text-white">Authorization: Bearer noro_…</code>. You do not bring
+          Frankfurter, IPinfo, or site-scrape credentials. X, Reddit, YouTube, and Meta are{" "}
+          <strong className="text-white">not in V1</strong> — they are deferred until NORO holds
+          a permitted provider relationship. Billing is not live: this is a limited free beta
+          (currently <strong className="text-white">0/10</strong> paying customers).
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link

@@ -16,9 +16,32 @@ export default function DataDocsIndex() {
         <h1 className="mt-2 font-display text-4xl">NORO Data API</h1>
         <p className="mt-3 text-[14px] text-[#9b98a8]">
           POST <code>/api/v1/noro-data/&lt;category&gt;/&lt;action&gt;</code> with{" "}
-          <code>Authorization: Bearer nd_sandbox_…</code>. Upstream credentials never leave the
-          gateway.
+          <code>Authorization: Bearer noro_…</code>. One NORO key. Upstream credentials never
+          leave the gateway. X / Reddit / YouTube / Meta are <strong>not</strong> in V1.
         </p>
+        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+          Quick start
+        </h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-[14px] text-[#9b98a8]">
+          <li>Open /data/console and create a sandbox account.</li>
+          <li>Copy the key (shown once). Prefix is noro_.</li>
+          <li>
+            POST JSON to /api/v1/noro-data/fx/latest with the Bearer header.
+          </li>
+          <li>Health: GET /api/v1/noro-data/health (no key).</li>
+        </ol>
+        <p className="mt-4 text-[13px] text-[#6b7280]">
+          Free beta limits: 500 starter credits, per-endpoint rate limits, 32 KiB JSON bodies.
+          Paid billing is not live. Keys are hashed (SHA-256); the secret is shown once.
+        </p>
+        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+          Known limitations
+        </h2>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
+          <li>Sandbox keys live in process memory until Prisma persistence is operator-approved.</li>
+          <li>geo.lookup needs an operator-held IPINFO_LITE_TOKEN; without it the API returns provider_unconfigured.</li>
+          <li>X, Reddit, YouTube, Meta, Instagram, and TikTok are not served.</li>
+        </ul>
         <ul className="mt-8 space-y-3">
           {CAPABILITIES.map((c) => (
             <li key={c.id}>

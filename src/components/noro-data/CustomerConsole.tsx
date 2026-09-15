@@ -204,13 +204,22 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
                 {k.revokedAt ? (
                   <span className="text-rose-300">revoked</span>
                 ) : (
-                  <button
-                    type="button"
-                    className="text-[#9b98a8] hover:text-white"
-                    onClick={() => void post({ action: "revoke_key", keyId: k.id })}
-                  >
-                    Revoke
-                  </button>
+                  <span className="flex gap-3">
+                    <button
+                      type="button"
+                      className="text-[#9b98a8] hover:text-white"
+                      onClick={() => void post({ action: "revoke_key", keyId: k.id })}
+                    >
+                      Revoke
+                    </button>
+                    <button
+                      type="button"
+                      className="text-[#9b98a8] hover:text-white"
+                      onClick={() => void post({ action: "rotate_key", keyId: k.id })}
+                    >
+                      Rotate
+                    </button>
+                  </span>
                 )}
               </div>
               <p className="mt-2 font-mono text-[12px] text-violet-200">

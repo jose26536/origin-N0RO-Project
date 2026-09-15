@@ -37,10 +37,15 @@ export default async function EndpointDoc({
           ? '{ "url": "https://example.com" }'
           : '{ "base": "EUR" }';
 
+  const host =
+    (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "") || "https://YOUR_HOST";
+  const path = `/api/v1/noro-data/${spec.category}/${spec.action}`;
+  const curl = `curl -sS ${host}${path} \\\n  -H "Authorization: Bearer noro_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${sample}'`;
+  const js = `const res = await fetch("${host}${path}", {\n  method: "POST",\n  headers: {\n    Authorization: "Bearer noro_YOUR_KEY",\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(${sample}),\n});\nconsole.log(await res.json());`;
   const py =
     spec.category === "web"
-      ? `import requests\n\nr = requests.post(\n  "https://YOUR_HOST/api/v1/noro-data/${spec.category}/${spec.action}",\n  headers={"Authorization": "Bearer nd_sandbox_…"},\n  json={"url": "https://example.com"},\n)\nprint(r.json())`
-      : `import requests\n\nr = requests.post(\n  "https://YOUR_HOST/api/v1/noro-data/${spec.category}/${spec.action}",\n  headers={"Authorization": "Bearer nd_sandbox_…"},\n  json=${sample},\n)\nprint(r.json())`;
+      ? `import requests\n\nr = requests.post(\n  "${host}${path}",\n  headers={"Authorization": "Bearer noro_YOUR_KEY"},\n  json={"url": "https://example.com"},\n)\nprint(r.json())`
+      : `import requests\n\nr = requests.post(\n  "${host}${path}",\n  headers={"Authorization": "Bearer noro_YOUR_KEY"},\n  json=${sample},\n)\nprint(r.json())`;
 
   return (
     <div className="min-h-dvh bg-[#05060a] text-white">
@@ -69,6 +74,18 @@ export default async function EndpointDoc({
         </h2>
         <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
           {`POST /api/v1/noro-data/${spec.category}/${spec.action}\n${sample}`}
+        </pre>
+        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+          cURL
+        </h2>
+        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+          {curl}
+        </pre>
+        <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+          JavaScript
+        </h2>
+        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+          {js}
         </pre>
         <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
           Python

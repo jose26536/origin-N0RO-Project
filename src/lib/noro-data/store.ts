@@ -8,6 +8,8 @@ import type {
 } from "./types";
 import { PORTFOLIO_POLICY } from "./policy";
 
+export const NORO_DATA_KEY_PREFIX = "noro_";
+
 function id(prefix: string) {
   return `${prefix}_${randomBytes(8).toString("hex")}`;
 }
@@ -64,7 +66,7 @@ export function createMemoryStore() {
     },
 
     issueKey(accountId: string, name: string, scopes: string[]) {
-      const secret = `nd_sandbox_${randomBytes(18).toString("hex")}`;
+      const secret = `${NORO_DATA_KEY_PREFIX}${randomBytes(18).toString("hex")}`;
       const record: ApiKeyRecord = {
         id: id("key"),
         accountId,
@@ -82,11 +84,28 @@ export function createMemoryStore() {
     },
 
     findKey(plaintext: string): ApiKeyRecord | undefined {
-      const hashed = hashSecret(plaintext);
+      const secret = typeof plaintext === "string" ? plaintext.trim() : "";
+      if (!secret || !secret.startsWith(NORO_DATA_KEY_PREFIX)) return undefined;
+      const hashed = hashSecret(secret);
       for (const key of keys.values()) {
         if (key.hash === hashed && !key.revokedAt) return key;
       }
       return undefined;
+    },
+
+    revokeKey(accountId: string, keyId: string) {
+      const key = keys.get(keyId);
+      if (!key || key.accountId !== accountId) return false;
+      key.revokedAt = now();
+      key.plaintextOnce = undefined;
+      return true;
+    },
+
+    rotateKey(accountId: string, keyId: string, name?: string) {
+      const previous = keys.get(keyId);
+      if (!previous || previous.accountId !== accountId) return undefined;
+      this.revokeKey(accountId, keyId);
+      return this.issueKey(accountId, name ?? previous.name, previous.scopes);
     },
 
     findAccountByEmail(email: string) {

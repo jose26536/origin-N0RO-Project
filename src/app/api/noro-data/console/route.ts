@@ -64,10 +64,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "revoke_key") {
-    const key = store.keys.get(String(body.keyId ?? ""));
-    if (key && key.accountId === accountId) {
-      key.revokedAt = new Date().toISOString();
-    }
+    store.revokeKey(accountId, String(body.keyId ?? ""));
+    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+  }
+
+  if (action === "rotate_key") {
+    store.rotateKey(accountId, String(body.keyId ?? ""));
     return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
   }
 
