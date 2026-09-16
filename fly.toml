@@ -1,0 +1,54 @@
+# fly.toml app configuration file generated for n0ro on 2026-08-31T12:40:33Z
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'n0ro'
+primary_region = 'lhr'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  HOSTNAME = '0.0.0.0'
+  NEXT_PUBLIC_SUPABASE_URL = 'https://fxyyzhqnznxudpvqluev.supabase.co'
+  NODE_ENV = 'production'
+  NORO_AUTO_DEPLOY_AFTER_COMPILE = '1'
+  NORO_BETA_INTAKE_OPEN = '0'
+  NORO_DATA_ROOT = '/data'
+  NORO_GENERATED_AUTO_STOP = 'stop'
+  NORO_GENERATED_MIN_MACHINES = '0'
+  NORO_GENERATED_VM_MEMORY = '512mb'
+  NORO_MAX_CONCURRENT_BUILDS = '1'
+  NORO_MAX_GENERATED_APPS_PER_USER = '2'
+  NORO_PRODUCTION_DEPLOY_PROVIDER = 'fly'
+  PORT = '8080'
+
+[[mounts]]
+  source = 'n0ro_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+  [http_service.concurrency]
+    type = 'requests'
+    hard_limit = 100
+    soft_limit = 50
+
+  [[http_service.checks]]
+    interval = '15s'
+    timeout = '5s'
+    grace_period = '45s'
+    method = 'GET'
+    path = '/api/health'
+
+[[vm]]
+  memory = '2gb'
+  cpu_kind = 'shared'
+  cpus = 2

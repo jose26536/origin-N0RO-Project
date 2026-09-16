@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { NdDialog } from "@/components/noro-data/ui";
 
 type Payload = {
   metrics: {
@@ -16,6 +17,11 @@ type Payload = {
     payingCustomers: number;
     milestoneTarget: number;
     supportTickets: number;
+    providerFetches?: number;
+    storeHits?: number;
+    quotaUnits?: number;
+    cacheHitRatio?: number;
+    providerCostUsd?: number;
     byEndpoint: Array<{
       id: string;
       state: string;
@@ -32,6 +38,21 @@ type Payload = {
       expansionFlag: string | null;
     }>;
   };
+  payments?: Array<{
+    id: string;
+    accountId: string;
+    packId: string;
+    credits: number;
+    amountCents: number;
+    mode: string;
+    createdAt: string;
+  }>;
+  webhooks?: Array<{
+    type: string;
+    livemode: boolean;
+    outcome: string;
+    createdAt: string;
+  }>;
   capabilities: Array<{ id: string; state: string; legal: string }>;
   candidates: Array<{ id: string; title: string; priority: number; state: string }>;
   kill: string[];
@@ -45,11 +66,24 @@ type Payload = {
     reply?: string;
   }>;
   policy: { marginFloorPctAt1000Customers: number; source: string };
+  alerts?: Array<{ kind: string; level: string; message: string; source?: string }>;
+  sources?: { live?: string[]; deferred?: string[] };
+  flywheel?: {
+    uniqueEntities?: number;
+    relationships?: number;
+    historicalSnapshots?: number;
+    derivedIntelligenceRecords?: number;
+    storeHitRatio?: number;
+    providerCalls?: number;
+    providerCallsAvoided?: number;
+    averageSnapshotsPerEntity?: number;
+  };
 };
 
 export function OperatorConsole({ initial }: { initial: Payload }) {
   const [data, setData] = useState<Payload>(initial);
   const [reply, setReply] = useState<Record<string, string>>({});
+  const [killTarget, setKillTarget] = useState<{ target: string; on: boolean } | null>(null);
 
   async function post(body: Record<string, unknown>) {
     const res = await fetch("/api/noro-data/operator", {
@@ -57,6 +91,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (res.status === 403) return;
     setData((await res.json()) as Payload);
   }
 
@@ -88,13 +123,59 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
 
         <div className="mb-6 grid gap-4 md:grid-cols-4">
           <Tile label="Requests" value={String(m.requests)} />
-          <Tile label="Error rate" value={`${Math.round(m.errorRate * 1000) / 10}%`} />
-          <Tile label="p95 latency" value={`${m.latencyP95} ms`} />
+          <Tile label="Cache hit" value={`${Math.round((m.cacheHitRate ?? 0) * 1000) / 10}%`} />
+          <Tile label="Provider fetches" value={String(m.providerFetches ?? 0)} />
+          <Tile label="Store hits" value={String(m.storeHits ?? 0)} />
+          <Tile label="Quota units" value={String(m.quotaUnits ?? 0)} />
           <Tile
-            label="Free→paid"
-            value={`${Math.round(m.freeToPaidConversionRate * 1000) / 10}%`}
+            label="Provider cache"
+            value={`${Math.round((m.cacheHitRatio ?? 0) * 1000) / 10}%`}
           />
         </div>
+
+        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">NORO Data asset</h2>
+              <p className="mt-1 text-[12px] text-stone-500">
+                Is the dataset becoming more valuable and cheaper to serve? Counts are
+                real graph sizes, not a fabricated moat.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-stone-300"
+              onClick={() => void post({ action: "bootstrap_intelligence" })}
+            >
+              Bootstrap ECB 90d
+            </button>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+            <Tile label="Entities" value={String(data.flywheel?.uniqueEntities ?? 0)} />
+            <Tile label="Snapshots" value={String(data.flywheel?.historicalSnapshots ?? 0)} />
+            <Tile label="Relationships" value={String(data.flywheel?.relationships ?? 0)} />
+            <Tile label="Derived" value={String(data.flywheel?.derivedIntelligenceRecords ?? 0)} />
+          </div>
+          <p className="mt-3 text-[12px] text-stone-500">
+            Store-hit ratio {Math.round((data.flywheel?.storeHitRatio ?? 0) * 1000) / 10}% ·
+            provider calls {data.flywheel?.providerCalls ?? 0} · avoided{" "}
+            {data.flywheel?.providerCallsAvoided ?? 0} · avg snapshots/entity{" "}
+            {Math.round((data.flywheel?.averageSnapshotsPerEntity ?? 0) * 100) / 100}
+          </p>
+        </section>
+
+        {(data.alerts ?? []).length > 0 ? (
+          <section className="mb-8 rounded-2xl border border-amber-500/20 p-5">
+            <h2 className="text-sm font-semibold">Alerts</h2>
+            <ul className="mt-3 space-y-1 text-[12px] text-stone-400">
+              {data.alerts!.map((alert, i) => (
+                <li key={`${alert.kind}-${i}`}>
+                  <span className="uppercase text-amber-200">{alert.level}</span> · {alert.kind}: {alert.message}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Kill switches</h2>
@@ -106,7 +187,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
                 <button
                   key={target}
                   type="button"
-                  onClick={() => void post({ action: "kill", target, on: !on })}
+                  onClick={() => setKillTarget({ target, on: !on })}
                   className={`rounded-full px-3 py-1.5 text-[12px] ${
                     on ? "bg-rose-500/20 text-rose-200" : "border border-white/[0.1] text-stone-400"
                   }`}
@@ -116,6 +197,29 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
               );
             })}
           </div>
+        </section>
+
+        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+          <h2 className="text-sm font-semibold">Payments / webhooks</h2>
+          <p className="mt-1 text-[12px] text-stone-500">
+            Provider cost ${((m.providerCostUsd ?? 0).toFixed(5))} · webhook outcomes are
+            recorded without secrets.
+          </p>
+          <ul className="mt-3 space-y-1 text-[12px] text-stone-400">
+            {(data.payments ?? []).slice(0, 8).map((p) => (
+              <li key={p.id}>
+                {p.createdAt.slice(0, 19)} · {p.packId} · {p.credits} cr · {p.amountCents}¢ · {p.mode}
+              </li>
+            ))}
+            {(data.webhooks ?? []).slice(0, 8).map((w, i) => (
+              <li key={`${w.createdAt}-${i}`}>
+                {w.createdAt.slice(0, 19)} · {w.type} · {w.outcome} · livemode={String(w.livemode)}
+              </li>
+            ))}
+            {(data.payments ?? []).length === 0 && (data.webhooks ?? []).length === 0 ? (
+              <li>No payment or webhook receipts yet.</li>
+            ) : null}
+          </ul>
         </section>
 
         <section className="mb-8 overflow-hidden rounded-2xl border border-white/[0.08]">
@@ -234,6 +338,20 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </div>
         </section>
       </div>
+      <NdDialog
+        open={Boolean(killTarget)}
+        title={killTarget?.on ? `Pause ${killTarget.target}?` : `Resume ${killTarget?.target}?`}
+        body="This changes serving immediately for the selected capability or globally."
+        confirmLabel="Confirm"
+        danger={Boolean(killTarget?.on)}
+        onCancel={() => setKillTarget(null)}
+        onConfirm={() => {
+          if (!killTarget) return;
+          void post({ action: "kill", target: killTarget.target, on: killTarget.on }).then(() =>
+            setKillTarget(null),
+          );
+        }}
+      />
     </div>
   );
 }

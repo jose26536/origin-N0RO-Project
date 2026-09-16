@@ -1,9 +1,8 @@
 import { DataLanding } from "@/components/noro-data/DataLanding";
 
 export const metadata = {
-  title: "NORO Data — API gateway",
-  description:
-    "NORO's second product: data / API / intelligence for external developers. Sandbox, not a paid launch.",
+  title: "NORO Data",
+  description: "One data network. Three ways to use it — API, Leads, and Intelligence.",
 };
 
 export default function DataPage() {

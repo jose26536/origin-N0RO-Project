@@ -12,14 +12,16 @@ export const PORTFOLIO_POLICY = {
   cycle: "2026-09-06",
 } as const;
 
-/** Credit packs for Stage 8 commerce design. Not live — no Stripe charges this cycle. */
+/** Prepaid credit packs. List prices keep a ≥60% gross-margin floor when FX is store-served
+ * (upstream $0; infra ASSUMPTION ≤ $0.00001/uncached fetch). $9 / 10k credits = $0.0009/credit.
+ * TEST Stripe checkout only. */
 export const CREDIT_PACKS = [
   {
     id: "pack_10k",
     credits: 10_000,
     priceUsd: 9,
     kind: "ASSUMPTION" as const,
-    note: "Self-serve builder pack. Not billed until Stage 13.",
+    note: "Prepaid builder pack. TEST checkout only. Derived from COGS + 60% margin floor.",
   },
   {
     id: "pack_100k",

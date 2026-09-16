@@ -941,10 +941,13 @@ model Invoice {
 model NoroDataAccount {
   id                 String   @id @default(cuid())
   email              String   @unique
+  passwordHash       String?
   plan               String   @default("sandbox")
   creditBalance      Int      @default(0)
   killSwitch         Boolean  @default(false)
   expansionFlag      String?
+  preferredProduct   String?
+  intelligencePlan   String   @default("trial")
   paidCentsLifetime  Int      @default(0)
   external           Boolean  @default(true)
   createdAt          DateTime @default(now())
@@ -997,6 +1000,7 @@ model NoroDataUsage {
   cacheHit  Boolean
   status    String
   errorCode String?
+  origin    String?
   createdAt DateTime @default(now())
 
   @@index([accountId, createdAt])
@@ -1021,4 +1025,296 @@ model NoroDataKillSwitch {
   id        String   @id
   on        Boolean  @default(false)
   updatedAt DateTime @updatedAt
+}
+
+model NoroDataRateWindow {
+  id        String   @id
+  bucket    String
+  window    Int
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([bucket, window])
+}
+
+/// Reusable (or TTL-cached) normalized NORO Data records. Deduped by canonicalKey.
+model NoroDataRecord {
+  id                   String   @id
+  capabilityId         String
+  source               String
+  canonicalKey         String   @unique
+  sourceRecordId       String?
+  payload              String
+  normalizedPayload    String
+  contentHash          String
+  fetchedAt            DateTime
+  refreshedAt          DateTime
+  expiresAt            DateTime
+  provenance           String
+  storagePolicy        String
+  redistributionPolicy String
+  providerId           String
+  providerCostUsd      Float    @default(0)
+  providerRequestId    String?
+  attribution          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([capabilityId, expiresAt])
+  @@index([contentHash])
+}
+
+model NoroDataAcquisition {
+  id              String    @id
+  canonicalKey    String
+  capabilityId    String
+  providerId      String
+  status          String
+  coalesced       Boolean   @default(false)
+  providerCostUsd Float     @default(0)
+  errorCode       String?
+  startedAt       DateTime  @default(now())
+  finishedAt      DateTime?
+
+  @@index([canonicalKey, startedAt])
+}
+
+model NoroDataProviderEvent {
+  id           String   @id
+  providerId   String
+  capabilityId String
+  canonicalKey String
+  costUsd      Float
+  kind         String
+  quotaUnits   Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([providerId, createdAt])
+  @@index([kind, createdAt])
+}
+
+model NoroDataRefreshLock {
+  canonicalKey String   @id
+  owner        String
+  expiresAt    DateTime
+}
+
+model NoroDataPayment {
+  id            String   @id
+  accountId     String
+  packId        String
+  credits       Int
+  amountCents   Int
+  stripeEventId String   @unique
+  mode          String
+  createdAt     DateTime @default(now())
+
+  @@index([accountId, createdAt])
+}
+
+model NoroDataWebhookEvent {
+  id            String   @id
+  stripeEventId String   @unique
+  type          String
+  livemode      Boolean  @default(false)
+  outcome       String
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model NoroDataHold {
+  id              String   @id
+  accountId       String
+  requestId       String
+  credits         Int
+  status          String
+  idempotencyKey  String?
+  createdAt       DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([idempotencyKey])
+}
+
+model NoroDataIdempotency {
+  id        String   @id
+  accountId String
+  body      String
+  createdAt DateTime @default(now())
+}
+
+/// Normalized intelligence graph. Additive; does not replace NoroDataRecord cache.
+model NoroDataEntity {
+  id             String   @id
+  type           String
+  canonicalKey   String   @unique
+  displayName    String
+  source         String
+  storagePolicy  String
+  attributes     String   @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([type, source])
+}
+
+model NoroDataRelationship {
+  id            String   @id
+  fromId        String
+  toId          String
+  kind          String
+  confidence    Float
+  method        String
+  reason        String
+  evidence      String   @default("{}")
+  modelVersion  String?
+  canonical     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@unique([fromId, toId, kind])
+  @@index([toId, kind])
+}
+
+/// Append-only observations. Never overwrite a unique (entity, metric, time, source).
+model NoroDataSnapshot {
+  id                 String   @id
+  entityId           String
+  metric             String
+  value              Float
+  observedAt         DateTime
+  source             String
+  provenance         String
+  confidence         Float    @default(1)
+  acquisitionId      String?
+  providerTimestamp  DateTime?
+  createdAt          DateTime @default(now())
+
+  @@unique([entityId, metric, observedAt, source])
+  @@index([entityId, metric, observedAt])
+}
+
+model NoroDataChangeEvent {
+  id              String   @id
+  entityId        String
+  kind            String
+  metric          String?
+  fromValue       Float?
+  toValue         Float?
+  fromSnapshotId  String?
+  toSnapshotId    String?
+  observedAt      DateTime
+  evidence        String   @default("{}")
+  createdAt       DateTime @default(now())
+
+  @@index([entityId, observedAt])
+  @@index([kind, observedAt])
+}
+
+model NoroDataWatchlist {
+  id        String   @id
+  accountId String
+  name      String
+  createdAt DateTime @default(now())
+  items     NoroDataWatchlistItem[]
+
+  @@index([accountId])
+}
+
+model NoroDataWatchlistItem {
+  id          String   @id
+  watchlistId String
+  watchlist   NoroDataWatchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  targetKey   String
+  targetType  String
+  createdAt   DateTime @default(now())
+
+  @@unique([watchlistId, targetKey])
+}
+
+model NoroDataSignal {
+  id                   String   @id
+  entityId             String
+  method               String
+  algorithmVersion     String
+  signals              String
+  evidence             String
+  inputObservationIds  String
+  createdAt            DateTime @default(now())
+
+  @@index([entityId, createdAt])
+}
+
+model NoroDataRankingRow {
+  id                   String   @id
+  rankingVersion       String
+  category             String
+  timeWindow           String
+  rank                 Int
+  entityId             String
+  score                Float
+  explanation          String
+  inputObservationIds  String
+  createdAt            DateTime @default(now())
+
+  @@index([rankingVersion, category, createdAt])
+}
+
+model NoroDataAgentRun {
+  id          String   @id
+  agent       String
+  inputIds    String
+  outputIds   String
+  model       String?
+  confidence  Float?
+  costUsd     Float    @default(0)
+  durationMs  Int
+  status      String
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([agent, createdAt])
+}
+
+/// Customer-funded acquisition accounting. Separate from provider credit ledgers.
+model NoroDataMarginLedger {
+  id                      String   @id
+  accountId               String
+  keyId                   String
+  requestId               String
+  endpoint                String
+  provider                String
+  origin                  String
+  providerUnits           Int      @default(0)
+  providerCostUsd         Float
+  customerCreditsCharged  Int
+  customerRevenueUsd      Float
+  grossMarginUsd          Float
+  grossMarginPercent      Float?
+  storeHit                Boolean  @default(false)
+  createdAt               DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([provider, createdAt])
+  @@index([requestId])
+}
+
+model NoroDataSavedList {
+  id        String   @id
+  accountId String
+  product   String
+  name      String
+  createdAt DateTime @default(now())
+
+  @@index([accountId])
+}
+
+model NoroDataSavedListItem {
+  id        String   @id
+  listId    String
+  kind      String
+  entityId  String
+  payload   String
+  createdAt DateTime @default(now())
+
+  @@index([listId])
 }

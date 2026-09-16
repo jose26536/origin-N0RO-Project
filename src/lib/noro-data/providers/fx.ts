@@ -50,6 +50,8 @@ function parseRates(payload: unknown, fallbackBase: string): RateTable {
   return { base: fallbackBase, date: null, rates: {} };
 }
 
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
 function money(amountUsd: number, note: string): MoneyTag {
   return { amountUsd, kind: "ASSUMPTION", note };
 }

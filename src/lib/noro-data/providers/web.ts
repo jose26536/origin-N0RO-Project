@@ -28,21 +28,32 @@ export function createNoroFetchProvider(opts?: {
   let errors = 0;
 
   async function load(urlRaw: string) {
-    const url = opts?.skipDns
-      ? new URL(urlRaw)
-      : await assertPublicHttpUrl(urlRaw);
-    const res = await fetchImpl(url.toString(), {
-      redirect: "follow",
-      headers: {
-        "user-agent": "NORO-Data/0.1 (+https://n0ro.dev/data; customer-directed-fetch)",
-        accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
-      },
-      signal: AbortSignal.timeout(10_000),
-    });
-    const buf = new Uint8Array(await res.arrayBuffer());
-    const sliced = buf.byteLength > MAX_BYTES ? buf.slice(0, MAX_BYTES) : buf;
-    const html = new TextDecoder("utf-8", { fatal: false }).decode(sliced);
-    return { url: url.toString(), status: res.status, html };
+    const headers = {
+      "user-agent": "NORO-Data/0.1 (+https://n0ro.com/data; customer-directed-fetch)",
+      accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
+    };
+    let current = urlRaw;
+    let res: Response | null = null;
+    for (let hop = 0; hop < 4; hop += 1) {
+      const url = await assertPublicHttpUrl(current, { skipDns: opts?.skipDns });
+      res = await fetchImpl(url.toString(), {
+        redirect: "manual",
+        headers,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.status < 300 || res.status >= 400) {
+        const buf = new Uint8Array(await res.arrayBuffer());
+        const sliced = buf.byteLength > MAX_BYTES ? buf.slice(0, MAX_BYTES) : buf;
+        const html = new TextDecoder("utf-8", { fatal: false }).decode(sliced);
+        return { url: url.toString(), status: res.status, html };
+      }
+      const location = res.headers.get("location");
+      if (!location) {
+        throw new UnsafeUrlError("Redirect with no Location");
+      }
+      current = new URL(location, url).toString();
+    }
+    throw new UnsafeUrlError("Too many redirects");
   }
 
   return {

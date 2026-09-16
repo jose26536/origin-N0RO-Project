@@ -1,8 +1,8 @@
 import type { NoroDataStore } from "./store";
 import { CAPABILITIES } from "./catalog";
 
-export function portfolioMetrics(store: NoroDataStore) {
-  const usage = store.usage;
+export async function portfolioMetrics(store: NoroDataStore) {
+  const usage = await store.listAllUsage();
   const ok = usage.filter((e) => e.status === "ok");
   const err = usage.filter((e) => e.status === "error");
   const lat = ok.map((e) => e.latencyMs).sort((a, b) => a - b);
@@ -29,16 +29,17 @@ export function portfolioMetrics(store: NoroDataStore) {
     };
   });
 
-  const accounts = [...store.accounts.values()];
+  const accounts = await store.listAccounts();
   const signups = accounts.length;
   const activated = new Set(usage.map((e) => e.accountId)).size;
   const converted = accounts.filter((a) => a.paidCentsLifetime > 0).length;
-  const tickets = store.tickets;
+  const tickets = await store.listAllTickets();
   const responded = tickets.filter((t) => t.firstResponseAt);
   const responseMs = responded.map(
     (t) =>
       new Date(t.firstResponseAt!).getTime() - new Date(t.createdAt).getTime(),
   );
+  const provider = await store.data.providerStats();
 
   return {
     requests: usage.length,
@@ -47,6 +48,29 @@ export function portfolioMetrics(store: NoroDataStore) {
     latencyP50: p(0.5),
     latencyP95: p(0.95),
     cacheHitRate: ok.length === 0 ? 0 : ok.filter((e) => e.cacheHit).length / ok.length,
+    customerRequests: usage.length,
+    customerCreditsConsumed: ok.reduce((s, e) => s + e.credits, 0),
+    customer_credits_spent: ok.reduce((s, e) => s + e.credits, 0),
+    provider_calls: provider.fetches,
+    provider_calls_avoided: provider.storeHits,
+    store_hit_ratio: provider.cacheHitRatio,
+    failed_acquisitions: err.filter((e) =>
+      ["upstream_failure", "provider_quota_exceeded", "invalid_credential", "providers_down"].includes(
+        e.errorCode ?? "",
+      ),
+    ).length,
+    providerRequests: provider.fetches,
+    providerCost: provider.providerCostUsd,
+    storeHits: provider.storeHits,
+    refreshes: provider.fetches,
+    quotaUnits: provider.quotaUnits,
+    providerCacheHitRatio: provider.cacheHitRatio,
+    estimatedGrossMargin:
+      ok.length === 0
+        ? 0
+        : (ok.reduce((s, e) => s + e.credits * 0.0009, 0) -
+            ok.reduce((s, e) => s + e.cogsUsd, 0)) /
+          Math.max(ok.reduce((s, e) => s + e.credits * 0.0009, 0), 1e-9),
     costPerRequest:
       ok.length === 0 ? 0 : ok.reduce((s, e) => s + e.cogsUsd, 0) / ok.length,
     signups,

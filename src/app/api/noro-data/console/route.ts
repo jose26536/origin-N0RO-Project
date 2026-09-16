@@ -2,29 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
 import { CAPABILITIES } from "@/lib/noro-data/catalog";
-import {
-  consoleSnapshot,
-  readAccountId,
-  SESSION_COOKIE,
-} from "@/lib/noro-data/console-session";
+import { consoleSnapshot, readAccountId, SESSION_COOKIE } from "@/lib/noro-data/console-session";
 import { getRuntime } from "@/lib/noro-data/runtime";
+import {
+  hashPassword,
+  issueDataSession,
+  passwordsMatch,
+  sessionCookieOptions,
+  validatePassword,
+} from "@/lib/noro-data/account-auth";
+import {
+  isIntelligencePlanId,
+  isNoroProductId,
+  quoteLeadResult,
+} from "@/lib/noro-data/products";
 
 export const runtime = "nodejs";
 
-function cookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 30,
-  };
+function jsonError(error: string, status = 400, code?: string) {
+  return NextResponse.json({ ok: false, error, code }, { status });
+}
+
+async function setSession(accountId: string) {
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, issueDataSession(accountId), sessionCookieOptions());
 }
 
 export async function GET() {
   const id = await readAccountId();
   if (!id) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
-  const snap = consoleSnapshot(id);
+  const snap = await consoleSnapshot(id);
   if (!snap) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
   return NextResponse.json({ ok: true, ...snap });
 }
@@ -36,22 +43,58 @@ export async function POST(request: NextRequest) {
 
   if (action === "signup") {
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (!email.includes("@")) {
-      return NextResponse.json({ ok: false, error: "Valid email required" }, { status: 400 });
+    const password = String(body.password ?? "");
+    if (!email.includes("@")) return jsonError("Valid email required");
+    const passwordError = validatePassword(password);
+    if (passwordError) return jsonError(passwordError);
+    const existing = await store.findAccountByEmail(email);
+    if (existing) return jsonError("An account with that email already exists. Sign in.", 409, "exists");
+    const account = await store.createAccount(email, { external: true });
+    await store.setPasswordHash(account.id, await hashPassword(password));
+    const keys = await store.listKeys(account.id);
+    if (!keys.some((k) => !k.revokedAt)) {
+      await store.issueKey(account.id, "default", ["*"]);
     }
-    const existing = store.findAccountByEmail(email);
-    const account = existing ?? store.createAccount(email, { external: true });
-    if (![...store.keys.values()].some((k) => k.accountId === account.id && !k.revokedAt)) {
-      store.issueKey(account.id, "default", ["*"]);
+    await setSession(account.id);
+    if (isNoroProductId(body.product)) {
+      await store.setPreferredProduct(account.id, body.product);
     }
-    const jar = await cookies();
-    jar.set(SESSION_COOKIE, account.id, cookieOptions());
-    return NextResponse.json({ ok: true, ...consoleSnapshot(account.id) });
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
+  }
+
+  if (action === "signin") {
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const password = String(body.password ?? "");
+    if (!email.includes("@") || !password) {
+      return jsonError("Invalid email or password", 401, "unauthorized");
+    }
+    if (await store.hitRateLimit(`login:${email}`, 10)) {
+      return jsonError("Too many sign-in attempts. Try again in a minute.", 429, "rate_limited");
+    }
+    const account = await store.findAccountByEmail(email);
+    const hash = account ? await store.getPasswordHash(account.id) : null;
+    if (!account || !hash || !(await passwordsMatch(password, hash))) {
+      return jsonError("Invalid email or password", 401, "unauthorized");
+    }
+    const keys = await store.listKeys(account.id);
+    if (!keys.some((k) => !k.revokedAt)) {
+      await store.issueKey(account.id, "default", ["*"]);
+    }
+    await setSession(account.id);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
   }
 
   const accountId = await readAccountId();
-  if (!accountId || !store.accounts.get(accountId)) {
+  if (!accountId || !(await store.getAccount(accountId))) {
     return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
+  }
+
+  if (action === "set_password") {
+    const password = String(body.password ?? "");
+    const passwordError = validatePassword(password);
+    if (passwordError) return jsonError(passwordError);
+    await store.setPasswordHash(accountId, await hashPassword(password));
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "issue_key") {
@@ -59,51 +102,123 @@ export async function POST(request: NextRequest) {
     const scopes = Array.isArray(body.scopes)
       ? (body.scopes as unknown[]).map(String)
       : ["*"];
-    store.issueKey(accountId, name, scopes);
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.issueKey(accountId, name, scopes);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "revoke_key") {
-    const key = store.keys.get(String(body.keyId ?? ""));
-    if (key && key.accountId === accountId) {
-      key.revokedAt = new Date().toISOString();
-    }
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.revokeKey(accountId, String(body.keyId ?? ""));
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "rotate_key") {
+    await store.rotateKey(accountId, String(body.keyId ?? ""));
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "support") {
     const subject = String(body.subject ?? "").slice(0, 120);
     const text = String(body.body ?? "").slice(0, 4000);
     if (!subject || !text) {
-      return NextResponse.json({ ok: false, error: "Subject and message required" }, { status: 400 });
+      return jsonError("Subject and message required");
     }
-    store.openTicket(accountId, subject, text);
-    return NextResponse.json({ ok: true, ...consoleSnapshot(accountId) });
+    await store.openTicket(accountId, subject, text);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "playground") {
     const category = String(body.category ?? "");
     const endpointAction = String(body.endpointAction ?? "");
     const input = (body.input as Record<string, unknown>) ?? {};
-    const key = [...store.keys.values()].find(
-      (k) => k.accountId === accountId && !k.revokedAt && k.plaintextOnce,
-    );
-    if (!key?.plaintextOnce) {
-      return NextResponse.json({ ok: false, error: "Issue an API key first" }, { status: 400 });
-    }
+    const key = await store.findActiveKey(accountId);
+    if (!key) return jsonError("Issue an API key first");
     const spec = CAPABILITIES.find(
       (c) => c.category === category && c.action === endpointAction,
     );
-    if (!spec) {
-      return NextResponse.json({ ok: false, error: "Unknown endpoint" }, { status: 400 });
-    }
+    if (!spec) return jsonError("Unknown endpoint");
     const result = await getRuntime().gateway.handle({
-      apiKey: key.plaintextOnce,
+      sessionAccountId: accountId,
       category,
       action: endpointAction,
       input,
     });
-    return NextResponse.json({ ok: true, result, ...consoleSnapshot(accountId) });
+    return NextResponse.json({ ok: true, result, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "intel") {
+    const { handleIntelligence } = await import("@/lib/noro-data/intelligence-http");
+    const resource = String(body.resource ?? "trends");
+    const result = await handleIntelligence({
+      store,
+      sessionAccountId: accountId,
+      method: String(body.method ?? "GET"),
+      resource,
+      id: body.id ? String(body.id) : undefined,
+      input: (body.input as Record<string, unknown>) ?? {},
+    });
+    return NextResponse.json({ ok: result.status < 400, result: result.body, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "set_product") {
+    const product = body.product === null ? null : String(body.product ?? "");
+    if (product !== null && !isNoroProductId(product)) return jsonError("Unknown product");
+    await store.setPreferredProduct(accountId, product);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "save_list") {
+    const name = String(body.name ?? "Untitled list").slice(0, 80);
+    const product = isNoroProductId(body.product) ? body.product : "leads";
+    await store.createSavedList(accountId, name, product);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "save_list_item") {
+    const listId = String(body.listId ?? "");
+    const kind = body.kind === "person" || body.kind === "lead" ? body.kind : "company";
+    const entityId = String(body.entityId ?? "").slice(0, 200);
+    const payload =
+      body.payload && typeof body.payload === "object" && !Array.isArray(body.payload)
+        ? (body.payload as Record<string, unknown>)
+        : {};
+    if (!listId || !entityId) return jsonError("listId and entityId required");
+    const list = await store.addSavedListItem(accountId, listId, { kind, entityId, payload });
+    if (!list) return jsonError("List not found", 404);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "enrich_preview") {
+    const kind =
+      body.kind === "contact_enrichment" || body.kind === "full_lead" || body.kind === "person_discovery"
+        ? body.kind
+        : "company_profile";
+    const providerCostUsd = Number(body.providerCostUsd ?? (kind === "contact_enrichment" ? 0.04 : 0.01));
+    const quote = quoteLeadResult(kind, Number.isFinite(providerCostUsd) ? providerCostUsd : 0.01);
+    const account = await store.getAccount(accountId);
+    return NextResponse.json({
+      ok: true,
+      preview: {
+        kind,
+        credits: quote.credits,
+        customerPriceUsd: quote.customerPriceUsd,
+        providerCostUsd: quote.providerCostUsd,
+        grossMarginPercent: quote.grossMarginPercent,
+        sufficient: (account?.creditBalance ?? 0) >= quote.credits,
+        note: "Estimate only. Confirm to reserve, enrich, then settle actual usage. No provider call yet.",
+      },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "set_intelligence_plan") {
+    const planId = String(body.planId ?? "trial");
+    if (!isIntelligencePlanId(planId)) return jsonError("Unknown plan");
+    if (planId === "enterprise") return jsonError("Enterprise is a negotiated contract", 400, "enterprise_not_self_serve");
+    if (planId !== "trial") {
+      return jsonError("Paid plans require Stripe TEST checkout", 400, "use_checkout");
+    }
+    await store.setIntelligencePlan(accountId, "trial");
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "signout") {
@@ -112,5 +227,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  return NextResponse.json({ ok: false, error: "Unknown action" }, { status: 400 });
+  return jsonError("Unknown action");
 }

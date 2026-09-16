@@ -1,7 +1,14 @@
 import { createGateway } from "./gateway";
-import { createFrankfurterProvider, createStaticFxFallback } from "./providers/fx";
+import { createApolloProvider } from "./providers/apollo";
+import { createCoresignalProvider } from "./providers/coresignal";
+import { createFrankfurterProvider } from "./providers/fx";
+import { createEcbXmlProvider } from "./providers/ecb";
 import { createIpinfoLiteProvider } from "./providers/geo";
 import { createNoroFetchProvider } from "./providers/web";
+import { createWikidataProvider } from "./providers/wikidata";
+import { createWorldBankProvider } from "./providers/worldbank";
+import { createPaidSimProvider } from "./providers/paid-sim";
+import { createYoutubeProvider } from "./providers/youtube";
 import { ProviderRouter } from "./router";
 import { getStore, type NoroDataStore } from "./store";
 import type { DataProvider } from "./types";
@@ -17,9 +24,15 @@ const g = globalThis as unknown as { __noroDataRuntime?: Runtime };
 export function defaultProviders(): DataProvider[] {
   return [
     createFrankfurterProvider(),
-    createStaticFxFallback({ USD: 1.1, GBP: 0.85 }),
+    createEcbXmlProvider(),
     createIpinfoLiteProvider(),
     createNoroFetchProvider(),
+    createYoutubeProvider(),
+    createWikidataProvider(),
+    createWorldBankProvider(),
+    createPaidSimProvider(),
+    createCoresignalProvider(),
+    createApolloProvider(),
   ];
 }
 
