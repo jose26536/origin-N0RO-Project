@@ -428,7 +428,7 @@ export async function handleIntelligence(opts: {
       const wl = knowledge.addWatchItem(opts.id, authed.accountId, key, type);
       if (!wl) return fail(404, "not_found", "Watchlist not found for this account.");
       await refreshWatchTargets(knowledge, [key]);
-      await persistGraph();
+      void persistGraph();
       const account = await opts.store.getAccount(authed.accountId);
       return {
         status: 200,
@@ -471,7 +471,7 @@ export async function handleIntelligence(opts: {
       }
       await refreshWatchTargets(knowledge, keys);
       const billedAccount = await opts.store.getAccount(authed.accountId);
-      await persistGraph();
+      void persistGraph();
       return {
         status: 200,
         body: intelligenceEnvelope({
@@ -548,7 +548,7 @@ async function refreshWatchTargets(store: KnowledgeStore, keys: string[]) {
   try {
     await bootstrapEcbHistory(store, { maxDays: 30 });
     store.recordProviderCall(0);
-    await persistGraph();
+    void persistGraph();
   } catch {
     store.recordStoreHit();
   }
