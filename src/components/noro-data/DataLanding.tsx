@@ -1,122 +1,138 @@
 import Link from "next/link";
-import { v1Endpoints } from "@/lib/noro-data/catalog";
+import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
-import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
+import { ApiExample } from "@/components/noro-data/ApiExample";
+import { NdBadge, NdCard } from "@/components/noro-data/ui";
+
+const STEPS = [
+  { title: "Acquire once", body: "NORO fetches an eligible source when data is missing or stale." },
+  { title: "Normalize", body: "Every response uses one schema with provenance on each field." },
+  { title: "Store", body: "Reusable records live in the NORO Data Store, keyed and hashed." },
+  { title: "Refresh", body: "A single-flight lock refreshes stale data once, not per customer." },
+  { title: "Serve many", body: "Equivalent fresh requests return STORE_HIT. Customers still pay credits." },
+];
+
+const ORIGINS = [
+  { id: "STORE_HIT", body: "Fresh record served from the NORO store. No upstream call." },
+  { id: "REFRESH", body: "Missing or expired. NORO acquired or refreshed once, then stored." },
+  { id: "DERIVED", body: "Computed from a stored record (FX convert from the stored rate table)." },
+  { id: "UPSTREAM", body: "Served from the provider without persisting — policy or write failure." },
+];
 
 export function DataLanding() {
+  const live = publicLiveEndpoints();
   return (
-    <div className="marketing-root min-h-dvh">
-      <header className="border-b border-white/[0.08] bg-[#05060a]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] max-w-[1180px] items-center justify-between px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
-            <NoroWordmark size={32} />
-          </Link>
-          <nav className="flex items-center gap-4 text-[13px]">
-            <Link href="/data/docs" className="text-[#c4c2d0] hover:text-white">
-              Docs
-            </Link>
-            <Link href="/data/console" className="text-[#c4c2d0] hover:text-white">
-              Console
-            </Link>
-            <Link
-              href="/data/console"
-              className="mkt-grad-btn rounded-full px-4 py-2 font-semibold text-white"
-            >
-              Get API key
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-violet-300">
+        Data infrastructure
+      </p>
+      <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white sm:text-6xl">
+        One API key. Reusable normalized data.
+      </h1>
+      <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-[#9b98a8]">
+        NORO Data acquires eligible data once, stores it, and serves many customers
+        while it is fresh. Authenticate with{" "}
+        <code className="text-white">Authorization: Bearer noro_…</code>. Not a
+        per-customer upstream proxy.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link
+          href="/data/console"
+          className="rounded-lg bg-violet-600 px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-violet-500"
+        >
+          Create API key
+        </Link>
+        <Link
+          href="/data/docs"
+          className="rounded-lg border border-white/12 px-5 py-2.5 text-[13px] text-white hover:bg-white/[0.04]"
+        >
+          Read the docs
+        </Link>
+        <Link
+          href="/data/playground"
+          className="rounded-lg border border-white/12 px-5 py-2.5 text-[13px] text-[#c4c2d0] hover:text-white"
+        >
+          Open playground
+        </Link>
+      </div>
 
-      <main className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          NORO Data · One NORO API key · Store-first
-        </p>
-        <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white">
-          One NORO API key. Structured web intelligence from a NORO-owned data store.
-        </h1>
-        <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-[#9b98a8]">
-          Authenticate with <code className="text-white">Authorization: Bearer noro_…</code>.
-          Eligible data is acquired once, normalized, and reused across customers while fresh.
-          V1 serves ECB FX and NORO-owned URL extract/metadata. This is a 500-credit free
-          developer grant; prepaid TEST top-ups are available when Stripe TEST is configured.
-          X, Reddit, YouTube, Meta, Instagram, and TikTok are not in this product.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href="/data/console"
-            className="mkt-grad-btn rounded-full px-5 py-2.5 text-[13px] font-semibold text-white"
-          >
-            Open customer console
-          </Link>
-          <Link
-            href="/data/docs"
-            className="rounded-full border border-white/[0.12] px-5 py-2.5 text-[13px] text-white hover:bg-white/[0.04]"
-          >
-            Endpoint docs
-          </Link>
-        </div>
+      <div className="mt-14 grid gap-3 sm:grid-cols-5">
+        {STEPS.map((step, i) => (
+          <NdCard key={step.title} className="p-4">
+            <p className="text-[11px] text-[#6b7280]">{String(i + 1).padStart(2, "0")}</p>
+            <h2 className="mt-2 text-[14px] font-semibold text-white">{step.title}</h2>
+            <p className="mt-2 text-[12px] leading-relaxed text-[#9b98a8]">{step.body}</p>
+          </NdCard>
+        ))}
+      </div>
 
-        <div className="mt-14 grid gap-4 md:grid-cols-3">
-          {[
-            {
-              title: "Customer console",
-              body: "Signup, scoped keys, credits, playground, docs, support. No sales call.",
-            },
-            {
-              title: "Gateway",
-              body: "Store-first gateway: quota, single-flight refresh, provenance. Never silent fabricated data.",
-            },
-            {
-              title: "Legal gate",
-              body: "Every record carries provenance and a redistribution policy. Social platforms are not acquired.",
-            },
-          ].map((card) => (
-            <div
-              key={card.title}
-              className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-5"
-            >
-              <h2 className="text-[15px] font-semibold text-white">{card.title}</h2>
-              <p className="mt-2 text-[13px] leading-relaxed text-[#9b98a8]">{card.body}</p>
-            </div>
-          ))}
-        </div>
-
-        <h2 className="mt-16 font-display text-3xl text-white">V1 endpoints</h2>
-        <p className="mt-2 text-[13px] text-[#9b98a8]">
-          Free developer grant: {PORTFOLIO_POLICY.freeTierCredits} credits. Store hits still
-          meter the customer; they avoid duplicate upstream calls.
-        </p>
-        <div className="mt-6 overflow-hidden rounded-2xl border border-white/[0.08]">
-          <table className="w-full text-left text-[13px]">
-            <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.12em] text-[#9b98a8]">
-              <tr>
-                <th className="px-4 py-3">SDK</th>
-                <th className="px-4 py-3">Credits</th>
-                <th className="px-4 py-3">Legal</th>
-                <th className="px-4 py-3">State</th>
+      <h2 className="mt-16 font-display text-3xl text-white">Available now</h2>
+      <p className="mt-2 text-[13px] text-[#9b98a8]">
+        {PORTFOLIO_POLICY.freeTierCredits} developer credits on signup. Successful
+        calls consume credits, including store hits.
+      </p>
+      <div className="mt-6 overflow-x-auto rounded-xl border border-white/[0.08]">
+        <table className="w-full text-left text-[13px]">
+          <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.12em] text-[#9b98a8]">
+            <tr>
+              <th className="px-4 py-3">Endpoint</th>
+              <th className="px-4 py-3">Credits</th>
+              <th className="px-4 py-3">Policy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {live.map((c) => (
+              <tr key={c.id} className="border-t border-white/[0.06]">
+                <td className="px-4 py-3">
+                  <Link href={`/data/docs/${c.id}`} className="text-violet-300 hover:text-white">
+                    {c.category}/{c.action}
+                  </Link>
+                  <p className="text-[#6b7280]">{c.summary}</p>
+                </td>
+                <td className="px-4 py-3 text-white">{c.credits}</td>
+                <td className="px-4 py-3">
+                  <NdBadge tone={c.commerciallyRedistributable ? "ok" : "warn"}>
+                    {c.commerciallyRedistributable ? "Reusable" : "TTL cache"}
+                  </NdBadge>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {v1Endpoints().map((c) => (
-                <tr key={c.id} className="border-t border-white/[0.06]">
-                  <td className="px-4 py-3">
-                    <Link href={`/data/docs/${c.id}`} className="text-violet-300 hover:text-white">
-                      noro.data.{c.category}.{c.action}
-                    </Link>
-                    <p className="text-[#6b7280]">{c.summary}</p>
-                  </td>
-                  <td className="px-4 py-3 text-white">{c.credits}</td>
-                  <td className="px-4 py-3 text-[#c4c2d0]">{c.legal}</td>
-                  <td className="px-4 py-3 text-emerald-300">
-                    {c.state === "internal-beta" ? "served" : c.state}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </main>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 className="mt-16 font-display text-3xl text-white">Call it</h2>
+      <p className="mt-2 mb-6 text-[13px] text-[#9b98a8]">
+        Real host, real path, real schema. Replace the key. FX convert is derived
+        from the stored ECB table.
+      </p>
+      <ApiExample />
+
+      <h2 className="mt-16 font-display text-3xl text-white">Origin</h2>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        {ORIGINS.map((item) => (
+          <NdCard key={item.id} className="p-4">
+            <code className="text-[12px] text-violet-200">{item.id}</code>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#9b98a8]">{item.body}</p>
+          </NdCard>
+        ))}
+      </div>
+
+      <h2 className="mt-16 font-display text-3xl text-white">Credits</h2>
+      <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[#9b98a8]">
+        Prepaid packs. No subscription required. 10,000 credits for $9, 100,000
+        for $49, 1,000,000 for $299. Store hits still debit the customer; they
+        avoid duplicate provider calls. Checkout currently runs in Stripe TEST
+        mode.
+      </p>
+
+      <div className="mt-16 rounded-xl border border-white/[0.08] p-5">
+        <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">Not available</p>
+        <p className="mt-2 text-[14px] text-[#9b98a8]">
+          Reddit, YouTube, X, Meta, and Instagram are not acquired and are not
+          queryable. Do not send those sources expecting results.
+        </p>
+      </div>
+    </main>
   );
 }

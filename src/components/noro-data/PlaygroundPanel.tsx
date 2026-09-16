@@ -1,0 +1,126 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { CapabilitySpec } from "@/lib/noro-data/types";
+import { NdButton, NdCard, NdCode, NdEmpty } from "@/components/noro-data/ui";
+
+const LIVE = ["fx.latest", "fx.convert", "web.extract", "web.metadata"] as const;
+
+function defaultInput(id: string) {
+  if (id === "fx.convert") return '{\n  "base": "EUR",\n  "quote": "USD",\n  "amount": 10\n}';
+  if (id === "web.extract" || id === "web.metadata") return '{\n  "url": "https://example.com"\n}';
+  return '{\n  "base": "EUR"\n}';
+}
+
+export function PlaygroundPanel({
+  capabilities,
+  busy,
+  onRun,
+}: {
+  capabilities: CapabilitySpec[];
+  busy?: boolean;
+  onRun: (opts: {
+    category: string;
+    endpointAction: string;
+    input: Record<string, unknown>;
+  }) => Promise<{
+    status?: number;
+    latencyMs?: number;
+    result: Record<string, unknown>;
+  }>;
+}) {
+  const live = capabilities.filter((c) => LIVE.includes(c.id as (typeof LIVE)[number]));
+  const [endpoint, setEndpoint] = useState(live[0]?.id ?? "fx.latest");
+  const spec = useMemo(
+    () => live.find((c) => c.id === endpoint) ?? live[0],
+    [endpoint, live],
+  );
+  const [input, setInput] = useState(defaultInput(endpoint));
+  const [out, setOut] = useState<string>("");
+  const [meta, setMeta] = useState<string>("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    if (!spec) return;
+    setError(null);
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(input) as Record<string, unknown>;
+    } catch {
+      setError("Input must be a JSON object.");
+      return;
+    }
+    const started = performance.now();
+    const res = await onRun({
+      category: spec.category,
+      endpointAction: spec.action,
+      input: parsed,
+    });
+    const latency = res.latencyMs ?? Math.round(performance.now() - started);
+    const result = res.result;
+    const ok = result.ok === true;
+    const origin = (result.meta as { origin?: string } | undefined)?.origin;
+    const credits = (result.meta as { creditsCharged?: number } | undefined)?.creditsCharged;
+    setMeta(
+      `HTTP ${res.status ?? (ok ? 200 : 400)} · ${latency} ms · origin ${origin ?? "—"} · credits ${credits ?? 0}`,
+    );
+    setOut(JSON.stringify(result, null, 2));
+  }
+
+  if (!spec) {
+    return <NdEmpty title="No endpoints" body="No live NORO Data endpoints are enabled." />;
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
+      <div className="space-y-1">
+        {live.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => {
+              setEndpoint(c.id);
+              setInput(defaultInput(c.id));
+              setOut("");
+              setMeta("");
+            }}
+            className={`block w-full rounded-lg px-3 py-2 text-left text-[13px] ${
+              endpoint === c.id ? "bg-white text-black" : "text-[#9b98a8] hover:bg-white/[0.04] hover:text-white"
+            }`}
+          >
+            {c.category}/{c.action}
+            <span className="mt-0.5 block text-[11px] opacity-70">{c.credits} cr</span>
+          </button>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <NdCard className="p-4">
+          <p className="text-[12px] text-[#9b98a8]">{spec.summary}</p>
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            className="mt-3 h-36 w-full rounded-lg border border-white/10 bg-black p-3 font-mono text-[12px] text-emerald-200 outline-none focus:border-violet-400/70"
+            spellCheck={false}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <NdButton type="button" onClick={() => void run()} disabled={busy}>
+              {busy ? "Running…" : "Run request"}
+            </NdButton>
+            {out ? (
+              <NdButton
+                type="button"
+                variant="secondary"
+                onClick={() => void navigator.clipboard.writeText(out)}
+              >
+                Copy response
+              </NdButton>
+            ) : null}
+          </div>
+          {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+        </NdCard>
+        {meta ? <p className="text-[12px] text-[#9b98a8]">{meta}</p> : null}
+        {out ? <NdCode>{out}</NdCode> : <NdEmpty title="No response yet" body="Run a request against production with your session key." />}
+      </div>
+    </div>
+  );
+}

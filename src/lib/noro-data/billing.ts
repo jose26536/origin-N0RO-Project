@@ -173,11 +173,24 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
   const stripe = await stripeClient();
   if (!stripe) return { ok: false as const, code: "stripe_unconfigured" };
   const event = stripe.webhooks.constructEvent(rawBody, signature, secret);
-  if (event.livemode) return { ok: false as const, code: "live_key_refused" };
+  const store = getStore();
+  const record = async (outcome: string) => {
+    await store.recordWebhookEvent({
+      stripeEventId: event.id,
+      type: event.type,
+      livemode: Boolean(event.livemode),
+      outcome,
+    });
+  };
+  if (event.livemode) {
+    await record("live_key_refused");
+    return { ok: false as const, code: "live_key_refused" };
+  }
   if (
     event.type !== "checkout.session.completed" &&
     event.type !== "payment_intent.succeeded"
   ) {
+    await record("ignored");
     return { ok: true as const, ignored: event.type };
   }
   const obj = event.data.object as StripeMetaObject;
@@ -189,9 +202,11 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
   }
   const applied = await grantFromStripeObject(obj);
   if (!applied.ok) {
+    await record(applied.code);
     if (applied.code === "not_paid") return { ok: true as const, ignored: "unpaid" };
     return applied;
   }
+  await record(applied.duplicate ? "duplicate" : "granted");
   return {
     ok: true as const,
     granted: applied.granted,

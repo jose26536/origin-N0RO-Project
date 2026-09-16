@@ -5,14 +5,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "NORO Data console",
+  description: "API keys, credits, usage, and TEST prepaid top-up.",
 };
 
 export default async function DataConsolePage() {
   const id = await readAccountId();
   const snap = id ? await consoleSnapshot(id) : null;
-  return (
-    <div className="min-h-dvh bg-[#05060a] text-white">
-      <CustomerConsole initial={snap} />
-    </div>
-  );
+  return <CustomerConsole initial={snap} />;
 }

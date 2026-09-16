@@ -140,4 +140,19 @@ describe("NORO Data Postgres persistence", () => {
     assert.ok(ok + denied === 20);
     assert.equal(final!.creditBalance, 5 - ok);
   });
+
+  it("persists password hashes and webhook receipts", async () => {
+    const store = createPrismaStore(prisma);
+    const account = await store.createAccount(`auth-${Date.now()}@example.com`);
+    await store.setPasswordHash(account.id, "bcrypt-hash-placeholder");
+    assert.equal(await store.getPasswordHash(account.id), "bcrypt-hash-placeholder");
+    await store.recordWebhookEvent({
+      stripeEventId: `evt_${Date.now()}`,
+      type: "checkout.session.completed",
+      livemode: false,
+      outcome: "granted",
+    });
+    const events = await store.listWebhookEvents(5);
+    assert.ok(events.some((e) => e.outcome === "granted" && e.livemode === false));
+  });
 });

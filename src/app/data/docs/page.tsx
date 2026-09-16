@@ -1,173 +1,186 @@
 import Link from "next/link";
-import { CAPABILITIES, v1Endpoints } from "@/lib/noro-data/catalog";
+import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
+import { ApiExample } from "@/components/noro-data/ApiExample";
+import { NdCode } from "@/components/noro-data/ui";
 
 export const metadata = {
   title: "NORO Data docs",
-  description: "Customer-ready NORO Data API: one key, store-first FX and web intelligence.",
+  description: "Quickstart, authentication, credits, origins, and endpoint reference.",
 };
 
+const NAV = [
+  ["#quickstart", "Quickstart"],
+  ["#authentication", "Authentication"],
+  ["#keys", "API keys"],
+  ["#credits", "Credits"],
+  ["#limits", "Rate limits"],
+  ["#response", "Response format"],
+  ["#origin", "Origin semantics"],
+  ["#errors", "Errors"],
+  ["#endpoints", "Endpoints"],
+  ["#billing", "Billing"],
+  ["#security", "Security"],
+] as const;
+
 export default function DataDocsIndex() {
+  const live = publicLiveEndpoints();
   return (
-    <div className="min-h-dvh bg-[#05060a] text-white">
-      <div className="mx-auto max-w-3xl px-5 py-16">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          Documentation · one NORO key
-        </p>
-        <h1 className="mt-2 font-display text-4xl">NORO Data API</h1>
-        <p className="mt-3 text-[14px] text-[#9b98a8]">
-          NORO Data is a store-first intelligence API. Eligible data is acquired once,
-          normalized, and reused across customers while fresh. Authenticate with{" "}
-          <code>Authorization: Bearer noro_…</code>. X / Reddit / YouTube / Meta are{" "}
-          <strong>not</strong> acquired.
-        </p>
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Quick start
-        </h2>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-[14px] text-[#9b98a8]">
-          <li>
-            Open <Link href="/data/console" className="text-violet-300">/data/console</Link> and
-            create an account (email only).
-          </li>
-          <li>Copy the key (shown once). Prefix is <code>noro_</code>.</li>
-          <li>
-            POST JSON to <code>/api/v1/noro-data/fx/latest</code> with the Bearer header.
-          </li>
-          <li>Health: GET <code>/api/v1/noro-data/health</code> (no key).</li>
-        </ol>
-        <p className="mt-4 text-[13px] text-[#6b7280]">
-          Developer grant: 500 starter credits. Store hits still meter customer usage (1–5
-          credits) but do not repeat provider calls. Prepaid TEST packs are available in the
-          console; live Stripe keys are refused.
-        </p>
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[200px_1fr]">
+      <aside className="hidden lg:block">
+        <nav className="sticky top-20 space-y-1 text-[13px]">
+          {NAV.map(([href, label]) => (
+            <a key={href} href={href} className="block rounded-md px-2 py-1 text-[#9b98a8] hover:text-white">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+      <article className="max-w-3xl space-y-12 text-[14px] leading-relaxed text-[#9b98a8]">
+        <header>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">Documentation</p>
+          <h1 className="mt-2 font-display text-4xl text-white">NORO Data API</h1>
+          <p className="mt-3">
+            Store-first data infrastructure. Acquire once, normalize, store, refresh once,
+            serve many customers. One <code className="text-white">noro_</code> key.
+          </p>
+        </header>
 
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Authentication
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {`Authorization: Bearer noro_YOUR_KEY`}
-        </pre>
-        <p className="mt-3 text-[13px] text-[#6b7280]">
-          Keys are hashed (SHA-256) in Postgres. The secret is shown once. Revoke and rotate
-          from the console. A rotated key invalidates the previous secret immediately.
-        </p>
+        <section id="quickstart">
+          <h2 className="font-display text-2xl text-white">Quickstart</h2>
+          <ol className="mt-3 list-decimal space-y-2 pl-5">
+            <li>
+              Create an account at <Link href="/data/console" className="text-violet-300">/data/console</Link>.
+            </li>
+            <li>Copy the key (shown once).</li>
+            <li>POST <code>/api/v1/noro-data/fx/latest</code>.</li>
+            <li>A 200 with <code>meta.origin</code> is a successful first call.</li>
+          </ol>
+          <div className="mt-4">
+            <ApiExample />
+          </div>
+        </section>
 
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Normalized response
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {`{
+        <section id="authentication">
+          <h2 className="font-display text-2xl text-white">Authentication</h2>
+          <NdCode>{`Authorization: Bearer noro_YOUR_KEY`}</NdCode>
+          <p className="mt-3">
+            Console login uses email and password with an HTTP-only session cookie. API
+            calls use the key, not the cookie.
+          </p>
+        </section>
+
+        <section id="keys">
+          <h2 className="font-display text-2xl text-white">API keys</h2>
+          <p>
+            Prefix <code>noro_</code>. Shown once. Stored as SHA-256. Rotate mints a new
+            secret and revokes the old one. Revoke fails closed immediately.
+          </p>
+        </section>
+
+        <section id="credits">
+          <h2 className="font-display text-2xl text-white">Credits</h2>
+          <p>
+            500 developer credits on signup. Successful calls debit credits, including
+            STORE_HIT. Failed upstream calls are not charged. Prepaid packs: 10k / $9,
+            100k / $49, 1M / $299. No subscription. Unused credits are not refunded.
+            Checkout is Stripe TEST until live billing is enabled.
+          </p>
+        </section>
+
+        <section id="limits">
+          <h2 className="font-display text-2xl text-white">Rate limits</h2>
+          <ul className="mt-3 list-disc space-y-1 pl-5">
+            <li>fx.latest / fx.convert — 1 credit, 60 / min</li>
+            <li>web.metadata — 2 credits, 30 / min</li>
+            <li>web.extract — 5 credits, 20 / min</li>
+          </ul>
+        </section>
+
+        <section id="response">
+          <h2 className="font-display text-2xl text-white">Response format</h2>
+          <NdCode>{`{
   "ok": true,
   "requestId": "req_…",
   "capability": "fx.latest",
-  "data": { "base": "EUR", "rates": { "USD": 1.17 }, "source": "ECB statistics" },
-  "fieldProvenance": { "base": "raw", "rates": "raw" },
+  "data": {},
+  "fieldProvenance": { "base": "raw" },
   "meta": {
     "provider": "frankfurter-ecb",
-    "cached": true,
     "origin": "STORE_HIT",
     "creditsCharged": 1,
     "creditBalance": 499,
     "freshnessSlaSeconds": 86400,
     "commerciallyRedistributable": true
   }
-}`}
-        </pre>
-        <p className="mt-3 text-[13px] text-[#6b7280]">
-          <code>meta.origin</code>: <code>STORE_HIT</code> (fresh NORO store),{" "}
-          <code>REFRESH</code> (acquired/refreshed once), <code>DERIVED</code> (FX convert from
-          stored rates), <code>SEARCH</code> (store-only query), <code>UPSTREAM</code> (served
-          without persist — policy or write failure). Customer usage is always metered on
-          success. Provider calls are not.
-        </p>
+}`}</NdCode>
+        </section>
 
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Freshness
-        </h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
-          <li>FX: 1h serving TTL / 24h SLA. Equivalent requests reuse the stored ECB table.</li>
-          <li>
-            web.extract / web.metadata: 300s NORO-owned TTL cache of a customer-directed fetch.
-            Not a redistributable corpus.
-          </li>
-          <li>Stale records are refreshed once (single-flight). Stale-serve is not used in V1.</li>
-        </ul>
-
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Errors
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {`{ "ok": false, "code": "unauthorized", "message": "…", "fabricated": false }`}
-        </pre>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
-          <li>
-            <code>unauthorized</code> — missing, unknown, or revoked key (HTTP 401)
-          </li>
-          <li>
-            <code>insufficient_credits</code> — quota exhausted (HTTP 402)
-          </li>
-          <li>
-            <code>rate_limited</code> — per-key per-endpoint (HTTP 429)
-          </li>
-          <li>
-            <code>payload_too_large</code> — JSON body &gt; 32 KiB (HTTP 413)
-          </li>
-          <li>
-            Upstream failure returns an error with <code>fabricated: false</code> — never a silent fake.
-          </li>
-        </ul>
-
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Rate limits &amp; credits
-        </h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
-          <li>fx.latest / fx.convert: 1 credit, 60 req/min</li>
-          <li>web.metadata: 2 credits, 30 req/min</li>
-          <li>web.extract: 5 credits, 20 req/min</li>
-          <li>content.search / entity.profile: 1 credit, 60 req/min</li>
-        </ul>
-
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Endpoint catalog
-        </h2>
-        <ul className="mt-4 space-y-3">
-          {v1Endpoints().map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/data/docs/${c.id}`}
-                className="block rounded-2xl border border-white/[0.08] bg-[#0e1118] p-4 hover:border-violet-400/40"
-              >
-                <p className="font-mono text-sm text-violet-200">
-                  noro.data.{c.category}.{c.action}
-                </p>
-                <p className="mt-1 text-[13px] text-[#9b98a8]">{c.summary}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {CAPABILITIES.filter((c) => c.state === "deferred").map((c) => (
-          <p key={c.id} className="mt-4 text-[13px] text-[#6b7280]">
-            Deferred: noro.data.{c.category}.{c.action} — {c.summary}
+        <section id="origin">
+          <h2 className="font-display text-2xl text-white">Origin semantics</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5">
+            <li><code>STORE_HIT</code> — fresh NORO store record, no upstream call.</li>
+            <li><code>REFRESH</code> — acquired or refreshed once, then stored.</li>
+            <li><code>DERIVED</code> — computed from a stored record (FX convert).</li>
+            <li><code>UPSTREAM</code> — served without persist (policy or write failure).</li>
+            <li><code>SEARCH</code> — query over stored NORO records only.</li>
+          </ul>
+          <p className="mt-3">
+            This is store-first, not a customer-by-customer proxy. FX rates are reusable
+            with ECB attribution. Web extract/metadata is a 300s NORO-owned TTL cache,
+            not a redistributable page corpus.
           </p>
-        ))}
+        </section>
 
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Known limitations
-        </h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
-          <li>Accounts are email-only (no password). Treat the cookie as the session.</li>
-          <li>FX rates are reusable NORO store records with ECB attribution.</li>
-          <li>web.extract/metadata use a 300s NORO-owned TTL cache — not a resale corpus.</li>
-          <li>geo.lookup is deferred until an operator-held IPINFO_LITE_TOKEN exists.</li>
-          <li>X, Reddit, YouTube, Meta, Instagram, and TikTok are not served.</li>
-          <li>
-            GET /api/v1/noro-data/content/search?q=EUR searches the NORO store only. Requested
-            social sources appear in <code>unavailable</code>.
-          </li>
-        </ul>
-        <p className="mt-10 text-[13px] text-[#6b7280]">
-          <Link href="/data">← NORO Data</Link>
-        </p>
-      </div>
+        <section id="errors">
+          <h2 className="font-display text-2xl text-white">Errors</h2>
+          <NdCode>{`{ "ok": false, "code": "unauthorized", "message": "…", "fabricated": false }`}</NdCode>
+          <ul className="mt-3 list-disc space-y-1 pl-5">
+            <li>401 unauthorized — missing, unknown, or revoked key</li>
+            <li>402 insufficient_credits</li>
+            <li>429 rate_limited</li>
+            <li>413 payload_too_large (32 KiB)</li>
+          </ul>
+          <p className="mt-3">Upstream failure never returns fabricated data.</p>
+        </section>
+
+        <section id="endpoints">
+          <h2 className="font-display text-2xl text-white">Endpoints</h2>
+          <ul className="mt-4 space-y-3">
+            {live.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/data/docs/${c.id}`}
+                  className="block rounded-xl border border-white/[0.08] bg-[#0e1118] p-4 hover:border-violet-400/40"
+                >
+                  <p className="font-mono text-sm text-violet-200">
+                    POST /api/v1/noro-data/{c.category}/{c.action}
+                  </p>
+                  <p className="mt-1 text-[13px]">{c.summary}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="billing">
+          <h2 className="font-display text-2xl text-white">Billing</h2>
+          <p>
+            Prepaid TEST Checkout. Webhook{" "}
+            <code>/api/noro-data/billing/webhook</code> grants credits once per Stripe
+            event. Duplicate deliveries do not double-grant. Live Stripe keys are refused.
+          </p>
+        </section>
+
+        <section id="security">
+          <h2 className="font-display text-2xl text-white">Security</h2>
+          <ul className="mt-3 list-disc space-y-1 pl-5">
+            <li>Passwords hashed with bcrypt. Sessions are signed HTTP-only cookies.</li>
+            <li>API keys hashed SHA-256. Isolation by key, not by guessing emails.</li>
+            <li>SSRF controls on customer-supplied URLs. No private/link-local targets.</li>
+            <li>Operator console is fail-closed without NORO_INTERNAL_OPERATOR_KEY.</li>
+          </ul>
+        </section>
+      </article>
     </div>
   );
 }

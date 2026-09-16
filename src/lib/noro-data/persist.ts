@@ -15,8 +15,10 @@ import type {
   AccountRecord,
   ApiKeyRecord,
   LedgerEntry,
+  PaymentRecord,
   SupportTicket,
   UsageEvent,
+  WebhookEventRecord,
 } from "./types";
 
 type AccountRow = {
@@ -282,6 +284,89 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
     async listKill() {
       const rows = await client.noroDataKillSwitch.findMany({ where: { on: true } });
       return rows.map((r) => r.id);
+    },
+
+    async listPayments() {
+      try {
+        const rows = await client.noroDataPayment.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 200,
+        });
+        return rows.map(
+          (row): PaymentRecord => ({
+            id: row.id,
+            accountId: row.accountId,
+            packId: row.packId,
+            credits: row.credits,
+            amountCents: row.amountCents,
+            stripeEventId: row.stripeEventId,
+            mode: row.mode,
+            createdAt: row.createdAt.toISOString(),
+          }),
+        );
+      } catch {
+        return [];
+      }
+    },
+
+    async recordWebhookEvent(input) {
+      try {
+        await client.noroDataWebhookEvent.create({
+          data: {
+            id: id("wh"),
+            stripeEventId: input.stripeEventId,
+            type: input.type,
+            livemode: input.livemode,
+            outcome: input.outcome,
+          },
+        });
+      } catch {
+        /* unique event id or table missing */
+      }
+    },
+
+    async listWebhookEvents(limit = 50) {
+      try {
+        const rows = await client.noroDataWebhookEvent.findMany({
+          orderBy: { createdAt: "desc" },
+          take: limit,
+        });
+        return rows.map(
+          (row): WebhookEventRecord => ({
+            id: row.id,
+            stripeEventId: row.stripeEventId,
+            type: row.type,
+            livemode: row.livemode,
+            outcome: row.outcome,
+            createdAt: row.createdAt.toISOString(),
+          }),
+        );
+      } catch {
+        return [];
+      }
+    },
+
+    async setPasswordHash(accountId, hash) {
+      try {
+        await client.noroDataAccount.update({
+          where: { id: accountId },
+          data: { passwordHash: hash },
+        });
+      } catch {
+        /* column may be applying */
+      }
+    },
+
+    async getPasswordHash(accountId) {
+      try {
+        const row = await client.noroDataAccount.findUnique({
+          where: { id: accountId },
+          select: { passwordHash: true },
+        });
+        return row?.passwordHash ?? null;
+      } catch {
+        return null;
+      }
     },
 
     async revokeKey(accountId, keyId) {

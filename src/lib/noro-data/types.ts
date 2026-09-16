@@ -117,6 +117,26 @@ export type AccountRecord = {
   external: boolean;
 };
 
+export type PaymentRecord = {
+  id: string;
+  accountId: string;
+  packId: string;
+  credits: number;
+  amountCents: number;
+  stripeEventId: string;
+  mode: string;
+  createdAt: string;
+};
+
+export type WebhookEventRecord = {
+  id: string;
+  stripeEventId: string;
+  type: string;
+  livemode: boolean;
+  outcome: string;
+  createdAt: string;
+};
+
 export type LedgerEntry = {
   id: string;
   accountId: string;

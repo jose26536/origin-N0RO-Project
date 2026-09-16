@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { billingStatus } from "@/lib/noro-data/billing";
-import { v1Endpoints } from "@/lib/noro-data/catalog";
+import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 
 export const runtime = "nodejs";
 
@@ -17,7 +17,7 @@ export async function GET() {
       live: false,
       blocked: billing.blocked,
     },
-    endpoints: v1Endpoints().map((c) => ({
+    endpoints: publicLiveEndpoints().map((c) => ({
       id: c.id,
       path: `/api/v1/noro-data/${c.category}/${c.action}`,
       credits: c.credits,

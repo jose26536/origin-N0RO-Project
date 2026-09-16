@@ -143,6 +143,23 @@ body {
   outline-offset: 3px;
 }
 
+.nd-root {
+  font-family: var(--font-inter), var(--font-geist-sans), ui-sans-serif, system-ui,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.nd-root h1,
+.nd-root h2,
+.nd-root h3 {
+  letter-spacing: -0.03em;
+}
+
+.nd-root :focus-visible {
+  outline: 2px solid var(--mkt-purple);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mkt-grad-btn::after {
     display: none;

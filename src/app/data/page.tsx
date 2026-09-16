@@ -2,8 +2,7 @@ import { DataLanding } from "@/components/noro-data/DataLanding";
 
 export const metadata = {
   title: "NORO Data",
-  description:
-    "One NORO API key. Query NORO's stored FX and web intelligence. 500 free credits.",
+  description: "One API key. Reusable normalized data. Store-first FX and web intelligence.",
 };
 
 export default function DataPage() {

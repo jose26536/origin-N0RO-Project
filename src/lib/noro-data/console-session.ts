@@ -1,14 +1,15 @@
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
-import { v1Endpoints } from "@/lib/noro-data/catalog";
+import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { CREDIT_PACKS, PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 import { billingStatus } from "@/lib/noro-data/billing";
+import { parseDataSession, SESSION_COOKIE } from "@/lib/noro-data/account-auth";
 
-export const SESSION_COOKIE = "noro_data_sid";
+export { SESSION_COOKIE };
 
 export async function readAccountId() {
   const jar = await cookies();
-  return jar.get(SESSION_COOKIE)?.value ?? null;
+  return parseDataSession(jar.get(SESSION_COOKIE)?.value ?? null);
 }
 
 export async function requireAccount() {
@@ -25,10 +26,19 @@ export async function consoleSnapshot(accountId: string) {
   const usage = await store.listUsage(accountId, 50);
   const tickets = await store.listTickets(accountId);
   const ledger = await store.listLedger(accountId, 30);
+  const passwordHash = await store.getPasswordHash(accountId);
   const nearCeiling =
     account.creditBalance <= Math.max(25, PORTFOLIO_POLICY.freeTierCredits * 0.15);
+  const ok = usage.filter((e) => e.status === "ok");
+  const err = usage.filter((e) => e.status === "error");
+  const originCount = (name: string) => ok.filter((e) => e.origin === name).length;
+  const creditsUsed = ok.reduce((s, e) => s + e.credits, 0);
+  const activated = ok.length > 0;
   return {
-    account,
+    account: {
+      ...account,
+      planLabel: account.paidCentsLifetime > 0 ? "Prepaid" : "Developer",
+    },
     keys: keys.map((k) => ({
       id: k.id,
       name: k.name,
@@ -43,7 +53,22 @@ export async function consoleSnapshot(accountId: string) {
     tickets,
     ledger,
     nearCeiling,
-    capabilities: v1Endpoints(),
+    hasPassword: Boolean(passwordHash),
+    activated,
+    stats: {
+      requests: usage.length,
+      errors: err.length,
+      creditsUsed,
+      creditsRemaining: account.creditBalance,
+      origins: {
+        STORE_HIT: originCount("STORE_HIT"),
+        REFRESH: originCount("REFRESH"),
+        DERIVED: originCount("DERIVED"),
+        UPSTREAM: originCount("UPSTREAM"),
+        SEARCH: originCount("SEARCH"),
+      },
+    },
+    capabilities: publicLiveEndpoints(),
     packs: CREDIT_PACKS,
     policy: PORTFOLIO_POLICY,
     billing: billingStatus(),

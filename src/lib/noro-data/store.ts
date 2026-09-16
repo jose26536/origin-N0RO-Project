@@ -3,8 +3,10 @@ import type {
   AccountRecord,
   ApiKeyRecord,
   LedgerEntry,
+  PaymentRecord,
   SupportTicket,
   UsageEvent,
+  WebhookEventRecord,
 } from "./types";
 import { PORTFOLIO_POLICY } from "./policy";
 import { createMemoryDataLayer, type DataLayer } from "./data-layer";
@@ -38,6 +40,16 @@ export type NoroDataStore = {
   listAllUsage(): Promise<UsageEvent[]>;
   listAllTickets(): Promise<SupportTicket[]>;
   listKill(): Promise<string[]>;
+  listPayments(): Promise<PaymentRecord[]>;
+  recordWebhookEvent(input: {
+    stripeEventId: string;
+    type: string;
+    livemode: boolean;
+    outcome: string;
+  }): Promise<void>;
+  listWebhookEvents(limit?: number): Promise<WebhookEventRecord[]>;
+  setPasswordHash(accountId: string, hash: string): Promise<void>;
+  getPasswordHash(accountId: string): Promise<string | null>;
   revokeKey(accountId: string, keyId: string): Promise<boolean>;
   rotateKey(
     accountId: string,
@@ -88,6 +100,9 @@ export function createMemoryStore(): NoroDataStore {
   const kill = new Set<string>();
   const rate = new Map<string, { window: number; count: number }>();
   const payments = new Set<string>();
+  const paymentRows: PaymentRecord[] = [];
+  const webhookEvents: WebhookEventRecord[] = [];
+  const passwordHashes = new Map<string, string>();
   const data = createMemoryDataLayer();
 
   const store: NoroDataStore = {
@@ -191,6 +206,33 @@ export function createMemoryStore(): NoroDataStore {
 
     async listKill() {
       return [...kill];
+    },
+
+    async listPayments() {
+      return [...paymentRows].reverse();
+    },
+
+    async recordWebhookEvent(input) {
+      webhookEvents.push({
+        id: id("wh"),
+        stripeEventId: input.stripeEventId,
+        type: input.type,
+        livemode: input.livemode,
+        outcome: input.outcome,
+        createdAt: now(),
+      });
+    },
+
+    async listWebhookEvents(limit = 50) {
+      return webhookEvents.slice(-limit).reverse();
+    },
+
+    async setPasswordHash(accountId, hash) {
+      passwordHashes.set(accountId, hash);
+    },
+
+    async getPasswordHash(accountId) {
+      return passwordHashes.get(accountId) ?? null;
     },
 
     async revokeKey(accountId: string, keyId: string) {
@@ -306,6 +348,16 @@ export function createMemoryStore(): NoroDataStore {
       await store.grant(input.accountId, input.credits, `stripe_test_${input.packId}`);
       const account = accounts.get(input.accountId);
       if (account) account.paidCentsLifetime += input.amountCents;
+      paymentRows.push({
+        id: id("pay"),
+        accountId: input.accountId,
+        packId: input.packId,
+        credits: input.credits,
+        amountCents: input.amountCents,
+        stripeEventId: input.stripeEventId,
+        mode: input.mode,
+        createdAt: now(),
+      });
       return { granted: true, duplicate: false };
     },
 

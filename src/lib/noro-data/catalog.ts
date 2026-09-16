@@ -360,10 +360,23 @@ export function capabilityByPath(
   return CAPABILITIES.find((c) => c.category === category && c.action === action);
 }
 
+export const PUBLIC_LIVE_ENDPOINT_IDS = [
+  "fx.latest",
+  "fx.convert",
+  "web.extract",
+  "web.metadata",
+] as const;
+
 export function v1Endpoints(): CapabilitySpec[] {
   return CAPABILITIES.filter((c) =>
     ["internal-beta", "paid-beta", "live", "building"].includes(c.state),
   );
+}
+
+/** Customer-facing live surface. Other catalog rows stay callable for existing clients. */
+export function publicLiveEndpoints(): CapabilitySpec[] {
+  const allow = new Set<string>(PUBLIC_LIVE_ENDPOINT_IDS);
+  return CAPABILITIES.filter((c) => allow.has(c.id));
 }
 
 export function candidatesAboveThreshold(): ScoredCandidate[] {

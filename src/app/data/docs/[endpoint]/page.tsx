@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CAPABILITIES } from "@/lib/noro-data/catalog";
+import { CAPABILITIES, publicLiveEndpoints } from "@/lib/noro-data/catalog";
 
 export function generateStaticParams() {
-  return CAPABILITIES.map((c) => ({ endpoint: c.id }));
+  return publicLiveEndpoints().map((c) => ({ endpoint: c.id }));
 }
+
+export const dynamicParams = false;
 
 export async function generateMetadata({
   params,
@@ -25,7 +27,8 @@ export default async function EndpointDoc({
   params: Promise<{ endpoint: string }>;
 }) {
   const { endpoint } = await params;
-  const spec = CAPABILITIES.find((c) => c.id === endpoint);
+
+  const spec = publicLiveEndpoints().find((c) => c.id === endpoint);
   if (!spec) notFound();
 
   const sample =
@@ -52,57 +55,71 @@ export default async function EndpointDoc({
       ? `import requests\n\nr = requests.post(\n  "${host}${path}",\n  headers={"Authorization": "Bearer noro_YOUR_KEY"},\n  json={"url": "https://example.com"},\n)\nprint(r.json())`
       : `import requests\n\nr = requests.post(\n  "${host}${path}",\n  headers={"Authorization": "Bearer noro_YOUR_KEY"},\n  json=${sample},\n)\nprint(r.json())`;
 
+  const origin =
+    spec.id === "fx.convert"
+      ? "DERIVED from the stored FX table (STORE_HIT on the rates record, REFRESH if missing)."
+      : spec.id.startsWith("web.")
+        ? "STORE_HIT within 300s TTL. REFRESH on miss. Not a redistributable corpus."
+        : spec.id.startsWith("fx.")
+          ? "STORE_HIT while the ECB table is fresh. REFRESH acquires once for all customers."
+          : "SEARCH over stored NORO records only. Social sources are returned as unavailable.";
+
   return (
-    <div className="min-h-dvh bg-[#05060a] text-white">
-      <div className="mx-auto max-w-3xl px-5 py-16">
-        <Link href="/data/docs" className="text-[12px] text-[#9b98a8]">
-          ← All endpoints
-        </Link>
-        <h1 className="mt-4 font-display text-4xl">
-          noro.data.{spec.category}.{spec.action}
-        </h1>
-        <p className="mt-3 text-[15px] text-[#9b98a8]">{spec.summary}</p>
-        <dl className="mt-8 grid grid-cols-2 gap-3 text-[13px]">
-          <Fact label="State" value={spec.state} />
-          <Fact label="Credits" value={String(spec.credits)} />
-          <Fact label="Legal" value={spec.legal} />
-          <Fact label="Source class" value={spec.sourceClass} />
-          <Fact
-            label="Redistributable"
-            value={spec.commerciallyRedistributable ? "yes" : "no"}
-          />
-          <Fact label="Accessible" value={spec.accessible ? "yes" : "no"} />
-        </dl>
-        <p className="mt-6 text-[13px] leading-relaxed text-[#9b98a8]">{spec.legalNote}</p>
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Request
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {`POST /api/v1/noro-data/${spec.category}/${spec.action}\n${sample}`}
-        </pre>
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          cURL
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {curl}
-        </pre>
-        <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          JavaScript
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {js}
-        </pre>
-        <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
-          Python
-        </h2>
-        <pre className="mt-3 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">
-          {py}
-        </pre>
-        <p className="mt-8 text-[12px] text-[#6b7280]">
-          Raw vs inferred fields are labeled in <code>fieldProvenance</code>. Total provider
-          failure returns an error with <code>fabricated: false</code> — never a silent fake.
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl px-5 py-16">
+      <Link href="/data/docs" className="text-[12px] text-[#9b98a8]">
+        ← All endpoints
+      </Link>
+      <h1 className="mt-4 font-display text-4xl">
+        {spec.category}/{spec.action}
+      </h1>
+      <p className="mt-3 text-[15px] text-[#9b98a8]">{spec.summary}</p>
+      <dl className="mt-8 grid grid-cols-2 gap-3 text-[13px]">
+        <Fact label="Method" value="POST" />
+        <Fact label="Path" value={path} />
+        <Fact label="Credits" value={String(spec.credits)} />
+        <Fact label="Rate limit" value={`${spec.rateLimitPerMinute}/min`} />
+        <Fact label="Policy" value={spec.legal} />
+        <Fact
+          label="Store"
+          value={spec.commerciallyRedistributable ? "Reusable" : "TTL cache"}
+        />
+      </dl>
+      <p className="mt-6 text-[13px] leading-relaxed text-[#9b98a8]">{spec.legalNote}</p>
+      <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        Origin
+      </h2>
+      <p className="mt-3 text-[13px] text-[#9b98a8]">{origin}</p>
+      <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        Parameters
+      </h2>
+      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+        {`POST ${path}\n${sample}`}
+      </pre>
+      <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        cURL
+      </h2>
+      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+        {curl}
+      </pre>
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        JavaScript
+      </h2>
+      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+        {js}
+      </pre>
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        Python
+      </h2>
+      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+        {py}
+      </pre>
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        Errors
+      </h2>
+      <p className="mt-3 text-[13px] text-[#9b98a8]">
+        unauthorized, insufficient_credits, rate_limited, payload_too_large, and
+        provider errors with <code>fabricated: false</code>.
+      </p>
     </div>
   );
 }

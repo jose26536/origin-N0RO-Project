@@ -941,6 +941,7 @@ model Invoice {
 model NoroDataAccount {
   id                 String   @id @default(cuid())
   email              String   @unique
+  passwordHash       String?
   plan               String   @default("sandbox")
   creditBalance      Int      @default(0)
   killSwitch         Boolean  @default(false)
@@ -1106,4 +1107,15 @@ model NoroDataPayment {
   createdAt     DateTime @default(now())
 
   @@index([accountId, createdAt])
+}
+
+model NoroDataWebhookEvent {
+  id            String   @id
+  stripeEventId String   @unique
+  type          String
+  livemode      Boolean  @default(false)
+  outcome       String
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
 }

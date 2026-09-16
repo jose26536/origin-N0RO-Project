@@ -2,23 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
 import { CAPABILITIES } from "@/lib/noro-data/catalog";
-import {
-  consoleSnapshot,
-  readAccountId,
-  SESSION_COOKIE,
-} from "@/lib/noro-data/console-session";
+import { consoleSnapshot, readAccountId, SESSION_COOKIE } from "@/lib/noro-data/console-session";
 import { getRuntime } from "@/lib/noro-data/runtime";
+import {
+  hashPassword,
+  issueDataSession,
+  passwordsMatch,
+  sessionCookieOptions,
+  validatePassword,
+} from "@/lib/noro-data/account-auth";
 
 export const runtime = "nodejs";
 
-function cookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 30,
-  };
+function jsonError(error: string, status = 400, code?: string) {
+  return NextResponse.json({ ok: false, error, code }, { status });
+}
+
+async function setSession(accountId: string) {
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, issueDataSession(accountId), sessionCookieOptions());
 }
 
 export async function GET() {
@@ -36,23 +38,55 @@ export async function POST(request: NextRequest) {
 
   if (action === "signup") {
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (!email.includes("@")) {
-      return NextResponse.json({ ok: false, error: "Valid email required" }, { status: 400 });
-    }
+    const password = String(body.password ?? "");
+    if (!email.includes("@")) return jsonError("Valid email required");
+    const passwordError = validatePassword(password);
+    if (passwordError) return jsonError(passwordError);
     const existing = await store.findAccountByEmail(email);
-    const account = existing ?? (await store.createAccount(email, { external: true }));
+    if (existing) return jsonError("An account with that email already exists. Sign in.", 409, "exists");
+    const account = await store.createAccount(email, { external: true });
+    await store.setPasswordHash(account.id, await hashPassword(password));
     const keys = await store.listKeys(account.id);
     if (!keys.some((k) => !k.revokedAt)) {
       await store.issueKey(account.id, "default", ["*"]);
     }
-    const jar = await cookies();
-    jar.set(SESSION_COOKIE, account.id, cookieOptions());
+    await setSession(account.id);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
+  }
+
+  if (action === "signin") {
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const password = String(body.password ?? "");
+    if (!email.includes("@") || !password) {
+      return jsonError("Invalid email or password", 401, "unauthorized");
+    }
+    if (await store.hitRateLimit(`login:${email}`, 10)) {
+      return jsonError("Too many sign-in attempts. Try again in a minute.", 429, "rate_limited");
+    }
+    const account = await store.findAccountByEmail(email);
+    const hash = account ? await store.getPasswordHash(account.id) : null;
+    if (!account || !hash || !(await passwordsMatch(password, hash))) {
+      return jsonError("Invalid email or password", 401, "unauthorized");
+    }
+    const keys = await store.listKeys(account.id);
+    if (!keys.some((k) => !k.revokedAt)) {
+      await store.issueKey(account.id, "default", ["*"]);
+    }
+    await setSession(account.id);
     return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
   }
 
   const accountId = await readAccountId();
   if (!accountId || !(await store.getAccount(accountId))) {
     return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
+  }
+
+  if (action === "set_password") {
+    const password = String(body.password ?? "");
+    const passwordError = validatePassword(password);
+    if (passwordError) return jsonError(passwordError);
+    await store.setPasswordHash(accountId, await hashPassword(password));
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "issue_key") {
@@ -78,7 +112,7 @@ export async function POST(request: NextRequest) {
     const subject = String(body.subject ?? "").slice(0, 120);
     const text = String(body.body ?? "").slice(0, 4000);
     if (!subject || !text) {
-      return NextResponse.json({ ok: false, error: "Subject and message required" }, { status: 400 });
+      return jsonError("Subject and message required");
     }
     await store.openTicket(accountId, subject, text);
     return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
@@ -89,15 +123,11 @@ export async function POST(request: NextRequest) {
     const endpointAction = String(body.endpointAction ?? "");
     const input = (body.input as Record<string, unknown>) ?? {};
     const key = await store.findActiveKey(accountId);
-    if (!key) {
-      return NextResponse.json({ ok: false, error: "Issue an API key first" }, { status: 400 });
-    }
+    if (!key) return jsonError("Issue an API key first");
     const spec = CAPABILITIES.find(
       (c) => c.category === category && c.action === endpointAction,
     );
-    if (!spec) {
-      return NextResponse.json({ ok: false, error: "Unknown endpoint" }, { status: 400 });
-    }
+    if (!spec) return jsonError("Unknown endpoint");
     const result = await getRuntime().gateway.handle({
       sessionAccountId: accountId,
       category,
@@ -113,5 +143,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  return NextResponse.json({ ok: false, error: "Unknown action" }, { status: 400 });
+  return jsonError("Unknown action");
 }
