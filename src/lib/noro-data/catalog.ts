@@ -535,6 +535,8 @@ export const PUBLIC_LIVE_ENDPOINT_IDS = [
   "fx.convert",
   "web.extract",
   "web.metadata",
+  "entity.profile",
+  "market.indicator",
 ] as const;
 
 export type CustomerSurfaceStatus = "LIVE" | "COMING" | "REQUIRES PROVIDER APPROVAL";
@@ -555,7 +557,7 @@ export function customerSurfaceCatalog(): Array<{
     "content.video",
     "geo.lookup",
   ]);
-  const coming = new Set(["news.search", "entity.profile", "market.indicator", "content.search"]);
+  const coming = new Set(["news.search", "content.search"]);
   return CAPABILITIES.filter((c) => live.has(c.id) || approval.has(c.id) || coming.has(c.id)).map(
     (c) => ({
       id: c.id,

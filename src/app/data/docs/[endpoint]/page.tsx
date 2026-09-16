@@ -41,8 +41,10 @@ export default async function EndpointDoc({
           : spec.id === "content.search"
             ? '{ "q": "EUR", "sources": "web,fx" }'
             : spec.id === "entity.profile"
-              ? '{ "q": "EUR" }'
-              : '{ "base": "EUR" }';
+              ? '{ "q": "Euro" }'
+              : spec.id === "market.indicator"
+                ? '{ "indicator": "SP.POP.TOTL", "country": "WLD" }'
+                : '{ "base": "EUR" }';
 
   const host =
     (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "https://n0ro.com")
@@ -62,7 +64,11 @@ export default async function EndpointDoc({
         ? "STORE_HIT within 300s TTL. REFRESH on miss. Not a redistributable corpus."
         : spec.id.startsWith("fx.")
           ? "STORE_HIT while the ECB table is fresh. REFRESH acquires once for all customers."
-          : "SEARCH over stored NORO records only. Social sources are returned as unavailable.";
+          : spec.id === "entity.profile"
+            ? "STORE_HIT within 24h. REFRESH acquires Wikidata CC0. Attribution: Wikidata, CC0."
+            : spec.id === "market.indicator"
+              ? "STORE_HIT within 24h. REFRESH acquires World Bank Open Data (CC BY 4.0)."
+          : "SEARCH over stored NORO records. YouTube is acquired only when requested and configured.";
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-16">

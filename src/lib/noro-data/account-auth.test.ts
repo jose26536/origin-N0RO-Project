@@ -33,10 +33,17 @@ describe("NORO Data account auth", () => {
     assert.equal("passwordHash" in account, false);
   });
 
-  it("publishes only the four live customer endpoints", () => {
+  it("publishes the proven live customer endpoints", () => {
     assert.deepEqual(
       publicLiveEndpoints().map((c) => c.id),
-      ["fx.latest", "fx.convert", "web.extract", "web.metadata"],
+      [
+        "fx.latest",
+        "fx.convert",
+        "web.extract",
+        "web.metadata",
+        "entity.profile",
+        "market.indicator",
+      ],
     );
   });
 });

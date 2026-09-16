@@ -4,11 +4,20 @@ import { useMemo, useState } from "react";
 import type { CapabilitySpec } from "@/lib/noro-data/types";
 import { NdButton, NdCard, NdCode, NdEmpty } from "@/components/noro-data/ui";
 
-const LIVE = ["fx.latest", "fx.convert", "web.extract", "web.metadata"] as const;
+const LIVE = [
+  "fx.latest",
+  "fx.convert",
+  "web.extract",
+  "web.metadata",
+  "entity.profile",
+  "market.indicator",
+] as const;
 
 function defaultInput(id: string) {
   if (id === "fx.convert") return '{\n  "base": "EUR",\n  "quote": "USD",\n  "amount": 10\n}';
   if (id === "web.extract" || id === "web.metadata") return '{\n  "url": "https://example.com"\n}';
+  if (id === "entity.profile") return '{\n  "q": "Euro"\n}';
+  if (id === "market.indicator") return '{\n  "indicator": "SP.POP.TOTL",\n  "country": "WLD"\n}';
   return '{\n  "base": "EUR"\n}';
 }
 

@@ -93,6 +93,8 @@ export default function DataDocsIndex() {
             <li>fx.latest / fx.convert — 1 credit, 60 / min</li>
             <li>web.metadata — 2 credits, 30 / min</li>
             <li>web.extract — 5 credits, 20 / min</li>
+            <li>entity.profile — 1 credit, Wikidata CC0, 24h store</li>
+            <li>market.indicator — 1 credit, World Bank Open Data CC BY 4.0, 24h store</li>
             <li>YouTube endpoints — implemented, REQUIRES PROVIDER APPROVAL until NORO sets YOUTUBE_DATA_API_KEY. 1–2 credits.</li>
           </ul>
         </section>
