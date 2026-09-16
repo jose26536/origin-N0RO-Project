@@ -71,7 +71,10 @@ type Snap = {
 const TABS = ["Overview", "Keys", "Playground", "Usage", "Billing"] as const;
 
 export function CustomerConsole({ initial }: { initial: Snap | null }) {
-  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  const [mode, setMode] = useState<"signin" | "signup">(() => {
+    if (typeof window === "undefined") return "signup";
+    return new URLSearchParams(window.location.search).has("session_id") ? "signin" : "signup";
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [snap, setSnap] = useState<Snap | null>(initial);
@@ -80,6 +83,10 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [dialog, setDialog] = useState<null | { type: "revoke" | "rotate"; keyId: string }>(null);
+  const [paidReturn] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).has("session_id");
+  });
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -113,8 +120,14 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
     })
       .then((res) => res.json())
       .then((json) => {
-        if (json?.account) setSnap(json);
-        if (json?.ok === false) setError(json.code ?? "Payment confirm failed");
+        if (json?.account && json?.ok !== false) setSnap(json);
+        if (json?.ok === false && json.code !== "no_session") {
+          setError(
+            json.code === "account_mismatch"
+              ? "Payment is on a different account. Sign in with the email that started checkout."
+              : (json.code ?? "Payment confirm failed"),
+          );
+        }
       })
       .catch(() => setError("Payment confirm failed"));
   }, []);
@@ -139,6 +152,15 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
           Email and password. You get 500 developer credits and one{" "}
           <code className="text-white">noro_</code> key, shown once.
         </p>
+        {paidReturn ? (
+          <div className="mt-4">
+            <NdAlert tone="info">
+              Stripe TEST payment completed. Sign in with the same account that
+              started checkout to see prepaid credits. Webhook grant is
+              independent of this tab.
+            </NdAlert>
+          </div>
+        ) : null}
         <div className="mt-6 flex gap-2 text-[13px]">
           <button
             type="button"
