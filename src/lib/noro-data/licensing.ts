@@ -214,6 +214,63 @@ export const SOURCE_LICENSES: Record<string, SourceLicense> = {
     storagePolicy: "do_not_store",
     redistributionPolicy: "forbidden",
   },
+  apollo: {
+    source: "Apollo.io",
+    acquisitionMethod: "Official Apollo REST API (x-api-key). NORO-owned credential.",
+    storagePermitted: true,
+    redistributionPermitted: false,
+    cachingPermitted: true,
+    permittedTtlSeconds: 86_400,
+    derivativeNormalizedPermitted: true,
+    customerFacingResalePermitted: false,
+    attributionRequirement: "Source: Apollo.io. Discovery results; not an Apollo database dump.",
+    deletionRequirement: "Expire TTL cache. Do not build a competing contact corpus.",
+    refreshPolicy:
+      "TTL cache of customer-directed discovery ≤24h. Enrichment only on demand. Contact fields never bulk-stored. Retrieved 2026-09-16.",
+    costModel:
+      "Search 1 Apollo credit/page when the plan includes the endpoint. Free-plan discovery is blocked. Paid USD spend default $0.",
+    classification: "YELLOW",
+    legal: "CLEARED WITH CONDITIONS",
+    storagePolicy: "ttl_cache_noro_owned",
+    redistributionPolicy: "forbidden",
+  },
+  coresignal: {
+    source: "Coresignal Base Company / Employee / Job APIs",
+    acquisitionMethod: "Official Coresignal CDAPI v2 (apikey header). NORO-owned trial credential.",
+    storagePermitted: true,
+    redistributionPermitted: false,
+    cachingPermitted: true,
+    permittedTtlSeconds: 604_800,
+    derivativeNormalizedPermitted: true,
+    customerFacingResalePermitted: false,
+    attributionRequirement: "Source: Coresignal. Normalized NORO entities; raw collect payloads are not redistributed.",
+    deletionRequirement: "Expire collected profiles at TTL. Search IDs may be cached 24h.",
+    refreshPolicy:
+      "Search/filter is free. Collect costs 10 Coresignal credits. Daily collect cap. Snapshot numeric facts NORO observed; do not claim Coresignal history. Retrieved 2026-09-16.",
+    costModel: "Search $0. Collect 10 trial credits/record. Paid USD spend default $0. Hard collect cap 3/day.",
+    classification: "YELLOW",
+    legal: "CLEARED WITH CONDITIONS",
+    storagePolicy: "ttl_cache_noro_owned",
+    redistributionPolicy: "forbidden",
+  },
+  "noro-store": {
+    source: "NORO Data Store",
+    acquisitionMethod: "Postgres store + intelligence graph",
+    storagePermitted: true,
+    redistributionPermitted: true,
+    cachingPermitted: true,
+    permittedTtlSeconds: 86_400,
+    derivativeNormalizedPermitted: true,
+    customerFacingResalePermitted: true,
+    attributionRequirement: "Per constituent source.",
+    deletionRequirement: null,
+    refreshPolicy: "Serve stored records. Upstream only on miss when licensed.",
+    costModel: "Customer credits. Provider COGS $0 on STORE_HIT.",
+    classification: "GREEN",
+    legal: "CLEARED",
+    storagePolicy: "reusable_attributed",
+    redistributionPolicy: "permitted",
+  },
   "paid-sim": {
     source: "NORO paid-sim fixture",
     acquisitionMethod: "In-process synthetic. No network.",
@@ -261,4 +318,33 @@ export function licenseForProvider(providerId: string): SourceLicense {
 export function canPersistProvider(providerId: string): boolean {
   const lic = licenseForProvider(providerId);
   return lic.storagePermitted && lic.storagePolicy !== "do_not_store";
+}
+
+export type RetentionPolicy = "none" | "ttl" | "append_only_observations" | "unknown";
+
+export type SourcePolicies = {
+  storagePolicy: StoragePolicy;
+  retentionPolicy: RetentionPolicy;
+  redistributionPolicy: RedistributionPolicy;
+  derivedIntelligenceAllowed: boolean;
+  attributionPolicy: string;
+  providerCostPolicy: string;
+};
+
+export function sourcePolicies(providerId: string): SourcePolicies {
+  const lic = licenseForProvider(providerId);
+  const retentionPolicy: RetentionPolicy =
+    lic.storagePolicy === "do_not_store"
+      ? "none"
+      : lic.storagePolicy === "reusable_attributed"
+        ? "append_only_observations"
+        : "ttl";
+  return {
+    storagePolicy: lic.storagePolicy,
+    retentionPolicy,
+    redistributionPolicy: lic.redistributionPolicy,
+    derivedIntelligenceAllowed: lic.derivativeNormalizedPermitted,
+    attributionPolicy: lic.attributionRequirement ?? "none",
+    providerCostPolicy: lic.costModel,
+  };
 }

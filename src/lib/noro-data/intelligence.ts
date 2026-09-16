@@ -24,7 +24,10 @@ export type EntityType =
   | "video"
   | "channel"
   | "metric"
-  | "country";
+  | "country"
+  | "person"
+  | "domain"
+  | "job";
 
 export type ChangeKind =
   | "NEW"
@@ -178,6 +181,14 @@ export function websiteEntityId(domain: string) {
 
 export function companyEntityId(slug: string) {
   return `company:${slug.toLowerCase()}`;
+}
+
+export function personEntityId(slug: string) {
+  return `person:${slug.toLowerCase()}`;
+}
+
+export function jobEntityId(slug: string) {
+  return `job:${slug.toLowerCase()}`;
 }
 
 export function metricEntityId(source: string, key: string) {
@@ -485,6 +496,7 @@ export function createKnowledgeStore() {
   function metricFor(entity: IntelEntity) {
     if (entity.type === "fx_pair") return "rate";
     if (entity.type === "metric") return "value";
+    if (entity.type === "company") return "employees_count";
     return "value";
   }
 
@@ -857,6 +869,111 @@ export function ingestWikidata(
   return entity;
 }
 
+function ingestB2bCompanies(
+  store: KnowledgeStore,
+  fields: Record<string, unknown>,
+  providerId: string,
+) {
+  const lic = licenseForProvider(providerId);
+  const rows: Array<Record<string, unknown>> = [];
+  if (Array.isArray(fields.companies)) {
+    for (const row of fields.companies) {
+      if (row && typeof row === "object") rows.push(row as Record<string, unknown>);
+    }
+  }
+  const nested = fields.entity;
+  if (nested && typeof nested === "object") {
+    const ent = nested as Record<string, unknown>;
+    const attrs = (ent.attributes as Record<string, unknown> | undefined) ?? {};
+    rows.push({
+      name: ent.displayName ?? attrs.name,
+      domain: attrs.domain,
+      industry: attrs.industry,
+      employeesCount: attrs.employeesCount,
+      country: attrs.country,
+      source: ent.source,
+    });
+  }
+  if (typeof fields.name === "string") {
+    rows.push({
+      name: fields.name,
+      domain: fields.domain,
+      industry: fields.industry,
+      employeesCount: fields.employeesCount,
+      country: fields.country,
+    });
+  }
+  for (const row of rows) {
+    const name = String(row.name ?? row.displayName ?? "").trim();
+    if (!name) continue;
+    const domain = typeof row.domain === "string" && row.domain ? canonicalDomain(row.domain) : null;
+    const id = domain
+      ? companyEntityId(`domain:${domain}`)
+      : companyEntityId(`name:${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`);
+    const company = store.upsertEntity({
+      id,
+      type: "company",
+      canonicalKey: id,
+      displayName: name,
+      source: String(row.source ?? lic.source),
+      storagePolicy: lic.storagePolicy,
+      attributes: {
+        domain,
+        industry: typeof row.industry === "string" ? row.industry : null,
+        country: typeof row.country === "string" ? row.country : null,
+        employeesCount:
+          typeof row.employeesCount === "number"
+            ? row.employeesCount
+            : typeof row.employees === "number"
+              ? row.employees
+              : null,
+      },
+    });
+    if (domain) {
+      const site = store.upsertEntity({
+        id: websiteEntityId(domain),
+        type: "website",
+        canonicalKey: websiteEntityId(domain),
+        displayName: domain,
+        source: String(row.source ?? lic.source),
+        storagePolicy: lic.storagePolicy,
+        attributes: { domain },
+      });
+      store.relate({
+        fromId: company.id,
+        toId: site.id,
+        kind: "OWNS",
+        confidence: 1,
+        method: "deterministic",
+        reason: "Company domain from customer-funded acquisition.",
+        evidence: { domain, provider: providerId },
+        modelVersion: null,
+      });
+    }
+    const employees =
+      typeof row.employeesCount === "number"
+        ? row.employeesCount
+        : typeof row.employees === "number"
+          ? row.employees
+          : null;
+    if (typeof employees === "number" && Number.isFinite(employees)) {
+      store.appendSnapshot({
+        entityId: company.id,
+        metric: "employees_count",
+        value: employees,
+        observedAt: new Date().toISOString(),
+        source: String(row.source ?? lic.source),
+        provenance: JSON.stringify({
+          provider: providerId,
+          note: "NORO observation of a customer-funded collect. Not provider historical backfill.",
+        }),
+        confidence: 1,
+      });
+      store.computeSignal(company.id, "employees_count");
+    }
+  }
+}
+
 export function proposeAiJoin(input: {
   fromId: string;
   toId: string;
@@ -918,6 +1035,8 @@ export async function ingestFromEngine(
       url: typeof fields.url === "string" ? fields.url : null,
       officialWebsite: typeof fields.officialWebsite === "string" ? fields.officialWebsite : null,
     });
+  } else if (spec.id === "companies.profile" || spec.id === "companies.search") {
+    ingestB2bCompanies(store, fields, providerId);
   }
   if (!process.env.NODE_TEST_CONTEXT) {
     void import("./intelligence-persist")
@@ -1058,7 +1177,10 @@ export function intelligenceEnvelope(opts: {
 export const MCP_TOOL_CONTRACT = [
   { name: "search_intelligence", rest: "GET/POST /api/v1/noro-data/search", description: "Store-first intelligence search" },
   { name: "find_trends", rest: "GET /api/v1/noro-data/trends", description: "Explainable rankings over stored observations" },
+  { name: "search_companies", rest: "GET/POST /api/v1/noro-data/companies/search", description: "Store-first B2B company discovery; collect is customer-funded" },
   { name: "get_company", rest: "GET /api/v1/noro-data/companies/{domain}", description: "Company/domain intelligence" },
+  { name: "search_people", rest: "GET/POST /api/v1/noro-data/people/search", description: "People discovery; enrich on demand" },
+  { name: "search_leads", rest: "GET/POST /api/v1/noro-data/leads/search", description: "Lead join over stored companies/people" },
   { name: "get_entity_history", rest: "GET /api/v1/noro-data/entities/{id}", description: "Entity graph + snapshots" },
   { name: "get_topic", rest: "GET /api/v1/noro-data/topics/{topic}", description: "Topic intelligence" },
   { name: "get_changes", rest: "GET /api/v1/noro-data/changes", description: "Structured change events" },

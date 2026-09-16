@@ -99,6 +99,8 @@ export default function DataDocsIndex() {
             <li>entity.profile — 1 credit, Wikidata CC0, 24h store</li>
             <li>market.indicator — 1 credit, World Bank Open Data CC BY 4.0, 24h store</li>
             <li>content.search / search.multi — 1 credit, store-first universal search</li>
+            <li>companies.search / people.search / leads.search — 1 credit, store-first discovery. Collect is not bundled.</li>
+            <li>companies.profile — 28 credits when a collect is required (covers assumed $0.01 upstream + 60% floor). STORE_HIT charges the same NORO price with $0 provider COGS.</li>
             <li>YouTube endpoints — implemented, REQUIRES PROVIDER APPROVAL until NORO sets YOUTUBE_API_KEY. 1–2 credits.</li>
           </ul>
         </section>
@@ -140,9 +142,11 @@ export default function DataDocsIndex() {
           <p className="mt-3">
             This is store-first, not a customer-by-customer proxy. FX rates are reusable
             with ECB attribution. Web extract/metadata is a 300s NORO-owned TTL cache,
-            not a redistributable page corpus. YouTube Data API v3 is implemented with a
+            not a redistributable page corpus. B2B company profiles are acquired on
+            demand from the requesting customer&apos;s prepaid balance, then reused as
+            STORE_HIT where provider terms permit. YouTube Data API v3 is implemented with a
             NORO-owned key and is not advertised LIVE until that credential is configured.
-            Customers never send a Google key. Reddit remains deferred.
+            Customers never send a Google, Apollo, or Coresignal key. Reddit remains deferred.
           </p>
         </section>
 
@@ -151,7 +155,8 @@ export default function DataDocsIndex() {
           <NdCode>{`{ "ok": false, "code": "unauthorized", "message": "…", "fabricated": false }`}</NdCode>
           <ul className="mt-3 list-disc space-y-1 pl-5">
             <li>401 unauthorized — missing, unknown, or revoked key</li>
-            <li>402 insufficient_credits / negative_margin_block</li>
+            <li>402 PAYMENT_REQUIRED / insufficient_credits — prepaid NORO balance cannot cover the charge. The paid provider is not called. NORO does not finance upstream usage.</li>
+            <li>402 negative_margin_block — expected margin below the configured floor. Upstream is not called.</li>
             <li>429 rate_limited</li>
             <li>413 payload_too_large (32 KiB)</li>
           </ul>

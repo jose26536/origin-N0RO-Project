@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { billingStatus } from "@/lib/noro-data/billing";
 import { customerSurfaceCatalog, publicLiveEndpoints } from "@/lib/noro-data/catalog";
-import { youtubeCredentialPresent } from "@/lib/noro-data/secrets";
+import { getCostEngine } from "@/lib/noro-data/cost-engine";
+import { apolloCredentialPresent, coresignalCredentialPresent, youtubeCredentialPresent } from "@/lib/noro-data/secrets";
 import { buildSourceRegistry, liveSources, metaStatus } from "@/lib/noro-data/source-registry";
 
 export const runtime = "nodejs";
@@ -24,6 +25,15 @@ export async function GET() {
       credential: youtubeCredentialPresent() ? "PRESENT" : "MISSING",
       customerProviderKeyRequired: false,
     },
+    apollo: {
+      credential: apolloCredentialPresent() ? "PRESENT" : "MISSING",
+      customerProviderKeyRequired: false,
+    },
+    coresignal: {
+      credential: coresignalCredentialPresent() ? "PRESENT" : "MISSING",
+      customerProviderKeyRequired: false,
+    },
+    costEngine: getCostEngine().snapshot(),
     meta: metaStatus(),
     liveSources: liveSources().map((r) => r.endpoint),
     endpoints: publicLiveEndpoints().map((c) => ({

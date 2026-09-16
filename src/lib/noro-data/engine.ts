@@ -1,3 +1,4 @@
+import { isB2bCapability, runB2b } from "./b2b";
 import { canonicalKeyFor } from "./canonical";
 import { capabilityByPath } from "./catalog";
 import type { DataLayer, StoreOrigin, StoredRecord } from "./data-layer";
@@ -185,7 +186,11 @@ export async function resolveFromStore(opts: {
 
   const { coalesced, value } = await opts.data.singleFlight(canonicalKey, async () => {
     const again = await opts.data.getFresh(canonicalKey);
-    if (again) return { kind: "hit" as const, record: again, routed: null };
+    if (again) return { kind: "hit" as const, record: again, routed: null, b2b: null };
+    if (isB2bCapability(spec.id)) {
+      const b2b = await runB2b({ spec, input, router: opts.router, data: opts.data });
+      return { kind: "b2b" as const, record: null, routed: null, b2b };
+    }
     const fetchInput =
       spec.id === "fx.convert" || spec.id === "fx.latest"
         ? { base: String(input.base ?? "EUR"), action: "latest" }
@@ -200,7 +205,7 @@ export async function resolveFromStore(opts: {
       cacheKey: canonicalKey,
       cacheTtlSeconds: spec.cacheTtlSeconds,
     });
-    return { kind: "fetch" as const, record: null, routed };
+    return { kind: "fetch" as const, record: null, routed, b2b: null };
   });
 
   if (value.kind === "hit" && value.record) {
@@ -213,6 +218,58 @@ export async function resolveFromStore(opts: {
       quotaUnits: 0,
     });
     return resultFromStored(spec, input, value.record);
+  }
+
+  if (value.kind === "b2b" && value.b2b) {
+    const b2b = value.b2b;
+    const reused =
+      b2b.origin === "STORE_HIT" || b2b.origin === "DERIVED" || b2b.origin === "SEARCH";
+    if (!b2b.result.ok) {
+      if (quotaOf(b2b.result) > 0) {
+        await opts.data.recordProviderEvent({
+          providerId: b2b.providerId,
+          capabilityId: spec.id,
+          canonicalKey,
+          costUsd: 0,
+          kind: "fetch",
+          quotaUnits: quotaOf(b2b.result),
+        });
+      }
+      return b2b;
+    }
+    const lic = licenseForProvider(b2b.providerId);
+    const stored = await opts.data.put({
+      capabilityId: spec.id,
+      canonicalKey,
+      providerId: b2b.providerId,
+      payload: b2b.result.raw,
+      normalized: flattenNormalized(b2b.result).data,
+      ttlSeconds: Math.min(spec.cacheTtlSeconds, lic.permittedTtlSeconds || spec.cacheTtlSeconds),
+      providerCostUsd: reused ? 0 : b2b.result.costUsd,
+    });
+    await opts.data.recordProviderEvent({
+      providerId: b2b.providerId,
+      capabilityId: spec.id,
+      canonicalKey,
+      costUsd: reused ? 0 : b2b.result.costUsd,
+      kind: coalesced ? "coalesced" : reused ? (b2b.origin === "DERIVED" ? "derived" : "store_hit") : "fetch",
+      quotaUnits: quotaOf(b2b.result),
+    });
+    try {
+      const { ingestFromEngine } = await import("./intelligence");
+      await ingestFromEngine(spec, input, b2b.result, b2b.providerId);
+    } catch {
+      /* intelligence ingest must not fail customer acquisition */
+    }
+    return {
+      ...b2b,
+      origin: reused ? b2b.origin : stored ? "REFRESH" : "UPSTREAM",
+      fetchedAt: stored?.fetchedAt ?? b2b.fetchedAt,
+      refreshedAt: stored?.refreshedAt ?? b2b.refreshedAt,
+      expiresAt: stored?.expiresAt ?? b2b.expiresAt,
+      attribution: stored?.attribution ?? b2b.attribution ?? lic.attributionRequirement,
+      source: stored?.source ?? b2b.source ?? lic.source,
+    };
   }
 
   const routed = value.routed as RoutedResult;

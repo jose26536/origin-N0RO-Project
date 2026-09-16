@@ -2,9 +2,11 @@ import { randomBytes } from "node:crypto";
 import { parseBearer } from "./http";
 import {
   bootstrapEcbHistory,
+  companyEntityId,
   entityPayload,
   getKnowledgeStore,
   intelligenceEnvelope,
+  SIGNAL_VERSION,
   topicEntityId,
   websiteEntityId,
   type KnowledgeStore,
@@ -227,33 +229,93 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "companies") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "companies", requestId);
-    if (billed !== true) return billed;
+    const searchRequested =
+      opts.id === "search" ||
+      opts.input.action === "search" ||
+      (!opts.id && !opts.input.domain && Boolean(opts.input.q ?? opts.input.query));
+    if (searchRequested) {
+      const result = await getRuntime().gateway.handle({
+        apiKey: parseBearer(opts.authorization),
+        sessionAccountId: opts.sessionAccountId,
+        category: "companies",
+        action: "search",
+        input: opts.input,
+      });
+      return {
+        status: result.ok ? 200 : result.code === "unauthorized" ? 401 : result.code === "insufficient_credits" ? 402 : 400,
+        body: { ...result, payment_required: result.ok ? undefined : result.payment_required },
+      };
+    }
     const domain = decodeURIComponent(opts.id ?? String(opts.input.domain ?? "")).toLowerCase();
     if (!domain) return fail(400, "invalid_query", "domain is required");
-    const entity = knowledge.getEntity(websiteEntityId(domain)) ?? knowledge.getEntity(`company:${domain}`);
+    const entity =
+      knowledge.getEntity(websiteEntityId(domain)) ??
+      knowledge.getEntity(companyEntityId(`domain:${domain}`)) ??
+      knowledge.getEntity(`company:${domain}`);
     const payload = entity ? entityPayload(knowledge, entity.id) : null;
+    if (payload) {
+      const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "companies", requestId);
+      if (billed !== true) return billed;
+      const account = await opts.store.getAccount(authed.accountId);
+      knowledge.recordStoreHit();
+      return {
+        status: 200,
+        body: intelligenceEnvelope({
+          requestId,
+          origin: "STORE_HIT",
+          data: payload,
+          creditsUsed: 1,
+          creditsRemaining: account?.creditBalance ?? 0,
+          historyAvailable: payload.historyAvailable,
+          provenance: payload.provenance,
+        }),
+      };
+    }
+    const result = await getRuntime().gateway.handle({
+      apiKey: parseBearer(opts.authorization),
+      sessionAccountId: opts.sessionAccountId,
+      category: "companies",
+      action: "profile",
+      input: { ...opts.input, domain },
+    });
+    return {
+      status: result.ok ? 200 : result.code === "unauthorized" ? 401 : result.code === "insufficient_credits" ? 402 : 400,
+      body: { ...result, payment_required: result.ok ? undefined : result.payment_required },
+    };
+  }
+
+  if (resource === "people" || resource === "leads") {
+    const result = await getRuntime().gateway.handle({
+      apiKey: parseBearer(opts.authorization),
+      sessionAccountId: opts.sessionAccountId,
+      category: resource,
+      action: "search",
+      input: opts.input,
+    });
+    return {
+      status: result.ok ? 200 : result.code === "unauthorized" ? 401 : result.code === "insufficient_credits" ? 402 : 400,
+      body: { ...result, payment_required: result.ok ? undefined : result.payment_required },
+    };
+  }
+
+  if (resource === "signals") {
+    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "signals", requestId);
+    if (billed !== true) return billed;
+    const entityId = opts.id ? decodeURIComponent(opts.id) : String(opts.input.entityId ?? "");
+    const rows = knowledge.signals.filter((s) => !entityId || s.entityId === entityId).slice(-100);
     const account = await opts.store.getAccount(authed.accountId);
     return {
-      status: payload ? 200 : 404,
-      body: payload
-        ? intelligenceEnvelope({
-            requestId,
-            origin: "STORE_HIT",
-            data: payload,
-            creditsUsed: 1,
-            creditsRemaining: account?.creditBalance ?? 0,
-            historyAvailable: payload.historyAvailable,
-            provenance: payload.provenance,
-          })
-        : {
-            ok: false,
-            requestId,
-            code: "not_found",
-            message: "No stored company/domain entity. Web metadata is on-demand and is not a reusable corpus.",
-            fabricated: false,
-            availability: { status: "LIVE", storagePolicy: "ttl_cache_noro_owned", historicalTrackingAllowed: false },
-          },
+      status: 200,
+      body: intelligenceEnvelope({
+        requestId,
+        origin: "DERIVED",
+        data: rows,
+        creditsUsed: 1,
+        creditsRemaining: account?.creditBalance ?? 0,
+        method: "signal.v1.delta",
+        algorithmVersion: SIGNAL_VERSION,
+        historyAvailable: knowledge.snapshots.length > 0,
+      }),
     };
   }
 

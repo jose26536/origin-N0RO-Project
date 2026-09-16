@@ -73,5 +73,21 @@ export function canonicalKeyFor(
     const country = String(input.country ?? "WLD").trim().toUpperCase();
     return `market.indicator:${country}:${indicator}`;
   }
+  if (capabilityId === "companies.search" || capabilityId === "leads.search") {
+    const q = String(input.q ?? input.query ?? "").trim().toLowerCase();
+    const country = String(input.country ?? "").trim().toLowerCase();
+    const industry = String(input.industry ?? "").trim().toLowerCase();
+    const min = String(input.employeeMin ?? input.employees_count_gte ?? "");
+    const max = String(input.employeeMax ?? input.employees_count_lte ?? "");
+    return `${capabilityId}:${q}:${country}:${industry}:${min}:${max}`;
+  }
+  if (capabilityId === "companies.profile") {
+    return `company.profile:${String(input.domain ?? input.q ?? "").trim().toLowerCase()}`;
+  }
+  if (capabilityId === "people.search") {
+    const q = String(input.q ?? input.query ?? input.full_name ?? "").trim().toLowerCase();
+    const company = String(input.company ?? input.experience_company_name ?? "").trim().toLowerCase();
+    return `people.search:${q}:${company}`;
+  }
   return `${capabilityId}:${stableJson(input)}`;
 }

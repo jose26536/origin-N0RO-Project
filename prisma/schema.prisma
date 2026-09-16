@@ -1272,3 +1272,26 @@ model NoroDataAgentRun {
 
   @@index([agent, createdAt])
 }
+
+/// Customer-funded acquisition accounting. Separate from provider credit ledgers.
+model NoroDataMarginLedger {
+  id                      String   @id
+  accountId               String
+  keyId                   String
+  requestId               String
+  endpoint                String
+  provider                String
+  origin                  String
+  providerUnits           Int      @default(0)
+  providerCostUsd         Float
+  customerCreditsCharged  Int
+  customerRevenueUsd      Float
+  grossMarginUsd          Float
+  grossMarginPercent      Float?
+  storeHit                Boolean  @default(false)
+  createdAt               DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([provider, createdAt])
+  @@index([requestId])
+}

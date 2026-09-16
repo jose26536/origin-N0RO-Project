@@ -45,6 +45,10 @@ describe("NORO Data account auth", () => {
         "entity.profile",
         "market.indicator",
         "search.multi",
+        "companies.search",
+        "companies.profile",
+        "people.search",
+        "leads.search",
       ],
     );
   });

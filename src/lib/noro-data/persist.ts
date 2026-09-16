@@ -16,6 +16,7 @@ import type {
   AccountRecord,
   ApiKeyRecord,
   LedgerEntry,
+  MarginLedgerRow,
   PaymentRecord,
   SupportTicket,
   UsageEvent,
@@ -599,6 +600,71 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
           ...(event.origin ? { origin: event.origin } : {}),
         },
       });
+    },
+
+    async recordMargin(row) {
+      const ts = now();
+      const saved: MarginLedgerRow = {
+        ...row,
+        id: id("mgn"),
+        timestamp: row.timestamp ?? ts,
+        createdAt: ts,
+      };
+      try {
+        await client.noroDataMarginLedger.create({
+          data: {
+            id: saved.id,
+            accountId: saved.customerId,
+            keyId: saved.noroApiKeyId,
+            requestId: saved.requestId,
+            endpoint: saved.endpoint,
+            provider: saved.provider,
+            origin: saved.origin,
+            providerUnits: saved.providerUnits,
+            providerCostUsd: saved.providerCostUsd,
+            customerCreditsCharged: saved.customerCreditsCharged,
+            customerRevenueUsd: saved.customerRevenueUsd,
+            grossMarginUsd: saved.grossMarginUsd,
+            grossMarginPercent: saved.grossMarginPercent ?? undefined,
+            storeHit: saved.storeHit,
+            createdAt: new Date(saved.createdAt),
+          },
+        });
+      } catch {
+        /* additive table applied on Fly boot; memory-less persist still records usage */
+      }
+      return saved;
+    },
+
+    async listMarginLedger(limit = 100) {
+      try {
+        const rows = await client.noroDataMarginLedger.findMany({
+          orderBy: { createdAt: "desc" },
+          take: limit,
+        });
+        return rows.map(
+          (r): MarginLedgerRow => ({
+            id: r.id,
+            customerId: r.accountId,
+            noroApiKeyId: r.keyId,
+            requestId: r.requestId,
+            endpoint: r.endpoint,
+            provider: r.provider,
+            origin: r.origin,
+            providerUnits: r.providerUnits,
+            providerCostUsd: r.providerCostUsd,
+            customerCreditsCharged: r.customerCreditsCharged,
+            customerRevenueUsd: r.customerRevenueUsd,
+            grossMarginUsd: r.grossMarginUsd,
+            grossMarginPercent: r.grossMarginPercent,
+            storeHit: r.storeHit,
+            timestamp: r.createdAt.toISOString(),
+            createdAt: r.createdAt.toISOString(),
+          }),
+        );
+      } catch {
+        return [];
+      }
     },
 
     async touchKey(keyId) {

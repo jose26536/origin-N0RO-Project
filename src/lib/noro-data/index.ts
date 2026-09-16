@@ -13,6 +13,13 @@ export { createNoroDataClient } from "./sdk";
 export { youtubeCredentialPresent } from "./secrets";
 export { buildSourceRegistry, liveSources, deferredSources, metaStatus } from "./source-registry";
 export { PRICING_POLICY, quoteAcquisition } from "./pricing";
+export {
+  decideProviderRoute,
+  quoteForRoute,
+  assertCustomerCanFund,
+  buildMarginRecord,
+  getCostEngine,
+} from "./cost-engine";
 export { INTEL_ENDPOINTS } from "./catalog";
 export { operatorAlerts } from "./alerts";
 export {

@@ -1,0 +1,437 @@
+import { canonicalKeyFor } from "./canonical";
+import { canonicalDomain, companyEntityId, getKnowledgeStore, websiteEntityId, type KnowledgeStore } from "./intelligence";
+import { flattenNormalized, type ProviderRouter } from "./router";
+import type { DataLayer, StoreOrigin } from "./data-layer";
+import type { CapabilitySpec, ProviderFetchResult } from "./types";
+import type { EngineResult } from "./engine";
+import { licenseForProvider } from "./licensing";
+
+export type B2bCompany = {
+  entityId: string;
+  name: string;
+  domain: string | null;
+  industry: string | null;
+  employees: number | null;
+  country: string | null;
+  source: string;
+  providerIds: Record<string, string>;
+  provenance: {
+    source: string;
+    providerId: string;
+    storagePolicy: string;
+    redistributionPolicy: string;
+  };
+  signals: Array<{ kind: string; value: number | null; evidence: Record<string, unknown> }>;
+  origin: StoreOrigin;
+};
+
+function success(fields: Record<string, unknown>, costUsd = 0, quotaUnits = 0): Extract<ProviderFetchResult, { ok: true }> {
+  const normalized = { fields: {} as Record<string, { provenance: "raw"; value: unknown }> };
+  for (const [k, v] of Object.entries(fields)) normalized.fields[k] = { provenance: "raw", value: v };
+  return { ok: true, raw: fields, normalized, costUsd, costKind: "ASSUMPTION", quotaUnits };
+}
+
+function slug(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "unknown";
+}
+
+export function resolveCompanyId(input: { domain?: string | null; name?: string | null; provider?: string; providerId?: string }) {
+  if (input.domain) return companyEntityId(`domain:${canonicalDomain(input.domain)}`);
+  if (input.name) return companyEntityId(`name:${slug(input.name)}`);
+  return companyEntityId(`${input.provider ?? "src"}:${input.providerId ?? slug("unknown")}`);
+}
+
+export function ingestCollectedCompany(
+  store: KnowledgeStore,
+  row: {
+    providerId: string;
+    name: string;
+    domain?: string | null;
+    industry?: string | null;
+    employeesCount?: number | null;
+    country?: string | null;
+    website?: string | null;
+    source: string;
+  },
+) {
+  const lic = licenseForProvider(row.providerId);
+  const id = resolveCompanyId({ domain: row.domain, name: row.name, provider: row.providerId, providerId: row.name });
+  const company = store.upsertEntity({
+    id,
+    type: "company",
+    canonicalKey: id,
+    displayName: row.name,
+    source: row.source,
+    storagePolicy: lic.storagePolicy,
+    attributes: {
+      domain: row.domain ?? null,
+      industry: row.industry ?? null,
+      country: row.country ?? null,
+      employeesCount: row.employeesCount ?? null,
+      aliases: { [row.providerId]: row.name },
+    },
+  });
+  if (row.domain) {
+    const site = store.upsertEntity({
+      id: websiteEntityId(row.domain),
+      type: "website",
+      canonicalKey: websiteEntityId(row.domain),
+      displayName: row.domain,
+      source: row.source,
+      storagePolicy: lic.storagePolicy,
+      attributes: { domain: row.domain, url: row.website ?? `https://${row.domain}` },
+    });
+    store.relate({
+      fromId: company.id,
+      toId: site.id,
+      kind: "OWNS",
+      confidence: 1,
+      method: "deterministic",
+      reason: "Company website/domain from provider collect.",
+      evidence: { domain: row.domain, provider: row.providerId },
+      modelVersion: null,
+    });
+  }
+  if (typeof row.employeesCount === "number" && Number.isFinite(row.employeesCount)) {
+    store.appendSnapshot({
+      entityId: company.id,
+      metric: "employees_count",
+      value: row.employeesCount,
+      observedAt: new Date().toISOString(),
+      source: row.source,
+      provenance: JSON.stringify({
+        provider: row.providerId,
+        attribution: lic.attributionRequirement,
+        note: "NORO observation of a customer-funded collect. Not provider historical backfill.",
+      }),
+      confidence: 1,
+    });
+    store.computeSignal(company.id, "employees_count");
+  }
+  return company;
+}
+
+export function mergeCompaniesByDomain(rows: B2bCompany[]): B2bCompany[] {
+  const byDomain = new Map<string, B2bCompany>();
+  const unmatched: B2bCompany[] = [];
+  for (const row of rows) {
+    if (!row.domain) {
+      unmatched.push(row);
+      continue;
+    }
+    const existing = byDomain.get(row.domain);
+    if (!existing) {
+      byDomain.set(row.domain, { ...row, providerIds: { ...row.providerIds } });
+      continue;
+    }
+    existing.providerIds = { ...existing.providerIds, ...row.providerIds };
+    existing.signals = [...existing.signals, ...row.signals];
+    existing.source = `${existing.source}+${row.source}`;
+    if (!existing.industry && row.industry) existing.industry = row.industry;
+    if (existing.employees == null && row.employees != null) existing.employees = row.employees;
+  }
+  return [...byDomain.values(), ...unmatched];
+}
+
+function rankCompanies(rows: B2bCompany[]): B2bCompany[] {
+  return [...rows]
+    .map((row, idx) => {
+      const hiring = row.signals.find((s) => s.kind === "hiring")?.value ?? 0;
+      const coverage = Object.keys(row.providerIds).length;
+      const score = hiring * 0.6 + coverage * 0.3 + (row.employees ? 0.1 : 0);
+      return { row, score, idx };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ row, score }, rank) => ({
+      ...row,
+      signals: [
+        ...row.signals,
+        {
+          kind: "rank",
+          value: rank + 1,
+          evidence: {
+            score,
+            why:
+              rank === 0
+                ? `${row.name} ranked #1 from stored/joined evidence (hiring activity, source coverage). No fabricated history.`
+                : `${row.name} ranked #${rank + 1} from hiring activity and source coverage.`,
+          },
+        },
+      ],
+    }));
+}
+
+export function isB2bCapability(id: string) {
+  return (
+    id === "companies.search" ||
+    id === "companies.profile" ||
+    id === "people.search" ||
+    id === "leads.search"
+  );
+}
+
+export async function runB2b(opts: {
+  spec: CapabilitySpec;
+  input: Record<string, unknown>;
+  router: ProviderRouter;
+  data: DataLayer;
+}): Promise<EngineResult> {
+  const knowledge = getKnowledgeStore();
+  const query = String(opts.input.q ?? opts.input.query ?? opts.input.domain ?? opts.input.name ?? "").trim();
+  const availability: Array<{ source: string; status: string; reason: string }> = [];
+
+  if (opts.spec.id === "companies.profile") {
+    const domain = canonicalDomain(String(opts.input.domain ?? query));
+    const stored = knowledge.getEntity(companyEntityId(`domain:${domain}`)) ?? knowledge.getEntity(websiteEntityId(domain));
+    if (stored) {
+      knowledge.recordStoreHit();
+      return {
+        result: success({
+          entity: stored,
+          name: stored.displayName,
+          domain: typeof stored.attributes.domain === "string" ? stored.attributes.domain : domain,
+          origin: "STORE_HIT",
+          provenance: { source: stored.source, storagePolicy: stored.storagePolicy },
+        }),
+        providerId: stored.source.toLowerCase().includes("coresignal") ? "coresignal" : "noro-store",
+        cached: true,
+        origin: "STORE_HIT",
+        source: stored.source,
+      };
+    }
+    const cs = opts.router.get("coresignal");
+    if (!cs) {
+      return {
+        result: {
+          ok: false,
+          code: "provider_unconfigured",
+          message: "Coresignal is not configured.",
+          retryable: false,
+        },
+        providerId: "coresignal",
+        cached: false,
+        origin: "UPSTREAM",
+      };
+    }
+    const collected = await cs.fetch({ ...opts.input, action: "collect", domain, id: domain });
+    if (!collected.ok) {
+      return { result: collected, providerId: "coresignal", cached: false, origin: "UPSTREAM" };
+    }
+    const fields = flattenNormalized(collected).data;
+    const company = ingestCollectedCompany(knowledge, {
+      providerId: "coresignal",
+      name: String(fields.name ?? domain),
+      domain: typeof fields.domain === "string" ? fields.domain : domain,
+      industry: typeof fields.industry === "string" ? fields.industry : null,
+      employeesCount: typeof fields.employeesCount === "number" ? fields.employeesCount : null,
+      country: typeof fields.country === "string" ? fields.country : null,
+      website: typeof fields.website === "string" ? fields.website : null,
+      source: "Coresignal",
+    });
+    knowledge.recordProviderCall(collected.costUsd);
+    return {
+      result: success(
+        {
+          ...fields,
+          entity: company,
+          origin: "REFRESH",
+        },
+        collected.costUsd,
+        collected.quotaUnits ?? 0,
+      ),
+      providerId: "coresignal",
+      cached: false,
+      origin: "REFRESH",
+      attribution: typeof fields.attribution === "string" ? fields.attribution : null,
+      source: "Coresignal",
+      quotaUnits: collected.quotaUnits,
+    };
+  }
+
+  const storeHits = query ? knowledge.search(query, 20).filter((e) => e.type === "company" || e.type === "person") : [];
+  const companies: B2bCompany[] = storeHits
+    .filter((e) => e.type === "company")
+    .map((e) => ({
+      entityId: e.id,
+      name: e.displayName,
+      domain: typeof e.attributes.domain === "string" ? e.attributes.domain : null,
+      industry: typeof e.attributes.industry === "string" ? e.attributes.industry : null,
+      employees: typeof e.attributes.employeesCount === "number" ? e.attributes.employeesCount : null,
+      country: typeof e.attributes.country === "string" ? e.attributes.country : null,
+      source: e.source,
+      providerIds: { noro: e.id },
+      provenance: {
+        source: e.source,
+        providerId: "noro-store",
+        storagePolicy: e.storagePolicy,
+        redistributionPolicy: licenseForProvider("coresignal").redistributionPolicy,
+      },
+      signals: [],
+      origin: "STORE_HIT" as const,
+    }));
+
+  if (opts.spec.id === "leads.search") {
+    const people = query ? knowledge.search(query, 20).filter((e) => e.type === "person") : [];
+    knowledge.recordStoreHit();
+    return {
+      result: success({
+        query,
+        companies,
+        people: people.map((p) => ({ entityId: p.id, name: p.displayName, source: p.source, attributes: p.attributes })),
+        note: "Lead join over the NORO store. Contact enrichment is on demand via people.search + collect.",
+        origin: companies.length || people.length ? "STORE_HIT" : "DERIVED",
+      }),
+      providerId: "noro-store",
+      cached: true,
+      origin: companies.length || people.length ? "STORE_HIT" : "DERIVED",
+      source: "NORO Data Store",
+    };
+  }
+
+  if (opts.spec.id === "people.search") {
+    if (storeHits.some((e) => e.type === "person") && !opts.input.refresh) {
+      knowledge.recordStoreHit();
+      return {
+        result: success({
+          query,
+          people: storeHits.filter((e) => e.type === "person"),
+          origin: "STORE_HIT",
+        }),
+        providerId: "noro-store",
+        cached: true,
+        origin: "STORE_HIT",
+      };
+    }
+    const cs = opts.router.get("coresignal");
+    const apollo = opts.router.get("apollo");
+    let ids: string[] = [];
+    let origin: StoreOrigin = "STORE_HIT";
+    if (cs) {
+      const searched = await cs.fetch({ ...opts.input, action: "people.search" });
+      if (searched.ok) {
+        const fields = flattenNormalized(searched).data;
+        ids = Array.isArray(fields.ids) ? (fields.ids as string[]) : [];
+        origin = "REFRESH";
+        knowledge.recordProviderCall(0);
+      } else {
+        availability.push({ source: "coresignal", status: searched.code, reason: searched.message });
+      }
+    }
+    if (apollo) {
+      const ap = await apollo.fetch({ ...opts.input, action: "people.search" });
+      if (!ap.ok) {
+        availability.push({ source: "apollo", status: ap.code, reason: ap.message });
+      } else {
+        origin = "REFRESH";
+      }
+    } else {
+      availability.push({ source: "apollo", status: "provider_unconfigured", reason: "No Apollo provider registered." });
+    }
+    return {
+      result: success({
+        query,
+        ids,
+        count: ids.length,
+        people: storeHits.filter((e) => e.type === "person"),
+        availability,
+        note: "Discovery only. Employee collect/enrich is on demand and customer-funded. Contacts are not bulk-stored.",
+      }),
+      providerId: "coresignal",
+      cached: origin === "STORE_HIT",
+      origin,
+      source: "Coresignal",
+    };
+  }
+
+  // companies.search — discovery first, no bulk collect
+  const cs = opts.router.get("coresignal");
+  const apollo = opts.router.get("apollo");
+  let ids: string[] = [];
+  let origin: StoreOrigin = companies.length ? "STORE_HIT" : "SEARCH";
+  let quotaUnits = 0;
+  if (cs) {
+    const searched = await cs.fetch({ ...opts.input, action: "search" });
+    if (searched.ok) {
+      const fields = flattenNormalized(searched).data;
+      ids = Array.isArray(fields.ids) ? (fields.ids as string[]) : [];
+      origin = companies.length ? "SEARCH" : "REFRESH";
+      knowledge.recordProviderCall(0);
+      quotaUnits = searched.quotaUnits ?? 0;
+    } else {
+      availability.push({ source: "coresignal", status: searched.code, reason: searched.message });
+    }
+  } else {
+    availability.push({ source: "coresignal", status: "provider_unconfigured", reason: "Coresignal provider is not registered." });
+  }
+  if (apollo) {
+    const ap = await apollo.fetch({ ...opts.input, action: "companies.search" });
+    if (!ap.ok) {
+      availability.push({ source: "apollo", status: ap.code, reason: ap.message });
+    } else {
+      const fields = flattenNormalized(ap).data;
+      const rows = Array.isArray(fields.results) ? (fields.results as Array<Record<string, unknown>>) : [];
+      for (const row of rows) {
+        companies.push({
+          entityId: resolveCompanyId({
+            domain: typeof row.domain === "string" ? row.domain : null,
+            name: String(row.name ?? ""),
+            provider: "apollo",
+            providerId: String(row.providerId ?? ""),
+          }),
+          name: String(row.name ?? ""),
+          domain: typeof row.domain === "string" && row.domain ? canonicalDomain(row.domain) : null,
+          industry: typeof row.industry === "string" ? row.industry : null,
+          employees: typeof row.employees === "number" ? row.employees : null,
+          country: typeof row.country === "string" ? row.country : null,
+          source: "Apollo.io",
+          providerIds: { apollo: String(row.providerId ?? "") },
+          provenance: {
+            source: "Apollo.io",
+            providerId: "apollo",
+            storagePolicy: licenseForProvider("apollo").storagePolicy,
+            redistributionPolicy: licenseForProvider("apollo").redistributionPolicy,
+          },
+          signals: [],
+          origin: "UPSTREAM",
+        });
+      }
+      origin = "REFRESH";
+    }
+  } else {
+    availability.push({ source: "apollo", status: "provider_unconfigured", reason: "No Apollo provider registered." });
+  }
+
+  if (cs && query) {
+    const jobs = await cs.fetch({ action: "jobs.search", company: query, q: query });
+    if (jobs.ok) {
+      const fields = flattenNormalized(jobs).data;
+      const count = Number(fields.count ?? 0);
+      if (companies[0]) {
+        companies[0].signals.push({
+          kind: "hiring",
+          value: count,
+          evidence: { source: "Coresignal job search (free)", count, observedAt: new Date().toISOString() },
+        });
+      }
+    }
+  }
+
+  const merged = rankCompanies(mergeCompaniesByDomain(companies));
+  const canonicalKey = canonicalKeyFor(opts.spec.id, opts.input);
+  void canonicalKey;
+  return {
+    result: success({
+      query,
+      ids,
+      companies: merged,
+      availability,
+      origin,
+      note: "Store-first discovery. Collect/profile is a separate customer-funded call. No bulk enrichment.",
+    }),
+    providerId: cs ? "coresignal" : "noro-store",
+    cached: origin === "STORE_HIT",
+    origin,
+    source: "NORO Data Store",
+    quotaUnits,
+  };
+}

@@ -82,11 +82,29 @@ export type CapabilityId =
   | "news.search"
   | "search.multi"
   | "social.search"
-  | "sim.paid";
+  | "sim.paid"
+  | "companies.search"
+  | "companies.profile"
+  | "people.search"
+  | "leads.search";
 
 export type CapabilitySpec = {
   id: CapabilityId;
-  category: "fx" | "geo" | "web" | "content" | "entity" | "youtube" | "market" | "news" | "search" | "social" | "sim";
+  category:
+    | "fx"
+    | "geo"
+    | "web"
+    | "content"
+    | "entity"
+    | "youtube"
+    | "market"
+    | "news"
+    | "search"
+    | "social"
+    | "sim"
+    | "companies"
+    | "people"
+    | "leads";
   action:
     | "latest"
     | "convert"
@@ -188,6 +206,31 @@ export type UsageEvent = {
   status: "ok" | "error";
   errorCode?: string;
   origin?: string;
+  requestId?: string;
+  providerUnits?: number;
+  customerRevenueUsd?: number;
+  grossMarginUsd?: number;
+  grossMarginPercent?: number | null;
+  storeHit?: boolean;
+  createdAt: string;
+};
+
+export type MarginLedgerRow = {
+  id: string;
+  customerId: string;
+  noroApiKeyId: string;
+  requestId: string;
+  endpoint: string;
+  provider: string;
+  origin: string;
+  providerUnits: number;
+  providerCostUsd: number;
+  customerCreditsCharged: number;
+  customerRevenueUsd: number;
+  grossMarginUsd: number;
+  grossMarginPercent: number | null;
+  storeHit: boolean;
+  timestamp: string;
   createdAt: string;
 };
 
@@ -232,6 +275,11 @@ export type GatewaySuccess = {
       estimatedGrossMargin: number | null;
       storeHitSavingsUsd?: number;
       providerCallsAvoided?: number;
+      route?: string;
+      customerRevenueUsd?: number;
+      grossMarginUsd?: number;
+      grossMarginPercent?: number | null;
+      providerUnits?: number;
     };
   };
 };
@@ -242,6 +290,7 @@ export type GatewayError = {
   code: string;
   message: string;
   fabricated: false;
+  payment_required?: boolean;
 };
 
 export type GatewayResponse = GatewaySuccess | GatewayError;

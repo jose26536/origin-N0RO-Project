@@ -46,6 +46,9 @@ export async function operatorPayload() {
     youtubeCredentialPresent: youtubeCredentialPresent(),
     flywheel: (await import("./intelligence")).getKnowledgeStore().flywheel(),
     mcpTools: (await import("./intelligence")).MCP_TOOL_CONTRACT,
+    costEngine: (await import("./cost-engine")).getCostEngine().snapshot(),
+    marginLedger: await store.listMarginLedger(50),
+    noroSubsidyBudgetUsd: 0,
     payments: payments.map((p) => ({
       id: p.id,
       accountId: p.accountId,

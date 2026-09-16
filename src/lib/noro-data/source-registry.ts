@@ -1,4 +1,4 @@
-import { youtubeCredentialPresent } from "./secrets";
+import { apolloCredentialPresent, coresignalCredentialPresent, youtubeCredentialPresent } from "./secrets";
 import { SOURCE_LICENSES, type RedistributionPolicy, type StoragePolicy } from "./licensing";
 import { CAPABILITIES } from "./catalog";
 import type { EvidenceKind } from "./types";
@@ -66,6 +66,8 @@ function licenseRow(providerId: string) {
 export function buildSourceRegistry(env: NodeJS.ProcessEnv = process.env): SourceRegistryRow[] {
   const youtubeKey = youtubeCredentialPresent(env);
   const ipinfo = Boolean(env.IPINFO_LITE_TOKEN?.trim());
+  const apolloKey = apolloCredentialPresent(env);
+  const coresignalKey = coresignalCredentialPresent(env);
   const metaApp = Boolean(
     env.META_APP_ID?.trim() || env.FACEBOOK_APP_ID?.trim() || env.INSTAGRAM_APP_ID?.trim(),
   );
@@ -488,6 +490,98 @@ export function buildSourceRegistry(env: NodeJS.ProcessEnv = process.env): Sourc
       normalizerVersion: NORMALIZER,
       notes: "LIVE. Demand is coalesced; customers never receive provider credentials.",
     },
+    {
+      source: "coresignal",
+      endpoint: "companies.search",
+      path: "/api/v1/noro-data/companies/search",
+      availability: coresignalKey ? "YELLOW" : "CREDENTIAL_BLOCKED",
+      authMode: "noro_owned_key",
+      credentialStatus: coresignalKey ? "present" : "missing",
+      estimatedProviderCost: {
+        amountUsd: 0,
+        kind: "FACT",
+        note: "Search/filter is free. Collect is customer-funded trial credits, never a NORO bulk buy.",
+      },
+      rateLimit: "20/min; max 3 collects per customer request",
+      cacheTTL: cap("companies.search")?.cacheTtlSeconds ?? 86400,
+      freshnessSLA: cap("companies.search")?.freshnessSlaSeconds ?? 86400,
+      storagePolicy: "ttl_cache_noro_owned",
+      redistributionPolicy: "forbidden",
+      attributionRequirement: licenseRow("coresignal").attributionRequirement,
+      commercialUseStatus: "cleared_with_conditions",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: coresignalKey
+        ? "LIVE discovery. Collect only on companies.profile, reserved from the caller's prepaid NORO balance. No pre-enrichment."
+        : "CORESIGNAL_API_KEY missing. Customers still authenticate with noro_ keys only.",
+    },
+    {
+      source: "coresignal",
+      endpoint: "companies.profile",
+      path: "/api/v1/noro-data/companies/profile",
+      availability: coresignalKey ? "PAID_PROVIDER" : "CREDENTIAL_BLOCKED",
+      authMode: "noro_owned_key",
+      credentialStatus: coresignalKey ? "present" : "missing",
+      estimatedProviderCost: {
+        amountUsd: 0.01,
+        kind: "ASSUMPTION",
+        note: "Collect 10 Coresignal credits ≈ $0.01. Customer-funded. NORO subsidy $0.",
+      },
+      rateLimit: "30/min; max 3 paid units per request",
+      cacheTTL: cap("companies.profile")?.cacheTtlSeconds ?? 86400,
+      freshnessSLA: 86400,
+      storagePolicy: "ttl_cache_noro_owned",
+      redistributionPolicy: "forbidden",
+      attributionRequirement: licenseRow("coresignal").attributionRequirement,
+      commercialUseStatus: "cleared_with_conditions",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: "PAID_UPSTREAM_CUSTOMER_FUNDED. Insufficient NORO credits ⇒ 402, provider is not called.",
+    },
+    {
+      source: "apollo",
+      endpoint: "companies.search",
+      path: "/api/v1/noro-data/companies/search",
+      availability: apolloKey ? "YELLOW" : "CREDENTIAL_BLOCKED",
+      authMode: "noro_owned_key",
+      credentialStatus: apolloKey ? "present" : "missing",
+      estimatedProviderCost: {
+        amountUsd: 0.002,
+        kind: "ASSUMPTION",
+        note: "Discovery 1 Apollo credit/page when the plan includes the endpoint. Free-plan search is PLAN_BLOCKED.",
+      },
+      rateLimit: "20/min",
+      cacheTTL: 86400,
+      freshnessSLA: 86400,
+      storagePolicy: "ttl_cache_noro_owned",
+      redistributionPolicy: "forbidden",
+      attributionRequirement: licenseRow("apollo").attributionRequirement,
+      commercialUseStatus: "cleared_with_conditions",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: apolloKey
+        ? "NORO-owned Apollo key. Mixed search may return plan_blocked; NORO never fabricates contacts. Customers use noro_ keys."
+        : "APOLLO_API_KEY missing. Not acquired.",
+    },
+    {
+      source: "noro-store",
+      endpoint: "leads.search",
+      path: "/api/v1/noro-data/leads/search",
+      availability: "GREEN",
+      authMode: "none",
+      credentialStatus: "not_required",
+      estimatedProviderCost: { amountUsd: 0, kind: "FACT", note: "Join over stored companies/people. Provider COGS $0." },
+      rateLimit: "20/min",
+      cacheTTL: 86400,
+      freshnessSLA: 86400,
+      storagePolicy: "reusable_attributed",
+      redistributionPolicy: "permitted",
+      attributionRequirement: "Per constituent source.",
+      commercialUseStatus: "cleared",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: "LIVE. STORE_HIT / DERIVED. Enrichment is on-demand and customer-funded.",
+    },
   ];
 
   return rows.map(enrichRegistryRow);
@@ -511,7 +605,7 @@ function launchStatus(
   if (row.availability === "YELLOW" && row.credentialStatus === "missing") return "CREDENTIAL_BLOCKED";
   if (row.availability === "CREDENTIAL_BLOCKED") return "CREDENTIAL_BLOCKED";
   if (row.availability === "LEGAL_REVIEW") return "LEGAL_REVIEW";
-  if (row.availability === "PAID_PROVIDER") return "PAID";
+  if (row.availability === "PAID_PROVIDER") return row.credentialStatus === "present" ? "PAID" : "CREDENTIAL_BLOCKED";
   if (row.availability === "BYOK_ONLY") return "BYOK_ONLY";
   if (row.availability === "DISABLED") return "DEFERRED";
   return "DEFERRED";

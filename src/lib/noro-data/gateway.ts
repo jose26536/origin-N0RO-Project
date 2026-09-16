@@ -1,9 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { canonicalKeyFor } from "./canonical";
 import { capabilityByPath } from "./catalog";
-import { assertEconomicallySafe, quoteCapability } from "./cost-safety";
+import { assertEconomicallySafe } from "./cost-safety";
+import {
+  assertCustomerCanFund,
+  buildMarginRecord,
+  decideProviderRoute,
+  getCostEngine,
+  quoteForRoute,
+} from "./cost-engine";
 import { resolveFromStore } from "./engine";
-import { PRICING_POLICY } from "./pricing";
 import { flattenNormalized, ProviderRouter } from "./router";
 import type { NoroDataStore } from "./store";
 import type { DataProvider, GatewayResponse } from "./types";
@@ -146,7 +152,24 @@ export function createGateway(deps: GatewayDeps) {
           : fresh
             ? 0
             : spec.internalCogsUsd.amountUsd;
-      const quote = quoteCapability(spec, Number.isFinite(estimatedCost) ? estimatedCost : spec.internalCogsUsd.amountUsd);
+      const route = decideProviderRoute({
+        storeFresh: Boolean(fresh),
+        derived: spec.id === "fx.convert" && Boolean(fresh),
+        estimatedProviderCostUsd: Number.isFinite(estimatedCost) ? estimatedCost : spec.internalCogsUsd.amountUsd,
+        spendKind:
+          spec.id === "sim.paid"
+            ? "synthetic"
+            : fresh
+              ? "free"
+              : spec.internalCogsUsd.amountUsd > 0
+                ? "paid"
+                : "free",
+      });
+      const quote = quoteForRoute({
+        route,
+        catalogCredits: spec.credits,
+        estimatedProviderCostUsd: Number.isFinite(estimatedCost) ? estimatedCost : spec.internalCogsUsd.amountUsd,
+      });
       const economic = assertEconomicallySafe(quote);
       if (!economic.ok) {
         return {
@@ -155,6 +178,43 @@ export function createGateway(deps: GatewayDeps) {
           code: economic.code,
           message: economic.message,
           fabricated: false,
+        };
+      }
+
+      if (getCostEngine().config.killSwitch && route === "PAID_UPSTREAM_CUSTOMER_FUNDED") {
+        return {
+          ok: false,
+          requestId: id,
+          code: "kill_switch",
+          message: "Paid upstream is paused. Store hits remain available.",
+          fabricated: false,
+        };
+      }
+
+      const funded = assertCustomerCanFund(account.creditBalance, quote.credits);
+      if (!funded.ok) {
+        await deps.store.recordUsage({
+          accountId: account.id,
+          keyId: key.id,
+          endpoint: spec.id,
+          provider: spec.primaryProviderId,
+          credits: 0,
+          cogsUsd: 0,
+          latencyMs: 0,
+          cacheHit: Boolean(fresh),
+          status: "error",
+          errorCode: "insufficient_credits",
+          origin: "UPSTREAM",
+          requestId: id,
+          storeHit: false,
+        });
+        return {
+          ok: false,
+          requestId: id,
+          code: "insufficient_credits",
+          message: funded.message,
+          fabricated: false,
+          payment_required: true,
         };
       }
 
@@ -171,8 +231,9 @@ export function createGateway(deps: GatewayDeps) {
           requestId: id,
           code: "insufficient_credits",
           message:
-            "Credits are exhausted. Top up with a prepaid TEST pack in the console (live Stripe keys are refused).",
+            "PAYMENT_REQUIRED. Prepaid NORO balance cannot cover this acquisition. The paid provider was not called. NORO does not finance upstream usage.",
           fabricated: false,
+          payment_required: true,
         };
       }
 
@@ -237,12 +298,18 @@ export function createGateway(deps: GatewayDeps) {
         routed.origin === "REFRESH" || routed.origin === "UPSTREAM" || routed.origin === "BYOK"
           ? routed.result.costUsd
           : 0;
-      const grossRevenueEquivalent = charged * PRICING_POLICY.creditValueUsd;
-      const grossMargin =
-        grossRevenueEquivalent <= 0
-          ? null
-          : (grossRevenueEquivalent - providerCost) / grossRevenueEquivalent;
-      const storeHitSavingsUsd = storeHit ? spec.internalCogsUsd.amountUsd : 0;
+      const margin = buildMarginRecord({
+        customerId: account.id,
+        noroApiKeyId: key.id,
+        requestId: id,
+        endpoint: spec.id,
+        provider: routed.providerId,
+        origin: routed.origin,
+        providerUnits: routed.quotaUnits ?? routed.result.quotaUnits ?? 0,
+        providerCostUsd: providerCost,
+        customerCreditsCharged: charged,
+        storeHit,
+      });
       await deps.store.recordUsage({
         accountId: account.id,
         keyId: key.id,
@@ -254,7 +321,14 @@ export function createGateway(deps: GatewayDeps) {
         cacheHit: routed.cached,
         status: "ok",
         origin: routed.origin,
+        requestId: id,
+        providerUnits: margin.providerUnits,
+        customerRevenueUsd: margin.customerRevenueUsd,
+        grossMarginUsd: margin.grossMarginUsd,
+        grossMarginPercent: margin.grossMarginPercent,
+        storeHit,
       });
+      await deps.store.recordMargin(margin);
 
       const freshness =
         routed.origin === "REFRESH" || routed.origin === "UPSTREAM"
@@ -293,10 +367,21 @@ export function createGateway(deps: GatewayDeps) {
             providerCostUsd: providerCost,
             customerCreditsCharged: charged,
             credits: charged,
-            grossRevenueEquivalent,
-            estimatedGrossMargin: grossMargin ?? quote.estimatedGrossMargin,
-            storeHitSavingsUsd,
+            grossRevenueEquivalent: margin.customerRevenueUsd,
+            estimatedGrossMargin: margin.grossMarginPercent,
+            storeHitSavingsUsd: storeHit ? spec.internalCogsUsd.amountUsd : 0,
             providerCallsAvoided: storeHit ? 1 : 0,
+            route: storeHit
+              ? routed.origin === "DERIVED"
+                ? "DERIVED"
+                : "STORE_HIT"
+              : providerCost > 0
+                ? "PAID_UPSTREAM_CUSTOMER_FUNDED"
+                : "FREE_SOURCE",
+            customerRevenueUsd: margin.customerRevenueUsd,
+            grossMarginUsd: margin.grossMarginUsd,
+            grossMarginPercent: margin.grossMarginPercent,
+            providerUnits: margin.providerUnits,
           },
         },
       };

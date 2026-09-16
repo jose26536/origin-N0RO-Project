@@ -112,6 +112,8 @@ export async function handleV1Post(opts: {
       body: {
         ...result,
         request_id: result.requestId,
+        payment_required: result.payment_required === true,
+        PAYMENT_REQUIRED: result.payment_required === true || result.code === "insufficient_credits",
       },
     };
   }

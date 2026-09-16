@@ -7,11 +7,11 @@ import { ApiExample } from "@/components/noro-data/ApiExample";
 import { NdBadge, NdCard } from "@/components/noro-data/ui";
 
 const STEPS = [
-  { title: "Store first", body: "NORO checks the Data Store, freshness, dedupe, and storage policy before any upstream call." },
-  { title: "Reserve credits", body: "Paid or composite work estimates cost, reserves prepaid credits, then executes." },
-  { title: "Normalize", body: "Every response uses one schema with provenance, origin, and freshness." },
+  { title: "Store first", body: "NORO checks the Data Store before any paid provider. Reusable fresh data is STORE_HIT." },
+  { title: "Customer funds usage", body: "Paid upstream is reserved from the caller's prepaid noro_ balance. NORO never subsidizes provider COGS." },
+  { title: "Normalize", body: "Every response uses one schema with provenance, origin, provider cost, and gross margin." },
   { title: "Refresh once", body: "A single-flight lock refreshes stale data once, not per customer." },
-  { title: "Serve many", body: "Equivalent fresh requests return STORE_HIT. Customers still pay credits." },
+  { title: "Serve many", body: "Later customers pay the NORO price against stored data. Provider COGS drops to $0 where terms permit." },
 ];
 
 const ORIGINS = [
@@ -49,8 +49,10 @@ export function DataLanding() {
         One NORO account, one <code className="text-white">noro_</code> API key, one
         credit balance. Acquire, store, join, track history, analyze, rank, then
         sell intelligence. Live historical corpus is ECB reference rates and World
-        Bank indicators. Authenticate with{" "}
+        Bank indicators.         Authenticate with{" "}
         <code className="text-white">Authorization: Bearer noro_…</code>.
+        Customers never send Apollo or Coresignal credentials. Paid provider
+        calls run only after prepaid NORO credits cover the charge.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
@@ -219,7 +221,11 @@ export function DataLanding() {
         then pay-per-use packs ({PRICING_POLICY.volumeDiscounts.map((p) => `${p.credits.toLocaleString()} / $${p.priceUsd}`).join(", ")}).
         Volume discounts are list prices, not market-validated WTP. Configured
         gross-margin floor: {PRICING_POLICY.marginFloorPct}%. Checkout currently
-        runs in Stripe TEST mode. Live money is refused.
+        runs in Stripe TEST mode. Live money is refused. NORO does not
+        bulk-purchase Apollo/Coresignal data and does not pre-enrich millions of
+        contacts. Expensive records are acquired on demand, funded by the
+        requesting customer, then reused from the NORO Store where licensing
+        permits.
       </p>
 
       <div className="mt-16 grid gap-4 lg:grid-cols-2">

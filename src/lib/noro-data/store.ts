@@ -5,6 +5,7 @@ import type {
   LedgerEntry,
   PaymentRecord,
   SupportTicket,
+  MarginLedgerRow,
   UsageEvent,
   WebhookEventRecord,
 } from "./types";
@@ -86,6 +87,8 @@ export type NoroDataStore = {
   putIdempotentResponse(accountId: string, key: string, body: Record<string, unknown>): Promise<void>;
   grant(accountId: string, credits: number, reason: string): Promise<void>;
   recordUsage(event: Omit<UsageEvent, "id" | "createdAt">): Promise<void>;
+  recordMargin(row: Omit<MarginLedgerRow, "id" | "createdAt">): Promise<MarginLedgerRow>;
+  listMarginLedger(limit?: number): Promise<MarginLedgerRow[]>;
   touchKey(keyId: string): Promise<void>;
   openTicket(accountId: string, subject: string, body: string): Promise<SupportTicket>;
   replyTicket(ticketId: string, reply: string): Promise<SupportTicket | undefined>;
@@ -117,6 +120,7 @@ export function createMemoryStore(): NoroDataStore {
   const keys = new Map<string, ApiKeyRecord>();
   const ledger: LedgerEntry[] = [];
   const usage: UsageEvent[] = [];
+  const margins: MarginLedgerRow[] = [];
   const tickets: SupportTicket[] = [];
   const kill = new Set<string>();
   const rate = new Map<string, { window: number; count: number }>();
@@ -359,6 +363,22 @@ export function createMemoryStore(): NoroDataStore {
 
     async recordUsage(event) {
       usage.push({ ...event, id: id("use"), createdAt: now() });
+    },
+
+    async recordMargin(row) {
+      const ts = now();
+      const saved: MarginLedgerRow = {
+        ...row,
+        id: id("mgn"),
+        timestamp: row.timestamp ?? ts,
+        createdAt: ts,
+      };
+      margins.push(saved);
+      return saved;
+    },
+
+    async listMarginLedger(limit = 100) {
+      return margins.slice(-limit).reverse();
     },
 
     async touchKey(keyId) {

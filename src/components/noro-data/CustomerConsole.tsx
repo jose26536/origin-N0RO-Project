@@ -74,6 +74,8 @@ const TABS = [
   "Trends",
   "Entities",
   "Companies",
+  "People",
+  "Leads",
   "Topics",
   "Watchlists",
   "Changes",
@@ -361,6 +363,8 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
       tab === "Trends" ||
       tab === "Entities" ||
       tab === "Companies" ||
+      tab === "People" ||
+      tab === "Leads" ||
       tab === "Topics" ||
       tab === "Watchlists" ||
       tab === "Changes" ? (
@@ -368,9 +372,15 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
           <NdCard>
             <h2 className="text-[15px] font-semibold">{tab}</h2>
             <p className="mt-1 text-[13px] text-[#9b98a8]">
-              Same intelligence APIs as <code>Bearer noro_…</code>. Store-first. No fabricated metrics.
+              Same intelligence APIs as <code>Bearer noro_…</code>. Store-first. Paid collect is
+              reserved from your prepaid balance before any provider call.
             </p>
-            {tab === "Search" || tab === "Entities" || tab === "Companies" || tab === "Topics" ? (
+            {tab === "Search" ||
+            tab === "Entities" ||
+            tab === "Companies" ||
+            tab === "People" ||
+            tab === "Leads" ||
+            tab === "Topics" ? (
               <NdInput
                 className="mt-3"
                 value={intelQuery}
@@ -386,7 +396,13 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
                 if (tab === "Search") void runIntel("search", { query: intelQuery });
                 if (tab === "Trends") void runIntel("trends", { topic: "fx_pair" });
                 if (tab === "Entities") void runIntel("entities", { q: intelQuery });
-                if (tab === "Companies") void runIntel("companies", { domain: intelQuery || "ecb.europa.eu" });
+                if (tab === "Companies") {
+                  const q = intelQuery || "ecb.europa.eu";
+                  if (q.includes(".")) void runIntel("companies", { domain: q }, "GET", q);
+                  else void runIntel("companies", { q }, "GET", "search");
+                }
+                if (tab === "People") void runIntel("people", { q: intelQuery || "Satya Nadella" }, "GET", "search");
+                if (tab === "Leads") void runIntel("leads", { q: intelQuery || "OpenAI" }, "GET", "search");
                 if (tab === "Topics") void runIntel("topics", { topic: intelQuery || "foreign-exchange" });
                 if (tab === "Watchlists")
                   void runIntel("watchlists", { name: "core", targets: [{ key: "fxpair:EUR/USD", type: "fx_pair" }] }, "POST");

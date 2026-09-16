@@ -46,6 +46,12 @@ export default async function EndpointDoc({
                 ? '{ "indicator": "SP.POP.TOTL", "country": "WLD" }'
                 : spec.id === "search.multi"
                   ? '{ "query": "Euro", "sources": ["auto"] }'
+                  : spec.id === "companies.search" || spec.id === "leads.search"
+                    ? '{ "q": "OpenAI" }'
+                    : spec.id === "companies.profile"
+                      ? '{ "domain": "openai.com" }'
+                      : spec.id === "people.search"
+                        ? '{ "q": "Satya Nadella", "company": "Microsoft" }'
                 : '{ "base": "EUR" }';
 
   const host =
@@ -72,6 +78,12 @@ export default async function EndpointDoc({
               ? "STORE_HIT within 24h. REFRESH acquires World Bank Open Data (CC BY 4.0)."
           : spec.id === "search.multi"
             ? "Universal store-first search. AUTO uses entity plus YouTube/FX/web when safe. Deferred networks are listed, not fabricated."
+            : spec.id === "companies.search"
+              ? "STORE_HIT on a fresh discovery record. REFRESH runs customer-funded provider search only after prepaid credits are reserved. Apollo plan_blocked is returned honestly."
+              : spec.id === "companies.profile"
+                ? "STORE_HIT serves a reusable stored profile with $0 provider COGS. On miss, NORO estimates collect cost, reserves prepaid credits, then calls Coresignal. Insufficient balance returns 402 and does not call the provider."
+                : spec.id === "people.search" || spec.id === "leads.search"
+                  ? "Store-first people/lead join. Contact enrichment is on demand and customer-funded. Not a bulk dump."
           : "SEARCH over stored NORO records. YouTube is acquired only when requested and configured.";
 
   return (

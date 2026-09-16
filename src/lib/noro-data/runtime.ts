@@ -1,4 +1,6 @@
 import { createGateway } from "./gateway";
+import { createApolloProvider } from "./providers/apollo";
+import { createCoresignalProvider } from "./providers/coresignal";
 import { createFrankfurterProvider } from "./providers/fx";
 import { createEcbXmlProvider } from "./providers/ecb";
 import { createIpinfoLiteProvider } from "./providers/geo";
@@ -29,6 +31,8 @@ export function defaultProviders(): DataProvider[] {
     createWikidataProvider(),
     createWorldBankProvider(),
     createPaidSimProvider(),
+    createCoresignalProvider(),
+    createApolloProvider(),
   ];
 }
 
