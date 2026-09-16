@@ -105,40 +105,47 @@ export async function handleIntelligence(opts: {
     if (billed !== true) return billed;
     const topic = String(opts.input.topic ?? opts.input.category ?? "fx_pair");
     const category = topic === "fx" || topic === "foreign-exchange" ? "fx_pair" : topic;
-    if (knowledge.snapshots.length === 0) {
-      try {
-        await bootstrapEcbHistory(knowledge, { maxDays: 30 });
-        await persistGraph();
-      } catch {
-        /* bootstrap is best-effort; empty rankings stay honest */
-      }
-    }
     const timeWindow = String(opts.input.timeWindow ?? "available");
     const minConf = Number(opts.input.minimumConfidence ?? 0);
-    const rows = knowledge.rebuildRankings(category === "fx_pair" ? "fx_pair" : category, timeWindow)
-      .filter((r) => {
-        const expl = r.explanation as { confidence?: number };
-        return (expl.confidence ?? 1) >= minConf;
-      })
-      .map((r) => {
-        const entity = knowledge.getEntity(r.entityId);
-        const signal = knowledge.signals.find((s) => s.entityId === r.entityId);
-        return {
-          topic: entity?.displayName ?? r.entityId,
-          entityId: r.entityId,
-          rank: r.rank,
-          trendScore: r.score,
-          growth: signal?.signals.growthRate ?? null,
-          velocity: signal?.signals.velocity ?? null,
-          momentum: signal?.signals.momentum ?? null,
-          mentionCount: knowledge.relationships.filter((rel) => rel.toId === r.entityId && rel.kind === "TOPIC").length,
-          sourceCoverage: signal?.signals.sourceCoverage ?? 1,
-          freshness: signal?.signals.freshnessScore ?? null,
-          confidence: signal?.signals.confidenceScore ?? 0,
-          evidence: r.explanation,
-          provenance: { rankingVersion: r.rankingVersion, inputObservationIds: r.inputObservationIds },
-        };
-      });
+    const rankCategory = category === "fx_pair" ? "fx_pair" : category;
+
+    async function rankedRows() {
+      return knowledge.rebuildRankings(rankCategory, timeWindow)
+        .filter((r) => {
+          const expl = r.explanation as { confidence?: number };
+          return (expl.confidence ?? 1) >= minConf;
+        })
+        .map((r) => {
+          const entity = knowledge.getEntity(r.entityId);
+          const signal = knowledge.signals.find((s) => s.entityId === r.entityId);
+          return {
+            topic: entity?.displayName ?? r.entityId,
+            entityId: r.entityId,
+            rank: r.rank,
+            trendScore: r.score,
+            growth: signal?.signals.growthRate ?? null,
+            velocity: signal?.signals.velocity ?? null,
+            momentum: signal?.signals.momentum ?? null,
+            mentionCount: knowledge.relationships.filter((rel) => rel.toId === r.entityId && rel.kind === "TOPIC").length,
+            sourceCoverage: signal?.signals.sourceCoverage ?? 1,
+            freshness: signal?.signals.freshnessScore ?? null,
+            confidence: signal?.signals.confidenceScore ?? 0,
+            evidence: r.explanation,
+            provenance: { rankingVersion: r.rankingVersion, inputObservationIds: r.inputObservationIds },
+          };
+        });
+    }
+
+    let rows = await rankedRows();
+    if (rows.length === 0 && !process.env.NODE_TEST_CONTEXT) {
+      try {
+        await bootstrapEcbHistory(knowledge, { maxDays: 45 });
+        await persistGraph();
+        rows = await rankedRows();
+      } catch {
+        /* empty rankings stay honest when the ECB document is unavailable */
+      }
+    }
     const account = await opts.store.getAccount(authed.accountId);
     return {
       status: 200,
