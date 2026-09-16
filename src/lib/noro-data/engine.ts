@@ -110,6 +110,11 @@ export function resultFromStored(
 ): EngineResult {
   const fields = fieldsFromStored(record);
   const extra = provenanceFrom(record);
+  void import("./intelligence")
+    .then((mod) =>
+      mod.ingestFromEngine(spec, input, successFromFields(fields, 0), record.providerId),
+    )
+    .catch(() => undefined);
   if (spec.id === "fx.convert") {
     return {
       result: convertFromRates(fields, input),
@@ -252,6 +257,13 @@ export async function resolveFromStore(opts: {
     kind: coalesced ? "coalesced" : "fetch",
     quotaUnits: quotaOf(routed.result),
   });
+
+  try {
+    const { ingestFromEngine } = await import("./intelligence");
+    await ingestFromEngine(spec, input, routed.result, routed.providerId);
+  } catch {
+    /* intelligence ingest must not fail customer acquisition */
+  }
 
   if (spec.id === "fx.convert") {
     const derived = convertFromRates(flattenNormalized(routed.result).data, input);

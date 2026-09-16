@@ -52,7 +52,10 @@ export default function DataDocsIndex() {
               Create an account at <Link href="/data/console" className="text-violet-300">/data/console</Link>.
             </li>
             <li>Copy the key (shown once).</li>
-            <li>POST <code>/api/v1/fx/latest</code> or <code>/api/v1/noro-data/fx/latest</code>.</li>
+              <li>POST <code>/api/v1/fx/latest</code> or <code>/api/v1/noro-data/fx/latest</code>.</li>
+              <li>
+                Intelligence: <Link href="/data/docs/intelligence" className="text-violet-300">trends, entities, watchlists</Link>.
+              </li>
             <li>A 200 with <code>origin</code> / <code>meta.origin</code> is a successful first call.</li>
           </ol>
           <div className="mt-4">

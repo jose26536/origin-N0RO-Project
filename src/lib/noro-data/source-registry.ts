@@ -20,20 +20,37 @@ export type CommercialUseStatus =
   | "not_cleared"
   | "deferred";
 
+export type SourceLaunchStatus =
+  | "LIVE"
+  | "FREE"
+  | "PAID"
+  | "BYOK_ONLY"
+  | "PERMISSION_REQUIRED"
+  | "LEGAL_REVIEW"
+  | "CREDENTIAL_BLOCKED"
+  | "DEFERRED"
+  | "DISABLED";
+
 export type SourceRegistryRow = {
   source: string;
   endpoint: string;
   path: string;
   availability: SourceAvailability;
+  status: SourceLaunchStatus;
   authMode: AuthMode;
   credentialStatus: "present" | "missing" | "not_required" | "not_applicable";
+  credentialAvailable: boolean;
   estimatedProviderCost: { amountUsd: number; kind: EvidenceKind; note: string };
+  providerCostModel: string;
   rateLimit: string;
   cacheTTL: number;
+  cachePolicy: string;
   freshnessSLA: number;
+  refreshInterval: number;
   storagePolicy: StoragePolicy;
   redistributionPolicy: RedistributionPolicy;
   attributionRequirement: string | null;
+  historicalTrackingAllowed: boolean;
   commercialUseStatus: CommercialUseStatus;
   customerBYOKSupported: boolean;
   normalizerVersion: string;
@@ -55,7 +72,17 @@ export function buildSourceRegistry(env: NodeJS.ProcessEnv = process.env): Sourc
 
   const cap = (id: string) => CAPABILITIES.find((c) => c.id === id);
 
-  const rows: SourceRegistryRow[] = [
+  type DraftRow = Omit<
+    SourceRegistryRow,
+    | "status"
+    | "credentialAvailable"
+    | "historicalTrackingAllowed"
+    | "refreshInterval"
+    | "providerCostModel"
+    | "cachePolicy"
+  >;
+
+  const rows: DraftRow[] = [
     {
       source: "frankfurter-ecb",
       endpoint: "fx.latest",
@@ -404,9 +431,112 @@ export function buildSourceRegistry(env: NodeJS.ProcessEnv = process.env): Sourc
       normalizerVersion: NORMALIZER,
       notes: "LIVE store search. YouTube acquire only when requested and configured.",
     },
+    {
+      source: "noro-intelligence",
+      endpoint: "intel.trends",
+      path: "/api/v1/noro-data/trends",
+      availability: "GREEN",
+      authMode: "none",
+      credentialStatus: "not_required",
+      estimatedProviderCost: { amountUsd: 0, kind: "FACT", note: "Derived from stored ECB/World Bank observations" },
+      rateLimit: "30/min",
+      cacheTTL: 300,
+      freshnessSLA: 86400,
+      storagePolicy: "reusable_attributed",
+      redistributionPolicy: "permitted",
+      attributionRequirement: "Per constituent source (ECB statistics / World Bank).",
+      commercialUseStatus: "cleared",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: "LIVE. Deterministic rankings. No fabricated scores. Historical corpus is ECB + World Bank only.",
+    },
+    {
+      source: "noro-intelligence",
+      endpoint: "intel.search",
+      path: "/api/v1/noro-data/search",
+      availability: "GREEN",
+      authMode: "none",
+      credentialStatus: "not_required",
+      estimatedProviderCost: { amountUsd: 0.00002, kind: "ASSUMPTION", note: "Store-first; upstream only on miss for cleared sources" },
+      rateLimit: "30/min",
+      cacheTTL: 30,
+      freshnessSLA: 300,
+      storagePolicy: "reusable_attributed",
+      redistributionPolicy: "permitted",
+      attributionRequirement: "Per constituent source.",
+      commercialUseStatus: "cleared",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: "LIVE. STORE_HIT / REFRESH / UPSTREAM / DERIVED distinguished.",
+    },
+    {
+      source: "noro-intelligence",
+      endpoint: "intel.watchlists",
+      path: "/api/v1/noro-data/watchlists",
+      availability: "GREEN",
+      authMode: "none",
+      credentialStatus: "not_required",
+      estimatedProviderCost: { amountUsd: 0.00002, kind: "ASSUMPTION", note: "Coalesced refresh; one acquisition serves many watchers" },
+      rateLimit: "30/min",
+      cacheTTL: 300,
+      freshnessSLA: 86400,
+      storagePolicy: "reusable_attributed",
+      redistributionPolicy: "permitted",
+      attributionRequirement: "Per constituent source.",
+      commercialUseStatus: "cleared",
+      customerBYOKSupported: false,
+      normalizerVersion: NORMALIZER,
+      notes: "LIVE. Demand is coalesced; customers never receive provider credentials.",
+    },
   ];
 
-  return rows;
+  return rows.map(enrichRegistryRow);
+}
+
+const HISTORICAL_SOURCES = new Set(["frankfurter-ecb", "world-bank"]);
+
+function launchStatus(
+  row: Omit<
+    SourceRegistryRow,
+    | "status"
+    | "credentialAvailable"
+    | "historicalTrackingAllowed"
+    | "refreshInterval"
+    | "providerCostModel"
+    | "cachePolicy"
+  >,
+): SourceLaunchStatus {
+  if (row.availability === "GREEN") return "LIVE";
+  if (row.availability === "YELLOW" && row.credentialStatus !== "missing") return "LIVE";
+  if (row.availability === "YELLOW" && row.credentialStatus === "missing") return "CREDENTIAL_BLOCKED";
+  if (row.availability === "CREDENTIAL_BLOCKED") return "CREDENTIAL_BLOCKED";
+  if (row.availability === "LEGAL_REVIEW") return "LEGAL_REVIEW";
+  if (row.availability === "PAID_PROVIDER") return "PAID";
+  if (row.availability === "BYOK_ONLY") return "BYOK_ONLY";
+  if (row.availability === "DISABLED") return "DEFERRED";
+  return "DEFERRED";
+}
+
+function enrichRegistryRow(
+  row: Omit<
+    SourceRegistryRow,
+    | "status"
+    | "credentialAvailable"
+    | "historicalTrackingAllowed"
+    | "refreshInterval"
+    | "providerCostModel"
+    | "cachePolicy"
+  >,
+): SourceRegistryRow {
+  return {
+    ...row,
+    status: launchStatus(row),
+    credentialAvailable: row.credentialStatus === "present" || row.credentialStatus === "not_required",
+    historicalTrackingAllowed: HISTORICAL_SOURCES.has(row.source),
+    refreshInterval: row.cacheTTL,
+    providerCostModel: row.estimatedProviderCost.note,
+    cachePolicy: row.storagePolicy,
+  };
 }
 
 export function liveSources(env?: NodeJS.ProcessEnv) {

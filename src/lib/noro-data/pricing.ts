@@ -19,6 +19,15 @@ export const PRICING_POLICY = {
     { packId: "pack_1m", credits: 1_000_000, priceUsd: 299, usdPerCredit: 0.000299 },
   ],
   enterprise: "Custom pricing later. Not offered in this loop.",
+  layers: {
+    RAW_DATA: 1,
+    ENRICHED_DATA: 1,
+    INTELLIGENCE: 1,
+    COMPOSITE_SEARCH: 1,
+    WATCHLIST_REFRESH: 1,
+  },
+  layerNote:
+    "Configurable ASSUMPTIONS. Intelligence is billed separately from raw retrieval. STORE_HIT is not free — NORO created value via storage, joins, history, and ranking. Not market-validated WTP.",
 } as const;
 
 export type CostQuote = {

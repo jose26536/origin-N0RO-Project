@@ -25,8 +25,19 @@ describe("Wikidata + World Bank store-first", () => {
       store,
       router: new ProviderRouter([
         createWikidataProvider({
-          fetchImpl: async () => {
+          fetchImpl: async (url) => {
             calls.n += 1;
+            if (String(url).includes("wbgetentities")) {
+              return jsonResponse({
+                entities: {
+                  Q42: {
+                    claims: {
+                      P856: [{ mainsnak: { datavalue: { value: "https://douglasadams.com" } } }],
+                    },
+                  },
+                },
+              });
+            }
             return jsonResponse({
               search: [
                 {
@@ -58,8 +69,9 @@ describe("Wikidata + World Bank store-first", () => {
     if (!first.ok || !second.ok) return;
     assert.equal(first.meta.origin, "REFRESH");
     assert.equal(second.meta.origin, "STORE_HIT");
-    assert.equal(calls.n, 1);
+    assert.equal(calls.n, 2);
     assert.equal(first.data.id, "Q42");
+    assert.equal(first.data.officialWebsite, "https://douglasadams.com");
     assert.equal(first.data.attribution, "Wikidata, CC0.");
   });
 

@@ -68,6 +68,16 @@ type Payload = {
   policy: { marginFloorPctAt1000Customers: number; source: string };
   alerts?: Array<{ kind: string; level: string; message: string; source?: string }>;
   sources?: { live?: string[]; deferred?: string[] };
+  flywheel?: {
+    uniqueEntities?: number;
+    relationships?: number;
+    historicalSnapshots?: number;
+    derivedIntelligenceRecords?: number;
+    storeHitRatio?: number;
+    providerCalls?: number;
+    providerCallsAvoided?: number;
+    averageSnapshotsPerEntity?: number;
+  };
 };
 
 export function OperatorConsole({ initial }: { initial: Payload }) {
@@ -122,6 +132,37 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             value={`${Math.round((m.cacheHitRatio ?? 0) * 1000) / 10}%`}
           />
         </div>
+
+        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">NORO Data asset</h2>
+              <p className="mt-1 text-[12px] text-stone-500">
+                Is the dataset becoming more valuable and cheaper to serve? Counts are
+                real graph sizes, not a fabricated moat.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-stone-300"
+              onClick={() => void post({ action: "bootstrap_intelligence" })}
+            >
+              Bootstrap ECB 90d
+            </button>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+            <Tile label="Entities" value={String(data.flywheel?.uniqueEntities ?? 0)} />
+            <Tile label="Snapshots" value={String(data.flywheel?.historicalSnapshots ?? 0)} />
+            <Tile label="Relationships" value={String(data.flywheel?.relationships ?? 0)} />
+            <Tile label="Derived" value={String(data.flywheel?.derivedIntelligenceRecords ?? 0)} />
+          </div>
+          <p className="mt-3 text-[12px] text-stone-500">
+            Store-hit ratio {Math.round((data.flywheel?.storeHitRatio ?? 0) * 1000) / 10}% ·
+            provider calls {data.flywheel?.providerCalls ?? 0} · avoided{" "}
+            {data.flywheel?.providerCallsAvoided ?? 0} · avg snapshots/entity{" "}
+            {Math.round((data.flywheel?.averageSnapshotsPerEntity ?? 0) * 100) / 100}
+          </p>
+        </section>
 
         {(data.alerts ?? []).length > 0 ? (
           <section className="mb-8 rounded-2xl border border-amber-500/20 p-5">

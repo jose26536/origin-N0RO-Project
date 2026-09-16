@@ -1140,3 +1140,135 @@ model NoroDataIdempotency {
   body      String
   createdAt DateTime @default(now())
 }
+
+/// Normalized intelligence graph. Additive; does not replace NoroDataRecord cache.
+model NoroDataEntity {
+  id             String   @id
+  type           String
+  canonicalKey   String   @unique
+  displayName    String
+  source         String
+  storagePolicy  String
+  attributes     String   @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([type, source])
+}
+
+model NoroDataRelationship {
+  id            String   @id
+  fromId        String
+  toId          String
+  kind          String
+  confidence    Float
+  method        String
+  reason        String
+  evidence      String   @default("{}")
+  modelVersion  String?
+  canonical     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@unique([fromId, toId, kind])
+  @@index([toId, kind])
+}
+
+/// Append-only observations. Never overwrite a unique (entity, metric, time, source).
+model NoroDataSnapshot {
+  id                 String   @id
+  entityId           String
+  metric             String
+  value              Float
+  observedAt         DateTime
+  source             String
+  provenance         String
+  confidence         Float    @default(1)
+  acquisitionId      String?
+  providerTimestamp  DateTime?
+  createdAt          DateTime @default(now())
+
+  @@unique([entityId, metric, observedAt, source])
+  @@index([entityId, metric, observedAt])
+}
+
+model NoroDataChangeEvent {
+  id              String   @id
+  entityId        String
+  kind            String
+  metric          String?
+  fromValue       Float?
+  toValue         Float?
+  fromSnapshotId  String?
+  toSnapshotId    String?
+  observedAt      DateTime
+  evidence        String   @default("{}")
+  createdAt       DateTime @default(now())
+
+  @@index([entityId, observedAt])
+  @@index([kind, observedAt])
+}
+
+model NoroDataWatchlist {
+  id        String   @id
+  accountId String
+  name      String
+  createdAt DateTime @default(now())
+  items     NoroDataWatchlistItem[]
+
+  @@index([accountId])
+}
+
+model NoroDataWatchlistItem {
+  id          String   @id
+  watchlistId String
+  watchlist   NoroDataWatchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  targetKey   String
+  targetType  String
+  createdAt   DateTime @default(now())
+
+  @@unique([watchlistId, targetKey])
+}
+
+model NoroDataSignal {
+  id                   String   @id
+  entityId             String
+  method               String
+  algorithmVersion     String
+  signals              String
+  evidence             String
+  inputObservationIds  String
+  createdAt            DateTime @default(now())
+
+  @@index([entityId, createdAt])
+}
+
+model NoroDataRankingRow {
+  id                   String   @id
+  rankingVersion       String
+  category             String
+  timeWindow           String
+  rank                 Int
+  entityId             String
+  score                Float
+  explanation          String
+  inputObservationIds  String
+  createdAt            DateTime @default(now())
+
+  @@index([rankingVersion, category, createdAt])
+}
+
+model NoroDataAgentRun {
+  id          String   @id
+  agent       String
+  inputIds    String
+  outputIds   String
+  model       String?
+  confidence  Float?
+  costUsd     Float    @default(0)
+  durationMs  Int
+  status      String
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([agent, createdAt])
+}

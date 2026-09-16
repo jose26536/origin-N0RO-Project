@@ -652,6 +652,18 @@ export function publicLiveEndpoints(): CapabilitySpec[] {
   return CAPABILITIES.filter((c) => allow.has(c.id));
 }
 
+/** Intelligence APIs sold on the same noro_ key. Not routed through the raw gateway. */
+export const INTEL_ENDPOINTS = [
+  { id: "intel.search", path: "/api/v1/noro-data/search", credits: 1, summary: "Store-first intelligence search" },
+  { id: "intel.trends", path: "/api/v1/noro-data/trends", credits: 1, summary: "Explainable rankings from stored observations" },
+  { id: "intel.entities", path: "/api/v1/noro-data/entities/{id}", credits: 1, summary: "Entity graph, history, provenance" },
+  { id: "intel.companies", path: "/api/v1/noro-data/companies/{domain}", credits: 1, summary: "Company/domain intelligence when stored" },
+  { id: "intel.topics", path: "/api/v1/noro-data/topics/{topic}", credits: 1, summary: "Topic intelligence" },
+  { id: "intel.watchlists", path: "/api/v1/noro-data/watchlists", credits: 1, summary: "Track entities; coalesced refresh" },
+  { id: "intel.changes", path: "/api/v1/noro-data/changes", credits: 1, summary: "Structured snapshot diffs" },
+  { id: "intel.rankings", path: "/api/v1/noro-data/rankings", credits: 1, summary: "Deterministic ranking.v1" },
+] as const;
+
 export function candidatesAboveThreshold(): ScoredCandidate[] {
   return [...CANDIDATES]
     .filter((c) => c.priority >= PORTFOLIO_POLICY.priorityAdvanceThreshold)

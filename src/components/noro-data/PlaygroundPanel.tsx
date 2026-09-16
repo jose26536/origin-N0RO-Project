@@ -10,7 +10,7 @@ function defaultInput(id: string) {
   if (id === "entity.profile") return '{\n  "q": "Euro"\n}';
   if (id === "market.indicator") return '{\n  "indicator": "SP.POP.TOTL",\n  "country": "WLD"\n}';
   if (id === "content.search") return '{\n  "q": "Euro",\n  "sources": "web,fx"\n}';
-  if (id === "search.multi") return '{\n  "query": "Euro",\n  "sources": ["auto"]\n}';
+  if (id === "search.multi") return '{\n  "query": "EUR",\n  "sources": ["auto"]\n}';
   return '{\n  "base": "EUR"\n}';
 }
 

@@ -67,6 +67,27 @@ export function createWikidataProvider(opts?: { fetchImpl?: FetchLike }): DataPr
           errors += 1;
           return { ok: false, code: "not_found", message: "No Wikidata entity matched.", retryable: false };
         }
+        let officialWebsite: string | null = null;
+        try {
+          const entUrl = new URL("https://www.wikidata.org/w/api.php");
+          entUrl.searchParams.set("action", "wbgetentities");
+          entUrl.searchParams.set("ids", top.id);
+          entUrl.searchParams.set("props", "claims");
+          entUrl.searchParams.set("format", "json");
+          const entRes = await fetchImpl(entUrl.toString(), {
+            headers: { accept: "application/json", "user-agent": UA },
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (entRes.ok) {
+            const entJson = (await entRes.json()) as {
+              entities?: Record<string, { claims?: { P856?: Array<{ mainsnak?: { datavalue?: { value?: string } } }> } }>;
+            };
+            officialWebsite =
+              entJson.entities?.[top.id]?.claims?.P856?.[0]?.mainsnak?.datavalue?.value ?? null;
+          }
+        } catch {
+          officialWebsite = null;
+        }
         return {
           ok: true,
           raw: { kind: "wikidata", id: top.id },
@@ -76,6 +97,7 @@ export function createWikidataProvider(opts?: { fetchImpl?: FetchLike }): DataPr
               title: raw(top.label ?? q),
               description: raw(top.description ?? null),
               url: raw(top.concepturi ?? `https://www.wikidata.org/wiki/${top.id}`),
+              officialWebsite: raw(officialWebsite),
               matches: raw(
                 hits.map((h) => ({
                   id: h.id ?? null,

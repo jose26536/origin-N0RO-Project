@@ -58,6 +58,10 @@ describe("SourceRegistry", () => {
   it("declares LIVE sources GREEN/YELLOW and deferred networks honestly", () => {
     const rows = buildSourceRegistry({});
     assert.ok(rows.every((r) => r.normalizerVersion && r.storagePolicy && r.redistributionPolicy));
+    assert.ok(rows.every((r) => r.status && typeof r.credentialAvailable === "boolean"));
+    assert.equal(rows.find((r) => r.endpoint === "fx.latest")?.historicalTrackingAllowed, true);
+    assert.equal(rows.find((r) => r.source === "youtube")?.historicalTrackingAllowed, false);
+    assert.equal(rows.find((r) => r.endpoint === "intel.trends")?.status, "LIVE");
     assert.equal(rows.find((r) => r.endpoint === "fx.latest")?.availability, "GREEN");
     assert.equal(rows.find((r) => r.endpoint === "youtube.search")?.availability, "CREDENTIAL_BLOCKED");
     assert.equal(rows.find((r) => r.source === "reddit")?.notes.includes("DEFERRED"), true);

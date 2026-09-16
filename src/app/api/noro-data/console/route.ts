@@ -137,6 +137,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, result, ...(await consoleSnapshot(accountId)) });
   }
 
+  if (action === "intel") {
+    const { handleIntelligence } = await import("@/lib/noro-data/intelligence-http");
+    const resource = String(body.resource ?? "trends");
+    const result = await handleIntelligence({
+      store,
+      sessionAccountId: accountId,
+      method: String(body.method ?? "GET"),
+      resource,
+      id: body.id ? String(body.id) : undefined,
+      input: (body.input as Record<string, unknown>) ?? {},
+    });
+    return NextResponse.json({ ok: result.status < 400, result: result.body, ...(await consoleSnapshot(accountId)) });
+  }
+
   if (action === "signout") {
     const jar = await cookies();
     jar.delete(SESSION_COOKIE);

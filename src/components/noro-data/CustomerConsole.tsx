@@ -68,7 +68,20 @@ type Snap = {
   billing?: { mode: string; configured: boolean; notice: string; blocked: string | null };
 };
 
-const TABS = ["Overview", "Keys", "Playground", "Usage", "Billing"] as const;
+const TABS = [
+  "Overview",
+  "Search",
+  "Trends",
+  "Entities",
+  "Companies",
+  "Topics",
+  "Watchlists",
+  "Changes",
+  "Keys",
+  "Playground",
+  "Usage",
+  "Billing",
+] as const;
 
 export function CustomerConsole({ initial }: { initial: Snap | null }) {
   const [mode, setMode] = useState<"signin" | "signup">(() => {
@@ -87,6 +100,14 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
     if (typeof window === "undefined") return false;
     return new URLSearchParams(window.location.search).has("session_id");
   });
+  const [intel, setIntel] = useState("");
+  const [intelQuery, setIntelQuery] = useState("EUR");
+
+  async function runIntel(resource: string, input: Record<string, unknown> = {}, method = "GET", id?: string) {
+    const json = await post({ action: "intel", resource, input, method, id });
+    const payload = (json as { result?: unknown } | undefined)?.result ?? json;
+    setIntel(JSON.stringify(payload, null, 2));
+  }
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -333,6 +354,51 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
               ))}
             </div>
           </NdCard>
+        </div>
+      ) : null}
+
+      {tab === "Search" ||
+      tab === "Trends" ||
+      tab === "Entities" ||
+      tab === "Companies" ||
+      tab === "Topics" ||
+      tab === "Watchlists" ||
+      tab === "Changes" ? (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <NdCard>
+            <h2 className="text-[15px] font-semibold">{tab}</h2>
+            <p className="mt-1 text-[13px] text-[#9b98a8]">
+              Same intelligence APIs as <code>Bearer noro_…</code>. Store-first. No fabricated metrics.
+            </p>
+            {tab === "Search" || tab === "Entities" || tab === "Companies" || tab === "Topics" ? (
+              <NdInput
+                className="mt-3"
+                value={intelQuery}
+                onChange={(e) => setIntelQuery(e.target.value)}
+                placeholder="EUR or OpenAI or SP.POP.TOTL"
+              />
+            ) : null}
+            <NdButton
+              className="mt-3"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (tab === "Search") void runIntel("search", { query: intelQuery });
+                if (tab === "Trends") void runIntel("trends", { topic: "fx_pair" });
+                if (tab === "Entities") void runIntel("entities", { q: intelQuery });
+                if (tab === "Companies") void runIntel("companies", { domain: intelQuery || "ecb.europa.eu" });
+                if (tab === "Topics") void runIntel("topics", { topic: intelQuery || "foreign-exchange" });
+                if (tab === "Watchlists")
+                  void runIntel("watchlists", { name: "core", targets: [{ key: "fxpair:EUR/USD", type: "fx_pair" }] }, "POST");
+                if (tab === "Changes") void runIntel("changes", {});
+              }}
+            >
+              Run {tab.toLowerCase()}
+            </NdButton>
+          </NdCard>
+          <pre className="max-h-[480px] overflow-auto rounded-2xl border border-white/[0.08] bg-black p-4 font-mono text-[11px] text-emerald-200">
+            {intel || "// intelligence response"}
+          </pre>
         </div>
       ) : null}
 

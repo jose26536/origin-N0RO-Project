@@ -753,5 +753,9 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
     data,
   };
 
+  void import("./intelligence-persist")
+    .then(({ hydrateKnowledge }) => hydrateKnowledge(client))
+    .catch(() => undefined);
+
   return store;
 }

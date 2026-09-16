@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { customerSurfaceCatalog, publicLiveEndpoints } from "@/lib/noro-data/catalog";
+import { customerSurfaceCatalog, INTEL_ENDPOINTS, publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 import { PRICING_POLICY } from "@/lib/noro-data/pricing";
 import { buildSourceRegistry, metaStatus } from "@/lib/noro-data/source-registry";
@@ -43,12 +43,13 @@ export function DataLanding() {
         NORO Data
       </p>
       <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white sm:text-6xl">
-        One key. Multiple sources. Normalized data.
+        One key. Multiple sources. Normalized intelligence.
       </h1>
       <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-[#9b98a8]">
         One NORO account, one <code className="text-white">noro_</code> API key, one
-        credit balance, one normalized API. Store-first FX, web, entity, market,
-        and universal search. Authenticate with{" "}
+        credit balance. Acquire, store, join, track history, analyze, rank, then
+        sell intelligence. Live historical corpus is ECB reference rates and World
+        Bank indicators. Authenticate with{" "}
         <code className="text-white">Authorization: Bearer noro_…</code>.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
@@ -120,6 +121,38 @@ export function DataLanding() {
                     <NdBadge tone="live">LIVE</NdBadge>
                   </span>
                 </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 className="mt-16 font-display text-3xl text-white">Intelligence APIs</h2>
+      <p className="mt-2 text-[13px] text-[#9b98a8]">
+        Same <code className="text-white">noro_</code> key. Rankings are deterministic
+        from stored observations. STORE_HIT is still billed — NORO created the
+        history, joins, and signals.{" "}
+        <Link href="/data/docs/intelligence" className="text-violet-300">
+          Intelligence docs
+        </Link>
+        .
+      </p>
+      <div className="mt-6 overflow-x-auto rounded-xl border border-white/[0.08]">
+        <table className="w-full text-left text-[13px]">
+          <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.12em] text-[#9b98a8]">
+            <tr>
+              <th className="px-4 py-3">Endpoint</th>
+              <th className="px-4 py-3">Credits</th>
+            </tr>
+          </thead>
+          <tbody>
+            {INTEL_ENDPOINTS.map((c) => (
+              <tr key={c.id} className="border-t border-white/[0.06]">
+                <td className="px-4 py-3">
+                  <code className="text-violet-300">{c.path}</code>
+                  <p className="text-[#6b7280]">{c.summary}</p>
+                </td>
+                <td className="px-4 py-3 text-white">{c.credits}</td>
               </tr>
             ))}
           </tbody>

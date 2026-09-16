@@ -44,6 +44,8 @@ export async function operatorPayload() {
     marketAudit: MARKET_CATEGORY_AUDITS,
     nextSources: NEXT_5_RECOMMENDED_SOURCES,
     youtubeCredentialPresent: youtubeCredentialPresent(),
+    flywheel: (await import("./intelligence")).getKnowledgeStore().flywheel(),
+    mcpTools: (await import("./intelligence")).MCP_TOOL_CONTRACT,
     payments: payments.map((p) => ({
       id: p.id,
       accountId: p.accountId,

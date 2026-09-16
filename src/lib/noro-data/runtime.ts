@@ -1,5 +1,6 @@
 import { createGateway } from "./gateway";
-import { createFrankfurterProvider, createStaticFxFallback } from "./providers/fx";
+import { createFrankfurterProvider } from "./providers/fx";
+import { createEcbXmlProvider } from "./providers/ecb";
 import { createIpinfoLiteProvider } from "./providers/geo";
 import { createNoroFetchProvider } from "./providers/web";
 import { createWikidataProvider } from "./providers/wikidata";
@@ -21,7 +22,7 @@ const g = globalThis as unknown as { __noroDataRuntime?: Runtime };
 export function defaultProviders(): DataProvider[] {
   return [
     createFrankfurterProvider(),
-    createStaticFxFallback({ USD: 1.1, GBP: 0.85 }),
+    createEcbXmlProvider(),
     createIpinfoLiteProvider(),
     createNoroFetchProvider(),
     createYoutubeProvider(),

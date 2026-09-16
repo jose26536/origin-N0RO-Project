@@ -36,11 +36,23 @@ export async function POST(request: NextRequest) {
   if (action === "reply") {
     await store.replyTicket(String(body.ticketId ?? ""), String(body.reply ?? ""));
   }
-  if (action === "flag_expansion") {
-    await store.flagExpansion(
-      String(body.accountId ?? ""),
-      body.flag === null ? null : (String(body.flag) as "team-shaped" | "sales-ready"),
-    );
+  if (action === "bootstrap_intelligence") {
+    const { bootstrapEcbHistory, getKnowledgeStore } = await import("@/lib/noro-data/intelligence");
+    const knowledge = getKnowledgeStore();
+    try {
+      const result = await bootstrapEcbHistory(knowledge, { maxDays: 45 });
+      const { flushKnowledge } = await import("@/lib/noro-data/intelligence-persist");
+      const { prisma } = await import("@/lib/db");
+      await flushKnowledge(prisma, knowledge);
+      return NextResponse.json({ bootstrap: result, ...(await operatorPayload()) });
+    } catch (error) {
+      const payload = await operatorPayload();
+      return NextResponse.json({
+        ...payload,
+        ok: false,
+        error: error instanceof Error ? error.message : "bootstrap_failed",
+      });
+    }
   }
 
   return NextResponse.json(await operatorPayload());
