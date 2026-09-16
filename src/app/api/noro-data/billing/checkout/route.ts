@@ -16,11 +16,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
   }
   const body = (await request.json().catch(() => ({}))) as { packId?: string };
-  const origin = request.nextUrl.origin;
   const result = await createCreditCheckout({
     accountId,
     packId: String(body.packId ?? "pack_10k"),
-    origin,
+    origin: request.nextUrl.origin,
   });
   const status = result.ok ? 200 : result.code === "stripe_unconfigured" || result.code === "live_key_refused" ? 503 : 400;
   return NextResponse.json(result, { status });

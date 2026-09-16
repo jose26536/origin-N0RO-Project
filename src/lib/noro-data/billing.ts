@@ -3,6 +3,22 @@ import { getStore } from "./store";
 
 const TEST_NOTICE = "TEST MODE — No live charges. Stripe test keys only.";
 
+export function publicSiteOrigin(candidate?: string) {
+  const raw = (candidate || "").trim();
+  if (raw && /^https:\/\//i.test(raw) && !/0\.0\.0\.0|127\.0\.0\.1|localhost/i.test(raw)) {
+    return raw.replace(/\/$/, "");
+  }
+  const fromEnv = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ""
+  ).trim();
+  if (fromEnv && !/0\.0\.0\.0|127\.0\.0\.1|localhost/i.test(fromEnv)) {
+    return fromEnv.replace(/\/$/, "");
+  }
+  return "https://n0ro.com";
+}
+
 export function stripeMode(): "test" | "live" | "unset" {
   const key = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
   if (!key) return "unset";
@@ -45,10 +61,12 @@ export async function createCreditCheckout(opts: {
   if (!pack) return { ok: false as const, code: "unknown_pack", message: "Unknown credit pack" };
   const stripe = await stripeClient();
   if (!stripe) return { ok: false as const, code: "stripe_unconfigured", message: TEST_NOTICE };
+  const origin = publicSiteOrigin(opts.origin);
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    success_url: `${opts.origin}/data/console?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${opts.origin}/data/console?billing=cancel`,
+    payment_method_types: ["card"],
+    success_url: `${origin}/data/console?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/data/console?billing=cancel`,
     metadata: {
       noro_account_id: opts.accountId,
       noro_pack_id: pack.id,

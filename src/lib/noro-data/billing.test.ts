@@ -54,9 +54,13 @@ describe("NORO Data billing", () => {
   it("fails closed on the operator API and page without an operator key", () => {
     const route = readFileSync("src/app/api/noro-data/operator/route.ts", "utf8");
     const page = readFileSync("src/app/internal/data/page.tsx", "utf8");
+    const dataWebhook = readFileSync("src/app/api/noro-data/billing/webhook/route.ts", "utf8");
+    const paymentsWebhook = readFileSync("src/app/api/payments/stripe-webhook/route.ts", "utf8");
     assert.match(route, /requireInternalOperator/);
     assert.match(page, /requireInternalOperator/);
     assert.match(page, /DENIED/);
+    assert.match(dataWebhook, /handleStripeWebhook/);
+    assert.match(paymentsWebhook, /handleStripeWebhook/);
   });
 
   it("verifies webhook signatures, grants once, and refuses live events", async () => {
