@@ -417,11 +417,23 @@ export function deferredSources(env?: NodeJS.ProcessEnv) {
   return buildSourceRegistry(env).filter((r) => r.commercialUseStatus === "deferred" || r.availability === "DISABLED");
 }
 
-export function metaStatus() {
+export type MetaCapabilityStatus =
+  | "LIVE"
+  | "PERMISSION_REQUIRED"
+  | "APP_REVIEW_REQUIRED"
+  | "CREDENTIAL_BLOCKED"
+  | "LEGAL_REVIEW";
+
+export function metaStatus(): {
+  facebook: MetaCapabilityStatus;
+  instagram: MetaCapabilityStatus;
+  threads: MetaCapabilityStatus;
+  detail: string;
+} {
   return {
-    facebook: "CREDENTIAL_BLOCKED" as const,
-    instagram: "CREDENTIAL_BLOCKED" as const,
-    threads: "CREDENTIAL_BLOCKED" as const,
+    facebook: "CREDENTIAL_BLOCKED",
+    instagram: "CREDENTIAL_BLOCKED",
+    threads: "CREDENTIAL_BLOCKED",
     detail: "No Meta app id, secret, or user token on Fly. APP_REVIEW_REQUIRED before any Graph call.",
   };
 }
