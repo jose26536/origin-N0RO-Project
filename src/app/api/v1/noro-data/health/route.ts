@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { billingStatus } from "@/lib/noro-data/billing";
 import { customerSurfaceCatalog, publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { youtubeCredentialPresent } from "@/lib/noro-data/secrets";
+import { buildSourceRegistry, liveSources, metaStatus } from "@/lib/noro-data/source-registry";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,7 @@ export async function GET() {
     product: "noro-data",
     mode: "developer-grant",
     auth: "Authorization: Bearer noro_…",
+    positioning: "One key. Multiple sources. Normalized data.",
     billing: {
       mode: billing.mode,
       configured: billing.configured,
@@ -22,6 +24,8 @@ export async function GET() {
       credential: youtubeCredentialPresent() ? "PRESENT" : "MISSING",
       customerProviderKeyRequired: false,
     },
+    meta: metaStatus(),
+    liveSources: liveSources().map((r) => r.endpoint),
     endpoints: publicLiveEndpoints().map((c) => ({
       id: c.id,
       path: `/api/v1/noro-data/${c.category}/${c.action}`,
@@ -29,5 +33,11 @@ export async function GET() {
       status: "LIVE",
     })),
     surface: customerSurfaceCatalog(),
+    registry: buildSourceRegistry().map((r) => ({
+      source: r.source,
+      endpoint: r.endpoint,
+      availability: r.availability,
+      credentialStatus: r.credentialStatus,
+    })),
   });
 }

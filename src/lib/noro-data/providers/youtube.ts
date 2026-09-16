@@ -123,6 +123,13 @@ export function createYoutubeProvider(opts?: {
         const code =
           reason === "quotaExceeded" || reason === "dailyLimitExceeded"
             ? "provider_quota_exceeded"
+            : reason === "keyInvalid" ||
+                reason === "invalid" ||
+                reason === "ipRefererBlocked" ||
+                reason === "accessNotConfigured"
+              ? "invalid_credential"
+              : res.status === 400 && /key/i.test(String(errBody.error?.message ?? ""))
+                ? "invalid_credential"
             : res.status === 404
               ? "not_found"
               : "upstream_failure";
@@ -200,6 +207,7 @@ export function createYoutubeProvider(opts?: {
             q,
             maxResults: String(Math.min(Number(input.maxResults ?? 8) || 8, 25)),
             safeSearch: "moderate",
+            ...(input.pageToken ? { pageToken: String(input.pageToken) } : {}),
           },
           quota,
         );
@@ -242,6 +250,8 @@ export function createYoutubeProvider(opts?: {
             fields: {
               query: raw(q),
               results: raw(results),
+              nextPageToken: raw(got.json.nextPageToken ?? null),
+              prevPageToken: raw(got.json.prevPageToken ?? null),
               source: raw("YouTube"),
               attribution: raw(ATTRIBUTION),
             },

@@ -67,6 +67,7 @@ export async function handleV1Post(opts: {
   action: string;
   rawBody: string;
   contentLength?: number;
+  idempotencyKey?: string;
 }): Promise<V1HttpResult> {
   if (
     typeof opts.contentLength === "number" &&
@@ -92,6 +93,7 @@ export async function handleV1Post(opts: {
     category: opts.category,
     action: opts.action,
     input: parsed.value,
+    idempotencyKey: opts.idempotencyKey,
   });
   const status = result.ok
     ? 200
@@ -99,10 +101,32 @@ export async function handleV1Post(opts: {
       ? 401
       : result.code === "rate_limited"
         ? 429
-        : result.code === "insufficient_credits"
+        : result.code === "insufficient_credits" || result.code === "negative_margin_block"
           ? 402
           : result.code === "kill_switch"
             ? 423
             : 400;
-  return { status, body: result as unknown as Record<string, unknown> };
+  if (!result.ok) {
+    return {
+      status,
+      body: {
+        ...result,
+        request_id: result.requestId,
+      },
+    };
+  }
+  return {
+    status,
+    body: {
+      ...result,
+      request_id: result.requestId,
+      source: result.meta.source ?? result.meta.provider,
+      origin: result.meta.origin,
+      freshness: result.meta.freshness,
+      provenance: result.fieldProvenance,
+      credits_used: result.meta.credits_used ?? result.meta.creditsCharged,
+      credits_remaining: result.meta.credits_remaining ?? result.meta.creditBalance,
+      pagination: result.meta.pagination ?? null,
+    },
+  };
 }

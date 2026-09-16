@@ -11,3 +11,6 @@ export * from "./acquisition-agent";
 export * from "./market-audit";
 export { createNoroDataClient } from "./sdk";
 export { youtubeCredentialPresent } from "./secrets";
+export { buildSourceRegistry, liveSources, deferredSources, metaStatus } from "./source-registry";
+export { PRICING_POLICY, quoteAcquisition } from "./pricing";
+export { operatorAlerts } from "./alerts";

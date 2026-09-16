@@ -4,6 +4,7 @@ import { createIpinfoLiteProvider } from "./providers/geo";
 import { createNoroFetchProvider } from "./providers/web";
 import { createWikidataProvider } from "./providers/wikidata";
 import { createWorldBankProvider } from "./providers/worldbank";
+import { createPaidSimProvider } from "./providers/paid-sim";
 import { createYoutubeProvider } from "./providers/youtube";
 import { ProviderRouter } from "./router";
 import { getStore, type NoroDataStore } from "./store";
@@ -26,6 +27,7 @@ export function defaultProviders(): DataProvider[] {
     createYoutubeProvider(),
     createWikidataProvider(),
     createWorldBankProvider(),
+    createPaidSimProvider(),
   ];
 }
 

@@ -25,6 +25,16 @@ export type DebitResult =
   | { ok: true; creditBalance: number }
   | { ok: false };
 
+export type HoldRecord = {
+  id: string;
+  accountId: string;
+  requestId: string;
+  credits: number;
+  status: "held" | "settled" | "refunded";
+  idempotencyKey?: string;
+  createdAt: string;
+};
+
 export type NoroDataStore = {
   createAccount(email: string, opts?: { external?: boolean }): Promise<AccountRecord>;
   issueKey(accountId: string, name: string, scopes: string[]): Promise<ApiKeyRecord>;
@@ -63,6 +73,17 @@ export type NoroDataStore = {
     endpoint: string,
     requestId: string,
   ): Promise<DebitResult>;
+  reserveCredits(input: {
+    accountId: string;
+    credits: number;
+    requestId: string;
+    endpoint: string;
+    idempotencyKey?: string;
+  }): Promise<{ ok: true; hold: HoldRecord; creditBalance: number } | { ok: false; code: string }>;
+  settleHold(holdId: string): Promise<boolean>;
+  refundHold(holdId: string): Promise<boolean>;
+  getIdempotentResponse(accountId: string, key: string): Promise<Record<string, unknown> | undefined>;
+  putIdempotentResponse(accountId: string, key: string, body: Record<string, unknown>): Promise<void>;
   grant(accountId: string, credits: number, reason: string): Promise<void>;
   recordUsage(event: Omit<UsageEvent, "id" | "createdAt">): Promise<void>;
   touchKey(keyId: string): Promise<void>;
@@ -103,6 +124,8 @@ export function createMemoryStore(): NoroDataStore {
   const paymentRows: PaymentRecord[] = [];
   const webhookEvents: WebhookEventRecord[] = [];
   const passwordHashes = new Map<string, string>();
+  const holds = new Map<string, HoldRecord>();
+  const idempotency = new Map<string, Record<string, unknown>>();
   const data = createMemoryDataLayer();
 
   const store: NoroDataStore = {
@@ -265,6 +288,60 @@ export function createMemoryStore(): NoroDataStore {
         createdAt: now(),
       });
       return { ok: true, creditBalance: account.creditBalance };
+    },
+
+    async reserveCredits(input) {
+      if (input.idempotencyKey) {
+        const existing = [...holds.values()].find(
+          (h) => h.accountId === input.accountId && h.idempotencyKey === input.idempotencyKey && h.status !== "refunded",
+        );
+        if (existing) {
+          const account = accounts.get(input.accountId);
+          return { ok: true, hold: existing, creditBalance: account?.creditBalance ?? 0 };
+        }
+      }
+      const debited = await store.debit(
+        input.accountId,
+        input.credits,
+        "reserve",
+        input.endpoint,
+        input.requestId,
+      );
+      if (!debited.ok) return { ok: false, code: "insufficient_credits" };
+      const hold: HoldRecord = {
+        id: id("hold"),
+        accountId: input.accountId,
+        requestId: input.requestId,
+        credits: input.credits,
+        status: "held",
+        idempotencyKey: input.idempotencyKey,
+        createdAt: now(),
+      };
+      holds.set(hold.id, hold);
+      return { ok: true, hold, creditBalance: debited.creditBalance };
+    },
+
+    async settleHold(holdId) {
+      const hold = holds.get(holdId);
+      if (!hold || hold.status !== "held") return false;
+      hold.status = "settled";
+      return true;
+    },
+
+    async refundHold(holdId) {
+      const hold = holds.get(holdId);
+      if (!hold || hold.status !== "held") return false;
+      await store.grant(hold.accountId, hold.credits, "reserve_refund");
+      hold.status = "refunded";
+      return true;
+    },
+
+    async getIdempotentResponse(accountId, key) {
+      return idempotency.get(`${accountId}:${key}`);
+    },
+
+    async putIdempotentResponse(accountId, key, body) {
+      idempotency.set(`${accountId}:${key}`, body);
     },
 
     async grant(accountId, credits, reason) {

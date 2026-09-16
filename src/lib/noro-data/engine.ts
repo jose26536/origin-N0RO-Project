@@ -3,6 +3,7 @@ import { capabilityByPath } from "./catalog";
 import type { DataLayer, StoreOrigin, StoredRecord } from "./data-layer";
 import { licenseForProvider } from "./licensing";
 import { flattenNormalized, type ProviderRouter, type RoutedResult } from "./router";
+import { runSocialSearch, runUniversalSearch } from "./search";
 import type { CapabilitySpec, ProviderFetchResult } from "./types";
 
 export type EngineResult = {
@@ -155,6 +156,12 @@ export async function resolveFromStore(opts: {
 
   if (spec.id === "content.search") {
     return searchNoroStore(spec, input, opts.data, opts.router);
+  }
+  if (spec.id === "search.multi") {
+    return runUniversalSearch({ spec, input, router: opts.router, data: opts.data, resolve: resolveFromStore });
+  }
+  if (spec.id === "social.search") {
+    return runSocialSearch({ spec, input, router: opts.router, data: opts.data, resolve: resolveFromStore });
   }
 
   const fresh = await opts.data.getFresh(canonicalKey);

@@ -11,7 +11,7 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-export type StoreOrigin = "STORE_HIT" | "REFRESH" | "UPSTREAM" | "DERIVED" | "SEARCH";
+export type StoreOrigin = "STORE_HIT" | "REFRESH" | "UPSTREAM" | "DERIVED" | "SEARCH" | "BYOK";
 
 export type StoredRecord = {
   id: string;

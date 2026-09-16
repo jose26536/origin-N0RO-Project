@@ -77,7 +77,7 @@ export const ACQUISITION_CANDIDATES: AcquisitionCandidate[] = [
     officialApiUrl: "https://www.googleapis.com/youtube/v3",
     docsUrl: "https://developers.google.com/youtube/v3/docs",
     authMethod: "api_key",
-    envCredential: "YOUTUBE_DATA_API_KEY",
+    envCredential: "YOUTUBE_API_KEY",
     pricing: "Free default quota. Quota increases via Google Cloud console — not a public SKU.",
     freeQuota:
       "100 search.list/day (1 unit/call) + 10,000 units/day other methods (docs updated 2026-09-15).",
@@ -252,7 +252,7 @@ export function runAcquisition(
   let humanAction: string | null = null;
   if (classification === "HUMAN_CREDENTIAL_REQUIRED" && candidate.providerId === "youtube") {
     humanAction =
-      "Google Cloud: enable YouTube Data API v3, create an API key restricted to that API, then `fly secrets set YOUTUBE_DATA_API_KEY=... --app n0ro`. Do not reuse GEMINI_API_KEY. Do not paste the key into git, frontend, logs, or docs.";
+      "Google Cloud: enable YouTube Data API v3, create an API key restricted to that API, then `fly secrets set YOUTUBE_API_KEY=... --app n0ro` (YOUTUBE_DATA_API_KEY is also accepted). Do not reuse GEMINI_API_KEY. Do not paste the key into git, frontend, logs, or docs.";
   } else if (classification === "HUMAN_CREDENTIAL_REQUIRED") {
     humanAction = `Set ${candidate.envCredential ?? "the provider credential"} on the NORO host. Do not bypass signup, CAPTCHA, OAuth consent, or billing confirmation.`;
   } else if (classification === "CONTRACT_REQUIRED") {

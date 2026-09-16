@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { canonicalKeyFor } from "./canonical";
 import { capabilityByPath } from "./catalog";
+import { assertEconomicallySafe, quoteCapability } from "./cost-safety";
 import { resolveFromStore } from "./engine";
+import { PRICING_POLICY } from "./pricing";
 import { flattenNormalized, ProviderRouter } from "./router";
 import type { NoroDataStore } from "./store";
 import type { DataProvider, GatewayResponse } from "./types";
@@ -22,6 +25,7 @@ export function createGateway(deps: GatewayDeps) {
       category: string;
       action: string;
       input: Record<string, unknown>;
+      idempotencyKey?: string;
     }): Promise<GatewayResponse> {
       const id = requestId();
       const key = opts.apiKey
@@ -100,6 +104,13 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
+      if (opts.idempotencyKey) {
+        const cached = await deps.store.getIdempotentResponse(account.id, opts.idempotencyKey);
+        if (cached && cached.ok === true) {
+          return cached as unknown as GatewayResponse;
+        }
+      }
+
       const rateBucket = `${key.id}:${spec.id}`;
       if (await deps.store.hitRateLimit(rateBucket, spec.rateLimitPerMinute)) {
         await deps.store.recordUsage({
@@ -123,7 +134,38 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
-      if (account.creditBalance < spec.credits) {
+      const peekable = !["content.search", "search.multi", "social.search", "sim.paid"].includes(
+        spec.id,
+      );
+      const fresh = peekable
+        ? await deps.store.data.getFresh(canonicalKeyFor(spec.id, opts.input))
+        : undefined;
+      const estimatedCost =
+        spec.id === "sim.paid"
+          ? Number(opts.input.forceCostUsd ?? spec.internalCogsUsd.amountUsd)
+          : fresh
+            ? 0
+            : spec.internalCogsUsd.amountUsd;
+      const quote = quoteCapability(spec, Number.isFinite(estimatedCost) ? estimatedCost : spec.internalCogsUsd.amountUsd);
+      const economic = assertEconomicallySafe(quote);
+      if (!economic.ok) {
+        return {
+          ok: false,
+          requestId: id,
+          code: economic.code,
+          message: economic.message,
+          fabricated: false,
+        };
+      }
+
+      const reserved = await deps.store.reserveCredits({
+        accountId: account.id,
+        credits: quote.credits,
+        requestId: id,
+        endpoint: spec.id,
+        idempotencyKey: opts.idempotencyKey,
+      });
+      if (!reserved.ok) {
         return {
           ok: false,
           requestId: id,
@@ -135,15 +177,28 @@ export function createGateway(deps: GatewayDeps) {
       }
 
       const started = Date.now();
-      const routed = await resolveFromStore({
-        spec,
-        input: opts.input,
-        router: deps.router,
-        data: deps.store.data,
-      });
+      let routed;
+      try {
+        routed = await resolveFromStore({
+          spec,
+          input: opts.input,
+          router: deps.router,
+          data: deps.store.data,
+        });
+      } catch (error) {
+        await deps.store.refundHold(reserved.hold.id);
+        return {
+          ok: false,
+          requestId: id,
+          code: "upstream_failure",
+          message: error instanceof Error ? error.message : "acquire_failed",
+          fabricated: false,
+        };
+      }
       const latencyMs = Date.now() - started;
 
       if (!routed.result.ok) {
+        await deps.store.refundHold(reserved.hold.id);
         await deps.store.recordUsage({
           accountId: account.id,
           keyId: key.id,
@@ -166,35 +221,35 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
-      const charged = spec.credits;
-      let creditBalance = account.creditBalance;
-      const debited = await deps.store.debit(
-        account.id,
-        charged,
-        "api_call",
-        spec.id,
-        id,
-      );
-      if (!debited.ok) {
-        return {
-          ok: false,
-          requestId: id,
-          code: "insufficient_credits",
-          message: "Credits changed underfoot; retry.",
-          fabricated: false,
-        };
+      const storeHit =
+        routed.origin === "STORE_HIT" || routed.origin === "DERIVED" || routed.origin === "SEARCH";
+      const charged = storeHit ? spec.credits : quote.credits;
+      if (charged < reserved.hold.credits) {
+        await deps.store.grant(account.id, reserved.hold.credits - charged, "reserve_unused");
       }
-      creditBalance = debited.creditBalance;
+      await deps.store.settleHold(reserved.hold.id);
+      const after = await deps.store.getAccount(account.id);
+      const creditBalance = after?.creditBalance ?? reserved.creditBalance;
 
       await deps.store.touchKey(key.id);
       const flat = flattenNormalized(routed.result);
+      const providerCost =
+        routed.origin === "REFRESH" || routed.origin === "UPSTREAM" || routed.origin === "BYOK"
+          ? routed.result.costUsd
+          : 0;
+      const grossRevenueEquivalent = charged * PRICING_POLICY.creditValueUsd;
+      const grossMargin =
+        grossRevenueEquivalent <= 0
+          ? null
+          : (grossRevenueEquivalent - providerCost) / grossRevenueEquivalent;
+      const storeHitSavingsUsd = storeHit ? spec.internalCogsUsd.amountUsd : 0;
       await deps.store.recordUsage({
         accountId: account.id,
         keyId: key.id,
         endpoint: spec.id,
         provider: routed.providerId,
         credits: charged,
-        cogsUsd: routed.origin === "REFRESH" || routed.origin === "UPSTREAM" ? routed.result.costUsd : 0,
+        cogsUsd: providerCost,
         latencyMs,
         cacheHit: routed.cached,
         status: "ok",
@@ -205,7 +260,14 @@ export function createGateway(deps: GatewayDeps) {
         routed.origin === "REFRESH" || routed.origin === "UPSTREAM"
           ? "live"
           : "fresh";
-      return {
+      const pagination =
+        flat.data.nextPageToken != null
+          ? {
+              nextPageToken: String(flat.data.nextPageToken),
+              hasMore: Boolean(flat.data.nextPageToken),
+            }
+          : null;
+      const body: GatewayResponse = {
         ok: true,
         requestId: id,
         capability: spec.id,
@@ -224,8 +286,24 @@ export function createGateway(deps: GatewayDeps) {
           refreshedAt: routed.refreshedAt,
           freshness,
           attribution: routed.attribution,
+          credits_used: charged,
+          credits_remaining: creditBalance,
+          pagination,
+          quote: {
+            providerCostUsd: providerCost,
+            customerCreditsCharged: charged,
+            credits: charged,
+            grossRevenueEquivalent,
+            estimatedGrossMargin: grossMargin ?? quote.estimatedGrossMargin,
+            storeHitSavingsUsd,
+            providerCallsAvoided: storeHit ? 1 : 0,
+          },
         },
       };
+      if (opts.idempotencyKey) {
+        await deps.store.putIdempotentResponse(account.id, opts.idempotencyKey, body as unknown as Record<string, unknown>);
+      }
+      return body;
     },
   };
 }

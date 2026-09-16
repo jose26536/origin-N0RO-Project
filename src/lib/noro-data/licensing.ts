@@ -214,6 +214,24 @@ export const SOURCE_LICENSES: Record<string, SourceLicense> = {
     storagePolicy: "do_not_store",
     redistributionPolicy: "forbidden",
   },
+  "paid-sim": {
+    source: "NORO paid-sim fixture",
+    acquisitionMethod: "In-process synthetic. No network.",
+    storagePermitted: false,
+    redistributionPermitted: false,
+    cachingPermitted: false,
+    permittedTtlSeconds: 0,
+    derivativeNormalizedPermitted: false,
+    customerFacingResalePermitted: false,
+    attributionRequirement: "Synthetic NORO test fixture.",
+    deletionRequirement: "Do not persist.",
+    refreshPolicy: "Never stored.",
+    costModel: "Synthetic ASSUMPTION. No vendor invoice.",
+    classification: "YELLOW",
+    legal: "CLEARED",
+    storagePolicy: "do_not_store",
+    redistributionPolicy: "forbidden",
+  },
 };
 
 export function licenseForProvider(providerId: string): SourceLicense {

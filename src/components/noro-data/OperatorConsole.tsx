@@ -66,6 +66,8 @@ type Payload = {
     reply?: string;
   }>;
   policy: { marginFloorPctAt1000Customers: number; source: string };
+  alerts?: Array<{ kind: string; level: string; message: string; source?: string }>;
+  sources?: { live?: string[]; deferred?: string[] };
 };
 
 export function OperatorConsole({ initial }: { initial: Payload }) {
@@ -120,6 +122,19 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             value={`${Math.round((m.cacheHitRatio ?? 0) * 1000) / 10}%`}
           />
         </div>
+
+        {(data.alerts ?? []).length > 0 ? (
+          <section className="mb-8 rounded-2xl border border-amber-500/20 p-5">
+            <h2 className="text-sm font-semibold">Alerts</h2>
+            <ul className="mt-3 space-y-1 text-[12px] text-stone-400">
+              {data.alerts!.map((alert, i) => (
+                <li key={`${alert.kind}-${i}`}>
+                  <span className="uppercase text-amber-200">{alert.level}</span> · {alert.kind}: {alert.message}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Kill switches</h2>

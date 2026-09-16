@@ -26,6 +26,7 @@ function mockYoutube(counter: { urls: string[] }): DataProvider {
       const path = parsed.pathname;
       if (path.endsWith("/search")) {
         return jsonResponse({
+          nextPageToken: "CAUQAA",
           items: [
             {
               id: { videoId: "abc123xyz" },
@@ -269,19 +270,59 @@ describe("YouTube store-first", () => {
     assert.equal(scores.find((s) => s.providerId === "made-up-serp")?.registered, false);
     assert.equal(scores.find((s) => s.providerId === "youtube")?.available, true);
   });
+
+  it("forwards pageToken and returns nextPageToken", async () => {
+    const { store, keyA } = await twoCustomers();
+    const counter = { urls: [] as string[] };
+    const gw = createGateway({
+      store,
+      router: new ProviderRouter([mockYoutube(counter)]),
+    });
+    const res = await gw.handle({
+      apiKey: keyA,
+      category: "youtube",
+      action: "search",
+      input: { q: "noro", pageToken: "CAUQAA" },
+    });
+    assert.equal(res.ok, true);
+    if (!res.ok) return;
+    assert.equal(res.data.nextPageToken, "CAUQAA");
+    assert.ok(res.meta.pagination?.nextPageToken);
+    assert.ok(counter.urls.some((u) => u.includes("pageToken=CAUQAA")));
+  });
+
+  it("maps quotaExceeded and keyInvalid without fabricating results", async () => {
+    const quota = createYoutubeProvider({
+      apiKey: "test-youtube-key-aaaaaaaaaaaaaaaa",
+      fetchImpl: async () =>
+        jsonResponse({ error: { code: 403, errors: [{ reason: "quotaExceeded", message: "quota" }] } }, 403),
+    });
+    const q = await quota.fetch({ action: "search", q: "noro" });
+    assert.equal(q.ok, false);
+    if (!q.ok) assert.equal(q.code, "provider_quota_exceeded");
+
+    const invalid = createYoutubeProvider({
+      apiKey: "test-youtube-key-aaaaaaaaaaaaaaaa",
+      fetchImpl: async () =>
+        jsonResponse({ error: { code: 400, message: "API key not valid. Please pass a valid API key." } }, 400),
+    });
+    const bad = await invalid.fetch({ action: "search", q: "noro" });
+    assert.equal(bad.ok, false);
+    if (!bad.ok) assert.equal(bad.code, "invalid_credential");
+  });
 });
 
 describe("Provider acquisition agent", () => {
   it("classifies YouTube as HUMAN_CREDENTIAL_REQUIRED without a NORO key", () => {
     const report = runAcquisition("youtube", {});
     assert.equal(report.classification, "HUMAN_CREDENTIAL_REQUIRED");
-    assert.match(report.humanAction ?? "", /YOUTUBE_DATA_API_KEY/);
+    assert.match(report.humanAction ?? "", /YOUTUBE_API_KEY/);
     assert.equal(report.authMethod, "api_key");
   });
 
   it("classifies YouTube as READY_FREE when the NORO key is present", () => {
     const report = runAcquisition("youtube", {
-      YOUTUBE_DATA_API_KEY: "AIzaSyDummyKeyForClassificationOnly12",
+      YOUTUBE_API_KEY: "AIzaSyDummyKeyForClassificationOnly12",
     });
     assert.equal(report.classification, "READY_FREE");
     assert.equal(report.humanAction, null);
@@ -294,7 +335,7 @@ describe("Provider acquisition agent", () => {
 });
 
 describe("live YouTube Data API v3", () => {
-  const key = process.env.YOUTUBE_DATA_API_KEY?.trim();
+  const key = process.env.YOUTUBE_API_KEY?.trim() || process.env.YOUTUBE_DATA_API_KEY?.trim();
   it("proves real YouTube search/video/channel when a NORO-owned key is set", {
     skip: !key || key.length < 20,
   }, async () => {
@@ -310,5 +351,19 @@ describe("live YouTube Data API v3", () => {
     const channel = await provider.fetch({ action: "channel", handle: "YouTube" });
     assert.equal(channel.ok, true);
     assert.ok(!JSON.stringify(search).includes(key));
+  });
+
+  it("maps a real Google invalid-key response without leaking the probe key", async () => {
+    const probe = "AIzaSyInvalidNoroProbeKey00000000000";
+    const provider = createYoutubeProvider({ apiKey: probe });
+    const search = await provider.fetch({ action: "search", q: "YouTube", maxResults: 1 });
+    assert.equal(search.ok, false);
+    if (!search.ok) {
+      assert.ok(
+        search.code === "invalid_credential" || search.code === "upstream_failure",
+        search.code,
+      );
+    }
+    assert.equal(JSON.stringify(search).includes(probe), false);
   });
 });

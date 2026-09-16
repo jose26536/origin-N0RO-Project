@@ -50,6 +50,15 @@ export async function portfolioMetrics(store: NoroDataStore) {
     cacheHitRate: ok.length === 0 ? 0 : ok.filter((e) => e.cacheHit).length / ok.length,
     customerRequests: usage.length,
     customerCreditsConsumed: ok.reduce((s, e) => s + e.credits, 0),
+    customer_credits_spent: ok.reduce((s, e) => s + e.credits, 0),
+    provider_calls: provider.fetches,
+    provider_calls_avoided: provider.storeHits,
+    store_hit_ratio: provider.cacheHitRatio,
+    failed_acquisitions: err.filter((e) =>
+      ["upstream_failure", "provider_quota_exceeded", "invalid_credential", "providers_down"].includes(
+        e.errorCode ?? "",
+      ),
+    ).length,
     providerRequests: provider.fetches,
     providerCost: provider.providerCostUsd,
     storeHits: provider.storeHits,

@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import { handleV1Post, NORO_DATA_MAX_BODY_BYTES } from "./http";
+
+export async function handleUnifiedV1(
+  request: NextRequest,
+  category: string,
+  action: string,
+): Promise<NextResponse> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > NORO_DATA_MAX_BODY_BYTES && request.method !== "GET") {
+    return NextResponse.json(
+      {
+        ok: false,
+        requestId: "rejected",
+        request_id: "rejected",
+        code: "payload_too_large",
+        message: `JSON body must be ≤ ${NORO_DATA_MAX_BODY_BYTES} bytes.`,
+        fabricated: false,
+      },
+      { status: 413 },
+    );
+  }
+
+  let raw = "{}";
+  if (request.method === "GET") {
+    const input: Record<string, unknown> = {};
+    request.nextUrl.searchParams.forEach((value, key) => {
+      input[key] = value;
+    });
+    raw = JSON.stringify(input);
+  } else {
+    raw = await request.text();
+  }
+
+  const result = await handleV1Post({
+    authorization: request.headers.get("authorization"),
+    category,
+    action,
+    rawBody: raw,
+    contentLength: request.method === "GET" ? undefined : Number.isFinite(declared) ? declared : undefined,
+    idempotencyKey: request.headers.get("idempotency-key") ?? undefined,
+  });
+  return NextResponse.json(result.body, { status: result.status });
+}

@@ -1120,3 +1120,23 @@ model NoroDataWebhookEvent {
 
   @@index([createdAt])
 }
+
+model NoroDataHold {
+  id              String   @id
+  accountId       String
+  requestId       String
+  credits         Int
+  status          String
+  idempotencyKey  String?
+  createdAt       DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([idempotencyKey])
+}
+
+model NoroDataIdempotency {
+  id        String   @id
+  accountId String
+  body      String
+  createdAt DateTime @default(now())
+}

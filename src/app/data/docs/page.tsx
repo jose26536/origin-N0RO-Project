@@ -52,8 +52,8 @@ export default function DataDocsIndex() {
               Create an account at <Link href="/data/console" className="text-violet-300">/data/console</Link>.
             </li>
             <li>Copy the key (shown once).</li>
-            <li>POST <code>/api/v1/noro-data/fx/latest</code>.</li>
-            <li>A 200 with <code>meta.origin</code> is a successful first call.</li>
+            <li>POST <code>/api/v1/fx/latest</code> or <code>/api/v1/noro-data/fx/latest</code>.</li>
+            <li>A 200 with <code>origin</code> / <code>meta.origin</code> is a successful first call.</li>
           </ol>
           <div className="mt-4">
             <ApiExample />
@@ -95,7 +95,8 @@ export default function DataDocsIndex() {
             <li>web.extract — 5 credits, 20 / min</li>
             <li>entity.profile — 1 credit, Wikidata CC0, 24h store</li>
             <li>market.indicator — 1 credit, World Bank Open Data CC BY 4.0, 24h store</li>
-            <li>YouTube endpoints — implemented, REQUIRES PROVIDER APPROVAL until NORO sets YOUTUBE_DATA_API_KEY. 1–2 credits.</li>
+            <li>content.search / search.multi — 1 credit, store-first universal search</li>
+            <li>YouTube endpoints — implemented, REQUIRES PROVIDER APPROVAL until NORO sets YOUTUBE_API_KEY. 1–2 credits.</li>
           </ul>
         </section>
 
@@ -103,22 +104,23 @@ export default function DataDocsIndex() {
           <h2 className="font-display text-2xl text-white">Response format</h2>
           <NdCode>{`{
   "ok": true,
+  "request_id": "req_…",
   "requestId": "req_…",
   "capability": "fx.latest",
   "data": {},
+  "source": "Frankfurter host + ECB statistics",
+  "origin": "STORE_HIT",
+  "freshness": "fresh",
+  "provenance": { "base": "raw" },
+  "credits_used": 1,
+  "credits_remaining": 499,
+  "pagination": null,
   "fieldProvenance": { "base": "raw" },
   "meta": {
     "provider": "frankfurter-ecb",
     "origin": "STORE_HIT",
-    "source": "Frankfurter host + ECB statistics",
-    "fetchedAt": "2026-09-16T00:00:00.000Z",
-    "refreshedAt": "2026-09-16T00:00:00.000Z",
-    "freshness": "fresh",
-    "attribution": "Source: ECB statistics.",
     "creditsCharged": 1,
-    "creditBalance": 499,
-    "freshnessSlaSeconds": 86400,
-    "commerciallyRedistributable": true
+    "creditBalance": 499
   }
 }`}</NdCode>
         </section>
@@ -146,7 +148,7 @@ export default function DataDocsIndex() {
           <NdCode>{`{ "ok": false, "code": "unauthorized", "message": "…", "fabricated": false }`}</NdCode>
           <ul className="mt-3 list-disc space-y-1 pl-5">
             <li>401 unauthorized — missing, unknown, or revoked key</li>
-            <li>402 insufficient_credits</li>
+            <li>402 insufficient_credits / negative_margin_block</li>
             <li>429 rate_limited</li>
             <li>413 payload_too_large (32 KiB)</li>
           </ul>

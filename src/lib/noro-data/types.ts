@@ -79,11 +79,14 @@ export type CapabilityId =
   | "youtube.comments"
   | "youtube.playlist"
   | "market.indicator"
-  | "news.search";
+  | "news.search"
+  | "search.multi"
+  | "social.search"
+  | "sim.paid";
 
 export type CapabilitySpec = {
   id: CapabilityId;
-  category: "fx" | "geo" | "web" | "content" | "entity" | "youtube" | "market" | "news";
+  category: "fx" | "geo" | "web" | "content" | "entity" | "youtube" | "market" | "news" | "search" | "social" | "sim";
   action:
     | "latest"
     | "convert"
@@ -96,7 +99,9 @@ export type CapabilitySpec = {
     | "channel"
     | "comments"
     | "playlist"
-    | "indicator";
+    | "indicator"
+    | "multi"
+    | "paid";
   title: string;
   summary: string;
   state: CapabilityState;
@@ -210,12 +215,24 @@ export type GatewaySuccess = {
     creditBalance: number;
     freshnessSlaSeconds: number;
     commerciallyRedistributable: boolean;
-    origin: "STORE_HIT" | "REFRESH" | "UPSTREAM" | "DERIVED" | "SEARCH";
+    origin: "STORE_HIT" | "REFRESH" | "UPSTREAM" | "DERIVED" | "SEARCH" | "BYOK";
     source?: string;
     fetchedAt?: string;
     refreshedAt?: string;
     freshness?: "fresh" | "live" | "aging";
     attribution?: string | null;
+    credits_used?: number;
+    credits_remaining?: number;
+    pagination?: { nextPageToken?: string | null; hasMore?: boolean } | null;
+    quote?: {
+      providerCostUsd: number;
+      customerCreditsCharged?: number;
+      credits: number;
+      grossRevenueEquivalent?: number;
+      estimatedGrossMargin: number | null;
+      storeHitSavingsUsd?: number;
+      providerCallsAvoided?: number;
+    };
   };
 };
 

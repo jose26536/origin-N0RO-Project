@@ -52,7 +52,7 @@ export function canonicalKeyFor(
   if (capabilityId === "youtube.search") {
     const q = String(input.q ?? input.query ?? "").trim().toLowerCase();
     const type = String(input.type ?? "video").trim().toLowerCase();
-    return `youtube.search:${q}:${type}`;
+    return `youtube.search:${q}:${type}:${String(input.pageToken ?? "")}`;
   }
   if (capabilityId === "youtube.channel") {
     const id = String(input.id ?? input.channelId ?? "").trim();

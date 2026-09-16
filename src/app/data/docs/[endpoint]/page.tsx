@@ -44,6 +44,8 @@ export default async function EndpointDoc({
               ? '{ "q": "Euro" }'
               : spec.id === "market.indicator"
                 ? '{ "indicator": "SP.POP.TOTL", "country": "WLD" }'
+                : spec.id === "search.multi"
+                  ? '{ "query": "Euro", "sources": ["auto"] }'
                 : '{ "base": "EUR" }';
 
   const host =
@@ -68,6 +70,8 @@ export default async function EndpointDoc({
             ? "STORE_HIT within 24h. REFRESH acquires Wikidata CC0. Attribution: Wikidata, CC0."
             : spec.id === "market.indicator"
               ? "STORE_HIT within 24h. REFRESH acquires World Bank Open Data (CC BY 4.0)."
+          : spec.id === "search.multi"
+            ? "Universal store-first search. AUTO uses entity plus YouTube/FX/web when safe. Deferred networks are listed, not fabricated."
           : "SEARCH over stored NORO records. YouTube is acquired only when requested and configured.";
 
   return (

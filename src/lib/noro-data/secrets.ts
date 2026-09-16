@@ -12,7 +12,10 @@ export function redactSecrets(value: string): string {
 }
 
 export function youtubeApiKeyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
-  const key = env.YOUTUBE_DATA_API_KEY?.trim() ?? "";
+  const key =
+    env.YOUTUBE_API_KEY?.trim() ||
+    env.YOUTUBE_DATA_API_KEY?.trim() ||
+    "";
   if (key.length < 20) return null;
   if (/^your[_-]?api[_-]?key$/i.test(key)) return null;
   return key;

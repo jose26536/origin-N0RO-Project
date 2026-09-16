@@ -3,9 +3,12 @@ import { CANDIDATES, CAPABILITIES } from "./catalog";
 import { PORTFOLIO_POLICY } from "./policy";
 import { portfolioMetrics } from "./metrics";
 import { providerEconomics } from "./economics";
+import { operatorAlerts } from "./alerts";
 import { runAcquisitionCatalog } from "./acquisition-agent";
 import { MARKET_CATEGORY_AUDITS, NEXT_5_RECOMMENDED_SOURCES } from "./market-audit";
 import { youtubeCredentialPresent } from "./secrets";
+import { buildSourceRegistry, deferredSources, liveSources, metaStatus } from "./source-registry";
+import { PRICING_POLICY } from "./pricing";
 
 export async function operatorPayload() {
   const store = getStore();
@@ -14,6 +17,8 @@ export async function operatorPayload() {
   const webhooks = await store.listWebhookEvents(40);
   const provider = await store.data.providerStats();
   const economics = await providerEconomics(store);
+  const usage = await store.listAllUsage();
+  const alerts = operatorAlerts({ usage, economics });
   return {
     ok: true as const,
     metrics: {
@@ -23,8 +28,18 @@ export async function operatorPayload() {
       providerCostUsd: provider.providerCostUsd,
       quotaUnits: provider.quotaUnits,
       cacheHitRatio: provider.cacheHitRatio,
+      provider_calls_avoided: provider.storeHits,
+      store_hit_ratio: provider.cacheHitRatio,
     },
     economics,
+    alerts,
+    pricing: PRICING_POLICY,
+    sources: {
+      registry: buildSourceRegistry(),
+      live: liveSources().map((r) => r.endpoint),
+      deferred: deferredSources().map((r) => r.endpoint),
+      meta: metaStatus(),
+    },
     acquisition: runAcquisitionCatalog(),
     marketAudit: MARKET_CATEGORY_AUDITS,
     nextSources: NEXT_5_RECOMMENDED_SOURCES,

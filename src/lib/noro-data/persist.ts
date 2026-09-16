@@ -8,6 +8,7 @@ import {
   NORO_DATA_KEY_PREFIX,
   now,
   type DebitResult,
+  type HoldRecord,
   type NoroDataStore,
 } from "./store";
 import { createPrismaDataLayer } from "./data-layer";
@@ -122,6 +123,8 @@ function toUsage(row: {
 export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDataStore {
   const plaintextOnce = new Map<string, string>();
   const rateFallback = new Map<string, { window: number; count: number }>();
+  const memoryHolds = new Map<string, HoldRecord>();
+  const memoryIdempotency = new Map<string, Record<string, unknown>>();
   const data = createPrismaDataLayer(client);
 
   const store: NoroDataStore = {
@@ -409,6 +412,157 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
         });
         return { ok: true as const, creditBalance: Number(rows[0]!.creditBalance) };
       });
+    },
+
+    async reserveCredits(input) {
+      if (input.idempotencyKey) {
+        const memExisting = [...memoryHolds.values()].find(
+          (h) =>
+            h.accountId === input.accountId &&
+            h.idempotencyKey === input.idempotencyKey &&
+            h.status !== "refunded",
+        );
+        if (memExisting) {
+          const account = await store.getAccount(input.accountId);
+          return { ok: true as const, hold: memExisting, creditBalance: account?.creditBalance ?? 0 };
+        }
+        try {
+          const existing = await client.noroDataHold.findFirst({
+            where: {
+              accountId: input.accountId,
+              idempotencyKey: input.idempotencyKey,
+              status: { not: "refunded" },
+            },
+          });
+          if (existing) {
+            const account = await store.getAccount(input.accountId);
+            const hold: HoldRecord = {
+              id: existing.id,
+              accountId: existing.accountId,
+              requestId: existing.requestId,
+              credits: existing.credits,
+              status: existing.status as HoldRecord["status"],
+              idempotencyKey: existing.idempotencyKey ?? undefined,
+              createdAt: existing.createdAt.toISOString(),
+            };
+            memoryHolds.set(hold.id, hold);
+            return {
+              ok: true as const,
+              hold,
+              creditBalance: account?.creditBalance ?? 0,
+            };
+          }
+        } catch {
+          /* hold table may be absent until additive SQL */
+        }
+      }
+      const debited = await store.debit(
+        input.accountId,
+        input.credits,
+        "reserve",
+        input.endpoint,
+        input.requestId,
+      );
+      if (!debited.ok) return { ok: false as const, code: "insufficient_credits" };
+      const hold: HoldRecord = {
+        id: id("hold"),
+        accountId: input.accountId,
+        requestId: input.requestId,
+        credits: input.credits,
+        status: "held",
+        idempotencyKey: input.idempotencyKey,
+        createdAt: now(),
+      };
+      memoryHolds.set(hold.id, hold);
+      try {
+        await client.noroDataHold.create({
+          data: {
+            id: hold.id,
+            accountId: hold.accountId,
+            requestId: hold.requestId,
+            credits: hold.credits,
+            status: "held",
+            idempotencyKey: hold.idempotencyKey,
+          },
+        });
+      } catch {
+        /* memory-only hold if table missing */
+      }
+      return {
+        ok: true as const,
+        hold,
+        creditBalance: debited.creditBalance,
+      };
+    },
+
+    async settleHold(holdId) {
+      const mem = memoryHolds.get(holdId);
+      if (mem && mem.status === "held") mem.status = "settled";
+      try {
+        const row = await client.noroDataHold.findUnique({ where: { id: holdId } });
+        if (row && row.status === "held") {
+          await client.noroDataHold.update({ where: { id: holdId }, data: { status: "settled" } });
+          return true;
+        }
+        if (row && row.status === "settled") return true;
+      } catch {
+        /* optional table */
+      }
+      return Boolean(mem && mem.status === "settled");
+    },
+
+    async refundHold(holdId) {
+      const mem = memoryHolds.get(holdId);
+      if (mem && mem.status === "held") {
+        await store.grant(mem.accountId, mem.credits, "reserve_refund");
+        mem.status = "refunded";
+        try {
+          await client.noroDataHold.update({ where: { id: holdId }, data: { status: "refunded" } });
+        } catch {
+          /* optional table */
+        }
+        return true;
+      }
+      try {
+        const row = await client.noroDataHold.findUnique({ where: { id: holdId } });
+        if (!row || row.status !== "held") return false;
+        await store.grant(row.accountId, row.credits, "reserve_refund");
+        await client.noroDataHold.update({ where: { id: holdId }, data: { status: "refunded" } });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    async getIdempotentResponse(accountId, key) {
+      const mem = memoryIdempotency.get(`${accountId}:${key}`);
+      if (mem) return mem;
+      try {
+        const row = await client.noroDataIdempotency.findUnique({
+          where: { id: `${accountId}:${key}` },
+        });
+        if (!row) return undefined;
+        return JSON.parse(row.body) as Record<string, unknown>;
+      } catch {
+        return undefined;
+      }
+    },
+
+    async putIdempotentResponse(accountId, key, body) {
+      memoryIdempotency.set(`${accountId}:${key}`, body);
+      try {
+        await client.noroDataIdempotency.upsert({
+          where: { id: `${accountId}:${key}` },
+          create: {
+            id: `${accountId}:${key}`,
+            accountId,
+            body: JSON.stringify(body),
+          },
+          update: { body: JSON.stringify(body) },
+        });
+      } catch {
+        /* optional table */
+      }
     },
 
     async grant(accountId, credits, reason) {

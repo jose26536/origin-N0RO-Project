@@ -6,6 +6,7 @@ const NAV = [
   { href: "/data/docs", label: "Docs" },
   { href: "/data/playground", label: "Playground" },
   { href: "/data/console", label: "Console" },
+  { href: "/api/v1/catalog", label: "Catalog" },
 ];
 
 export function DataChrome({ children }: { children: React.ReactNode }) {
@@ -40,7 +41,7 @@ export function DataChrome({ children }: { children: React.ReactNode }) {
       </header>
       {children}
       <footer className="border-t border-white/[0.07] py-8 text-center text-[12px] text-[#6b7280]">
-        NORO Data · One key · Store-first infrastructure · Keys hashed at rest
+        NORO Data · One key · Multiple sources · Normalized data
       </footer>
     </div>
   );

@@ -378,6 +378,72 @@ export const CAPABILITIES: CapabilitySpec[] = [
     sellingPricePerCallUsd: usd(0, "ASSUMPTION", "not served"),
     internalCogsUsd: usd(0, "FACT", "not acquired"),
   },
+  {
+    id: "search.multi",
+    category: "search",
+    action: "multi",
+    title: "Universal search",
+    summary:
+      "Multi-source search over store-first NORO sources. sources=[\"auto\"] uses cleared, credentialed sources only.",
+    state: "internal-beta",
+    sourceClass: "C",
+    legal: "CLEARED WITH CONDITIONS",
+    legalNote:
+      "Composes LIVE/cleared sources only. YouTube included when NORO credential is present. Reddit/Meta/X/TikTok are not acquired.",
+    credits: 1,
+    freshnessSlaSeconds: 300,
+    cacheTtlSeconds: 30,
+    rateLimitPerMinute: 30,
+    primaryProviderId: "noro-store",
+    fallbackProviderId: null,
+    commerciallyRedistributable: false,
+    accessible: true,
+    sellingPricePerCallUsd: usd(0.002, "ASSUMPTION", "base 1 credit; additional sources quoted"),
+    internalCogsUsd: usd(0.00002, "ASSUMPTION", "Store read + optional upstream"),
+  },
+  {
+    id: "social.search",
+    category: "social",
+    action: "search",
+    title: "Social search",
+    summary: "Public social search. Only YouTube is implemented; Meta/X/TikTok/Reddit are deferred.",
+    state: "internal-beta",
+    sourceClass: "C",
+    legal: "CLEARED WITH CONDITIONS",
+    legalNote: "Routes to YouTube when configured. Other networks are listed as unavailable.",
+    credits: 2,
+    freshnessSlaSeconds: 900,
+    cacheTtlSeconds: 900,
+    rateLimitPerMinute: 20,
+    primaryProviderId: "youtube",
+    fallbackProviderId: null,
+    commerciallyRedistributable: false,
+    accessible: true,
+    sellingPricePerCallUsd: usd(0.004, "ASSUMPTION", "2 credits"),
+    internalCogsUsd: usd(0, "FACT", "YouTube quota or unused"),
+  },
+  {
+    id: "sim.paid",
+    category: "sim",
+    action: "paid",
+    title: "Paid-cost simulation",
+    summary:
+      "Local synthetic provider for estimate → reserve → settle → refund proofs. Never calls a paid vendor.",
+    state: "internal-beta",
+    sourceClass: "E",
+    legal: "CLEARED",
+    legalNote: "NORO-owned test fixture. Not a customer product. Not advertised LIVE.",
+    credits: 1,
+    freshnessSlaSeconds: 0,
+    cacheTtlSeconds: 0,
+    rateLimitPerMinute: 30,
+    primaryProviderId: "paid-sim",
+    fallbackProviderId: null,
+    commerciallyRedistributable: false,
+    accessible: true,
+    sellingPricePerCallUsd: usd(0.002, "ASSUMPTION", "catalog floor; economics may raise credits"),
+    internalCogsUsd: usd(0.01, "ASSUMPTION", "Synthetic provider cost. No real vendor invoice."),
+  },
 ];
 
 export const CANDIDATES: ScoredCandidate[] = (
@@ -537,6 +603,8 @@ export const PUBLIC_LIVE_ENDPOINT_IDS = [
   "web.metadata",
   "entity.profile",
   "market.indicator",
+  "content.search",
+  "search.multi",
 ] as const;
 
 export type CustomerSurfaceStatus = "LIVE" | "COMING" | "REQUIRES PROVIDER APPROVAL";
@@ -557,7 +625,7 @@ export function customerSurfaceCatalog(): Array<{
     "content.video",
     "geo.lookup",
   ]);
-  const coming = new Set(["news.search", "content.search"]);
+  const coming = new Set(["news.search", "social.search"]);
   return CAPABILITIES.filter((c) => live.has(c.id) || approval.has(c.id) || coming.has(c.id)).map(
     (c) => ({
       id: c.id,

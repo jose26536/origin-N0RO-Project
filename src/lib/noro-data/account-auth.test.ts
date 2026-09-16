@@ -41,8 +41,10 @@ describe("NORO Data account auth", () => {
         "fx.convert",
         "web.extract",
         "web.metadata",
+        "content.search",
         "entity.profile",
         "market.indicator",
+        "search.multi",
       ],
     );
   });
