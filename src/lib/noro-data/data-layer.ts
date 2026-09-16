@@ -153,11 +153,20 @@ export function createMemoryDataLayer(): DataLayer {
         const value = (await existing) as Awaited<ReturnType<typeof work>>;
         return { coalesced: true, value };
       }
-      const pending = work();
-      inflight.set(canonicalKey, pending);
+      let settle!: (value: unknown) => void;
+      let fail!: (reason: unknown) => void;
+      const gate = new Promise((resolve, reject) => {
+        settle = resolve;
+        fail = reject;
+      });
+      inflight.set(canonicalKey, gate);
       try {
-        const value = await pending;
+        const value = await work();
+        settle(value);
         return { coalesced: false, value };
+      } catch (error) {
+        fail(error);
+        throw error;
       } finally {
         inflight.delete(canonicalKey);
       }
@@ -266,8 +275,16 @@ export function createPrismaDataLayer(client: PrismaClient): DataLayer {
         const value = (await local) as Awaited<ReturnType<typeof work>>;
         return { coalesced: true, value };
       }
-      const pending = (async () => {
-        const owner = id("lk");
+      let settle!: (value: unknown) => void;
+      let fail!: (reason: unknown) => void;
+      const gate = new Promise((resolve, reject) => {
+        settle = resolve;
+        fail = reject;
+      });
+      localInflight.set(canonicalKey, gate);
+      const owner = id("lk");
+      try {
+        let haveLock = false;
         try {
           await client.noroDataRefreshLock.deleteMany({
             where: { expiresAt: { lt: new Date() } },
@@ -279,32 +296,33 @@ export function createPrismaDataLayer(client: PrismaClient): DataLayer {
               expiresAt: new Date(Date.now() + 15_000),
             },
           });
+          haveLock = true;
         } catch {
-          for (let i = 0; i < 25; i += 1) {
-            await sleep(40);
+          for (let i = 0; i < 50; i += 1) {
+            await sleep(80);
             const fresh = await layer.getFresh(canonicalKey);
-            if (fresh) return work();
+            if (fresh) {
+              const value = await work();
+              settle(value);
+              return { coalesced: true, value };
+            }
           }
         }
-        try {
-          return await work();
-        } finally {
-          try {
-            await client.noroDataRefreshLock.deleteMany({
-              where: { canonicalKey, owner },
-            });
-          } catch {
-            /* lock table may be absent */
-          }
-        }
-      })();
-      localInflight.set(canonicalKey, pending);
-      try {
-        const value = await pending;
-        const coalesced = Boolean(local);
-        return { coalesced, value };
+        const value = await work();
+        settle(value);
+        return { coalesced: !haveLock, value };
+      } catch (error) {
+        fail(error);
+        throw error;
       } finally {
         localInflight.delete(canonicalKey);
+        try {
+          await client.noroDataRefreshLock.deleteMany({
+            where: { canonicalKey, owner },
+          });
+        } catch {
+          /* lock table may be absent */
+        }
       }
     },
     async recordProviderEvent(input) {

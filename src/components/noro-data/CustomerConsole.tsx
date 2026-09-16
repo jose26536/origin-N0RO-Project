@@ -25,6 +25,7 @@ type Snap = {
     status: string;
     credits: number;
     cacheHit: boolean;
+    origin?: string;
     errorCode?: string;
     createdAt: string;
   }>;
@@ -102,13 +103,13 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
     return (
       <div className="mx-auto max-w-lg px-5 py-20">
         <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          Customer console · sandbox
+          Customer console
         </p>
-        <h1 className="mt-2 font-display text-4xl text-white">Get a sandbox key</h1>
+        <h1 className="mt-2 font-display text-4xl text-white">Get a NORO Data key</h1>
         <p className="mt-3 text-[14px] text-[#9b98a8]">
-          No sales call. Email only. After signup you get one <code className="text-white">noro_</code> key
-          (shown once), a playground, usage, and 500 free developer-beta credits. This is not a paid
-          product yet — billing is a design, not a charge.
+          Email only (no password). After signup you get one <code className="text-white">noro_</code> key
+          (shown once), a playground, usage, and 500 developer-grant credits. Prepaid top-ups use
+          Stripe TEST mode only — live keys are refused.
         </p>
         <form
           className="mt-8 space-y-3"
@@ -131,14 +132,14 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
             disabled={busy}
             className="mkt-grad-btn w-full rounded-full py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            Create sandbox account
+            Create account &amp; API key
           </button>
         </form>
         <p className="mt-6 text-[12px] text-[#6b7280]">
-          Internal operators:{" "}
-          <Link href="/internal/data" className="text-violet-300">
-            /internal/data
-          </Link>
+            Internal operators:{" "}
+            <Link href="/data/docs" className="text-violet-300">
+              /data/docs
+            </Link>
         </p>
       </div>
     );
@@ -172,9 +173,8 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
 
       {snap.nearCeiling ? (
         <div className="mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-[13px] text-amber-100">
-          You are near the free-credit ceiling. Upgrade packs are designed and visible — they do
-          not charge a card in this sandbox cycle. Willingness-to-pay, not signups, is the demand
-          signal.
+          You are near the credit ceiling. Open Billing for a prepaid TEST pack (Stripe test
+          cards only; live charges are refused).
         </div>
       ) : null}
 
@@ -327,7 +327,7 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
             <tr>
               <th className="py-2">When</th>
               <th>Endpoint</th>
-              <th>Status</th>
+              <th>Origin</th>
               <th>Credits</th>
             </tr>
           </thead>
@@ -336,7 +336,7 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
               <tr key={u.id} className="border-t border-white/[0.06]">
                 <td className="py-2 text-[#9b98a8]">{u.createdAt.slice(11, 19)}</td>
                 <td>{u.endpoint}</td>
-                <td>{u.cacheHit ? "cached" : u.status}</td>
+                <td>{u.origin ?? (u.cacheHit ? "STORE_HIT" : u.status)}</td>
                 <td>{u.credits}</td>
               </tr>
             ))}

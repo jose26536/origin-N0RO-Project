@@ -22,7 +22,7 @@ export function DataLanding() {
               href="/data/console"
               className="mkt-grad-btn rounded-full px-4 py-2 font-semibold text-white"
             >
-              Get sandbox key
+              Get API key
             </Link>
           </nav>
         </div>
@@ -30,7 +30,7 @@ export function DataLanding() {
 
       <main className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8">
         <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          NORO Data Developer Beta · One NORO API key
+          NORO Data · One NORO API key · Store-first
         </p>
         <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white">
           One NORO API key. Structured web intelligence from a NORO-owned data store.
@@ -54,12 +54,6 @@ export function DataLanding() {
             className="rounded-full border border-white/[0.12] px-5 py-2.5 text-[13px] text-white hover:bg-white/[0.04]"
           >
             Endpoint docs
-          </Link>
-          <Link
-            href="/internal/data"
-            className="rounded-full border border-white/[0.12] px-5 py-2.5 text-[13px] text-[#9b98a8] hover:text-white"
-          >
-            Operator console
           </Link>
         </div>
 
@@ -115,7 +109,7 @@ export function DataLanding() {
                   <td className="px-4 py-3 text-white">{c.credits}</td>
                   <td className="px-4 py-3 text-[#c4c2d0]">{c.legal}</td>
                   <td className="px-4 py-3 text-emerald-300">
-                    {c.state === "internal-beta" ? "developer beta" : c.state}
+                    {c.state === "internal-beta" ? "served" : c.state}
                   </td>
                 </tr>
               ))}

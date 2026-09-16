@@ -57,6 +57,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (res.status === 403) return;
     setData((await res.json()) as Payload);
   }
 

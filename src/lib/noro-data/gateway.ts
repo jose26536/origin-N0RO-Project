@@ -129,7 +129,7 @@ export function createGateway(deps: GatewayDeps) {
           requestId: id,
           code: "insufficient_credits",
           message:
-            "Free credits are exhausted. Upgrade is available in the console — billing is not live in this sandbox cycle.",
+            "Credits are exhausted. Top up with a prepaid TEST pack in the console (live Stripe keys are refused).",
           fabricated: false,
         };
       }

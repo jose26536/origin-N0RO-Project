@@ -94,27 +94,50 @@ export async function applyVerifiedStripePayment(opts: {
   return { ok: true as const, ...result, credits: pack.credits };
 }
 
-export async function confirmCheckoutSession(sessionId: string) {
-  if (stripeMode() !== "test") {
-    return { ok: false as const, code: "stripe_unconfigured" };
+type StripeMetaObject = {
+  id: string;
+  livemode?: boolean;
+  payment_status?: string;
+  status?: string;
+  payment_intent?: string | { id?: string } | null;
+  amount_total?: number;
+  amount_received?: number;
+  amount?: number;
+  metadata?: Record<string, string> | null;
+};
+
+function paymentIntentId(value: StripeMetaObject["payment_intent"]): string {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  return value.id ?? "";
+}
+
+async function grantFromStripeObject(
+  obj: StripeMetaObject,
+  expectedAccountId?: string,
+) {
+  if (obj.livemode) {
+    return { ok: false as const, code: "live_key_refused" };
   }
-  const stripe = await stripeClient();
-  if (!stripe) return { ok: false as const, code: "stripe_unconfigured" };
-  const session = await stripe.checkout.sessions.retrieve(sessionId);
-  if (session.payment_status !== "paid") {
-    return { ok: false as const, code: "not_paid", paymentStatus: session.payment_status };
+  const paid =
+    obj.payment_status === "paid" || obj.status === "succeeded" || obj.status === "paid";
+  if (!paid) {
+    return { ok: false as const, code: "not_paid", paymentStatus: obj.payment_status ?? obj.status };
   }
-  const accountId = session.metadata?.noro_account_id ?? "";
-  const packId = session.metadata?.noro_pack_id ?? "";
+  const accountId = obj.metadata?.noro_account_id ?? "";
+  const packId = obj.metadata?.noro_pack_id ?? "";
   if (!accountId || !packId) {
     return { ok: false as const, code: "missing_metadata" };
   }
-  const eventId = String(session.payment_intent || session.id);
+  if (expectedAccountId && expectedAccountId !== accountId) {
+    return { ok: false as const, code: "account_mismatch" };
+  }
+  const eventId = paymentIntentId(obj.payment_intent) || obj.id;
   const applied = await applyVerifiedStripePayment({
     stripeEventId: eventId,
     accountId,
     packId,
-    amountCents: session.amount_total ?? 0,
+    amountCents: obj.amount_total ?? obj.amount_received ?? obj.amount ?? 0,
   });
   if (!applied.ok) return applied;
   return {
@@ -127,6 +150,22 @@ export async function confirmCheckoutSession(sessionId: string) {
   };
 }
 
+export async function confirmCheckoutSession(sessionId: string, expectedAccountId?: string) {
+  if (stripeMode() !== "test") {
+    return { ok: false as const, code: "stripe_unconfigured" };
+  }
+  const stripe = await stripeClient();
+  if (!stripe) return { ok: false as const, code: "stripe_unconfigured" };
+  const id = sessionId.trim();
+  if (!id) return { ok: false as const, code: "missing_session" };
+  if (id.startsWith("pi_")) {
+    const pi = await stripe.paymentIntents.retrieve(id);
+    return grantFromStripeObject(pi as StripeMetaObject, expectedAccountId);
+  }
+  const session = await stripe.checkout.sessions.retrieve(id);
+  return grantFromStripeObject(session as StripeMetaObject, expectedAccountId);
+}
+
 export async function handleStripeWebhook(rawBody: string, signature: string | null) {
   if (stripeMode() !== "test") return { ok: false as const, code: "stripe_unconfigured" };
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
@@ -134,28 +173,31 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
   const stripe = await stripeClient();
   if (!stripe) return { ok: false as const, code: "stripe_unconfigured" };
   const event = stripe.webhooks.constructEvent(rawBody, signature, secret);
-  if (event.type !== "checkout.session.completed") {
+  if (event.livemode) return { ok: false as const, code: "live_key_refused" };
+  if (
+    event.type !== "checkout.session.completed" &&
+    event.type !== "payment_intent.succeeded"
+  ) {
     return { ok: true as const, ignored: event.type };
   }
-  const session = event.data.object as {
-    id: string;
-    payment_status?: string;
-    payment_intent?: string;
-    amount_total?: number;
-    metadata?: Record<string, string>;
-  };
-  if (session.payment_status && session.payment_status !== "paid") {
-    return { ok: true as const, ignored: "unpaid" };
+  const obj = event.data.object as StripeMetaObject;
+  if (event.type === "checkout.session.completed") {
+    obj.payment_status = obj.payment_status ?? "paid";
   }
-  const accountId = session.metadata?.noro_account_id ?? "";
-  const packId = session.metadata?.noro_pack_id ?? "";
-  if (!accountId || !packId) return { ok: false as const, code: "missing_metadata" };
-  const applied = await applyVerifiedStripePayment({
-    stripeEventId: String(session.payment_intent || session.id),
-    accountId,
-    packId,
-    amountCents: session.amount_total ?? 0,
-  });
-  if (!applied.ok) return applied;
-  return { ok: true as const, granted: applied.granted, duplicate: applied.duplicate, credits: applied.credits, eventId: event.id };
+  if (event.type === "payment_intent.succeeded") {
+    obj.status = obj.status ?? "succeeded";
+  }
+  const applied = await grantFromStripeObject(obj);
+  if (!applied.ok) {
+    if (applied.code === "not_paid") return { ok: true as const, ignored: "unpaid" };
+    return applied;
+  }
+  return {
+    ok: true as const,
+    granted: applied.granted,
+    duplicate: applied.duplicate,
+    credits: applied.credits,
+    eventId: event.id,
+    provenance: applied.provenance,
+  };
 }

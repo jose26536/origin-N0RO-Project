@@ -82,19 +82,24 @@ describe("NORO Data Store reuse", () => {
     assert.ok(stats.storeHits >= 1);
   });
 
-  it("single-flights concurrent cache misses into one upstream fetch", async () => {
+  it("single-flights 100 concurrent customers into one upstream fetch", async () => {
     const store = createMemoryStore();
-    const account = await store.createAccount("race-store@example.com");
-    const key = await store.issueKey(account.id, "k", ["*"]);
     const counter = { n: 0 };
     const gw = createGateway({
       store,
       router: new ProviderRouter([fxProvider(counter)]),
     });
+    const secrets = await Promise.all(
+      Array.from({ length: 100 }, async (_, i) => {
+        const account = await store.createAccount(`race-${i}@example.com`);
+        const key = await store.issueKey(account.id, "k", ["*"]);
+        return key.plaintextOnce!;
+      }),
+    );
     const results = await Promise.all(
-      Array.from({ length: 40 }, () =>
+      secrets.map((apiKey) =>
         gw.handle({
-          apiKey: key.plaintextOnce!,
+          apiKey,
           category: "fx",
           action: "latest",
           input: { base: "EUR" },
@@ -104,8 +109,8 @@ describe("NORO Data Store reuse", () => {
     assert.equal(results.every((r) => r.ok), true);
     assert.equal(counter.n, 1);
     const stats = await store.data.providerStats();
-    assert.equal(stats.fetches + stats.coalesced >= 1, true);
-    assert.equal(counter.n < 40, true);
+    assert.equal(stats.fetches, 1);
+    assert.ok(stats.storeHits + stats.coalesced >= 99);
   });
 
   it("content.search does not claim social sources", async () => {

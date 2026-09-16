@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as { sessionId?: string };
   const sessionId = String(body.sessionId ?? "").trim();
   if (!sessionId) return NextResponse.json({ ok: false, code: "missing_session" }, { status: 400 });
-  const result = await confirmCheckoutSession(sessionId);
+  const result = await confirmCheckoutSession(sessionId, accountId);
   const snap = await consoleSnapshot(accountId);
   return NextResponse.json({ ...result, ...(snap ?? {}) }, { status: result.ok ? 200 : 400 });
 }

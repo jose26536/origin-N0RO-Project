@@ -35,7 +35,11 @@ export default async function EndpointDoc({
         ? '{ "ip": "1.1.1.1" }'
         : spec.id.startsWith("web.")
           ? '{ "url": "https://example.com" }'
-          : '{ "base": "EUR" }';
+          : spec.id === "content.search"
+            ? '{ "q": "EUR", "sources": "web,fx" }'
+            : spec.id === "entity.profile"
+              ? '{ "q": "EUR" }'
+              : '{ "base": "EUR" }';
 
   const host =
     (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "https://n0ro.com")
