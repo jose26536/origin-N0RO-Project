@@ -621,6 +621,8 @@ export function ingestFxRates(
     rates: Record<string, number>;
     source?: string;
     providerId?: string;
+    rebuildRankings?: boolean;
+    computeSignals?: boolean;
   },
 ) {
   if (!historicalTrackingAllowed(opts.providerId ?? "frankfurter-ecb")) {
@@ -748,9 +750,9 @@ export function ingestFxRates(
       providerTimestamp: observedAt,
     });
     if (added.created) snapCount += 1;
-    store.computeSignal(pair.id, "rate");
+    if (opts.computeSignals !== false) store.computeSignal(pair.id, "rate");
   }
-  store.rebuildRankings("fx_pair", "available");
+  if (opts.rebuildRankings !== false) store.rebuildRankings("fx_pair", "available");
   return { entities: store.entities.size, snapshots: snapCount, skipped: false as const };
 }
 
@@ -967,9 +969,12 @@ export async function bootstrapEcbHistory(
       rates: day.rates,
       source: "ECB statistics",
       providerId: "ecb-xml",
+      rebuildRankings: false,
+      computeSignals: false,
     });
     snapshots += result.snapshots;
   }
+  store.rebuildRankings("fx_pair", "available");
   store.recordAgent({
     agent: "AcquisitionPlanner",
     inputIds: ["ecb-hist-90d"],

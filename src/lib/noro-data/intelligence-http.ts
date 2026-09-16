@@ -140,8 +140,8 @@ export async function handleIntelligence(opts: {
     if (rows.length === 0 && !process.env.NODE_TEST_CONTEXT) {
       try {
         await bootstrapEcbHistory(knowledge, { maxDays: 45 });
-        await persistGraph();
         rows = await rankedRows();
+        void persistGraph();
       } catch {
         /* empty rankings stay honest when the ECB document is unavailable */
       }
