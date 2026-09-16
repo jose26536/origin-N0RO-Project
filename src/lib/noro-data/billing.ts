@@ -1,4 +1,5 @@
 import { CREDIT_PACKS } from "./policy";
+import { intelligencePlanById } from "./products";
 import { getStore } from "./store";
 
 const TEST_NOTICE = "TEST MODE — No live charges. Stripe test keys only.";
@@ -92,6 +93,95 @@ export async function createCreditCheckout(opts: {
   return { ok: true as const, url: session.url, sessionId: session.id, mode: "test" as const };
 }
 
+export async function applyIntelligenceSubscription(opts: {
+  stripeEventId: string;
+  accountId: string;
+  planId: string;
+}) {
+  const plan = intelligencePlanById(opts.planId);
+  if (plan.id === "enterprise") {
+    return { ok: false as const, code: "enterprise_not_self_serve" };
+  }
+  if (plan.id === "trial") {
+    const store = getStore();
+    await store.setIntelligencePlan(opts.accountId, "trial");
+    return { ok: true as const, granted: true, duplicate: false, planId: "trial" as const };
+  }
+  const store = getStore();
+  const existing = await store.listPayments();
+  const duplicate = existing.some((p) => p.stripeEventId === opts.stripeEventId);
+  await store.setIntelligencePlan(opts.accountId, plan.id);
+  if (!duplicate) {
+    await store.grantPayment({
+      accountId: opts.accountId,
+      packId: `intel_${plan.id}`,
+      credits: 0,
+      amountCents: Math.round((plan.monthlyUsd ?? 0) * 100),
+      stripeEventId: opts.stripeEventId,
+      mode: "test",
+    });
+  }
+  return { ok: true as const, granted: !duplicate, duplicate, planId: plan.id };
+}
+
+export async function createIntelligenceCheckout(opts: {
+  accountId: string;
+  planId: string;
+  origin: string;
+}) {
+  const status = billingStatus();
+  if (!status.configured) {
+    return { ok: false as const, code: status.blocked ?? "stripe_unconfigured", message: TEST_NOTICE };
+  }
+  const plan = intelligencePlanById(opts.planId);
+  if (plan.id === "trial") {
+    await getStore().setIntelligencePlan(opts.accountId, "trial");
+    return { ok: true as const, url: null, activated: "trial" as const, mode: "test" as const };
+  }
+  if (plan.id === "enterprise" || plan.monthlyUsd == null) {
+    return { ok: false as const, code: "enterprise_not_self_serve", message: "Enterprise is a negotiated contract." };
+  }
+  const stripe = await stripeClient();
+  if (!stripe) return { ok: false as const, code: "stripe_unconfigured", message: TEST_NOTICE };
+  const origin = publicSiteOrigin(opts.origin);
+  const session = await stripe.checkout.sessions.create({
+    mode: "subscription",
+    payment_method_types: ["card"],
+    success_url: `${origin}/data/intelligence?tab=billing&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/data/intelligence?tab=billing&billing=cancel`,
+    metadata: {
+      noro_account_id: opts.accountId,
+      noro_product: "intelligence",
+      noro_intelligence_plan: plan.id,
+    },
+    subscription_data: {
+      metadata: {
+        noro_account_id: opts.accountId,
+        noro_product: "intelligence",
+        noro_intelligence_plan: plan.id,
+      },
+    },
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          recurring: { interval: "month" },
+          unit_amount: Math.round(plan.monthlyUsd * 100),
+          product_data: {
+            name: `NORO Intelligence ${plan.name} (TEST)`,
+            description: plan.note,
+          },
+        },
+      },
+    ],
+  });
+  if (!session.url) {
+    return { ok: false as const, code: "checkout_failed", message: "Stripe did not return a URL" };
+  }
+  return { ok: true as const, url: session.url, sessionId: session.id, mode: "test" as const };
+}
+
 export async function applyVerifiedStripePayment(opts: {
   stripeEventId: string;
   accountId: string;
@@ -138,12 +228,39 @@ async function grantFromStripeObject(
     return { ok: false as const, code: "live_key_refused" };
   }
   const paid =
-    obj.payment_status === "paid" || obj.status === "succeeded" || obj.status === "paid";
+    obj.payment_status === "paid" ||
+    obj.payment_status === "no_payment_required" ||
+    obj.status === "succeeded" ||
+    obj.status === "paid" ||
+    obj.status === "active";
   if (!paid) {
     return { ok: false as const, code: "not_paid", paymentStatus: obj.payment_status ?? obj.status };
   }
   const accountId = obj.metadata?.noro_account_id ?? "";
   const packId = obj.metadata?.noro_pack_id ?? "";
+  const intelPlan = obj.metadata?.noro_intelligence_plan ?? "";
+  if (intelPlan) {
+    if (!accountId) return { ok: false as const, code: "missing_metadata" };
+    if (expectedAccountId && expectedAccountId !== accountId) {
+      return { ok: false as const, code: "account_mismatch" };
+    }
+    const eventId = paymentIntentId(obj.payment_intent) || obj.id;
+    const applied = await applyIntelligenceSubscription({
+      stripeEventId: eventId,
+      accountId,
+      planId: intelPlan,
+    });
+    if (!applied.ok) return applied;
+    return {
+      ok: true as const,
+      provenance: "VERIFIED_EXTERNAL_PAYMENT" as const,
+      providerEventId: eventId,
+      granted: applied.granted,
+      duplicate: applied.duplicate,
+      credits: 0,
+      planId: applied.planId,
+    };
+  }
   if (!accountId || !packId) {
     return { ok: false as const, code: "missing_metadata" };
   }
@@ -206,7 +323,9 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
   }
   if (
     event.type !== "checkout.session.completed" &&
-    event.type !== "payment_intent.succeeded"
+    event.type !== "payment_intent.succeeded" &&
+    event.type !== "customer.subscription.updated" &&
+    event.type !== "invoice.paid"
   ) {
     await record("ignored");
     return { ok: true as const, ignored: event.type };
@@ -217,6 +336,10 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
   }
   if (event.type === "payment_intent.succeeded") {
     obj.status = obj.status ?? "succeeded";
+  }
+  if (event.type === "customer.subscription.updated" || event.type === "invoice.paid") {
+    obj.payment_status = obj.payment_status ?? "paid";
+    if (obj.status === "active") obj.payment_status = "paid";
   }
   const applied = await grantFromStripeObject(obj);
   if (!applied.ok) {

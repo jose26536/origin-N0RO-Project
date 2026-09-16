@@ -14,7 +14,7 @@ export function NdButton({
 }) {
   const styles = {
     primary:
-      "bg-violet-600 text-white hover:bg-violet-500 disabled:bg-violet-600/40",
+      "bg-[var(--noro-accent)] text-white hover:bg-[var(--noro-accent-hover)] disabled:bg-[var(--noro-accent)]/40",
     secondary:
       "border border-white/12 bg-white/[0.03] text-white hover:bg-white/[0.06]",
     ghost: "text-[#9b98a8] hover:text-white",
@@ -56,7 +56,7 @@ export function NdCard({
   return (
     <div
       className={ndCls(
-        "rounded-xl border border-white/[0.08] bg-[#0e1118] p-5",
+        "rounded-xl border border-[var(--noro-border)] bg-[var(--noro-surface)] p-5",
         className,
       )}
     >

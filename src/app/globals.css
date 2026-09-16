@@ -26,6 +26,18 @@
   --mkt-grad-brand: linear-gradient(135deg, #ff2ec8 0%, #a855f7 48%, #6ea8ff 100%);
   --mkt-grad-btn: linear-gradient(90deg, #a855f7 0%, #7c3aed 45%, #6ea8ff 100%);
   --mkt-grad-btn-alt: linear-gradient(90deg, #a855f7, #ff2ec8);
+
+  --noro-bg: #05060a;
+  --noro-surface: #0e1118;
+  --noro-surface-raised: #12161f;
+  --noro-border: rgba(255, 255, 255, 0.08);
+  --noro-text: #f5f4f8;
+  --noro-text-muted: #9b98a8;
+  --noro-accent: #a855f7;
+  --noro-accent-hover: #7c3aed;
+  --noro-success: #34d399;
+  --noro-warning: #fb923c;
+  --noro-danger: #fb7185;
 }
 
 @theme inline {
@@ -147,6 +159,8 @@ body {
   font-family: var(--font-inter), var(--font-geist-sans), ui-sans-serif, system-ui,
     sans-serif;
   letter-spacing: -0.01em;
+  background: var(--noro-bg);
+  color: var(--noro-text);
 }
 
 .nd-root h1,

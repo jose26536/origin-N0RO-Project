@@ -13,6 +13,7 @@ import {
 } from "./intelligence";
 import { getRuntime } from "./runtime";
 import type { NoroDataStore } from "./store";
+import { intelligencePlanById } from "./products";
 
 export type IntelHttpResult = { status: number; body: Record<string, unknown> };
 
@@ -441,6 +442,16 @@ export async function handleIntelligence(opts: {
       };
     }
     if (opts.method === "POST") {
+      const account = await opts.store.getAccount(authed.accountId);
+      const plan = intelligencePlanById(account?.intelligencePlan);
+      const existing = knowledge.listWatchlists(authed.accountId);
+      if (existing.length >= plan.watchlists) {
+        return fail(
+          402,
+          "plan_limit",
+          `Watchlist limit reached for the ${plan.name} plan (${plan.watchlists}). Upgrade in Billing. ASSUMPTION list prices.`,
+        );
+      }
       const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
       if (billed !== true) return billed;
       const name = String(opts.input.name ?? "default").slice(0, 80);
@@ -459,7 +470,7 @@ export async function handleIntelligence(opts: {
         }
       }
       await refreshWatchTargets(knowledge, keys);
-      const account = await opts.store.getAccount(authed.accountId);
+      const billedAccount = await opts.store.getAccount(authed.accountId);
       await persistGraph();
       return {
         status: 200,
@@ -468,7 +479,7 @@ export async function handleIntelligence(opts: {
           origin: "DERIVED",
           data: wl,
           creditsUsed: 1,
-          creditsRemaining: account?.creditBalance ?? 0,
+          creditsRemaining: billedAccount?.creditBalance ?? 0,
         }),
       };
     }

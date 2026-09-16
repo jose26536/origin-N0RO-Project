@@ -946,6 +946,8 @@ model NoroDataAccount {
   creditBalance      Int      @default(0)
   killSwitch         Boolean  @default(false)
   expansionFlag      String?
+  preferredProduct   String?
+  intelligencePlan   String   @default("trial")
   paidCentsLifetime  Int      @default(0)
   external           Boolean  @default(true)
   createdAt          DateTime @default(now())
@@ -1294,4 +1296,25 @@ model NoroDataMarginLedger {
   @@index([accountId, createdAt])
   @@index([provider, createdAt])
   @@index([requestId])
+}
+
+model NoroDataSavedList {
+  id        String   @id
+  accountId String
+  product   String
+  name      String
+  createdAt DateTime @default(now())
+
+  @@index([accountId])
+}
+
+model NoroDataSavedListItem {
+  id        String   @id
+  listId    String
+  kind      String
+  entityId  String
+  payload   String
+  createdAt DateTime @default(now())
+
+  @@index([listId])
 }

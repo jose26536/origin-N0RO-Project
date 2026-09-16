@@ -3,6 +3,7 @@ import { getStore } from "@/lib/noro-data/store";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { CREDIT_PACKS, PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 import { billingStatus } from "@/lib/noro-data/billing";
+import { intelligencePlanById, INTELLIGENCE_PLANS, NORO_PRODUCTS } from "@/lib/noro-data/products";
 import { parseDataSession, SESSION_COOKIE } from "@/lib/noro-data/account-auth";
 
 export { SESSION_COOKIE };
@@ -27,6 +28,8 @@ export async function consoleSnapshot(accountId: string) {
   const tickets = await store.listTickets(accountId);
   const ledger = await store.listLedger(accountId, 30);
   const passwordHash = await store.getPasswordHash(accountId);
+  const lists = await store.listSavedLists(accountId);
+  const intelPlan = intelligencePlanById(account.intelligencePlan);
   const nearCeiling =
     account.creditBalance <= Math.max(25, PORTFOLIO_POLICY.freeTierCredits * 0.15);
   const ok = usage.filter((e) => e.status === "ok");
@@ -72,5 +75,12 @@ export async function consoleSnapshot(accountId: string) {
     packs: CREDIT_PACKS,
     policy: PORTFOLIO_POLICY,
     billing: billingStatus(),
+    lists,
+    intelligence: {
+      planId: intelPlan.id,
+      plan: intelPlan,
+      plans: INTELLIGENCE_PLANS,
+    },
+    products: NORO_PRODUCTS,
   };
 }

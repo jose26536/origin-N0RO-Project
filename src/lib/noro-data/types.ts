@@ -151,6 +151,9 @@ export type ApiKeyRecord = {
   lastUsedAt: string | null;
 };
 
+export type NoroProductId = "api" | "leads" | "intelligence";
+export type IntelligencePlanId = "trial" | "pro" | "business" | "enterprise";
+
 export type AccountRecord = {
   id: string;
   email: string;
@@ -159,8 +162,28 @@ export type AccountRecord = {
   killSwitch: boolean;
   createdAt: string;
   expansionFlag: null | "team-shaped" | "sales-ready";
+  preferredProduct: NoroProductId | null;
+  intelligencePlan: IntelligencePlanId;
   paidCentsLifetime: number;
   external: boolean;
+};
+
+export type SavedListItem = {
+  id: string;
+  listId: string;
+  kind: "company" | "person" | "lead";
+  entityId: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type SavedList = {
+  id: string;
+  accountId: string;
+  product: NoroProductId;
+  name: string;
+  createdAt: string;
+  items: SavedListItem[];
 };
 
 export type PaymentRecord = {

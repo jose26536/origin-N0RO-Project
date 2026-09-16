@@ -12,12 +12,18 @@ import {
   type NoroDataStore,
 } from "./store";
 import { createPrismaDataLayer } from "./data-layer";
+import {
+  isIntelligencePlanId,
+  isNoroProductId,
+} from "./products";
 import type {
   AccountRecord,
   ApiKeyRecord,
   LedgerEntry,
   MarginLedgerRow,
   PaymentRecord,
+  SavedList,
+  SavedListItem,
   SupportTicket,
   UsageEvent,
   WebhookEventRecord,
@@ -30,6 +36,8 @@ type AccountRow = {
   creditBalance: number;
   killSwitch: boolean;
   expansionFlag: string | null;
+  preferredProduct?: string | null;
+  intelligencePlan?: string | null;
   paidCentsLifetime: number;
   external: boolean;
   createdAt: Date;
@@ -56,8 +64,36 @@ function toAccount(row: AccountRow): AccountRecord {
     killSwitch: row.killSwitch,
     createdAt: row.createdAt.toISOString(),
     expansionFlag: (row.expansionFlag as AccountRecord["expansionFlag"]) ?? null,
+    preferredProduct: isNoroProductId(row.preferredProduct) ? row.preferredProduct : null,
+    intelligencePlan: isIntelligencePlanId(row.intelligencePlan) ? row.intelligencePlan : "trial",
     paidCentsLifetime: row.paidCentsLifetime,
     external: row.external,
+  };
+}
+
+function parseListPayload(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    /* stored as JSON text */
+  }
+  return {};
+}
+
+function toSavedList(
+  row: { id: string; accountId: string; product: string; name: string; createdAt: Date },
+  items: SavedListItem[] = [],
+): SavedList {
+  return {
+    id: row.id,
+    accountId: row.accountId,
+    product: isNoroProductId(row.product) ? row.product : "leads",
+    name: row.name,
+    createdAt: row.createdAt.toISOString(),
+    items,
   };
 }
 
@@ -135,18 +171,24 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
         where: { email: normalized },
       });
       if (existing) return toAccount(existing);
-      const account = await client.noroDataAccount.create({
-        data: {
-          id: id("acct"),
-          email: normalized,
-          plan: "sandbox",
-          creditBalance: PORTFOLIO_POLICY.freeTierCredits,
-          killSwitch: false,
-          expansionFlag: null,
-          paidCentsLifetime: 0,
-          external: opts?.external ?? true,
-        },
-      });
+      const base = {
+        id: id("acct"),
+        email: normalized,
+        plan: "sandbox",
+        creditBalance: PORTFOLIO_POLICY.freeTierCredits,
+        killSwitch: false,
+        expansionFlag: null,
+        paidCentsLifetime: 0,
+        external: opts?.external ?? true,
+      };
+      let account;
+      try {
+        account = await client.noroDataAccount.create({
+          data: { ...base, preferredProduct: null, intelligencePlan: "trial" },
+        });
+      } catch {
+        account = await client.noroDataAccount.create({ data: base });
+      }
       await client.noroDataLedger.create({
         data: {
           id: id("led"),
@@ -763,6 +805,93 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
         where: { id: accountId },
         data: { creditBalance: credits },
       });
+    },
+
+    async setPreferredProduct(accountId, product) {
+      try {
+        await client.noroDataAccount.update({
+          where: { id: accountId },
+          data: { preferredProduct: product },
+        });
+      } catch {
+        /* additive column applied on Fly boot */
+      }
+    },
+
+    async setIntelligencePlan(accountId, plan) {
+      try {
+        await client.noroDataAccount.update({
+          where: { id: accountId },
+          data: { intelligencePlan: plan },
+        });
+      } catch {
+        /* additive column applied on Fly boot */
+      }
+    },
+
+    async createSavedList(accountId, name, product = "leads") {
+      const list = {
+        id: id("lst"),
+        accountId,
+        product,
+        name: name.slice(0, 80) || "Untitled list",
+        createdAt: new Date(),
+      };
+      try {
+        const row = await client.noroDataSavedList.create({ data: list });
+        return toSavedList(row, []);
+      } catch {
+        return toSavedList(list, []);
+      }
+    },
+
+    async addSavedListItem(accountId, listId, item) {
+      try {
+        const list = await client.noroDataSavedList.findUnique({ where: { id: listId } });
+        if (!list || list.accountId !== accountId) return undefined;
+        await client.noroDataSavedListItem.create({
+          data: {
+            id: id("lsi"),
+            listId,
+            kind: item.kind,
+            entityId: item.entityId,
+            payload: JSON.stringify(item.payload ?? {}),
+          },
+        });
+        const lists = await store.listSavedLists(accountId);
+        return lists.find((row) => row.id === listId);
+      } catch {
+        return undefined;
+      }
+    },
+
+    async listSavedLists(accountId, product) {
+      try {
+        const lists = await client.noroDataSavedList.findMany({
+          where: { accountId, ...(product ? { product } : {}) },
+          orderBy: { createdAt: "desc" },
+        });
+        const items = await client.noroDataSavedListItem.findMany({
+          where: { listId: { in: lists.map((row) => row.id) } },
+          orderBy: { createdAt: "asc" },
+        });
+        const byList = new Map<string, SavedListItem[]>();
+        for (const row of items) {
+          const next = byList.get(row.listId) ?? [];
+          next.push({
+            id: row.id,
+            listId: row.listId,
+            kind: row.kind as SavedListItem["kind"],
+            entityId: row.entityId,
+            payload: parseListPayload(row.payload),
+            createdAt: row.createdAt.toISOString(),
+          });
+          byList.set(row.listId, next);
+        }
+        return lists.map((row) => toSavedList(row, byList.get(row.id) ?? []));
+      } catch {
+        return [];
+      }
     },
 
     async flagExpansion(accountId, flag) {

@@ -11,6 +11,11 @@ import {
   sessionCookieOptions,
   validatePassword,
 } from "@/lib/noro-data/account-auth";
+import {
+  isIntelligencePlanId,
+  isNoroProductId,
+  quoteLeadResult,
+} from "@/lib/noro-data/products";
 
 export const runtime = "nodejs";
 
@@ -51,6 +56,9 @@ export async function POST(request: NextRequest) {
       await store.issueKey(account.id, "default", ["*"]);
     }
     await setSession(account.id);
+    if (isNoroProductId(body.product)) {
+      await store.setPreferredProduct(account.id, body.product);
+    }
     return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
   }
 
@@ -149,6 +157,68 @@ export async function POST(request: NextRequest) {
       input: (body.input as Record<string, unknown>) ?? {},
     });
     return NextResponse.json({ ok: result.status < 400, result: result.body, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "set_product") {
+    const product = body.product === null ? null : String(body.product ?? "");
+    if (product !== null && !isNoroProductId(product)) return jsonError("Unknown product");
+    await store.setPreferredProduct(accountId, product);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "save_list") {
+    const name = String(body.name ?? "Untitled list").slice(0, 80);
+    const product = isNoroProductId(body.product) ? body.product : "leads";
+    await store.createSavedList(accountId, name, product);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "save_list_item") {
+    const listId = String(body.listId ?? "");
+    const kind = body.kind === "person" || body.kind === "lead" ? body.kind : "company";
+    const entityId = String(body.entityId ?? "").slice(0, 200);
+    const payload =
+      body.payload && typeof body.payload === "object" && !Array.isArray(body.payload)
+        ? (body.payload as Record<string, unknown>)
+        : {};
+    if (!listId || !entityId) return jsonError("listId and entityId required");
+    const list = await store.addSavedListItem(accountId, listId, { kind, entityId, payload });
+    if (!list) return jsonError("List not found", 404);
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "enrich_preview") {
+    const kind =
+      body.kind === "contact_enrichment" || body.kind === "full_lead" || body.kind === "person_discovery"
+        ? body.kind
+        : "company_profile";
+    const providerCostUsd = Number(body.providerCostUsd ?? (kind === "contact_enrichment" ? 0.04 : 0.01));
+    const quote = quoteLeadResult(kind, Number.isFinite(providerCostUsd) ? providerCostUsd : 0.01);
+    const account = await store.getAccount(accountId);
+    return NextResponse.json({
+      ok: true,
+      preview: {
+        kind,
+        credits: quote.credits,
+        customerPriceUsd: quote.customerPriceUsd,
+        providerCostUsd: quote.providerCostUsd,
+        grossMarginPercent: quote.grossMarginPercent,
+        sufficient: (account?.creditBalance ?? 0) >= quote.credits,
+        note: "Estimate only. Confirm to reserve, enrich, then settle actual usage. No provider call yet.",
+      },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "set_intelligence_plan") {
+    const planId = String(body.planId ?? "trial");
+    if (!isIntelligencePlanId(planId)) return jsonError("Unknown plan");
+    if (planId === "enterprise") return jsonError("Enterprise is a negotiated contract", 400, "enterprise_not_self_serve");
+    if (planId !== "trial") {
+      return jsonError("Paid plans require Stripe TEST checkout", 400, "use_checkout");
+    }
+    await store.setIntelligencePlan(accountId, "trial");
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "signout") {

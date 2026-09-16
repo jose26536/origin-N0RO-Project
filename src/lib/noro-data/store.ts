@@ -6,6 +6,10 @@ import type {
   PaymentRecord,
   SupportTicket,
   MarginLedgerRow,
+  SavedList,
+  SavedListItem,
+  NoroProductId,
+  IntelligencePlanId,
   UsageEvent,
   WebhookEventRecord,
 } from "./types";
@@ -96,6 +100,11 @@ export type NoroDataStore = {
   isKilled(target: string): Promise<boolean>;
   hitRateLimit(bucket: string, limit: number): Promise<boolean>;
   forceCreditBalance(accountId: string, credits: number): Promise<void>;
+  setPreferredProduct(accountId: string, product: NoroProductId | null): Promise<void>;
+  setIntelligencePlan(accountId: string, plan: IntelligencePlanId): Promise<void>;
+  createSavedList(accountId: string, name: string, product?: NoroProductId): Promise<SavedList>;
+  addSavedListItem(accountId: string, listId: string, item: Omit<SavedListItem, "id" | "listId" | "createdAt">): Promise<SavedList | undefined>;
+  listSavedLists(accountId: string, product?: NoroProductId): Promise<SavedList[]>;
   flagExpansion(
     accountId: string,
     flag: AccountRecord["expansionFlag"],
@@ -121,6 +130,7 @@ export function createMemoryStore(): NoroDataStore {
   const ledger: LedgerEntry[] = [];
   const usage: UsageEvent[] = [];
   const margins: MarginLedgerRow[] = [];
+  const savedLists: SavedList[] = [];
   const tickets: SupportTicket[] = [];
   const kill = new Set<string>();
   const rate = new Map<string, { window: number; count: number }>();
@@ -142,6 +152,8 @@ export function createMemoryStore(): NoroDataStore {
         killSwitch: false,
         createdAt: now(),
         expansionFlag: null,
+        preferredProduct: null,
+        intelligencePlan: "trial",
         paidCentsLifetime: 0,
         external: opts?.external ?? true,
       };
@@ -432,6 +444,45 @@ export function createMemoryStore(): NoroDataStore {
     async forceCreditBalance(accountId, credits) {
       const account = accounts.get(accountId);
       if (account) account.creditBalance = credits;
+    },
+
+    async setPreferredProduct(accountId, product) {
+      const account = accounts.get(accountId);
+      if (account) account.preferredProduct = product;
+    },
+
+    async setIntelligencePlan(accountId, plan) {
+      const account = accounts.get(accountId);
+      if (account) account.intelligencePlan = plan;
+    },
+
+    async createSavedList(accountId, name, product = "leads") {
+      const list: SavedList = {
+        id: id("lst"),
+        accountId,
+        product,
+        name: name.slice(0, 80) || "Untitled list",
+        createdAt: now(),
+        items: [],
+      };
+      savedLists.push(list);
+      return list;
+    },
+
+    async addSavedListItem(accountId, listId, item) {
+      const list = savedLists.find((l) => l.id === listId && l.accountId === accountId);
+      if (!list) return undefined;
+      list.items.push({
+        ...item,
+        id: id("lsi"),
+        listId,
+        createdAt: now(),
+      });
+      return list;
+    },
+
+    async listSavedLists(accountId, product) {
+      return savedLists.filter((l) => l.accountId === accountId && (!product || l.product === product));
     },
 
     async flagExpansion(accountId, flag) {

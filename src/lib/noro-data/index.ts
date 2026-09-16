@@ -21,6 +21,13 @@ export {
   getCostEngine,
 } from "./cost-engine";
 export { INTEL_ENDPOINTS } from "./catalog";
+export {
+  NORO_PRODUCTS,
+  quoteCustomerPrice,
+  quoteLeadResult,
+  commercialSourceCatalog,
+  INTELLIGENCE_PLANS,
+} from "./products";
 export { operatorAlerts } from "./alerts";
 export {
   getKnowledgeStore,
