@@ -1,4 +1,5 @@
 import { canonicalKeyFor } from "./canonical";
+import { capabilityByPath } from "./catalog";
 import type { DataLayer, StoreOrigin, StoredRecord } from "./data-layer";
 import { licenseForProvider } from "./licensing";
 import { flattenNormalized, type ProviderRouter, type RoutedResult } from "./router";
@@ -9,6 +10,12 @@ export type EngineResult = {
   providerId: string;
   cached: boolean;
   origin: StoreOrigin;
+  fetchedAt?: string;
+  refreshedAt?: string;
+  expiresAt?: string;
+  attribution?: string | null;
+  source?: string;
+  quotaUnits?: number;
 };
 
 function fieldsFromStored(record: StoredRecord): Record<string, unknown> {
@@ -35,6 +42,7 @@ function successFromFields(
     normalized,
     costUsd,
     costKind: "ASSUMPTION",
+    quotaUnits: 0,
   };
 }
 
@@ -81,28 +89,58 @@ function latestFromRates(fields: Record<string, unknown>): ProviderFetchResult {
   );
 }
 
+function provenanceFrom(record: StoredRecord): Pick<
+  EngineResult,
+  "fetchedAt" | "refreshedAt" | "expiresAt" | "attribution" | "source"
+> {
+  return {
+    fetchedAt: record.fetchedAt,
+    refreshedAt: record.refreshedAt,
+    expiresAt: record.expiresAt,
+    attribution: record.attribution,
+    source: record.source,
+  };
+}
+
 export function resultFromStored(
   spec: CapabilitySpec,
   input: Record<string, unknown>,
   record: StoredRecord,
 ): EngineResult {
   const fields = fieldsFromStored(record);
-  const derived =
-    spec.id === "fx.convert" ? convertFromRates(fields, input) : latestFromRates(fields);
-  if (spec.id === "web.extract" || spec.id === "web.metadata") {
+  const extra = provenanceFrom(record);
+  if (spec.id === "fx.convert") {
     return {
-      result: successFromFields(fields, 0),
+      result: convertFromRates(fields, input),
+      providerId: record.providerId,
+      cached: true,
+      origin: "DERIVED",
+      quotaUnits: 0,
+      ...extra,
+    };
+  }
+  if (spec.id === "fx.latest") {
+    return {
+      result: latestFromRates(fields),
       providerId: record.providerId,
       cached: true,
       origin: "STORE_HIT",
+      quotaUnits: 0,
+      ...extra,
     };
   }
   return {
-    result: derived,
+    result: successFromFields(fields, 0),
     providerId: record.providerId,
     cached: true,
-    origin: spec.id === "fx.convert" ? "DERIVED" : "STORE_HIT",
+    origin: "STORE_HIT",
+    quotaUnits: 0,
+    ...extra,
   };
+}
+
+function quotaOf(result: ProviderFetchResult): number {
+  return result.quotaUnits ?? 0;
 }
 
 export async function resolveFromStore(opts: {
@@ -115,8 +153,8 @@ export async function resolveFromStore(opts: {
   const input = opts.input;
   const canonicalKey = canonicalKeyFor(spec.id, input);
 
-  if (spec.id === "content.search" || spec.id === "entity.profile") {
-    return searchNoroStore(spec, input, opts.data);
+  if (spec.id === "content.search") {
+    return searchNoroStore(spec, input, opts.data, opts.router);
   }
 
   const fresh = await opts.data.getFresh(canonicalKey);
@@ -128,6 +166,7 @@ export async function resolveFromStore(opts: {
       canonicalKey,
       costUsd: 0,
       kind: spec.id === "fx.convert" ? "derived" : "store_hit",
+      quotaUnits: 0,
     });
     return hit;
   }
@@ -138,7 +177,9 @@ export async function resolveFromStore(opts: {
     const fetchInput =
       spec.id === "fx.convert" || spec.id === "fx.latest"
         ? { base: String(input.base ?? "EUR"), action: "latest" }
-        : { ...input };
+        : spec.id === "content.video"
+          ? { ...input, action: "video" }
+          : { ...input, action: spec.action };
     const routed = await opts.router.route({
       primaryId: spec.primaryProviderId,
       fallbackId: spec.fallbackProviderId,
@@ -157,22 +198,35 @@ export async function resolveFromStore(opts: {
       canonicalKey,
       costUsd: 0,
       kind: coalesced ? "coalesced" : "store_hit",
+      quotaUnits: 0,
     });
     return resultFromStored(spec, input, value.record);
   }
 
   const routed = value.routed as RoutedResult;
   if (!routed.result.ok) {
+    if (quotaOf(routed.result) > 0) {
+      await opts.data.recordProviderEvent({
+        providerId: routed.providerId,
+        capabilityId: spec.id,
+        canonicalKey,
+        costUsd: 0,
+        kind: "fetch",
+        quotaUnits: quotaOf(routed.result),
+      });
+    }
     return {
       result: routed.result,
       providerId: routed.providerId,
       cached: false,
       origin: "UPSTREAM",
+      quotaUnits: quotaOf(routed.result),
     };
   }
 
   const lic = licenseForProvider(routed.providerId);
-  const persistCapability = spec.id === "fx.convert" ? "fx.latest" : spec.id;
+  const persistCapability =
+    spec.id === "fx.convert" ? "fx.latest" : spec.id === "content.video" ? "youtube.video" : spec.id;
   const stored = await opts.data.put({
     capabilityId: persistCapability,
     canonicalKey,
@@ -189,6 +243,7 @@ export async function resolveFromStore(opts: {
     canonicalKey,
     costUsd: routed.result.costUsd,
     kind: coalesced ? "coalesced" : "fetch",
+    quotaUnits: quotaOf(routed.result),
   });
 
   if (spec.id === "fx.convert") {
@@ -198,6 +253,12 @@ export async function resolveFromStore(opts: {
       providerId: routed.providerId,
       cached: false,
       origin: "REFRESH",
+      fetchedAt: stored?.fetchedAt,
+      refreshedAt: stored?.refreshedAt,
+      expiresAt: stored?.expiresAt,
+      attribution: stored?.attribution ?? lic.attributionRequirement,
+      source: stored?.source ?? lic.source,
+      quotaUnits: quotaOf(routed.result),
     };
   }
 
@@ -206,22 +267,29 @@ export async function resolveFromStore(opts: {
     providerId: routed.providerId,
     cached: false,
     origin: stored ? "REFRESH" : "UPSTREAM",
+    fetchedAt: stored?.fetchedAt,
+    refreshedAt: stored?.refreshedAt,
+    expiresAt: stored?.expiresAt,
+    attribution: stored?.attribution ?? lic.attributionRequirement,
+    source: stored?.source ?? lic.source,
+    quotaUnits: quotaOf(routed.result),
   };
 }
+
+const BLOCKED_SOURCES = ["reddit", "x", "twitter", "meta", "instagram", "tiktok"];
 
 async function searchNoroStore(
   spec: CapabilitySpec,
   input: Record<string, unknown>,
   data: DataLayer,
+  router: ProviderRouter,
 ): Promise<EngineResult> {
   const query = String(input.q ?? input.id ?? "").trim();
   const requested = String(input.sources ?? "web,fx")
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  const blocked = requested.filter((s) =>
-    ["reddit", "youtube", "x", "twitter", "meta", "instagram", "tiktok"].includes(s),
-  );
+  const blocked = requested.filter((s) => BLOCKED_SOURCES.includes(s));
   const stored = query ? await data.search(query, 20) : [];
   const results = stored.map((row) => {
     const fields = fieldsFromStored(row);
@@ -246,11 +314,55 @@ async function searchNoroStore(
       redistributionPolicy: row.redistributionPolicy,
     };
   });
+
   const unavailable = blocked.map((source) => ({
     source,
     status: "not_served",
-    reason: "LEGAL_TERMS_UNVERIFIED — NORO does not proxy this platform in V1.",
+    reason: "LEGAL_TERMS_UNVERIFIED — NORO does not proxy this platform.",
   }));
+
+  let youtubeOrigin: StoreOrigin | null = null;
+  if (requested.includes("youtube") && query) {
+    const ytSpec = capabilityByPath("youtube", "search");
+    if (!ytSpec || !router.get("youtube")) {
+      unavailable.push({
+        source: "youtube",
+        status: "provider_unconfigured",
+        reason: "YouTube Data API v3 is not registered in this runtime.",
+      });
+    } else {
+      const yt = await resolveFromStore({ spec: ytSpec, input: { q: query }, router, data });
+      if (!yt.result.ok) {
+        unavailable.push({
+          source: "youtube",
+          status: yt.result.code,
+          reason: yt.result.message,
+        });
+      } else {
+        youtubeOrigin = yt.origin;
+        const ytFields = flattenNormalized(yt.result).data;
+        const ytResults = Array.isArray(ytFields.results)
+          ? (ytFields.results as Array<Record<string, unknown>>)
+          : [];
+        for (const item of ytResults) {
+          results.push({
+            id: String(item.id ?? ""),
+            type: "youtube.search",
+            title: String(item.title ?? ""),
+            snippet: String(item.description ?? "").slice(0, 240),
+            url: typeof item.url === "string" ? item.url : undefined,
+            source: "YouTube Data API v3",
+            providerId: "youtube",
+            provenance: "noro_store",
+            fetchedAt: yt.fetchedAt ?? new Date().toISOString(),
+            expiresAt: yt.expiresAt ?? new Date(Date.now() + 900_000).toISOString(),
+            redistributionPolicy: "forbidden",
+          });
+        }
+      }
+    }
+  }
+
   return {
     result: successFromFields(
       {
@@ -258,12 +370,17 @@ async function searchNoroStore(
         sources: requested,
         results,
         unavailable,
-        note: "Normalized NORO Data Store search. Social platforms are not acquired.",
+        youtubeOrigin,
+        note:
+          "Normalized NORO Data Store search. YouTube is acquired only when requested and a NORO-owned credential is configured. Reddit is not acquired.",
       },
       0,
     ),
     providerId: "noro-store",
-    cached: results.length > 0,
+    cached: results.length > 0 && youtubeOrigin !== "REFRESH",
     origin: "SEARCH",
+    attribution: youtubeOrigin ? "Data from YouTube. https://www.youtube.com" : null,
+    source: "NORO Data Store",
+    quotaUnits: 0,
   };
 }

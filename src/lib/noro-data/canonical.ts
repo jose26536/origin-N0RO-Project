@@ -46,8 +46,32 @@ export function canonicalKeyFor(
   if (capabilityId === "content.search") {
     return `content.search:${String(input.q ?? "").trim().toLowerCase()}`;
   }
+  if (capabilityId === "content.video" || capabilityId === "youtube.video") {
+    return `youtube.video:${String(input.id ?? input.videoId ?? "").trim()}`;
+  }
+  if (capabilityId === "youtube.search") {
+    const q = String(input.q ?? input.query ?? "").trim().toLowerCase();
+    const type = String(input.type ?? "video").trim().toLowerCase();
+    return `youtube.search:${q}:${type}`;
+  }
+  if (capabilityId === "youtube.channel") {
+    const id = String(input.id ?? input.channelId ?? "").trim();
+    const handle = String(input.handle ?? "").trim().toLowerCase();
+    return `youtube.channel:${id || handle}`;
+  }
+  if (capabilityId === "youtube.comments") {
+    return `youtube.comments:${String(input.videoId ?? input.id ?? "").trim()}`;
+  }
+  if (capabilityId === "youtube.playlist") {
+    return `youtube.playlist:${String(input.id ?? input.playlistId ?? "").trim()}`;
+  }
   if (capabilityId === "entity.profile") {
     return `entity.profile:${String(input.id ?? input.q ?? "").trim().toLowerCase()}`;
+  }
+  if (capabilityId === "market.indicator") {
+    const indicator = String(input.indicator ?? input.id ?? "SP.POP.TOTL").trim();
+    const country = String(input.country ?? "WLD").trim().toUpperCase();
+    return `market.indicator:${country}:${indicator}`;
   }
   return `${capabilityId}:${stableJson(input)}`;
 }

@@ -39,6 +39,7 @@ export async function portfolioMetrics(store: NoroDataStore) {
     (t) =>
       new Date(t.firstResponseAt!).getTime() - new Date(t.createdAt).getTime(),
   );
+  const provider = await store.data.providerStats();
 
   return {
     requests: usage.length,
@@ -49,10 +50,12 @@ export async function portfolioMetrics(store: NoroDataStore) {
     cacheHitRate: ok.length === 0 ? 0 : ok.filter((e) => e.cacheHit).length / ok.length,
     customerRequests: usage.length,
     customerCreditsConsumed: ok.reduce((s, e) => s + e.credits, 0),
-    providerRequests: (await store.data.providerStats()).fetches,
-    providerCost: (await store.data.providerStats()).providerCostUsd,
-    storeHits: (await store.data.providerStats()).storeHits,
-    refreshes: (await store.data.providerStats()).fetches,
+    providerRequests: provider.fetches,
+    providerCost: provider.providerCostUsd,
+    storeHits: provider.storeHits,
+    refreshes: provider.fetches,
+    quotaUnits: provider.quotaUnits,
+    providerCacheHitRatio: provider.cacheHitRatio,
     estimatedGrossMargin:
       ok.length === 0
         ? 0

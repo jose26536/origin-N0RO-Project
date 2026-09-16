@@ -2,6 +2,9 @@ import { createGateway } from "./gateway";
 import { createFrankfurterProvider, createStaticFxFallback } from "./providers/fx";
 import { createIpinfoLiteProvider } from "./providers/geo";
 import { createNoroFetchProvider } from "./providers/web";
+import { createWikidataProvider } from "./providers/wikidata";
+import { createWorldBankProvider } from "./providers/worldbank";
+import { createYoutubeProvider } from "./providers/youtube";
 import { ProviderRouter } from "./router";
 import { getStore, type NoroDataStore } from "./store";
 import type { DataProvider } from "./types";
@@ -20,6 +23,9 @@ export function defaultProviders(): DataProvider[] {
     createStaticFxFallback({ USD: 1.1, GBP: 0.85 }),
     createIpinfoLiteProvider(),
     createNoroFetchProvider(),
+    createYoutubeProvider(),
+    createWikidataProvider(),
+    createWorldBankProvider(),
   ];
 }
 

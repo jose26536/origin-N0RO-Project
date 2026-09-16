@@ -93,6 +93,7 @@ export default function DataDocsIndex() {
             <li>fx.latest / fx.convert — 1 credit, 60 / min</li>
             <li>web.metadata — 2 credits, 30 / min</li>
             <li>web.extract — 5 credits, 20 / min</li>
+            <li>YouTube endpoints — implemented, REQUIRES PROVIDER APPROVAL until NORO sets YOUTUBE_DATA_API_KEY. 1–2 credits.</li>
           </ul>
         </section>
 
@@ -107,6 +108,11 @@ export default function DataDocsIndex() {
   "meta": {
     "provider": "frankfurter-ecb",
     "origin": "STORE_HIT",
+    "source": "Frankfurter host + ECB statistics",
+    "fetchedAt": "2026-09-16T00:00:00.000Z",
+    "refreshedAt": "2026-09-16T00:00:00.000Z",
+    "freshness": "fresh",
+    "attribution": "Source: ECB statistics.",
     "creditsCharged": 1,
     "creditBalance": 499,
     "freshnessSlaSeconds": 86400,
@@ -122,12 +128,14 @@ export default function DataDocsIndex() {
             <li><code>REFRESH</code> — acquired or refreshed once, then stored.</li>
             <li><code>DERIVED</code> — computed from a stored record (FX convert).</li>
             <li><code>UPSTREAM</code> — served without persist (policy or write failure).</li>
-            <li><code>SEARCH</code> — query over stored NORO records only.</li>
+            <li><code>SEARCH</code> — query over stored NORO records, with optional YouTube acquire when requested and configured.</li>
           </ul>
           <p className="mt-3">
             This is store-first, not a customer-by-customer proxy. FX rates are reusable
             with ECB attribution. Web extract/metadata is a 300s NORO-owned TTL cache,
-            not a redistributable page corpus.
+            not a redistributable page corpus. YouTube Data API v3 is implemented with a
+            NORO-owned key and is not advertised LIVE until that credential is configured.
+            Customers never send a Google key. Reddit remains deferred.
           </p>
         </section>
 

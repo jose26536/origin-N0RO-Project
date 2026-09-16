@@ -54,6 +54,7 @@ export type DataLayer = {
     canonicalKey: string;
     costUsd: number;
     kind: ProviderEventKind;
+    quotaUnits?: number;
   }): Promise<void>;
   providerStats(): Promise<{
     fetches: number;
@@ -61,6 +62,12 @@ export type DataLayer = {
     coalesced: number;
     derived: number;
     providerCostUsd: number;
+    quotaUnits: number;
+    cacheHitRatio: number;
+    byProvider: Record<
+      string,
+      { fetches: number; storeHits: number; quotaUnits: number; providerCostUsd: number }
+    >;
   }>;
   search(query: string, limit?: number): Promise<StoredRecord[]>;
 };
@@ -71,6 +78,45 @@ function sleep(ms: number) {
 
 function isFresh(expiresAt: string | Date): boolean {
   return new Date(expiresAt).getTime() > Date.now();
+}
+
+type ProviderEventRow = {
+  kind: ProviderEventKind;
+  costUsd: number;
+  quotaUnits: number;
+  providerId: string;
+};
+
+function summarizeProviderEvents(events: ProviderEventRow[]) {
+  const fetches = events.filter((e) => e.kind === "fetch").length;
+  const storeHits = events.filter((e) => e.kind === "store_hit").length;
+  const served = fetches + storeHits;
+  const byProvider: Record<
+    string,
+    { fetches: number; storeHits: number; quotaUnits: number; providerCostUsd: number }
+  > = {};
+  for (const e of events) {
+    const row = (byProvider[e.providerId] ??= {
+      fetches: 0,
+      storeHits: 0,
+      quotaUnits: 0,
+      providerCostUsd: 0,
+    });
+    if (e.kind === "fetch") row.fetches += 1;
+    if (e.kind === "store_hit") row.storeHits += 1;
+    row.quotaUnits += e.quotaUnits;
+    row.providerCostUsd += e.costUsd;
+  }
+  return {
+    fetches,
+    storeHits,
+    coalesced: events.filter((e) => e.kind === "coalesced").length,
+    derived: events.filter((e) => e.kind === "derived").length,
+    providerCostUsd: events.reduce((s, e) => s + e.costUsd, 0),
+    quotaUnits: events.reduce((s, e) => s + e.quotaUnits, 0),
+    cacheHitRatio: served === 0 ? 0 : storeHits / served,
+    byProvider,
+  };
 }
 
 function toStored(row: {
@@ -102,7 +148,12 @@ function toStored(row: {
 export function createMemoryDataLayer(): DataLayer {
   const records = new Map<string, StoredRecord>();
   const inflight = new Map<string, Promise<unknown>>();
-  const events: Array<{ kind: ProviderEventKind; costUsd: number }> = [];
+  const events: Array<{
+    kind: ProviderEventKind;
+    costUsd: number;
+    quotaUnits: number;
+    providerId: string;
+  }> = [];
 
   const layer: DataLayer = {
     async getFresh(canonicalKey) {
@@ -172,16 +223,15 @@ export function createMemoryDataLayer(): DataLayer {
       }
     },
     async recordProviderEvent(input) {
-      events.push({ kind: input.kind, costUsd: input.costUsd });
+      events.push({
+        kind: input.kind,
+        costUsd: input.costUsd,
+        quotaUnits: input.quotaUnits ?? 0,
+        providerId: input.providerId,
+      });
     },
     async providerStats() {
-      return {
-        fetches: events.filter((e) => e.kind === "fetch").length,
-        storeHits: events.filter((e) => e.kind === "store_hit").length,
-        coalesced: events.filter((e) => e.kind === "coalesced").length,
-        derived: events.filter((e) => e.kind === "derived").length,
-        providerCostUsd: events.reduce((s, e) => s + e.costUsd, 0),
-      };
+      return summarizeProviderEvents(events);
     },
     async search(query, limit = 20) {
       const q = query.trim().toLowerCase();
@@ -335,10 +385,24 @@ export function createPrismaDataLayer(client: PrismaClient): DataLayer {
             canonicalKey: input.canonicalKey,
             costUsd: input.costUsd,
             kind: input.kind,
+            quotaUnits: input.quotaUnits ?? 0,
           },
         });
       } catch {
-        await memoryFallback.recordProviderEvent(input);
+        try {
+          await client.noroDataProviderEvent.create({
+            data: {
+              id: id("pev"),
+              providerId: input.providerId,
+              capabilityId: input.capabilityId,
+              canonicalKey: input.canonicalKey,
+              costUsd: input.costUsd,
+              kind: input.kind,
+            },
+          });
+        } catch {
+          await memoryFallback.recordProviderEvent(input);
+        }
       }
     },
     async providerStats() {
@@ -347,13 +411,14 @@ export function createPrismaDataLayer(client: PrismaClient): DataLayer {
           orderBy: { createdAt: "desc" },
           take: 5_000,
         });
-        return {
-          fetches: rows.filter((r) => r.kind === "fetch").length,
-          storeHits: rows.filter((r) => r.kind === "store_hit").length,
-          coalesced: rows.filter((r) => r.kind === "coalesced").length,
-          derived: rows.filter((r) => r.kind === "derived").length,
-          providerCostUsd: rows.reduce((s, r) => s + r.costUsd, 0),
-        };
+        return summarizeProviderEvents(
+          rows.map((r) => ({
+            kind: r.kind as ProviderEventKind,
+            costUsd: r.costUsd,
+            quotaUnits: "quotaUnits" in r ? Number(r.quotaUnits ?? 0) : 0,
+            providerId: r.providerId,
+          })),
+        );
       } catch {
         return memoryFallback.providerStats();
       }

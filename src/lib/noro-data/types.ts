@@ -43,11 +43,14 @@ export type ProviderFetchResult = {
   normalized: NormalizedRecord;
   costUsd: number;
   costKind: EvidenceKind;
+  quotaUnits?: number;
+  quotaBucket?: string;
 } | {
   ok: false;
   code: string;
   message: string;
   retryable: boolean;
+  quotaUnits?: number;
 };
 
 export interface DataProvider {
@@ -68,12 +71,32 @@ export type CapabilityId =
   | "web.extract"
   | "web.metadata"
   | "content.search"
-  | "entity.profile";
+  | "content.video"
+  | "entity.profile"
+  | "youtube.search"
+  | "youtube.video"
+  | "youtube.channel"
+  | "youtube.comments"
+  | "youtube.playlist"
+  | "market.indicator"
+  | "news.search";
 
 export type CapabilitySpec = {
   id: CapabilityId;
-  category: "fx" | "geo" | "web" | "content" | "entity";
-  action: "latest" | "convert" | "lookup" | "extract" | "metadata" | "search" | "profile";
+  category: "fx" | "geo" | "web" | "content" | "entity" | "youtube" | "market" | "news";
+  action:
+    | "latest"
+    | "convert"
+    | "lookup"
+    | "extract"
+    | "metadata"
+    | "search"
+    | "profile"
+    | "video"
+    | "channel"
+    | "comments"
+    | "playlist"
+    | "indicator";
   title: string;
   summary: string;
   state: CapabilityState;
@@ -188,6 +211,11 @@ export type GatewaySuccess = {
     freshnessSlaSeconds: number;
     commerciallyRedistributable: boolean;
     origin: "STORE_HIT" | "REFRESH" | "UPSTREAM" | "DERIVED" | "SEARCH";
+    source?: string;
+    fetchedAt?: string;
+    refreshedAt?: string;
+    freshness?: "fresh" | "live" | "aging";
+    attribution?: string | null;
   };
 };
 

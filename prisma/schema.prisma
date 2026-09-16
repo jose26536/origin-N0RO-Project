@@ -1084,6 +1084,7 @@ model NoroDataProviderEvent {
   canonicalKey String
   costUsd      Float
   kind         String
+  quotaUnits   Int      @default(0)
   createdAt    DateTime @default(now())
 
   @@index([providerId, createdAt])

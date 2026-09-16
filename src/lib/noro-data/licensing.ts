@@ -103,22 +103,62 @@ export const SOURCE_LICENSES: Record<string, SourceLicense> = {
     redistributionPolicy: "unverified",
   },
   youtube: {
-    source: "YouTube Data API",
-    acquisitionMethod: "Official API — not configured",
-    storagePermitted: false,
+    source: "YouTube Data API v3",
+    acquisitionMethod:
+      "Official Google YouTube Data API v3 (API key; public Non-Authorized Data only). NORO-owned credential.",
+    storagePermitted: true,
     redistributionPermitted: false,
-    cachingPermitted: false,
-    permittedTtlSeconds: 0,
+    cachingPermitted: true,
+    permittedTtlSeconds: 2_592_000,
     derivativeNormalizedPermitted: false,
     customerFacingResalePermitted: false,
-    attributionRequirement: null,
+    attributionRequirement: "Data from YouTube. https://www.youtube.com",
+    deletionRequirement:
+      "Non-Authorized Data must be deleted or refreshed within 30 calendar days (YouTube Developer Policies III.E.4.d). Do not store audiovisual content.",
+    refreshPolicy:
+      "TTL cache only — not a YouTube substitute. Search 900s, video/playlist 3600s, comments 900s, channel ≤6h, hard cap 30 days. Refresh or delete. Retrieved 2026-09-16.",
+    costModel:
+      "Default quota: 100 search.list/day (1 unit/call) + 10,000 units/day other methods. No Google per-call invoice. FACT $0 within quota; quota units tracked separately.",
+    classification: "YELLOW",
+    legal: "CLEARED WITH CONDITIONS",
+    storagePolicy: "ttl_cache_noro_owned",
+    redistributionPolicy: "forbidden",
+  },
+  wikidata: {
+    source: "Wikidata",
+    acquisitionMethod: "Official Wikidata API / wbsearchentities + wbgetentities (no key)",
+    storagePermitted: true,
+    redistributionPermitted: true,
+    cachingPermitted: true,
+    permittedTtlSeconds: 86_400,
+    derivativeNormalizedPermitted: true,
+    customerFacingResalePermitted: true,
+    attributionRequirement: "Wikidata, CC0.",
     deletionRequirement: null,
-    refreshPolicy: "Do not acquire.",
-    costModel: "Quota + possible customer OAuth.",
-    classification: "BLOCKED",
-    legal: "LEGAL_TERMS_UNVERIFIED",
-    storagePolicy: "do_not_store",
-    redistributionPolicy: "unverified",
+    refreshPolicy: "24h TTL. CC0 public domain. Retrieved 2026-09-16.",
+    costModel: "Upstream $0. NORO infra ASSUMPTION $0.00002/uncached fetch.",
+    classification: "GREEN",
+    legal: "CLEARED",
+    storagePolicy: "reusable_attributed",
+    redistributionPolicy: "permitted",
+  },
+  "world-bank": {
+    source: "World Bank Open Data",
+    acquisitionMethod: "Official World Bank API v2 (no key)",
+    storagePermitted: true,
+    redistributionPermitted: true,
+    cachingPermitted: true,
+    permittedTtlSeconds: 86_400,
+    derivativeNormalizedPermitted: true,
+    customerFacingResalePermitted: true,
+    attributionRequirement: "Source: World Bank Open Data. CC BY 4.0.",
+    deletionRequirement: null,
+    refreshPolicy: "24h TTL. Indicator values are unmodified. Retrieved 2026-09-16.",
+    costModel: "Upstream $0. NORO infra ASSUMPTION $0.00002/uncached fetch.",
+    classification: "GREEN",
+    legal: "CLEARED",
+    storagePolicy: "reusable_attributed",
+    redistributionPolicy: "permitted",
   },
   x: {
     source: "X (Twitter)",
@@ -177,6 +217,7 @@ export const SOURCE_LICENSES: Record<string, SourceLicense> = {
 };
 
 export function licenseForProvider(providerId: string): SourceLicense {
+  if (providerId === "ecb-xml") return SOURCE_LICENSES["frankfurter-ecb"]!;
   return (
     SOURCE_LICENSES[providerId] ?? {
       source: providerId,

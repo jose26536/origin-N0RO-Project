@@ -201,6 +201,10 @@ export function createGateway(deps: GatewayDeps) {
         origin: routed.origin,
       });
 
+      const freshness =
+        routed.origin === "REFRESH" || routed.origin === "UPSTREAM"
+          ? "live"
+          : "fresh";
       return {
         ok: true,
         requestId: id,
@@ -215,6 +219,11 @@ export function createGateway(deps: GatewayDeps) {
           freshnessSlaSeconds: spec.freshnessSlaSeconds,
           commerciallyRedistributable: spec.commerciallyRedistributable,
           origin: routed.origin,
+          source: routed.source,
+          fetchedAt: routed.fetchedAt,
+          refreshedAt: routed.refreshedAt,
+          freshness,
+          attribution: routed.attribution,
         },
       };
     },

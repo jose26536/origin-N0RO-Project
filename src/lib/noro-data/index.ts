@@ -6,4 +6,8 @@ export * from "./store";
 export * from "./gateway";
 export * from "./runtime";
 export * from "./metrics";
+export * from "./economics";
+export * from "./acquisition-agent";
+export * from "./market-audit";
 export { createNoroDataClient } from "./sdk";
+export { youtubeCredentialPresent } from "./secrets";

@@ -1,5 +1,6 @@
 import { TtlCache } from "./cache";
 import { CircuitBreaker } from "./circuit";
+import { licenseForProvider } from "./licensing";
 import type {
   DataProvider,
   FieldProvenance,
@@ -10,6 +11,18 @@ export type RoutedResult = {
   result: ProviderFetchResult;
   providerId: string;
   cached: boolean;
+  scores?: ProviderScore[];
+};
+
+export type ProviderScore = {
+  providerId: string;
+  registered: boolean;
+  supportsAction: boolean;
+  circuitOpen: boolean;
+  legalOk: boolean;
+  classification: string;
+  estimatedCostUsd: number;
+  available: boolean;
 };
 
 export class ProviderRouter {
@@ -30,6 +43,28 @@ export class ProviderRouter {
 
   get(id: string) {
     return this.providers.find((p) => p.id === id);
+  }
+
+  /** Score only the named candidates. Never invent a fallback provider. */
+  scoreCandidates(ids: string[], action: string, input: Record<string, unknown>): ProviderScore[] {
+    return ids.map((providerId) => {
+      const provider = this.get(providerId);
+      const lic = licenseForProvider(providerId);
+      const legalOk =
+        lic.classification === "GREEN" || lic.classification === "YELLOW";
+      const circuitOpen = this.breaker(providerId).open;
+      const supportsAction = Boolean(provider?.supports(action));
+      return {
+        providerId,
+        registered: Boolean(provider),
+        supportsAction,
+        circuitOpen,
+        legalOk,
+        classification: lic.classification,
+        estimatedCostUsd: provider?.estimateCost(input).amountUsd ?? Number.POSITIVE_INFINITY,
+        available: Boolean(provider) && supportsAction && legalOk && !circuitOpen,
+      };
+    });
   }
 
   async route(opts: {
@@ -65,15 +100,26 @@ export class ProviderRouter {
     action: string;
     input: Record<string, unknown>;
   }): Promise<RoutedResult> {
-    const order = [opts.primaryId, opts.fallbackId].filter(
+    const named = [opts.primaryId, opts.fallbackId].filter(
       (id): id is string => Boolean(id),
     );
+    const scores = this.scoreCandidates(named, opts.action, opts.input);
+    const order = scores
+      .filter((s) => s.registered && s.supportsAction && s.legalOk)
+      .sort((a, b) => {
+        if (a.circuitOpen !== b.circuitOpen) return a.circuitOpen ? 1 : -1;
+        if (a.providerId === opts.primaryId) return -1;
+        if (b.providerId === opts.primaryId) return 1;
+        return a.estimatedCostUsd - b.estimatedCostUsd;
+      })
+      .map((s) => s.providerId);
+
     let last: ProviderFetchResult | null = null;
-    let lastId = order[0] ?? "none";
+    let lastId = named[0] ?? "none";
 
     for (const id of order) {
       const provider = this.get(id);
-      if (!provider || !provider.supports(opts.action)) continue;
+      if (!provider) continue;
       const breaker = this.breaker(id);
       if (breaker.open) {
         last = {
@@ -90,11 +136,11 @@ export class ProviderRouter {
       lastId = id;
       if (result.ok) {
         breaker.success();
-        return { result, providerId: id, cached: false };
+        return { result, providerId: id, cached: false, scores };
       }
       breaker.fail();
       if (!result.retryable) {
-        return { result, providerId: id, cached: false };
+        return { result, providerId: id, cached: false, scores };
       }
     }
 
@@ -107,6 +153,7 @@ export class ProviderRouter {
       },
       providerId: lastId,
       cached: false,
+      scores,
     };
   }
 }

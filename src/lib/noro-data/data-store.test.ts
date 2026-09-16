@@ -41,7 +41,7 @@ function fxProvider(counter: { n: number }): DataProvider {
 describe("NORO Data Store reuse", () => {
   it("classifies social sources as unverified/blocked", () => {
     assert.equal(SOURCE_LICENSES.reddit.legal, "LEGAL_TERMS_UNVERIFIED");
-    assert.equal(SOURCE_LICENSES.youtube.classification, "BLOCKED");
+    assert.equal(SOURCE_LICENSES.youtube.classification, "YELLOW");
     assert.equal(SOURCE_LICENSES.x.classification, "RED");
     assert.equal(SOURCE_LICENSES["frankfurter-ecb"].classification, "GREEN");
     assert.equal(SOURCE_LICENSES["noro-fetch"].redistributionPermitted, false);
@@ -135,9 +135,11 @@ describe("NORO Data Store reuse", () => {
     });
     assert.equal(search.ok, true);
     if (!search.ok) return;
-    const unavailable = search.data.unavailable as Array<{ source: string }>;
+    const unavailable = search.data.unavailable as Array<{ source: string; status: string }>;
     assert.ok(unavailable.some((u) => u.source === "reddit"));
-    assert.ok(unavailable.some((u) => u.source === "youtube"));
+    const yt = unavailable.find((u) => u.source === "youtube");
+    assert.ok(yt);
+    assert.equal(yt?.status, "provider_unconfigured");
     const results = search.data.results as Array<{ type: string }>;
     assert.ok(results.some((r) => r.type === "fx.latest"));
   });

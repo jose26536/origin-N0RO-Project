@@ -37,7 +37,7 @@ export async function GET(
   context: { params: Promise<{ category: string; action: string }> },
 ) {
   const { category, action } = await context.params;
-  if (category !== "content" && category !== "entity") {
+  if (category !== "content" && category !== "entity" && category !== "youtube" && category !== "market") {
     return NextResponse.json(
       {
         ok: false,

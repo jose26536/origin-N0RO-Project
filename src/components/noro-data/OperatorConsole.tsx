@@ -19,6 +19,8 @@ type Payload = {
     supportTickets: number;
     providerFetches?: number;
     storeHits?: number;
+    quotaUnits?: number;
+    cacheHitRatio?: number;
     providerCostUsd?: number;
     byEndpoint: Array<{
       id: string;
@@ -112,6 +114,11 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           <Tile label="Cache hit" value={`${Math.round((m.cacheHitRate ?? 0) * 1000) / 10}%`} />
           <Tile label="Provider fetches" value={String(m.providerFetches ?? 0)} />
           <Tile label="Store hits" value={String(m.storeHits ?? 0)} />
+          <Tile label="Quota units" value={String(m.quotaUnits ?? 0)} />
+          <Tile
+            label="Provider cache"
+            value={`${Math.round((m.cacheHitRatio ?? 0) * 1000) / 10}%`}
+          />
         </div>
 
         <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">

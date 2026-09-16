@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
+import { customerSurfaceCatalog, publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 import { ApiExample } from "@/components/noro-data/ApiExample";
 import { NdBadge, NdCard } from "@/components/noro-data/ui";
@@ -21,6 +21,9 @@ const ORIGINS = [
 
 export function DataLanding() {
   const live = publicLiveEndpoints();
+  const surface = customerSurfaceCatalog();
+  const coming = surface.filter((s) => s.status === "COMING");
+  const approval = surface.filter((s) => s.status === "REQUIRES PROVIDER APPROVAL");
   return (
     <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-violet-300">
@@ -69,7 +72,7 @@ export function DataLanding() {
       <h2 className="mt-16 font-display text-3xl text-white">Available now</h2>
       <p className="mt-2 text-[13px] text-[#9b98a8]">
         {PORTFOLIO_POLICY.freeTierCredits} developer credits on signup. Successful
-        calls consume credits, including store hits.
+        calls consume credits, including store hits. Status: LIVE.
       </p>
       <div className="mt-6 overflow-x-auto rounded-xl border border-white/[0.08]">
         <table className="w-full text-left text-[13px]">
@@ -94,6 +97,9 @@ export function DataLanding() {
                   <NdBadge tone={c.commerciallyRedistributable ? "ok" : "warn"}>
                     {c.commerciallyRedistributable ? "Reusable" : "TTL cache"}
                   </NdBadge>
+                  <span className="ml-2">
+                    <NdBadge tone="live">LIVE</NdBadge>
+                  </span>
                 </td>
               </tr>
             ))}
@@ -126,12 +132,35 @@ export function DataLanding() {
         mode.
       </p>
 
-      <div className="mt-16 rounded-xl border border-white/[0.08] p-5">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">Not available</p>
-        <p className="mt-2 text-[14px] text-[#9b98a8]">
-          Reddit, YouTube, X, Meta, and Instagram are not acquired and are not
-          queryable. Do not send those sources expecting results.
-        </p>
+      <div className="mt-16 grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-white/[0.08] p-5">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-amber-200">
+            Requires provider approval
+          </p>
+          <ul className="mt-3 space-y-2 text-[13px] text-[#9b98a8]">
+            {approval.map((row) => (
+              <li key={row.id}>
+                <code className="text-white">{row.path}</code>
+                <span className="mt-0.5 block text-[12px]">{row.summary}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[12px] text-[#6b7280]">
+            YouTube uses a NORO-owned Google credential. Customers still authenticate with
+            a noro_ key only. Reddit, X, Meta, and Instagram are not acquired.
+          </p>
+        </div>
+        <div className="rounded-xl border border-white/[0.08] p-5">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">Coming</p>
+          <ul className="mt-3 space-y-2 text-[13px] text-[#9b98a8]">
+            {coming.map((row) => (
+              <li key={row.id}>
+                <code className="text-white">{row.path}</code>
+                <span className="mt-0.5 block text-[12px]">{row.summary}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </main>
   );
