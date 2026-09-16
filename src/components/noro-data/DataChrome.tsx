@@ -39,28 +39,30 @@ export function DataChrome({ children }: { children: React.ReactNode }) {
           <div className="hidden md:block">
             <ProductSwitcher />
           </div>
-          <nav className="flex max-w-[62%] items-center gap-0.5 overflow-x-auto text-[12px] sm:max-w-none sm:text-[13px]">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={ndCls(
-                  "whitespace-nowrap rounded-md px-2.5 py-1.5 text-[var(--noro-text-muted)] hover:bg-white/[0.04] hover:text-white",
-                  pathname === item.href.split("?")[0] && item.href.includes("tab=") === false
-                    ? "text-white"
-                    : "",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+            <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-[12px] sm:text-[13px]">
+              {nav.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={ndCls(
+                    "whitespace-nowrap rounded-md px-2.5 py-1.5 text-[var(--noro-text-muted)] hover:bg-white/[0.04] hover:text-white",
+                    pathname === item.href.split("?")[0] && item.href.includes("tab=") === false
+                      ? "text-white"
+                      : "",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
             <Link
               href={cta.href}
-              className="ml-1 shrink-0 rounded-lg bg-[var(--noro-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[var(--noro-accent-hover)]"
+              className="shrink-0 rounded-lg bg-[var(--noro-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[var(--noro-accent-hover)]"
             >
               {cta.label}
             </Link>
-          </nav>
+          </div>
         </div>
         <div className="border-t border-[var(--noro-border)] px-4 py-2 md:hidden">
           <ProductSwitcher />
