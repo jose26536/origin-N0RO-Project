@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CapabilitySpec } from "@/lib/noro-data/types";
 
 type Snap = {
@@ -39,6 +39,7 @@ type Snap = {
   nearCeiling: boolean;
   capabilities: CapabilitySpec[];
   packs: ReadonlyArray<{ id: string; credits: number; priceUsd: number }>;
+  billing?: { mode: string; configured: boolean; notice: string; blocked: string | null };
 };
 
 const TABS = ["Overview", "Keys", "Playground", "Usage", "Billing", "Support"] as const;
@@ -79,6 +80,23 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
     () => snap?.capabilities.find((c) => c.id === play.endpoint),
     [play.endpoint, snap],
   );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    if (!sessionId) return;
+    void fetch("/api/noro-data/billing/confirm", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.account) setSnap(json);
+        if (json?.ok === false) setError(json.code ?? "Payment confirm failed");
+      })
+      .catch(() => setError("Payment confirm failed"));
+  }, []);
 
   if (!snap) {
     return (
@@ -327,21 +345,40 @@ export function CustomerConsole({ initial }: { initial: Snap | null }) {
       ) : null}
 
       {tab === "Billing" ? (
-        <div className="grid gap-4 md:grid-cols-3">
-          {snap.packs.map((p) => (
-            <div key={p.id} className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-5">
-              <p className="text-[12px] uppercase tracking-[0.14em] text-[#9b98a8]">{p.id}</p>
-              <p className="mt-2 font-display text-3xl text-white">{p.credits.toLocaleString()} cr</p>
-              <p className="text-[13px] text-[#9b98a8]">${p.priceUsd} · ASSUMPTION list</p>
-              <button
-                type="button"
-                disabled
-                className="mt-4 w-full rounded-full border border-white/[0.12] py-2 text-[13px] text-[#6b7280]"
-              >
-                Checkout not live (no Stripe charges)
-              </button>
-            </div>
-          ))}
+        <div className="space-y-4">
+          <p className="text-[13px] text-[#9b98a8]">
+            {snap.billing?.notice ?? "TEST MODE — Stripe test keys only."} Prepaid credits.
+            Live charges are refused.
+          </p>
+          <div className="grid gap-4 md:grid-cols-3">
+            {snap.packs.map((p) => (
+              <div key={p.id} className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-5">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-[#9b98a8]">{p.id}</p>
+                <p className="mt-2 font-display text-3xl text-white">{p.credits.toLocaleString()} cr</p>
+                <p className="text-[13px] text-[#9b98a8]">${p.priceUsd} · prepaid TEST pack</p>
+                <button
+                  type="button"
+                  disabled={busy || snap.billing?.configured === false}
+                  className="mkt-grad-btn mt-4 w-full rounded-full py-2 text-[13px] font-semibold text-white disabled:opacity-40"
+                  onClick={async () => {
+                    const res = await fetch("/api/noro-data/billing/checkout", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ packId: p.id }),
+                    });
+                    const json = (await res.json()) as { ok?: boolean; url?: string; error?: string; code?: string };
+                    if (json.ok && json.url) {
+                      window.location.href = json.url;
+                      return;
+                    }
+                    setError(json.code ?? json.error ?? "Checkout unavailable");
+                  }}
+                >
+                  {snap.billing?.configured ? "TEST checkout" : "Stripe TEST not configured"}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
 

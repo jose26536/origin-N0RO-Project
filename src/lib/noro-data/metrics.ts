@@ -47,6 +47,18 @@ export async function portfolioMetrics(store: NoroDataStore) {
     latencyP50: p(0.5),
     latencyP95: p(0.95),
     cacheHitRate: ok.length === 0 ? 0 : ok.filter((e) => e.cacheHit).length / ok.length,
+    customerRequests: usage.length,
+    customerCreditsConsumed: ok.reduce((s, e) => s + e.credits, 0),
+    providerRequests: (await store.data.providerStats()).fetches,
+    providerCost: (await store.data.providerStats()).providerCostUsd,
+    storeHits: (await store.data.providerStats()).storeHits,
+    refreshes: (await store.data.providerStats()).fetches,
+    estimatedGrossMargin:
+      ok.length === 0
+        ? 0
+        : (ok.reduce((s, e) => s + e.credits * 0.0009, 0) -
+            ok.reduce((s, e) => s + e.cogsUsd, 0)) /
+          Math.max(ok.reduce((s, e) => s + e.credits * 0.0009, 0), 1e-9),
     costPerRequest:
       ok.length === 0 ? 0 : ok.reduce((s, e) => s + e.cogsUsd, 0) / ok.length,
     signups,

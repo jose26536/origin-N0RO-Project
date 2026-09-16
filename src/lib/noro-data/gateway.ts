@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { capabilityByPath } from "./catalog";
+import { resolveFromStore } from "./engine";
 import { flattenNormalized, ProviderRouter } from "./router";
 import type { NoroDataStore } from "./store";
 import type { DataProvider, GatewayResponse } from "./types";
@@ -134,13 +135,11 @@ export function createGateway(deps: GatewayDeps) {
       }
 
       const started = Date.now();
-      const routed = await deps.router.route({
-        primaryId: spec.primaryProviderId,
-        fallbackId: spec.fallbackProviderId,
-        action: spec.action,
+      const routed = await resolveFromStore({
+        spec,
         input: opts.input,
-        cacheKey: `${spec.id}:${JSON.stringify(opts.input)}`,
-        cacheTtlSeconds: spec.cacheTtlSeconds,
+        router: deps.router,
+        data: deps.store.data,
       });
       const latencyMs = Date.now() - started;
 
@@ -156,6 +155,7 @@ export function createGateway(deps: GatewayDeps) {
           cacheHit: routed.cached,
           status: "error",
           errorCode: routed.result.code,
+          origin: routed.origin,
         });
         return {
           ok: false,
@@ -166,27 +166,25 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
-      const charged = routed.cached ? 0 : spec.credits;
+      const charged = spec.credits;
       let creditBalance = account.creditBalance;
-      if (charged > 0) {
-        const debited = await deps.store.debit(
-          account.id,
-          charged,
-          "api_call",
-          spec.id,
-          id,
-        );
-        if (!debited.ok) {
-          return {
-            ok: false,
-            requestId: id,
-            code: "insufficient_credits",
-            message: "Credits changed underfoot; retry.",
-            fabricated: false,
-          };
-        }
-        creditBalance = debited.creditBalance;
+      const debited = await deps.store.debit(
+        account.id,
+        charged,
+        "api_call",
+        spec.id,
+        id,
+      );
+      if (!debited.ok) {
+        return {
+          ok: false,
+          requestId: id,
+          code: "insufficient_credits",
+          message: "Credits changed underfoot; retry.",
+          fabricated: false,
+        };
       }
+      creditBalance = debited.creditBalance;
 
       await deps.store.touchKey(key.id);
       const flat = flattenNormalized(routed.result);
@@ -196,10 +194,11 @@ export function createGateway(deps: GatewayDeps) {
         endpoint: spec.id,
         provider: routed.providerId,
         credits: charged,
-        cogsUsd: routed.result.costUsd,
+        cogsUsd: routed.origin === "REFRESH" || routed.origin === "UPSTREAM" ? routed.result.costUsd : 0,
         latencyMs,
         cacheHit: routed.cached,
         status: "ok",
+        origin: routed.origin,
       });
 
       return {
@@ -215,6 +214,7 @@ export function createGateway(deps: GatewayDeps) {
           creditBalance,
           freshnessSlaSeconds: spec.freshnessSlaSeconds,
           commerciallyRedistributable: spec.commerciallyRedistributable,
+          origin: routed.origin,
         },
       };
     },

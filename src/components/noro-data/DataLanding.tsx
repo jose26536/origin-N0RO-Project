@@ -33,13 +33,14 @@ export function DataLanding() {
           NORO Data Developer Beta · One NORO API key
         </p>
         <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[1.05] text-white">
-          One NORO API key. Real FX + Web Data APIs.
+          One NORO API key. Structured web intelligence from a NORO-owned data store.
         </h1>
         <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-[#9b98a8]">
           Authenticate with <code className="text-white">Authorization: Bearer noro_…</code>.
-          V1 serves ECB-attributed FX and NORO-owned URL extract/metadata. You do not bring
-          upstream credentials. This is a limited free beta (500 credits). Paid billing is not
-          live. X, Reddit, YouTube, Meta, Instagram, and TikTok are not in this beta.
+          Eligible data is acquired once, normalized, and reused across customers while fresh.
+          V1 serves ECB FX and NORO-owned URL extract/metadata. This is a 500-credit free
+          developer grant; prepaid TEST top-ups are available when Stripe TEST is configured.
+          X, Reddit, YouTube, Meta, Instagram, and TikTok are not in this product.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
@@ -70,11 +71,11 @@ export function DataLanding() {
             },
             {
               title: "Gateway",
-              body: "Quota, spend, kill switch, primary → fallback → circuit breaker. Never silent fabricated data.",
+              body: "Store-first gateway: quota, single-flight refresh, provenance. Never silent fabricated data.",
             },
             {
               title: "Legal gate",
-              body: "Every capability carries accessible ≠ commercially redistributable. V1 is 4 endpoints (geo.lookup deferred), not a platform.",
+              body: "Every record carries provenance and a redistribution policy. Social platforms are not acquired.",
             },
           ].map((card) => (
             <div
@@ -89,8 +90,8 @@ export function DataLanding() {
 
         <h2 className="mt-16 font-display text-3xl text-white">V1 endpoints</h2>
         <p className="mt-2 text-[13px] text-[#9b98a8]">
-          Free developer beta grant: {PORTFOLIO_POLICY.freeTierCredits} credits. Paid
-          billing is not live.
+          Free developer grant: {PORTFOLIO_POLICY.freeTierCredits} credits. Store hits still
+          meter the customer; they avoid duplicate upstream calls.
         </p>
         <div className="mt-6 overflow-hidden rounded-2xl border border-white/[0.08]">
           <table className="w-full text-left text-[13px]">

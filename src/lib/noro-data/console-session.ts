@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
 import { v1Endpoints } from "@/lib/noro-data/catalog";
 import { CREDIT_PACKS, PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
+import { billingStatus } from "@/lib/noro-data/billing";
 
 export const SESSION_COOKIE = "noro_data_sid";
 
@@ -45,5 +46,6 @@ export async function consoleSnapshot(accountId: string) {
     capabilities: v1Endpoints(),
     packs: CREDIT_PACKS,
     policy: PORTFOLIO_POLICY,
+    billing: billingStatus(),
   };
 }

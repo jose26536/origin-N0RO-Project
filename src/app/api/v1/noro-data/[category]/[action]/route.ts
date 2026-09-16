@@ -32,14 +32,31 @@ export async function POST(
   return NextResponse.json(result.body, { status: result.status });
 }
 
-export async function GET() {
-  return NextResponse.json(
-    {
-      ok: false,
-      code: "method_not_allowed",
-      message: "Use POST. Health: GET /api/v1/noro-data/health",
-      fabricated: false,
-    },
-    { status: 405 },
-  );
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ category: string; action: string }> },
+) {
+  const { category, action } = await context.params;
+  if (category !== "content" && category !== "entity") {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "method_not_allowed",
+        message: "Use POST. Search/profile also accept GET. Health: GET /api/v1/noro-data/health",
+        fabricated: false,
+      },
+      { status: 405 },
+    );
+  }
+  const input: Record<string, unknown> = {};
+  request.nextUrl.searchParams.forEach((value, key) => {
+    input[key] = value;
+  });
+  const result = await handleV1Post({
+    authorization: request.headers.get("authorization"),
+    category,
+    action,
+    rawBody: JSON.stringify(input),
+  });
+  return NextResponse.json(result.body, { status: result.status });
 }

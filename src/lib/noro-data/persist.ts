@@ -10,6 +10,7 @@ import {
   type DebitResult,
   type NoroDataStore,
 } from "./store";
+import { createPrismaDataLayer } from "./data-layer";
 import type {
   AccountRecord,
   ApiKeyRecord,
@@ -96,6 +97,7 @@ function toUsage(row: {
   cacheHit: boolean;
   status: string;
   errorCode: string | null;
+  origin?: string | null;
   createdAt: Date;
 }): UsageEvent {
   return {
@@ -110,6 +112,7 @@ function toUsage(row: {
     cacheHit: row.cacheHit,
     status: row.status === "ok" ? "ok" : "error",
     errorCode: row.errorCode ?? undefined,
+    origin: row.origin ?? undefined,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -117,6 +120,7 @@ function toUsage(row: {
 export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDataStore {
   const plaintextOnce = new Map<string, string>();
   const rateFallback = new Map<string, { window: number; count: number }>();
+  const data = createPrismaDataLayer(client);
 
   const store: NoroDataStore = {
     async createAccount(email, opts) {
@@ -353,6 +357,7 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
           cacheHit: event.cacheHit,
           status: event.status,
           errorCode: event.errorCode,
+          ...(event.origin ? { origin: event.origin } : {}),
         },
       });
     },
@@ -461,6 +466,52 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
         data: { expansionFlag: flag },
       });
     },
+
+    async grantPayment(input) {
+      const existing = await client.noroDataPayment.findUnique({
+        where: { stripeEventId: input.stripeEventId },
+      });
+      if (existing) return { granted: false, duplicate: true };
+      try {
+        await client.$transaction(async (tx) => {
+          await tx.noroDataPayment.create({
+            data: {
+              id: id("pay"),
+              accountId: input.accountId,
+              packId: input.packId,
+              credits: input.credits,
+              amountCents: input.amountCents,
+              stripeEventId: input.stripeEventId,
+              mode: input.mode,
+            },
+          });
+          await tx.noroDataAccount.update({
+            where: { id: input.accountId },
+            data: {
+              creditBalance: { increment: input.credits },
+              paidCentsLifetime: { increment: input.amountCents },
+            },
+          });
+          await tx.noroDataLedger.create({
+            data: {
+              id: id("led"),
+              accountId: input.accountId,
+              delta: input.credits,
+              reason: `stripe_test_${input.packId}`,
+            },
+          });
+        });
+        return { granted: true, duplicate: false };
+      } catch {
+        const again = await client.noroDataPayment.findUnique({
+          where: { stripeEventId: input.stripeEventId },
+        });
+        if (again) return { granted: false, duplicate: true };
+        throw new Error("grant_payment_failed");
+      }
+    },
+
+    data,
   };
 
   return store;

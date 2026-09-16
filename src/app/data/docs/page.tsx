@@ -16,8 +16,9 @@ export default function DataDocsIndex() {
         <h1 className="mt-2 font-display text-4xl">NORO Data API</h1>
         <p className="mt-3 text-[14px] text-[#9b98a8]">
           POST <code>/api/v1/noro-data/&lt;category&gt;/&lt;action&gt;</code> with{" "}
-          <code>Authorization: Bearer noro_…</code>. One NORO key. Upstream credentials never
-          leave the gateway. X / Reddit / YouTube / Meta are <strong>not</strong> in V1.
+          <code>Authorization: Bearer noro_…</code>. One NORO key. Store-first: a second
+          customer requesting equivalent fresh FX does not trigger a second Frankfurter call.
+          X / Reddit / YouTube / Meta are <strong>not</strong> acquired.
         </p>
         <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
           Quick start
@@ -31,16 +32,21 @@ export default function DataDocsIndex() {
           <li>Health: GET /api/v1/noro-data/health (no key).</li>
         </ol>
         <p className="mt-4 text-[13px] text-[#6b7280]">
-          Free beta limits: 500 starter credits, per-endpoint rate limits, 32 KiB JSON bodies.
-          Paid billing is not live. Keys are hashed (SHA-256); the secret is shown once.
+          Free grant: 500 starter credits. Store hits meter customer usage (1–5 credits) but
+          do not repeat provider calls. Prepaid TEST packs exist; live Stripe keys are refused.
         </p>
         <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
           Known limitations
         </h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[#6b7280]">
           <li>API keys are hashed (SHA-256) in Postgres. The secret is shown once at creation.</li>
+          <li>FX rates are reusable NORO store records with ECB attribution.</li>
+          <li>web.extract/metadata use a 300s NORO-owned TTL cache — not a resale corpus.</li>
           <li>geo.lookup is deferred until an operator-held IPINFO_LITE_TOKEN exists.</li>
           <li>X, Reddit, YouTube, Meta, Instagram, and TikTok are not served.</li>
+          <li>
+            GET /api/v1/noro-data/content/search?q=EUR searches the NORO store only.
+          </li>
         </ul>
         <ul className="mt-8 space-y-3">
           {v1Endpoints().map((c) => (

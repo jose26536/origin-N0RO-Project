@@ -33,12 +33,14 @@ function splitSql(sql) {
 }
 
 async function main() {
-  const file = path.join(
-    __dirname,
-    "..",
-    "prisma/migrations/20260915220000_noro_data_persistence/migration.sql",
-  );
-  if (!fs.existsSync(file)) {
+  const dir = path.join(__dirname, "..", "prisma/migrations");
+  const files = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name.includes("noro_data"))
+    .map((d) => path.join(dir, d.name, "migration.sql"))
+    .filter((f) => fs.existsSync(f))
+    .sort();
+  if (files.length === 0) {
     console.error("[noro-data-sql] migration file missing");
     process.exit(1);
   }
@@ -48,11 +50,13 @@ async function main() {
     console.error("[noro-data-sql] DATABASE_URL unset");
     process.exit(1);
   }
-  const sql = fs.readFileSync(file, "utf8");
   const prisma = new PrismaClient();
   try {
-    for (const stmt of splitSql(sql)) {
-      await prisma.$executeRawUnsafe(stmt);
+    for (const file of files) {
+      const sql = fs.readFileSync(file, "utf8");
+      for (const stmt of splitSql(sql)) {
+        await prisma.$executeRawUnsafe(stmt);
+      }
     }
     const tables = await prisma.$queryRawUnsafe(
       "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'NoroData%' ORDER BY 1",

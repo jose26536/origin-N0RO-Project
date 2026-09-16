@@ -66,12 +66,14 @@ export type CapabilityId =
   | "fx.convert"
   | "geo.lookup"
   | "web.extract"
-  | "web.metadata";
+  | "web.metadata"
+  | "content.search"
+  | "entity.profile";
 
 export type CapabilitySpec = {
   id: CapabilityId;
-  category: "fx" | "geo" | "web";
-  action: "latest" | "convert" | "lookup" | "extract" | "metadata";
+  category: "fx" | "geo" | "web" | "content" | "entity";
+  action: "latest" | "convert" | "lookup" | "extract" | "metadata" | "search" | "profile";
   title: string;
   summary: string;
   state: CapabilityState;
@@ -137,6 +139,7 @@ export type UsageEvent = {
   cacheHit: boolean;
   status: "ok" | "error";
   errorCode?: string;
+  origin?: string;
   createdAt: string;
 };
 
@@ -164,6 +167,7 @@ export type GatewaySuccess = {
     creditBalance: number;
     freshnessSlaSeconds: number;
     commerciallyRedistributable: boolean;
+    origin: "STORE_HIT" | "REFRESH" | "UPSTREAM" | "DERIVED" | "SEARCH";
   };
 };
 

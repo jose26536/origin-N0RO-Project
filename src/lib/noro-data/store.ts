@@ -7,6 +7,7 @@ import type {
   UsageEvent,
 } from "./types";
 import { PORTFOLIO_POLICY } from "./policy";
+import { createMemoryDataLayer, type DataLayer } from "./data-layer";
 
 export const NORO_DATA_KEY_PREFIX = "noro_";
 
@@ -63,6 +64,15 @@ export type NoroDataStore = {
     accountId: string,
     flag: AccountRecord["expansionFlag"],
   ): Promise<void>;
+  grantPayment(input: {
+    accountId: string;
+    packId: string;
+    credits: number;
+    amountCents: number;
+    stripeEventId: string;
+    mode: string;
+  }): Promise<{ granted: boolean; duplicate: boolean }>;
+  data: DataLayer;
 };
 
 export function hashSecret(value: string): string {
@@ -77,6 +87,8 @@ export function createMemoryStore(): NoroDataStore {
   const tickets: SupportTicket[] = [];
   const kill = new Set<string>();
   const rate = new Map<string, { window: number; count: number }>();
+  const payments = new Set<string>();
+  const data = createMemoryDataLayer();
 
   const store: NoroDataStore = {
     async createAccount(email: string, opts?: { external?: boolean }) {
@@ -287,6 +299,17 @@ export function createMemoryStore(): NoroDataStore {
       const account = accounts.get(accountId);
       if (account) account.expansionFlag = flag;
     },
+
+    async grantPayment(input) {
+      if (payments.has(input.stripeEventId)) return { granted: false, duplicate: true };
+      payments.add(input.stripeEventId);
+      await store.grant(input.accountId, input.credits, `stripe_test_${input.packId}`);
+      const account = accounts.get(input.accountId);
+      if (account) account.paidCentsLifetime += input.amountCents;
+      return { granted: true, duplicate: false };
+    },
+
+    data,
   };
 
   return store;

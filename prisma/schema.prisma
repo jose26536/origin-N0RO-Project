@@ -997,6 +997,7 @@ model NoroDataUsage {
   cacheHit  Boolean
   status    String
   errorCode String?
+  origin    String?
   createdAt DateTime @default(now())
 
   @@index([accountId, createdAt])
@@ -1031,4 +1032,78 @@ model NoroDataRateWindow {
   updatedAt DateTime @updatedAt
 
   @@unique([bucket, window])
+}
+
+/// Reusable (or TTL-cached) normalized NORO Data records. Deduped by canonicalKey.
+model NoroDataRecord {
+  id                   String   @id
+  capabilityId         String
+  source               String
+  canonicalKey         String   @unique
+  sourceRecordId       String?
+  payload              String
+  normalizedPayload    String
+  contentHash          String
+  fetchedAt            DateTime
+  refreshedAt          DateTime
+  expiresAt            DateTime
+  provenance           String
+  storagePolicy        String
+  redistributionPolicy String
+  providerId           String
+  providerCostUsd      Float    @default(0)
+  providerRequestId    String?
+  attribution          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([capabilityId, expiresAt])
+  @@index([contentHash])
+}
+
+model NoroDataAcquisition {
+  id              String    @id
+  canonicalKey    String
+  capabilityId    String
+  providerId      String
+  status          String
+  coalesced       Boolean   @default(false)
+  providerCostUsd Float     @default(0)
+  errorCode       String?
+  startedAt       DateTime  @default(now())
+  finishedAt      DateTime?
+
+  @@index([canonicalKey, startedAt])
+}
+
+model NoroDataProviderEvent {
+  id           String   @id
+  providerId   String
+  capabilityId String
+  canonicalKey String
+  costUsd      Float
+  kind         String
+  createdAt    DateTime @default(now())
+
+  @@index([providerId, createdAt])
+  @@index([kind, createdAt])
+}
+
+model NoroDataRefreshLock {
+  canonicalKey String   @id
+  owner        String
+  expiresAt    DateTime
+}
+
+model NoroDataPayment {
+  id            String   @id
+  accountId     String
+  packId        String
+  credits       Int
+  amountCents   Int
+  stripeEventId String   @unique
+  mode          String
+  createdAt     DateTime @default(now())
+
+  @@index([accountId, createdAt])
 }

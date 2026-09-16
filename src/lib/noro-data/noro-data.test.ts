@@ -176,12 +176,20 @@ describe("gateway", () => {
     assert.equal(limited, true);
   });
 
-  it("does not charge credits on cache hit", async () => {
+  it("meters customer credits on store hits but does not re-fetch upstream", async () => {
     const { store, account, secret } = await seeded();
+    let fetches = 0;
     const gateway = createGateway({
       store,
       router: new ProviderRouter([
-        provider({ id: "frankfurter-ecb", action: "latest", result: okFx() }),
+        provider({
+          id: "frankfurter-ecb",
+          action: "latest",
+          result: () => {
+            fetches += 1;
+            return okFx();
+          },
+        }),
       ]),
     });
     const first = await gateway.handle({
@@ -196,10 +204,19 @@ describe("gateway", () => {
       action: "latest",
       input: { base: "EUR" },
     });
-    assert.equal(first.ok && !first.meta.cached, true);
-    assert.equal(second.ok && second.meta.cached, true);
-    if (second.ok) assert.equal(second.meta.creditsCharged, 0);
-    assert.equal((await store.getAccount(account.id))?.creditBalance, 499);
+    assert.equal(first.ok, true);
+    assert.equal(second.ok, true);
+    if (first.ok) assert.equal(first.meta.origin, "REFRESH");
+    if (second.ok) {
+      assert.equal(second.meta.cached, true);
+      assert.equal(second.meta.origin, "STORE_HIT");
+      assert.equal(second.meta.creditsCharged, 1);
+    }
+    assert.equal(fetches, 1);
+    assert.equal((await store.getAccount(account.id))?.creditBalance, 498);
+    const stats = await store.data.providerStats();
+    assert.equal(stats.fetches, 1);
+    assert.ok(stats.storeHits >= 1);
   });
 
   it("records assumed COGS on success", async () => {
