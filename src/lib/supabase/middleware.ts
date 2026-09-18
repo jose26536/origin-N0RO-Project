@@ -46,7 +46,11 @@ export async function updateSession(request: NextRequest) {
   await supabase.auth.getUser();
 
   const noroSid = request.cookies.get("noro_data_sid");
-  if (noroSid?.value && !supabaseResponse.cookies.get("noro_data_sid")) {
+  const consolePost =
+    request.method === "POST" && request.nextUrl.pathname === "/api/noro-data/console";
+  // Console POST owns noro_data_sid (signup / signin / signout). Re-attaching the
+  // inbound cookie here would undo logout by emitting a second Set-Cookie.
+  if (noroSid?.value && !consolePost && !supabaseResponse.cookies.get("noro_data_sid")) {
     supabaseResponse.cookies.set("noro_data_sid", noroSid.value, {
       httpOnly: true,
       sameSite: "lax",
