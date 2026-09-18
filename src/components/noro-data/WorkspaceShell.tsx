@@ -23,7 +23,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="nd-root flex min-h-dvh bg-[var(--noro-bg)] text-[var(--noro-text)]">
-      <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 flex-col border-r border-[var(--noro-border)] bg-[#08090e] lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 flex-col overflow-hidden border-r border-[var(--noro-border)] bg-[#08090e] lg:flex">
         <Link href={session?.snap ? "/data" : "/"} className="flex h-[64px] items-center gap-2 px-5">
           <NoroWordmark size={28} />
         </Link>

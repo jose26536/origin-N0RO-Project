@@ -14,18 +14,20 @@ export function NoroLogoMark({
   priority = false,
 }: Omit<Props, "showWord">) {
   return (
-    <Image
-      src="/nor3.png"
-      alt="NORO"
-      width={1024}
-      height={1024}
-      priority={priority}
-      unoptimized
-      placeholder="empty"
-      className={`bg-transparent object-contain ${className}`}
-      style={{ width: size, height: size, backgroundColor: "transparent" }}
-      sizes={`${Math.max(size * 2, 64)}px`}
-    />
+    <span className="inline-flex shrink-0 overflow-hidden" style={{ width: size, height: size }}>
+      <Image
+        src="/nor3.png"
+        alt="NORO"
+        width={size}
+        height={size}
+        priority={priority}
+        unoptimized
+        placeholder="empty"
+        className={`bg-transparent object-contain ${className}`}
+        style={{ width: size, height: size, maxWidth: size, maxHeight: size }}
+        sizes={`${Math.max(size * 2, 64)}px`}
+      />
+    </span>
   );
 }
 

@@ -43,6 +43,22 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  try {
+    return await postConsole(request);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/Can't reach database|session_secret_missing|P1001|P1017/i.test(message)) {
+      return jsonError(
+        "NORO cannot reach the account store right now. Try again shortly.",
+        503,
+        "store_unavailable",
+      );
+    }
+    return jsonError("Request failed", 500, "internal");
+  }
+}
+
+async function postConsole(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const action = String(body.action ?? "");
   const store = getStore();

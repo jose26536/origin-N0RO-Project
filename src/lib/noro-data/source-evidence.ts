@@ -30,7 +30,7 @@ function registryStatus(row: SourceRegistryRow): EvidenceStatus {
     return "PLAN BLOCKED";
   }
   if (row.status === "PAID" || row.availability === "PAID_PROVIDER") {
-    return row.credentialStatus === "present" ? "QUOTA LIMITED" : "PLAN BLOCKED";
+    return row.credentialStatus === "present" ? "ON-DEMAND" : "PLAN BLOCKED";
   }
   if (row.status === "LIVE" || row.status === "FREE") {
     if (row.notes.toLowerCase().includes("live") && row.availability === "GREEN") return "LIVE";
@@ -89,7 +89,7 @@ export function evidenceSourceCatalog(env: NodeJS.ProcessEnv = process.env): Evi
     const notes = list.map((r) => r.notes).find(Boolean) ?? "";
     return {
       id: source,
-      name: source,
+      name: FOCUS_DISPLAY[source] ?? source,
       group: "product-integration",
       status: worst,
       why: credentialPresent
@@ -103,7 +103,24 @@ export function evidenceSourceCatalog(env: NodeJS.ProcessEnv = process.env): Evi
     };
   });
 
-  return [...owned, ...integrations];
+  const combined = [...owned, ...integrations];
+  for (const focus of SOURCE_FOCUS_IDS) {
+    if (combined.some((c) => matchesFocus(c.id, focus))) continue;
+    const meta = FOCUS_META[focus];
+    combined.push({
+      id: focus,
+      name: meta.name,
+      group: "product-integration",
+      status: "NOT PROVEN",
+      why: meta.why,
+      credentialPresent: false,
+      credentialIsNotProof: true,
+      dataClasses: meta.dataClasses,
+      commercialUseAllowed: false,
+      storageAllowed: false,
+    });
+  }
+  return combined;
 }
 
 export const SOURCE_FOCUS_IDS = [
@@ -120,3 +137,77 @@ export const SOURCE_FOCUS_IDS = [
   "ipinfo",
   "meta",
 ] as const;
+
+const FOCUS_DISPLAY: Record<string, string> = {
+  youtube: "YouTube",
+  "ipinfo-lite": "IPinfo",
+  ipinfo: "IPinfo",
+  meta_facebook: "Meta (Facebook)",
+  meta_instagram: "Meta (Instagram)",
+  meta_threads: "Meta (Threads)",
+  apollo: "Apollo",
+  coresignal: "Coresignal",
+  "noro-fetch": "NORO web collector",
+  "frankfurter-ecb": "ECB / Frankfurter",
+};
+
+const FOCUS_META: Record<
+  (typeof SOURCE_FOCUS_IDS)[number],
+  { name: string; why: string; dataClasses: string[] }
+> = {
+  "sec-edgar": {
+    name: "SEC EDGAR",
+    why: "Owned-graph source. Missing from this catalog means the registry did not emit it.",
+    dataClasses: ["company"],
+  },
+  openalex: {
+    name: "OpenAlex",
+    why: "Owned-graph source. Missing from this catalog means the registry did not emit it.",
+    dataClasses: ["company"],
+  },
+  "common-crawl": {
+    name: "Common Crawl",
+    why: "Owned-graph source. Missing from this catalog means the registry did not emit it.",
+    dataClasses: ["domain"],
+  },
+  "noro-fetch": {
+    name: "NORO web collector",
+    why: "Customer-directed fetch. Not a page corpus.",
+    dataClasses: ["domain"],
+  },
+  apollo: { name: "Apollo", why: "Premium people/contact fallback. Not a live owned-graph feed.", dataClasses: ["company"] },
+  coresignal: { name: "Coresignal", why: "Premium collect fallback. Not a live owned-graph feed.", dataClasses: ["company"] },
+  youtube: { name: "YouTube", why: "Not proven as a live company-graph source in this revision.", dataClasses: ["video"] },
+  brave: {
+    name: "Brave Search",
+    why: "Brave ToS forbid redistribute/resell of search results. Not wired as a NORO corpus source. NOT PROVEN.",
+    dataClasses: ["web.search"],
+  },
+  news: {
+    name: "News",
+    why: "news.search is catalogued as researching, not served. LEGAL_TERMS_UNVERIFIED. NOT PROVEN.",
+    dataClasses: ["news.search"],
+  },
+  "alpha-vantage": {
+    name: "Alpha Vantage",
+    why: "Not wired into the live source registry. NOT PROVEN. Credential presence would not change this.",
+    dataClasses: ["market"],
+  },
+  ipinfo: { name: "IPinfo", why: "Lite lookup only if configured. Not treated as company-graph proof.", dataClasses: ["geo"] },
+  meta: { name: "Meta", why: "Facebook/Instagram/Threads require app review. Not a live company-graph source.", dataClasses: ["social"] },
+};
+
+const FOCUS_ALIASES: Record<string, string[]> = {
+  brave: ["brave", "brave_search"],
+  news: ["news", "news.search"],
+  "alpha-vantage": ["alpha-vantage", "alphavantage", "alpha_vantage"],
+  ipinfo: ["ipinfo", "ipinfo-lite"],
+  meta: ["meta", "meta_facebook", "meta_instagram", "meta_threads"],
+  "noro-fetch": ["noro-fetch"],
+};
+
+function matchesFocus(cardId: string, focus: string) {
+  if (cardId === focus) return true;
+  const aliases = FOCUS_ALIASES[focus] ?? [focus];
+  return aliases.some((alias) => cardId === alias || cardId.startsWith(`${alias}_`) || cardId.includes(alias));
+}

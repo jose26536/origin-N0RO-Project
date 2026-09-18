@@ -90,10 +90,13 @@ describe("NORO AI-native product architecture", () => {
     });
     assert.ok(cards.every((c) => c.credentialIsNotProof === true));
     assert.ok(cards.some((c) => c.id === "sec-edgar"));
-    const apollo = cards.find((c) => c.id === "apollo" || c.name === "apollo");
+    const apollo = cards.find((c) => c.id === "apollo" || c.name === "Apollo" || c.name === "apollo");
     if (apollo?.credentialPresent) {
       assert.notEqual(apollo.status, "LIVE");
     }
+    assert.ok(cards.some((c) => /brave/i.test(c.id) || /brave/i.test(c.name)));
+    assert.ok(cards.some((c) => /news/i.test(c.id) || /news/i.test(c.name)));
+    assert.ok(cards.some((c) => /alpha/i.test(c.id) || /alpha/i.test(c.name)));
   });
 
   it("issues a 30-day path=/ session cookie", () => {

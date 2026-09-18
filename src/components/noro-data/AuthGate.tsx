@@ -43,28 +43,26 @@ export function AuthGate({
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-      <div>
-        <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--noro-accent)]">
-          {spec?.name ?? "NORO"}
-        </p>
-        <h1 className="mt-2 text-[2rem] font-black tracking-tight text-white sm:text-[2.5rem]">
-          {mode === "signup" ? "Create your NORO account" : "Welcome back"}
-        </h1>
-        <p className="mt-3 max-w-md text-[14px] leading-relaxed text-[#9b98a8]">
-          One identity for API, Leads and Intelligence. Same company graph. Session stays until you
-          sign out.
-        </p>
-        <p className="mt-4 text-[13px] text-[#6b7280]">
-          Or{" "}
-          <a href="/demo" className="text-[#c4b5fd] underline-offset-2 hover:underline">
-            try the interactive DEMO
-          </a>{" "}
-          without an account.
-        </p>
-      </div>
+    <div className="mx-auto max-w-xl px-5 py-10">
+      <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--noro-accent)]">
+        {spec?.name ?? "NORO"}
+      </p>
+      <h1 className="mt-2 text-[1.85rem] font-black tracking-tight text-white sm:text-[2.15rem]">
+        {mode === "signup" ? "Create your NORO account" : "Welcome back"}
+      </h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#9b98a8]">
+        One identity for API, Leads and Intelligence. Same company graph. Session stays until you
+        sign out.
+      </p>
+      <p className="mt-2 text-[13px] text-[#6b7280]">
+        Or{" "}
+        <a href="/demo" className="text-[#c4b5fd] underline-offset-2 hover:underline">
+          try the interactive DEMO
+        </a>{" "}
+        without an account.
+      </p>
       <form
-        className="rounded-2xl border border-white/10 bg-[#0e1118] p-5 sm:p-6"
+        className="mt-6 rounded-2xl border border-white/10 bg-[#0e1118] p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
