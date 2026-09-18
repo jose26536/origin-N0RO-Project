@@ -601,6 +601,7 @@ export function createKnowledgeStore() {
       relationships.push(row);
     },
     loadChange(row: IntelChange) {
+      if (changes.some((c) => c.id === row.id)) return;
       changes.push(row);
     },
     loadSignal(row: IntelSignal) {
