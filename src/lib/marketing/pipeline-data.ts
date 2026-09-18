@@ -55,14 +55,15 @@ export const NAV_LINKS: NavLink[] = [
   { href: "/data/intelligence", label: "Intelligence" },
   { href: "#pricing", label: "Pricing" },
   { href: "#noro-pay", label: "NORO Pay" },
+  { href: "#noro-card", label: "NORO Card" },
 ];
 
 export const HERO = {
   eyebrow: "NORO",
-  headlineBefore: "AI-native company intelligence.",
-  headlineAccent: "One graph. Three products.",
+  headlineBefore: "AI-native data and fintech infrastructure.",
+  headlineAccent: "NORO Data is available now.",
   subtext:
-    "NORO API, NORO Leads and NORO Intelligence share one canonical company graph. AI is native in each product — not a fourth app.",
+    "AVAILABLE NOW: NORO Data — API, Leads, and Intelligence on one canonical graph. COMING NEXT: NORO Pay and NORO Card in private beta.",
   primaryCta: "Try interactive demo",
   secondaryCta: "Start free",
   primaryHref: "/demo",
@@ -288,9 +289,9 @@ export const TRUSTED = {
 };
 
 export const CTA_BLOCK = {
-  title: "One graph. Three products.",
+  title: "NORO Data is live. Pay and Card are next.",
   subtext:
-    "Start with the interactive DEMO, then create an account for NORO API, Leads, or Intelligence.",
+    "Start with the interactive DEMO, then create an account for NORO API, Leads, or Intelligence. NORO Pay and NORO Card remain private beta — not live money or issuing.",
   primaryCta: "Try interactive demo",
   secondaryCta: "Start free",
 };

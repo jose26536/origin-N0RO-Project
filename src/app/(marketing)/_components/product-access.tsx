@@ -29,12 +29,19 @@ export default function ProductAccess() {
     <section className="py-16 sm:py-20" id="products">
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
         <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#a855f7]">
-          Three products
+          Available now · NORO Data
         </p>
         <h2 className="mt-3 max-w-3xl text-[2rem] font-extrabold tracking-tight text-white sm:text-[2.75rem]">
-          One data graph.
-          <span className="block text-[#c4c2d0]">Three ways to use it.</span>
+          Three Data products.
+          <span className="block text-[#c4c2d0]">API · Leads · Intelligence.</span>
         </h2>
+        <p className="mt-4 max-w-2xl text-[14px] text-[#9b98a8]">
+          NORO
+          {" "}
+          <span className="text-white">Data</span>
+          {" "}
+          is live. NORO Pay and NORO Card are coming next / private beta — not this workspace.
+        </p>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {PRODUCTS.map((product) => (
             <Link

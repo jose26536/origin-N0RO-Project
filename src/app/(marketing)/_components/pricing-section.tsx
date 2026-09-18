@@ -16,7 +16,8 @@ export default function PricingSection() {
         </h2>
         <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#9b98a8]">
           These are the current configured TEST list prices. Checkout, where enabled, is Stripe TEST
-          mode. Annual is shown as 12 × monthly for Intelligence and is not a separate Stripe price yet.
+          mode and monthly only. Annual is presentation-only until a yearly Stripe price exists — the
+          Annual toggle does not start checkout.
         </p>
         <div className="mt-6 flex gap-2">
           <button

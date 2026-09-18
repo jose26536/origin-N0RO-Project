@@ -431,7 +431,9 @@ describe("product UI launch positioning", () => {
   it("positions the public landing on NORO Data", () => {
     assert.equal(HERO.primaryCta, "Try interactive demo");
     assert.equal(HERO.secondaryCta, "Start free");
-    assert.match(HERO.headlineBefore, /AI-native company intelligence/i);
+    assert.match(HERO.headlineBefore, /AI-native data and fintech infrastructure/i);
+    assert.match(HERO.subtext, /NORO Pay/);
+    assert.match(HERO.subtext, /NORO Card/);
     assert.ok(NAV_LINKS.some((link) => link.href === "/demo"));
     assert.ok(NAV_LINKS.some((link) => link.href === "/data/api"));
     assert.ok(!NAV_LINKS.some((link) => /idea|start building|ask noro/i.test(link.label)));

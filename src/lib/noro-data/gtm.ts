@@ -1,4 +1,11 @@
 import { id, now, type NoroDataStore } from "./store";
+import {
+  campaignStatusAfterDraft,
+  detectSenderConfig,
+  sendWithConfiguredProvider,
+  SENDER_CONFIGURATION_REQUIRED,
+  type CampaignLifecycleStatus,
+} from "./sender";
 
 export type SequenceStep = {
   id: string;
@@ -13,14 +20,28 @@ export type CampaignRecord = {
   accountId: string;
   name: string;
   listId: string | null;
-  status: "draft" | "paused";
+  status: CampaignLifecycleStatus;
   timezone: string;
   sendWindow: string;
   stopOnReply: true;
-  senderConnected: false;
+  senderConnected: boolean;
   steps: SequenceStep[];
   createdAt: string;
+  scheduledAt: string | null;
+  sentAt: string | null;
+  failedAt: string | null;
+  lastError: string | null;
   note: string;
+};
+
+export type InboxThread = {
+  id: string;
+  campaignId: string;
+  companyName: string;
+  from: string;
+  snippet: string;
+  at: string;
+  demo?: boolean;
 };
 
 export type PipelineColumn = "discovered" | "enriched" | "contacted" | "replied" | "won";
@@ -34,7 +55,7 @@ export type PipelineCard = {
 };
 
 const NOTE =
-  "Cold email stays draft until a sender is connected. NORO does not invent sends, replies, or verified contacts.";
+  "Cold email stays DRAFT/READY until a sender is connected. NORO does not invent sends, replies, or verified contacts.";
 
 function campaignsKey(accountId: string) {
   return `gtm:campaigns:${accountId}`;
@@ -42,6 +63,14 @@ function campaignsKey(accountId: string) {
 
 function pipelineKey(accountId: string) {
   return `gtm:pipeline:${accountId}`;
+}
+
+function inboxKey(accountId: string) {
+  return `gtm:inbox:${accountId}`;
+}
+
+function eventsKey(accountId: string) {
+  return `gtm:events:${accountId}`;
 }
 
 export function defaultSequence(): SequenceStep[] {
@@ -81,10 +110,46 @@ export function aiAssistedSequenceDraft(companyHint?: string): SequenceStep[] {
   ];
 }
 
+function hasEmailStep(steps: SequenceStep[]) {
+  return steps.some((s) => s.type === "email" && s.subject.trim().length > 0);
+}
+
+function normalizeCampaign(row: CampaignRecord, senderConnected: boolean): CampaignRecord {
+  const legacy = String(row.status ?? "DRAFT").toUpperCase();
+  const mapped: CampaignLifecycleStatus =
+    legacy === "READY" ||
+    legacy === "SCHEDULED" ||
+    legacy === "SENT" ||
+    legacy === "FAILED" ||
+    legacy === "REPLIED"
+      ? (legacy as CampaignLifecycleStatus)
+      : "DRAFT";
+  const status =
+    mapped === "SENT" || mapped === "FAILED" || mapped === "REPLIED" || mapped === "SCHEDULED"
+      ? mapped
+      : campaignStatusAfterDraft({
+          listId: row.listId,
+          hasEmailStep: hasEmailStep(row.steps ?? []),
+          senderConnected,
+        });
+  return {
+    ...row,
+    status,
+    senderConnected,
+    stopOnReply: true,
+    scheduledAt: row.scheduledAt ?? null,
+    sentAt: row.sentAt ?? null,
+    failedAt: row.failedAt ?? null,
+    lastError: row.lastError ?? null,
+    note: NOTE,
+  };
+}
+
 export async function listCampaigns(store: NoroDataStore, accountId: string): Promise<CampaignRecord[]> {
   const row = await store.getIdempotentResponse(accountId, campaignsKey(accountId));
   const list = Array.isArray(row?.campaigns) ? (row.campaigns as CampaignRecord[]) : [];
-  return list;
+  const senderConnected = detectSenderConfig().configured;
+  return list.map((c) => normalizeCampaign(c, senderConnected));
 }
 
 export async function saveCampaigns(store: NoroDataStore, accountId: string, campaigns: CampaignRecord[]) {
@@ -97,18 +162,27 @@ export async function createCampaign(
   input: { name: string; listId?: string | null },
 ): Promise<CampaignRecord> {
   const campaigns = await listCampaigns(store, accountId);
+  const senderConnected = detectSenderConfig().configured;
   const record: CampaignRecord = {
     id: id("camp"),
     accountId,
     name: input.name.slice(0, 80) || "Untitled campaign",
     listId: input.listId ?? null,
-    status: "draft",
+    status: campaignStatusAfterDraft({
+      listId: input.listId ?? null,
+      hasEmailStep: false,
+      senderConnected,
+    }),
     timezone: "Europe/London",
     sendWindow: "09:00–17:00",
     stopOnReply: true,
-    senderConnected: false,
+    senderConnected,
     steps: defaultSequence(),
     createdAt: now(),
+    scheduledAt: null,
+    sentAt: null,
+    failedAt: null,
+    lastError: null,
     note: NOTE,
   };
   campaigns.unshift(record);
@@ -125,10 +199,128 @@ export async function updateCampaign(
   const campaigns = await listCampaigns(store, accountId);
   const idx = campaigns.findIndex((c) => c.id === campaignId);
   if (idx < 0) return null;
-  const next = { ...campaigns[idx]!, ...patch, senderConnected: false as const, status: "draft" as const, note: NOTE };
+  const senderConnected = detectSenderConfig().configured;
+  const merged = { ...campaigns[idx]!, ...patch };
+  const next = normalizeCampaign(merged, senderConnected);
   campaigns[idx] = next;
   await saveCampaigns(store, accountId, campaigns);
   return next;
+}
+
+export async function scheduleCampaign(
+  store: NoroDataStore,
+  accountId: string,
+  campaignId: string,
+): Promise<
+  | { ok: true; campaign: CampaignRecord }
+  | { ok: false; code: typeof SENDER_CONFIGURATION_REQUIRED; campaign: CampaignRecord | null; error: string }
+> {
+  const campaigns = await listCampaigns(store, accountId);
+  const idx = campaigns.findIndex((c) => c.id === campaignId);
+  const campaign = idx >= 0 ? campaigns[idx]! : null;
+  const sender = detectSenderConfig();
+  if (!sender.configured) {
+    return {
+      ok: false,
+      code: SENDER_CONFIGURATION_REQUIRED,
+      campaign,
+      error: "No sender is connected. Scheduling stays disabled.",
+    };
+  }
+  if (!campaign) {
+    return {
+      ok: false,
+      code: SENDER_CONFIGURATION_REQUIRED,
+      campaign: null,
+      error: "Campaign not found.",
+    };
+  }
+  const next: CampaignRecord = {
+    ...campaign,
+    status: "SCHEDULED",
+    scheduledAt: now(),
+    senderConnected: true,
+  };
+  campaigns[idx] = next;
+  await saveCampaigns(store, accountId, campaigns);
+  return { ok: true, campaign: next };
+}
+
+export async function sendCampaign(
+  store: NoroDataStore,
+  accountId: string,
+  campaignId: string,
+  recipient?: { to?: string; subject?: string; body?: string },
+): Promise<
+  | { ok: true; campaign: CampaignRecord; messageId: string }
+  | {
+      ok: false;
+      code: typeof SENDER_CONFIGURATION_REQUIRED;
+      campaign: CampaignRecord | null;
+      error: string;
+    }
+> {
+  const campaigns = await listCampaigns(store, accountId);
+  const idx = campaigns.findIndex((c) => c.id === campaignId);
+  const campaign = idx >= 0 ? campaigns[idx]! : null;
+  const firstEmail = campaign?.steps.find((s) => s.type === "email");
+  const result = await sendWithConfiguredProvider({
+    to: recipient?.to ?? "",
+    subject: recipient?.subject ?? firstEmail?.subject ?? "",
+    body: recipient?.body ?? firstEmail?.body ?? "",
+  });
+  if (!result.ok) {
+    if (campaign) {
+      campaigns[idx] = {
+        ...campaign,
+        lastError: result.error,
+      };
+      await saveCampaigns(store, accountId, campaigns);
+    }
+    return {
+      ok: false,
+      code: SENDER_CONFIGURATION_REQUIRED,
+      campaign,
+      error: result.error,
+    };
+  }
+  const next: CampaignRecord = {
+    ...campaign!,
+    status: "SENT",
+    sentAt: now(),
+    senderConnected: true,
+    lastError: null,
+  };
+  campaigns[idx] = next;
+  await saveCampaigns(store, accountId, campaigns);
+  const events = await listDeliveryEvents(store, accountId);
+  events.unshift({
+    id: id("evt"),
+    campaignId,
+    type: "sent",
+    at: now(),
+    messageId: result.messageId,
+  });
+  await store.putIdempotentResponse(accountId, eventsKey(accountId), { events });
+  return { ok: true, campaign: next, messageId: result.messageId };
+}
+
+export async function listInbox(store: NoroDataStore, accountId: string): Promise<InboxThread[]> {
+  const row = await store.getIdempotentResponse(accountId, inboxKey(accountId));
+  return Array.isArray(row?.threads) ? (row.threads as InboxThread[]) : [];
+}
+
+export type DeliveryEvent = {
+  id: string;
+  campaignId: string;
+  type: "sent" | "failed" | "replied";
+  at: string;
+  messageId?: string;
+};
+
+export async function listDeliveryEvents(store: NoroDataStore, accountId: string): Promise<DeliveryEvent[]> {
+  const row = await store.getIdempotentResponse(accountId, eventsKey(accountId));
+  return Array.isArray(row?.events) ? (row.events as DeliveryEvent[]) : [];
 }
 
 export async function listPipeline(store: NoroDataStore, accountId: string): Promise<PipelineCard[]> {

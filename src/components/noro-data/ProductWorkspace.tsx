@@ -53,15 +53,39 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   const [profile, setProfile] = useState<CompanyDetail | null>(null);
   const [campaigns, setCampaigns] = useState<CampaignRecord[]>([]);
   const [pipeline, setPipeline] = useState<Array<{ id: string; companyId: string; name: string; column: string }>>([]);
+  const [inbox, setInbox] = useState<Array<{ id: string; companyName: string; snippet: string; at: string }>>([]);
+  const [sender, setSender] = useState<{
+    senderConnected: boolean;
+    code: string;
+    note: string;
+    provider: string | null;
+  } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (product !== "leads") return;
     void post({ action: "gtm_list" }).then((json) => {
-      const result = json.result as { campaigns?: CampaignRecord[]; pipeline?: typeof pipeline } | undefined;
+      const result = json.result as {
+        campaigns?: CampaignRecord[];
+        pipeline?: typeof pipeline;
+        inbox?: typeof inbox;
+        senderConnected?: boolean;
+        sender?: { senderConnected: boolean; code: string; note: string; provider: string | null };
+        note?: string;
+      } | undefined;
       if (result?.campaigns) setCampaigns(result.campaigns);
       if (result?.pipeline) setPipeline(result.pipeline);
+      if (result?.inbox) setInbox(result.inbox);
+      if (result?.sender) setSender(result.sender);
+      else if (result) {
+        setSender({
+          senderConnected: Boolean(result.senderConnected),
+          code: result.senderConnected ? "ok" : "SENDER_CONFIGURATION_REQUIRED",
+          note: result.note ?? "",
+          provider: null,
+        });
+      }
     });
   }, [product, post]);
 
@@ -157,9 +181,20 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       {product === "leads" && tab === "people" ? (
-        <EmptyState
-          title="People are on demand"
-          body="NORO does not guess emails or phone numbers. Paid enrichment requires confirmation and prepaid credits. No people were fabricated."
+        <PeoplePanel
+          companyId={searchParams.get("company")}
+          onEnrich={async (confirmPaid) => {
+            const company = searchParams.get("company");
+            return post({
+              action: "premium_enrich",
+              endpoint: "people.enrich",
+              confirmPaid,
+              companyId: company,
+              entityId: company,
+              name: profile?.name,
+              domain: profile?.domain,
+            });
+          }}
         />
       ) : null}
 
@@ -176,21 +211,53 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       {product === "leads" && tab === "campaigns" ? (
         <CampaignsPanel
           campaigns={campaigns}
+          lists={snap?.lists ?? []}
           active={activeCampaign}
+          sender={sender}
           onCreate={() => void createCampaignFrom("New campaign")}
           onSelect={setActiveCampaign}
           onChange={(next) => {
             setActiveCampaign(next);
-            void post({ action: "gtm_update", campaignId: next.id, name: next.name, steps: next.steps });
+            void post({
+              action: "gtm_update",
+              campaignId: next.id,
+              name: next.name,
+              listId: next.listId,
+              steps: next.steps,
+            });
           }}
+          onConnect={async () => {
+            const json = await post({ action: "sender_verify" });
+            const result = json.result as typeof sender;
+            if (result) setSender(result);
+            return json;
+          }}
+          onSchedule={async (campaignId) => post({ action: "gtm_schedule", campaignId })}
+          onSend={async (campaignId) => post({ action: "gtm_send", campaignId })}
         />
       ) : null}
 
       {product === "leads" && tab === "inbox" ? (
-        <EmptyState
-          title="Inbox is empty"
-          body="Replies appear when a connected sender receives mail. No sender is connected, so nothing is invented here."
-        />
+        inbox.length ? (
+          <ul className="space-y-2">
+            {inbox.map((thread) => (
+              <li key={thread.id} className="rounded-xl border border-white/[0.08] p-4">
+                <p className="text-[14px] font-semibold text-white">{thread.companyName}</p>
+                <p className="mt-1 text-[13px] text-[#9b98a8]">{thread.snippet}</p>
+                <p className="mt-2 text-[11px] text-[#6b7280]">{thread.at.slice(0, 19)}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title="Inbox is empty"
+            body={
+              sender?.code === "SENDER_CONFIGURATION_REQUIRED"
+                ? "SENDER_CONFIGURATION_REQUIRED. Replies appear when a connected sender receives mail. No mailbox is configured, so nothing is invented here."
+                : "Replies appear when a connected sender receives mail. Stop-on-reply is on for campaigns."
+            }
+          />
+        )
       ) : null}
 
       {product === "leads" && tab === "pipeline" ? (
@@ -361,19 +428,84 @@ function ListsPanel() {
   );
 }
 
+function PeoplePanel({
+  companyId,
+  onEnrich,
+}: {
+  companyId: string | null;
+  onEnrich: (confirmPaid: boolean) => Promise<{ ok?: boolean; result?: unknown; error?: unknown }>;
+}) {
+  const [estimate, setEstimate] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="space-y-4">
+      <EmptyState
+        title="People are on demand"
+        body="NORO does not guess emails or phone numbers. When a contact is unavailable, that is shown honestly. Paid enrichment is an explicit, customer-funded action."
+      />
+      <DataPanel title="Enrich" kicker={companyId ? `Company ${companyId}` : "No company selected"}>
+        <p className="text-[13px] text-[#9b98a8]">
+          Open a company from Discover, then preview cost before any provider call. Confirming spends prepaid credits.
+        </p>
+        {error ? <p className="mt-2 text-[13px] text-rose-300">{error}</p> : null}
+        {estimate ? (
+          <pre className="mt-3 max-h-56 overflow-auto rounded-lg bg-black/40 p-3 font-mono text-[11px] text-[#c4c2d0]">
+            {estimate}
+          </pre>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <NdButton
+            variant="secondary"
+            disabled={!companyId}
+            onClick={async () => {
+              setError(null);
+              const json = await onEnrich(false);
+              setEstimate(JSON.stringify(json.result ?? json, null, 2).slice(0, 4000));
+            }}
+          >
+            Preview enrichment cost
+          </NdButton>
+          <NdButton
+            disabled={!companyId}
+            onClick={async () => {
+              setError(null);
+              const json = await onEnrich(true);
+              if (!json.ok) setError(String(json.error ?? "Enrichment did not run. No contacts were invented."));
+              setEstimate(JSON.stringify(json.result ?? json, null, 2).slice(0, 4000));
+            }}
+          >
+            Confirm paid enrich
+          </NdButton>
+        </div>
+      </DataPanel>
+    </div>
+  );
+}
+
 function CampaignsPanel({
   campaigns,
+  lists,
   active,
+  sender,
   onCreate,
   onSelect,
   onChange,
+  onConnect,
+  onSchedule,
+  onSend,
 }: {
   campaigns: CampaignRecord[];
+  lists: Array<{ id: string; name: string }>;
   active: CampaignRecord | null;
+  sender: { senderConnected: boolean; code: string; note: string; provider: string | null } | null;
   onCreate: () => void;
   onSelect: (c: CampaignRecord) => void;
   onChange: (c: CampaignRecord) => void;
+  onConnect: () => Promise<unknown>;
+  onSchedule: (campaignId: string) => Promise<{ ok?: boolean; error?: unknown; code?: unknown }>;
+  onSend: (campaignId: string) => Promise<{ ok?: boolean; error?: unknown; code?: unknown }>;
 }) {
+  const [actionNote, setActionNote] = useState<string | null>(null);
   return (
     <div className="grid gap-4 lg:grid-cols-[0.4fr_1fr]">
       <div>
@@ -383,6 +515,11 @@ function CampaignsPanel({
             New
           </NdButton>
         </div>
+        <p className="mt-2 text-[12px] text-[#6b7280]">
+          {sender?.senderConnected
+            ? `Sender ${sender.provider ?? "connected"}`
+            : "SENDER_CONFIGURATION_REQUIRED"}
+        </p>
         <ul className="mt-3 space-y-2">
           {campaigns.map((c) => (
             <li key={c.id}>
@@ -393,20 +530,41 @@ function CampaignsPanel({
               >
                 {c.name}
                 <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
-                  {c.status} · sender not connected
+                  {c.status}
+                  {c.senderConnected ? "" : " · sender not connected"}
                 </span>
               </button>
             </li>
           ))}
         </ul>
         {campaigns.length === 0 ? (
-          <p className="mt-4 text-[13px] text-[#6b7280]">Create a campaign from Discover or here. Sends stay draft without a sender.</p>
+          <p className="mt-4 text-[13px] text-[#6b7280]">
+            Create a campaign from Discover or here. Lifecycle: DRAFT · READY · SCHEDULED · SENT · FAILED · REPLIED.
+          </p>
         ) : null}
       </div>
       {active ? (
-        <SequenceEditor campaign={active} onChange={onChange} />
+        <SequenceEditor
+          campaign={active}
+          lists={lists}
+          sender={sender}
+          actionNote={actionNote}
+          onChange={onChange}
+          onConnect={async () => {
+            await onConnect();
+            setActionNote(sender?.note ?? "Sender verification completed.");
+          }}
+          onSchedule={async () => {
+            const json = await onSchedule(active.id);
+            setActionNote(json.ok ? "Scheduled." : String(json.error ?? json.code ?? "SENDER_CONFIGURATION_REQUIRED"));
+          }}
+          onSend={async () => {
+            const json = await onSend(active.id);
+            setActionNote(json.ok ? "Sent." : String(json.error ?? json.code ?? "SENDER_CONFIGURATION_REQUIRED"));
+          }}
+        />
       ) : (
-        <EmptyState title="Select a campaign" body="Sequence: Email → Wait → Follow-up. Merge variables {{company}} and {{first_name}} are allowed. No live send." />
+        <EmptyState title="Select a campaign" body="Sequence: Email → Wait → Follow-up. Merge variables {{company}} and {{first_name}} are allowed. No live send without a sender." />
       )}
     </div>
   );
@@ -414,20 +572,49 @@ function CampaignsPanel({
 
 function SequenceEditor({
   campaign,
+  lists,
+  sender,
+  actionNote,
   onChange,
+  onConnect,
+  onSchedule,
+  onSend,
 }: {
   campaign: CampaignRecord;
+  lists: Array<{ id: string; name: string }>;
+  sender: { senderConnected: boolean; code: string; note: string; provider: string | null } | null;
+  actionNote: string | null;
   onChange: (c: CampaignRecord) => void;
+  onConnect: () => void;
+  onSchedule: () => void;
+  onSend: () => void;
 }) {
   function patchStep(i: number, patch: Partial<SequenceStep>) {
     const steps = campaign.steps.map((s, idx) => (idx === i ? { ...s, ...patch } : s));
     onChange({ ...campaign, steps });
   }
+  const sendBlocked = !sender?.senderConnected;
   return (
     <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0e1118] p-4">
       <NdInput value={campaign.name} onChange={(e) => onChange({ ...campaign, name: e.target.value })} />
+      <label className="block text-[12px] text-[#9b98a8]">
+        NORO list
+        <select
+          className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-[13px] text-white"
+          value={campaign.listId ?? ""}
+          onChange={(e) => onChange({ ...campaign, listId: e.target.value || null })}
+        >
+          <option value="">Select a saved list</option>
+          {lists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <p className="text-[12px] text-[#9b98a8]">
-        Timezone {campaign.timezone} · window {campaign.sendWindow} · stop-on-reply. {campaign.note}
+        Status {campaign.status} · timezone {campaign.timezone} · window {campaign.sendWindow} · stop-on-reply.{" "}
+        {campaign.note}
       </p>
       {campaign.steps.map((step, i) => (
         <div key={step.id} className="rounded-xl border border-white/[0.06] p-3">
@@ -459,15 +646,26 @@ function SequenceEditor({
           )}
         </div>
       ))}
+      {actionNote ? <p className="text-[12px] text-amber-200">{actionNote}</p> : null}
       <div className="flex flex-wrap gap-2">
+        <NdButton variant="secondary" onClick={onConnect}>
+          Connect sender
+        </NdButton>
         <NdButton
           variant="secondary"
           onClick={() => onChange({ ...campaign, steps: aiAssistedSequenceDraft(campaign.name) })}
         >
           Draft with NORO AI
         </NdButton>
-        <NdButton disabled title="No sender connected">
-          Send is unavailable
+        <NdButton variant="secondary" onClick={onSchedule} title={sendBlocked ? "SENDER_CONFIGURATION_REQUIRED" : "Schedule"}>
+          Schedule
+        </NdButton>
+        <NdButton
+          disabled={sendBlocked}
+          title={sendBlocked ? "SENDER_CONFIGURATION_REQUIRED" : "Send"}
+          onClick={onSend}
+        >
+          {sendBlocked ? "SENDER_CONFIGURATION_REQUIRED" : "Send"}
         </NdButton>
       </div>
     </div>
@@ -598,7 +796,7 @@ export function BillingBoard() {
           </ul>
           <NdButton
             className="mt-4"
-            disabled={!billing?.configured}
+            disabled={!billing?.configured || interval === "year"}
             onClick={async () => {
               const res = await fetch("/api/noro-data/billing/checkout", {
                 method: "POST",
@@ -610,7 +808,11 @@ export function BillingBoard() {
               if (json.url) window.location.href = json.url;
             }}
           >
-            {billing?.configured ? "Checkout TEST pack" : "Checkout unavailable"}
+            {interval === "year"
+              ? "Annual checkout unavailable"
+              : billing?.configured
+                ? "Checkout TEST pack"
+                : "Checkout unavailable"}
           </NdButton>
         </DataPanel>
         <DataPanel title="NORO Leads" kicker="Usage">
@@ -669,6 +871,9 @@ export function ProductSelector() {
             );
           })}
         </div>
+        <p className="mt-8 max-w-xl text-[13px] text-[#6b7280]">
+          NORO Pay and NORO Card are coming next in private beta. They are not part of this Data workspace.
+        </p>
       </main>
     </AuthGate>
   );

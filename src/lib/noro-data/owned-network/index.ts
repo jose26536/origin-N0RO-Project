@@ -12,4 +12,5 @@ export { getOrchestrator } from "./agents/orchestrator";
 export { parseIntent } from "./agents/intent";
 export { classifyCompany } from "./agents/classify";
 export { ensureOwnedCorpusReady } from "./persist";
+export { heartbeatGreenSources } from "./heartbeat";
 export { startOwnedIngest, ingestSnapshot } from "./ingest-runtime";

@@ -366,16 +366,30 @@ async function postConsole(request: NextRequest) {
   }
 
   if (action === "gtm_list") {
-    const { listCampaigns, listPipeline } = await import("@/lib/noro-data/gtm");
+    const { listCampaigns, listPipeline, listInbox, listDeliveryEvents } = await import("@/lib/noro-data/gtm");
+    const { publicSenderSnapshot } = await import("@/lib/noro-data/sender");
+    const sender = publicSenderSnapshot();
     return NextResponse.json({
       ok: true,
       result: {
         campaigns: await listCampaigns(store, accountId),
         pipeline: await listPipeline(store, accountId),
-        senderConnected: false,
-        inbox: [] as unknown[],
-        note: "No sender is connected. Inbox and sends stay empty until a real mailbox exists.",
+        inbox: await listInbox(store, accountId),
+        events: await listDeliveryEvents(store, accountId),
+        senderConnected: sender.senderConnected,
+        sender: sender,
+        note: sender.note,
       },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "sender_verify") {
+    const { verifySender, publicSenderSnapshot } = await import("@/lib/noro-data/sender");
+    const verified = await verifySender();
+    return NextResponse.json({
+      ok: verified.ok,
+      result: { ...verified, ...publicSenderSnapshot() },
       ...(await consoleSnapshot(accountId)),
     });
   }
@@ -398,6 +412,88 @@ async function postConsole(request: NextRequest) {
     });
     if (!campaign) return jsonError("Campaign not found", 404);
     return NextResponse.json({ ok: true, result: { campaign }, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "gtm_schedule") {
+    const { scheduleCampaign } = await import("@/lib/noro-data/gtm");
+    const result = await scheduleCampaign(store, accountId, String(body.campaignId ?? ""));
+    return NextResponse.json({
+      ok: result.ok,
+      result,
+      code: result.ok ? undefined : result.code,
+      error: result.ok ? undefined : result.error,
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "gtm_send") {
+    const { sendCampaign } = await import("@/lib/noro-data/gtm");
+    const to = String(body.to ?? "").trim();
+    if (to && !to.includes("@")) return jsonError("Recipient must be a real address. NORO does not invent emails.");
+    const result = await sendCampaign(store, accountId, String(body.campaignId ?? ""), {
+      to,
+      subject: body.subject ? String(body.subject) : undefined,
+      body: body.body ? String(body.body) : undefined,
+    });
+    if (!result.ok && !to) {
+      return NextResponse.json({
+        ok: false,
+        result,
+        code: result.code,
+        error: result.error,
+        ...(await consoleSnapshot(accountId)),
+      });
+    }
+    return NextResponse.json({
+      ok: result.ok,
+      result,
+      code: result.ok ? undefined : result.code,
+      error: result.ok ? undefined : result.error,
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "premium_enrich") {
+    const confirmPaid = Boolean(body.confirmPaid);
+    const endpoint = String(body.endpoint ?? "people.enrich");
+    const { runPremiumEnrichment } = await import("@/lib/noro-data/premium");
+    const { createApolloProvider } = await import("@/lib/noro-data/providers/apollo");
+    const key = await store.findActiveKey(accountId);
+    if (!key) return jsonError("Issue an API key first");
+    const result = await runPremiumEnrichment({
+      store,
+      accountId,
+      keyId: key.id,
+      requestId: `enrich_${Date.now()}`,
+      endpoint,
+      provider: createApolloProvider(),
+      input: {
+        action: endpoint,
+        name: body.name,
+        domain: body.domain,
+        company: body.company,
+        title: body.title,
+      },
+      catalogCredits: 28,
+      confirmPaid,
+    });
+    if (result.ok && confirmPaid) {
+      const { upsertPipelineCard } = await import("@/lib/noro-data/gtm");
+      const companyId = String(body.companyId ?? body.entityId ?? body.domain ?? "").trim();
+      if (companyId) {
+        await upsertPipelineCard(store, accountId, {
+          id: companyId,
+          companyId,
+          name: String(body.name ?? companyId).slice(0, 120),
+          column: "enriched",
+        });
+      }
+    }
+    return NextResponse.json({
+      ok: result.ok,
+      result,
+      ...(await consoleSnapshot(accountId)),
+    });
   }
 
   if (action === "pipeline_upsert") {

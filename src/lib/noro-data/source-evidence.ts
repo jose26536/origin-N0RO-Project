@@ -20,6 +20,14 @@ export type EvidenceSourceCard = {
   dataClasses: string[];
   commercialUseAllowed: boolean;
   storageAllowed: boolean;
+  lastSuccess?: string | null;
+  contribution?: string;
+  auth?: string;
+  realCall?: boolean;
+  usefulData?: boolean;
+  costOrQuota?: string;
+  storagePolicy?: string;
+  redistributionPolicy?: string;
 };
 
 function registryStatus(row: SourceRegistryRow): EvidenceStatus {
@@ -120,7 +128,44 @@ export function evidenceSourceCatalog(env: NodeJS.ProcessEnv = process.env): Evi
       storageAllowed: false,
     });
   }
-  return combined;
+  return overlayProbeResults(combined, []);
+}
+
+export function overlayProbeResults(
+  cards: EvidenceSourceCard[],
+  probes: Array<{
+    id: string;
+    FINAL_STATUS: EvidenceStatus;
+    contribution: string;
+    LAST_SUCCESS: string | null;
+    note: string;
+    AUTH: string;
+    REAL_CALL: boolean;
+    USEFUL_DATA: boolean;
+    COST_OR_QUOTA: string;
+    STORAGE_POLICY_STATUS: string;
+    REDISTRIBUTION_POLICY_STATUS: string;
+    NORO_USE_CASE: string;
+  }>,
+): EvidenceSourceCard[] {
+  if (!probes.length) return cards;
+  return cards.map((card) => {
+    const probe = probes.find((p) => matchesFocus(card.id, p.id) || matchesFocus(p.id, card.id) || card.id === p.id);
+    if (!probe) return card;
+    return {
+      ...card,
+      status: probe.FINAL_STATUS,
+      why: `${probe.NORO_USE_CASE} ${probe.contribution} ${probe.note}`.trim(),
+      lastSuccess: probe.LAST_SUCCESS,
+      contribution: probe.contribution,
+      auth: probe.AUTH,
+      realCall: probe.REAL_CALL,
+      usefulData: probe.USEFUL_DATA,
+      costOrQuota: probe.COST_OR_QUOTA,
+      storagePolicy: probe.STORAGE_POLICY_STATUS,
+      redistributionPolicy: probe.REDISTRIBUTION_POLICY_STATUS,
+    };
+  });
 }
 
 export const SOURCE_FOCUS_IDS = [

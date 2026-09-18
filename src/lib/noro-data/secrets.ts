@@ -59,3 +59,22 @@ export function braveSearchApiKeyFromEnv(env: NodeJS.ProcessEnv = process.env): 
 export function ipinfoTokenPresent(env: NodeJS.ProcessEnv = process.env): boolean {
   return presentSecret(env.IPINFO_LITE_TOKEN, 8) != null;
 }
+
+export function newsApiKeyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
+  return presentSecret(env.NEWS_API_KEY, 8);
+}
+
+export function alphaVantageApiKeyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
+  return presentSecret(env.ALPHA_VANTAGE_API_KEY, 8);
+}
+
+export function openAlexApiKeyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
+  return presentSecret(env.OPENALEX_API_KEY, 8);
+}
+
+export function metaAppCredentialsPresent(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (
+    presentSecret(env.META_APP_ID || env.FACEBOOK_APP_ID, 5) != null &&
+    presentSecret(env.META_APP_SECRET || env.FACEBOOK_APP_SECRET, 8) != null
+  );
+}

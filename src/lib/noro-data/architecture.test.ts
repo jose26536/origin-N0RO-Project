@@ -70,7 +70,7 @@ describe("NORO AI-native product architecture", () => {
     const account = await store.createAccount("gtm@example.com");
     const campaign = await createCampaign(store, account.id, { name: "Outbound" });
     assert.equal(campaign.senderConnected, false);
-    assert.equal(campaign.status, "draft");
+    assert.equal(campaign.status, "DRAFT");
     assert.deepEqual(
       defaultSequence().map((s) => s.type),
       ["email", "wait", "email"],
