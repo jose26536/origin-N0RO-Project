@@ -4,6 +4,7 @@
  * Prisma 6 `db execute` + prisma.config.ts is unreliable on Fly.
  * Never prints connection strings.
  */
+/* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require("fs");
 const path = require("path");
 const { PrismaClient } = require("@prisma/client");
