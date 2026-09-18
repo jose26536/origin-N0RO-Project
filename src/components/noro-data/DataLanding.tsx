@@ -74,7 +74,7 @@ export function DataLanding() {
             NORO Data
           </p>
           <h1 className="mt-2 text-[2.1rem] font-black tracking-tight text-white sm:text-[2.6rem]">
-            The world's companies, connected.
+            The world&apos;s companies, connected.
           </h1>
           <p className="mt-2 max-w-2xl text-[14px] text-[#9b98a8]">
             Command center over the owned NORO graph. Empty panels stay empty. Nothing is invented.

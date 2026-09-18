@@ -85,9 +85,7 @@ export function FreshnessBadge({ value }: { value: string | null | undefined }) 
   if (!value) return <span className="text-[12px] text-[#6b7280]">Not verified</span>;
   const ts = Date.parse(value);
   if (Number.isNaN(ts)) return <span className="font-mono text-[12px] text-[#9b98a8]">{value}</span>;
-  const hours = (Date.now() - ts) / 3_600_000;
-  const label = hours < 24 ? `${Math.max(1, Math.round(hours))}h` : `${Math.max(1, Math.round(hours / 24))}d`;
-  return <span className="font-mono text-[12px] text-[#9b98a8]">{label}</span>;
+  return <span className="font-mono text-[12px] text-[#9b98a8]">{value.slice(0, 10)}</span>;
 }
 
 export function CompanyRow({

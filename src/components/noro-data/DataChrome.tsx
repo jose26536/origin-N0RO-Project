@@ -7,19 +7,25 @@ import { useState } from "react";
 import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
 import { ndCls } from "./ui";
 
-const NAV = [
-  { href: "/data", label: "Overview", match: (p: string, tab: string | null) => p === "/data" },
-  { href: "/data/leads?tab=ask", label: "Ask NORO", match: (p: string, tab: string | null) => tab === "ask" },
-  { href: "/data/leads?tab=companies", label: "Companies", match: (p: string, tab: string | null) => p === "/data/leads" && tab === "companies" },
-  { href: "/data/leads", label: "Leads", match: (p: string, tab: string | null) => p === "/data/leads" && tab !== "ask" && tab !== "companies" },
-  { href: "/data/intelligence", label: "Intelligence", match: (p: string, tab: string | null) => p.startsWith("/data/intelligence") && tab !== "signals" && tab !== "watchlists" },
-  { href: "/data/intelligence?tab=signals", label: "Signals", match: (p: string, tab: string | null) => p.startsWith("/data/intelligence") && tab === "signals" },
-  { href: "/data/intelligence?tab=watchlists", label: "Watchlists", match: (p: string, tab: string | null) => p.startsWith("/data/intelligence") && tab === "watchlists" },
-  { href: "/data/api?tab=explorer", label: "API Playground", match: (p: string, tab: string | null) => p.startsWith("/data/api") && tab === "explorer" },
-  { href: "/data/api?tab=usage", label: "Usage", match: (p: string, tab: string | null) => p.startsWith("/data/api") && tab === "usage" },
-  { href: "/data/sources", label: "Sources", match: (p: string) => p.startsWith("/data/sources") },
-  { href: "/data/api?tab=billing", label: "Billing", match: (p: string, tab: string | null) => tab === "billing" },
-] as const;
+type NavItem = {
+  href: string;
+  label: string;
+  match: (pathname: string, tab: string | null) => boolean;
+};
+
+const NAV: NavItem[] = [
+  { href: "/data", label: "Overview", match: (pathname) => pathname === "/data" },
+  { href: "/data/leads?tab=ask", label: "Ask NORO", match: (_pathname, tab) => tab === "ask" },
+  { href: "/data/leads?tab=companies", label: "Companies", match: (pathname, tab) => pathname === "/data/leads" && tab === "companies" },
+  { href: "/data/leads", label: "Leads", match: (pathname, tab) => pathname === "/data/leads" && tab !== "ask" && tab !== "companies" },
+  { href: "/data/intelligence", label: "Intelligence", match: (pathname, tab) => pathname.startsWith("/data/intelligence") && tab !== "signals" && tab !== "watchlists" },
+  { href: "/data/intelligence?tab=signals", label: "Signals", match: (pathname, tab) => pathname.startsWith("/data/intelligence") && tab === "signals" },
+  { href: "/data/intelligence?tab=watchlists", label: "Watchlists", match: (pathname, tab) => pathname.startsWith("/data/intelligence") && tab === "watchlists" },
+  { href: "/data/api?tab=explorer", label: "API Playground", match: (pathname, tab) => pathname.startsWith("/data/api") && tab === "explorer" },
+  { href: "/data/api?tab=usage", label: "Usage", match: (pathname, tab) => pathname.startsWith("/data/api") && tab === "usage" },
+  { href: "/data/sources", label: "Sources", match: (pathname) => pathname.startsWith("/data/sources") },
+  { href: "/data/api?tab=billing", label: "Billing", match: (_pathname, tab) => tab === "billing" },
+];
 
 function active(href: string, pathname: string, tab: string | null) {
   const item = NAV.find((n) => n.href === href);
@@ -76,7 +82,7 @@ export function DataChrome({ children }: { children: React.ReactNode }) {
               <NoroWordmark size={24} />
             </div>
             <p className="hidden min-w-0 truncate text-[13px] text-[#9b98a8] lg:block">
-              NORO Data · The world's companies, connected.
+              NORO Data · The world&apos;s companies, connected.
             </p>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-[#9b98a8]">

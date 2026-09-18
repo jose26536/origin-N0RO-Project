@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { NdButton } from "@/components/noro-data/ui";
 import {
@@ -71,10 +71,6 @@ export function AskNoro({
   );
   const [refine, setRefine] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
-
-  useEffect(() => {
-    if (preset) setQ(preset);
-  }, [preset]);
 
   async function run(text: string, nextRefine = refine) {
     const json = await onAsk({ q: text, refine: nextRefine, product });
