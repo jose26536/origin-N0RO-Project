@@ -1,9 +1,9 @@
 import { writeFileSync } from "node:fs";
-import { resetOrchestrator } from "../src/lib/noro-data/owned-network/agents/orchestrator.ts";
-import { resetAiStats } from "../src/lib/noro-data/owned-network/agents/ai.ts";
-import { runDataFactory } from "../src/lib/noro-data/owned-network/agents/factory.ts";
-import { askNoro } from "../src/lib/noro-data/owned-network/agents/ask.ts";
-import { getOwnedCorpus } from "../src/lib/noro-data/owned-network/corpus.ts";
+import { resetOrchestrator } from "../src/lib/noro-data/owned-network/agents/orchestrator";
+import { resetAiStats } from "../src/lib/noro-data/owned-network/agents/ai";
+import { runDataFactory } from "../src/lib/noro-data/owned-network/agents/factory";
+import { askNoro } from "../src/lib/noro-data/owned-network/agents/ask";
+import { getOwnedCorpus } from "../src/lib/noro-data/owned-network/corpus";
 
 async function main() {
   const gate = String(process.argv[2] ?? "B");
@@ -15,7 +15,7 @@ async function main() {
       ? {
           reset: true,
           secLimit: 12_000,
-          openAlexPages: 5,
+          openAlexPages: 12,
           openAlexPerPage: 200,
           domainEnrichment: 8,
           webMetadata: 4,

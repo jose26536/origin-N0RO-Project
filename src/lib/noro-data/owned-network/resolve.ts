@@ -32,6 +32,16 @@ export function compareRecords(a: SourceRecord | CanonicalCompany, b: SourceReco
     reasons.push("same_cik");
     decision = "MATCHED";
     confidence = 0.99;
+  } else if (aIds.cik && bIds.cik) {
+    if (aIds.ticker && bIds.ticker && aIds.ticker === bIds.ticker) {
+      return {
+        leftId: "id" in a ? a.id : a.externalId,
+        rightId: "id" in b ? b.id : b.externalId,
+        decision: "CONFLICT",
+        confidence: 0.2,
+        matchReasons: ["same_ticker_different_cik"],
+      };
+    }
   }
   if (aIds.openalex && bIds.openalex && aIds.openalex === bIds.openalex) {
     reasons.push("same_openalex");

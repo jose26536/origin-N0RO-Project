@@ -64,7 +64,9 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
     if (company.identifiers.cik) byCik.set(company.identifiers.cik.replace(/^0+/, ""), company.id);
     if (company.domain) byDomain.set(company.domain, company.id);
     if (company.identifiers.openalex) byOpenAlex.set(company.identifiers.openalex, company.id);
-    if (company.identifiers.ticker) byTicker.set(`${company.country ?? ""}:${company.identifiers.ticker}`, company.id);
+    if (company.identifiers.ticker && !company.identifiers.cik) {
+      byTicker.set(`${company.country ?? ""}:${company.identifiers.ticker}`, company.id);
+    }
   }
 
   function findMergeTarget(record: SourceRecord): CanonicalCompany | null {
@@ -73,7 +75,7 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
       (cik ? byCik.get(cik) : undefined) ??
       (record.domain ? byDomain.get(record.domain) : undefined) ??
       (record.identifiers.openalex ? byOpenAlex.get(record.identifiers.openalex) : undefined) ??
-      (record.identifiers.ticker
+      (record.identifiers.ticker && !record.identifiers.cik
         ? byTicker.get(`${record.country ?? ""}:${record.identifiers.ticker}`)
         : undefined);
     if (hitId) {

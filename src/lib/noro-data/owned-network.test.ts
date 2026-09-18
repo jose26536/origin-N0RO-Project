@@ -73,7 +73,12 @@ describe("entity resolution", () => {
     const maybe = compareRecords({ ...left, domain: null }, possible);
     assert.equal(maybe.decision, "POSSIBLE_MATCH");
     assert.equal(shouldAutoMerge(maybe), false);
-    assert.equal(proposeCanonicalId(left), "company:own:sec:320193");
+    const clashCik = compareRecords(
+      { ...left, identifiers: { cik: "0000320193", ticker: "AAPL" } },
+      { ...left, sourceId: "sec-edgar", externalId: "000123", identifiers: { cik: "0000000123", ticker: "AAPL" }, domain: null },
+    );
+    assert.equal(clashCik.decision, "CONFLICT");
+    assert.equal(shouldAutoMerge(clashCik), false);
   });
 });
 
