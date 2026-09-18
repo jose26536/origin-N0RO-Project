@@ -49,7 +49,7 @@ export default function DataDocsIndex() {
           <h2 className="font-display text-2xl text-white">Quickstart</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5">
             <li>
-              Create an account at <Link href="/data/console" className="text-violet-300">/data/console</Link>.
+              Create an account at <Link href="/data/api" className="text-violet-300">/data/api</Link>.
             </li>
             <li>Copy the key (shown once).</li>
               <li>POST <code>/api/v1/fx/latest</code> or <code>/api/v1/noro-data/fx/latest</code>.</li>

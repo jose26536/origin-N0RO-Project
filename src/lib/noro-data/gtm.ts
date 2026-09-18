@@ -58,6 +58,29 @@ export function defaultSequence(): SequenceStep[] {
   ];
 }
 
+/** Merge-variable draft only. Does not invent recipient facts, verification, or a send. */
+export function aiAssistedSequenceDraft(companyHint?: string): SequenceStep[] {
+  const hint = companyHint?.trim();
+  const about = hint ? ` ${hint}` : " {{company}}";
+  return [
+    {
+      id: id("step"),
+      type: "email",
+      waitHours: 0,
+      subject: "Introduction · {{company}}",
+      body: `Hi {{first_name}},\n\nI used NORO’s stored company graph for${about}. This draft only uses merge variables — it does not invent facts about you or your team.\n\nWould a short conversation be useful?`,
+    },
+    { id: id("step"), type: "wait", waitHours: 48, subject: "", body: "" },
+    {
+      id: id("step"),
+      type: "email",
+      waitHours: 0,
+      subject: "Following up · {{company}}",
+      body: "Hi {{first_name}},\n\nLooping back on {{company}}. Stop-on-reply is on. Nothing is sent until a sender is connected.",
+    },
+  ];
+}
+
 export async function listCampaigns(store: NoroDataStore, accountId: string): Promise<CampaignRecord[]> {
   const row = await store.getIdempotentResponse(accountId, campaignsKey(accountId));
   const list = Array.isArray(row?.campaigns) ? (row.campaigns as CampaignRecord[]) : [];

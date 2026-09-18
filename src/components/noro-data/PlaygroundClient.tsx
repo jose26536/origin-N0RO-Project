@@ -67,10 +67,10 @@ export function PlaygroundClient() {
           Sign in to run FX and web requests with your NORO Data key.
         </p>
         <Link
-          href="/data/console"
+          href="/data/api"
           className="mt-6 inline-flex rounded-lg bg-violet-600 px-4 py-2 text-[13px] font-semibold text-white"
         >
-          Open console
+          Open NORO API
         </Link>
       </main>
     );

@@ -66,8 +66,8 @@ export async function createCreditCheckout(opts: {
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     payment_method_types: ["card"],
-    success_url: `${origin}/data/console?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/data/console?billing=cancel`,
+    success_url: `${origin}/data/billing?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/data/billing?billing=cancel`,
     metadata: {
       noro_account_id: opts.accountId,
       noro_pack_id: pack.id,

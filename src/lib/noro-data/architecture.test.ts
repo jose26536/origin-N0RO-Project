@@ -8,7 +8,7 @@ import {
   PRODUCT_ROUTE_MAP,
 } from "./architecture";
 import { DEMO_COMPANIES, DEMO_LABEL, isDemoId } from "./demo-story";
-import { createCampaign, defaultSequence, listCampaigns } from "./gtm";
+import { aiAssistedSequenceDraft, createCampaign, defaultSequence, listCampaigns } from "./gtm";
 import { evidenceSourceCatalog } from "./source-evidence";
 import { NORO_PRODUCTS } from "./products";
 import { createMemoryStore } from "./store";
@@ -75,6 +75,10 @@ describe("NORO AI-native product architecture", () => {
       defaultSequence().map((s) => s.type),
       ["email", "wait", "email"],
     );
+    const drafted = aiAssistedSequenceDraft("Northgate Cyber");
+    assert.match(drafted[0]!.body, /\{\{first_name\}\}/);
+    assert.match(drafted[0]!.body, /does not invent/);
+    assert.equal(drafted.some((s) => s.type === "wait"), true);
     const listed = await listCampaigns(store, account.id);
     assert.equal(listed.length, 1);
   });

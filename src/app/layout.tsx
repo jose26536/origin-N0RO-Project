@@ -26,7 +26,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "NORO — The AI-native global data network",
+  title: "NORO — AI-native company intelligence",
   description:
     "AI-native company intelligence. One data graph. Three ways to use it: NORO API, NORO Leads, NORO Intelligence.",
 };

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ndCls, NdButton, NdCard } from "./ui";
+import { ndCls, NdCard } from "./ui";
 
 export function DataMetric({
   label,
@@ -215,40 +215,6 @@ export function HistoryTimeline({
         </li>
       ))}
     </ol>
-  );
-}
-
-export function AskNoroInput({
-  value,
-  onChange,
-  onSubmit,
-  placeholder,
-  busy,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-  placeholder?: string;
-  busy?: boolean;
-}) {
-  return (
-    <form
-      className="flex w-full flex-col gap-2 rounded-2xl border border-white/10 bg-[#0b0d12] px-3 py-2 shadow-[0_0_40px_rgba(168,85,247,0.08)] focus-within:border-violet-400/50 sm:flex-row sm:items-center"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-    >
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? "Ask NORO about companies, markets, signals or people..."}
-        className="min-w-0 flex-1 bg-transparent px-2 py-2 text-[14px] text-white outline-none placeholder:text-[#6b7280]"
-      />
-      <NdButton type="submit" disabled={busy || !value.trim()} className="shrink-0">
-        Ask
-      </NdButton>
-    </form>
   );
 }
 

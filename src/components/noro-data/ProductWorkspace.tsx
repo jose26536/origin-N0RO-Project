@@ -7,7 +7,7 @@ import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
 import { CREDIT_PACKS } from "@/lib/noro-data/policy";
 import { INTELLIGENCE_PLANS, LEADS_VALUE_PRICES_USD } from "@/lib/noro-data/products";
-import { PIPELINE_COLUMNS, type CampaignRecord, type SequenceStep } from "@/lib/noro-data/gtm";
+import { aiAssistedSequenceDraft, PIPELINE_COLUMNS, type CampaignRecord, type SequenceStep } from "@/lib/noro-data/gtm";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { AuthGate } from "./AuthGate";
 import { NoroAi, type AiResult } from "./NoroAi";
@@ -83,12 +83,14 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   }
 
   async function saveHit(id: string, name: string) {
-    const listId = snap?.lists?.[0]?.id;
+    let listId = snap?.lists?.[0]?.id;
     if (!listId) {
-      await post({ action: "save_list", name: "Leads", product: "leads" });
+      const created = await post({ action: "save_list", name: "Leads", product: "leads" });
+      const lists = Array.isArray(created.lists) ? (created.lists as Array<{ id?: string }>) : [];
+      listId = lists[0]?.id;
     }
-    const json = await post({ action: "save_list_item", listId: snap?.lists?.[0]?.id, kind: "company", entityId: id, payload: { name } });
-    void json;
+    if (!listId) return;
+    await post({ action: "save_list_item", listId, kind: "company", entityId: id, payload: { name } });
     await post({ action: "pipeline_upsert", companyId: id, name, column: "discovered" });
   }
 
@@ -227,7 +229,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       {product === "intelligence" && tab === "companies" ? (
-        profile ? <IntelCompany company={profile} /> : <EmptyState title="Ask NORO AI, then open a company" body="Identity, changes, evidence and next steps come from stored snapshots." />
+        profile ? <IntelCompany company={profile} /> : <EmptyState title="Use NORO AI, then open a company" body="Identity, changes, evidence and next steps come from stored snapshots." />
       ) : null}
 
       {["signals", "changes", "trends", "watchlists"].includes(tab) && product === "intelligence" ? (
@@ -288,7 +290,7 @@ function KeysPanel() {
   return (
     <DataPanel
       title="API keys"
-      kicker="nor o_"
+      kicker="noro_"
       action={
         <NdButton variant="secondary" onClick={() => void post({ action: "issue_key", name: "workspace" })}>
           Issue key
@@ -457,9 +459,17 @@ function SequenceEditor({
           )}
         </div>
       ))}
-      <NdButton disabled title="No sender connected">
-        Send is unavailable
-      </NdButton>
+      <div className="flex flex-wrap gap-2">
+        <NdButton
+          variant="secondary"
+          onClick={() => onChange({ ...campaign, steps: aiAssistedSequenceDraft(campaign.name) })}
+        >
+          Draft with NORO AI
+        </NdButton>
+        <NdButton disabled title="No sender connected">
+          Send is unavailable
+        </NdButton>
+      </div>
     </div>
   );
 }
@@ -557,6 +567,10 @@ export function BillingBoard() {
       <DataPanel title="Current plan" kicker={snap?.account.planLabel ?? "Developer"}>
         <p className="text-[13px] text-[#c4c2d0]">
           Credits remaining {snap?.account.creditBalance.toLocaleString()} · Intelligence {snap?.intelligence?.planId ?? "trial"}
+        </p>
+        <p className="mt-2 text-[12px] text-[#6b7280]">
+          Usage vs allowance is remaining prepaid credits. Invoices, payment-method changes and cancellation
+          are not a separate NORO portal — they exist only inside Stripe TEST checkout when configured.
         </p>
       </DataPanel>
       <div className="flex gap-2">
