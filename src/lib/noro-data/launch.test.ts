@@ -21,6 +21,8 @@ import { classifyCompany } from "./owned-network/agents/classify";
 import { getOrchestrator, resetOrchestrator, runAgent } from "./owned-network/agents/orchestrator";
 import { resetKnowledgeStore } from "./intelligence";
 import { shouldAutoMerge, compareRecords } from "./owned-network/resolve";
+import { loadPublicCorpusMetrics } from "./public-metrics";
+import { HERO, NAV_LINKS } from "../marketing/pipeline-data";
 import type { DataProvider, ProviderFetchResult } from "./types";
 
 function paidProvider(counter: { n: number }, fail = false): DataProvider {
@@ -230,6 +232,8 @@ describe("Ask NORO launch queries", () => {
       product: "intelligence",
     });
     assert.equal(multi.inventedRows, false);
+    assert.ok(multi.coverage.searched >= 1);
+    assert.ok(multi.coverage.candidates >= multi.coverage.matched);
     assert.ok(multi.results.every((r) => r.sources.length >= 2));
     assert.ok(multi.results.some((r) => r.id === "company:own:sec:320193"));
 
@@ -420,6 +424,32 @@ describe("hydrated corpus report", () => {
     assert.equal(report.canonicalCompanies, 1);
     assert.equal(report.rawRecords, 2);
     assert.equal(report.publicCompanies, 1);
+  });
+});
+
+describe("product UI launch positioning", () => {
+  it("positions the public landing on NORO Data", () => {
+    assert.equal(HERO.primaryCta, "Explore Data");
+    assert.equal(HERO.secondaryCta, "Get API Key");
+    assert.match(HERO.headlineBefore, /Global data/i);
+    assert.ok(NAV_LINKS.some((link) => link.href === "/data"));
+    assert.ok(!NAV_LINKS.some((link) => /idea|start building/i.test(link.label)));
+  });
+
+  it("public metrics come from the stored corpus", async () => {
+    resetKnowledgeStore();
+    resetOwnedCorpus();
+    const corpus = getOwnedCorpus();
+    for (const rec of parseSecTickersFixture(
+      { "0": { cik_str: 320193, ticker: "AAPL", title: "Apple Inc." } },
+      10,
+    )) {
+      corpus.ingest(rec);
+    }
+    const metrics = await loadPublicCorpusMetrics();
+    assert.equal(metrics.canonicalCompanies, corpus.report().canonicalCompanies);
+    assert.equal(metrics.historicalSnapshots, corpus.report().historicalSnapshots);
+    assert.ok(!JSON.stringify(metrics).includes("NVIDIA"));
   });
 });
 

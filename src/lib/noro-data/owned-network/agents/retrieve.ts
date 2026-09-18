@@ -113,6 +113,14 @@ export function companySatisfies(company: CanonicalCompany, plan: QueryPlan): { 
   return { ok: missing.length === 0, reasons, missing };
 }
 
+export function countPlanCandidates(companies: CanonicalCompany[], plan: QueryPlan): number {
+  let count = 0;
+  for (const company of companies) {
+    if (companySatisfies(company, plan).ok) count += 1;
+  }
+  return count;
+}
+
 export function executePlan(companies: CanonicalCompany[], plan: QueryPlan): AskHit[] {
   const hits: AskHit[] = [];
   for (const company of companies) {

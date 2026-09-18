@@ -226,6 +226,96 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
+  if (action === "corpus_overview") {
+    const { loadPublicCorpusMetrics } = await import("@/lib/noro-data/public-metrics");
+    const { getOwnedCorpus } = await import("@/lib/noro-data/owned-network/corpus");
+    const metrics = await loadPublicCorpusMetrics();
+    const corpus = getOwnedCorpus();
+    const changes = corpus.knowledge.changes
+      .slice(-24)
+      .reverse()
+      .map((change) => {
+        const company = corpus.getCompany(change.entityId);
+        return {
+          id: change.id,
+          entityId: change.entityId,
+          name: company?.name ?? change.entityId,
+          kind: change.kind,
+          metric: change.metric,
+          observedAt: change.observedAt,
+        };
+      });
+    const signals = corpus.knowledge.signals.slice(0, 24).map((signal) => {
+      const company = corpus.getCompany(signal.entityId);
+      return {
+        id: signal.id,
+        entityId: signal.entityId,
+        name: company?.name ?? signal.entityId,
+        method: signal.method,
+        freshnessScore: signal.signals.freshnessScore,
+        confidenceScore: signal.signals.confidenceScore,
+        sourceCoverage: signal.signals.sourceCoverage,
+        observationCount: signal.signals.observationCount,
+      };
+    });
+    return NextResponse.json({
+      ok: true,
+      result: { metrics, changes, signals },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "company_detail") {
+    const id = String(body.entityId ?? body.id ?? "").trim();
+    if (!id) return jsonError("entityId is required");
+    const { getOwnedCorpus } = await import("@/lib/noro-data/owned-network/corpus");
+    const corpus = getOwnedCorpus();
+    const company = corpus.getCompany(id);
+    if (!company) return jsonError("Company not found", 404);
+    const changes = corpus.knowledge.changes
+      .filter((change) => change.entityId === id)
+      .slice(-40)
+      .reverse()
+      .map((change) => ({
+        id: change.id,
+        at: change.observedAt,
+        title: `${change.kind}${change.metric ? ` · ${change.metric}` : ""}`,
+        detail:
+          change.fromValue != null || change.toValue != null
+            ? `${change.fromValue ?? "—"} → ${change.toValue ?? "—"}`
+            : undefined,
+      }));
+    const signal = corpus.knowledge.signals.find((row) => row.entityId === id);
+    return NextResponse.json({
+      ok: true,
+      result: {
+        id: company.id,
+        name: company.name,
+        domain: company.domain,
+        website: company.website,
+        country: company.country,
+        industry: company.classification?.industry ?? company.industry,
+        companyClass: company.companyClass,
+        confidence: company.confidence,
+        sourceCount: company.sourceCount,
+        lastVerifiedAt: company.lastVerifiedAt,
+        sources: [...new Set(company.sourceProvenance.map((p) => p.sourceId))],
+        identifiers: company.identifiers,
+        topics: company.topics,
+        description: company.description,
+        changes,
+        signals: signal
+          ? Object.entries(signal.signals).map(([kind, value]) => ({
+              id: `${signal.id}:${kind}`,
+              kind,
+              value,
+            }))
+          : [],
+      },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
   if (action === "ask") {
     const text = String(body.q ?? body.query ?? body.text ?? "").trim();
     if (!text) return jsonError("q is required");

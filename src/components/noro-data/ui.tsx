@@ -163,11 +163,37 @@ export function NdAlert({
   );
 }
 
-export function NdEmpty({ title, body }: { title: string; body: string }) {
+export function NdEmpty({
+  title,
+  body,
+  actions,
+}: {
+  title: string;
+  body: string;
+  actions?: Array<{ href: string; label: string; primary?: boolean }>;
+}) {
   return (
     <div className="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
       <p className="text-sm font-medium text-white">{title}</p>
-      <p className="mt-1 text-[13px] text-[#6b7280]">{body}</p>
+      <p className="mt-1 text-[13px] text-[#9b98a8]">{body}</p>
+      {actions?.length ? (
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {actions.map((action) => (
+            <a
+              key={action.href + action.label}
+              href={action.href}
+              className={ndCls(
+                "rounded-lg px-4 py-2 text-[13px] font-semibold",
+                action.primary
+                  ? "bg-[var(--noro-accent)] text-white"
+                  : "border border-white/12 text-white",
+              )}
+            >
+              {action.label}
+            </a>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

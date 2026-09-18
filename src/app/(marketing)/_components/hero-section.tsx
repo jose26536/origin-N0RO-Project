@@ -3,129 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  Bot,
-  FileCheck2,
-  Play,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import {
-  APP_ENTRY,
-  DEMO_HREF,
-  HERO,
-  HERO_FLOAT_CARDS,
-  HERO_STATS,
-} from "@/lib/marketing/pipeline-data";
+import { HERO } from "@/lib/marketing/pipeline-data";
 import HeroPlatform from "./hero-platform";
-
-const floatCardShell =
-  "rounded-2xl border border-white/[0.08] bg-[#0e1118]/90 p-3.5 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl";
-
-function FloatCard({
-  children,
-  className,
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      animate={reduce ? undefined : { y: [0, -8, 0] }}
-      transition={
-        reduce
-          ? undefined
-          : {
-              duration: 5.2 + delay,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay,
-            }
-      }
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function SprintCard() {
-  return (
-    <>
-      <p className="text-[10px] font-medium uppercase tracking-wide text-[#6b7280]">
-        {HERO_FLOAT_CARDS.sprint.label}
-      </p>
-      <p className="mt-1 text-[15px] font-semibold text-white">
-        {HERO_FLOAT_CARDS.sprint.value}
-      </p>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full rounded-full bg-[#6ea8ff] shadow-[0_0_12px_rgba(110,168,255,0.7)]"
-          style={{ width: `${HERO_FLOAT_CARDS.sprint.progress}%` }}
-        />
-      </div>
-    </>
-  );
-}
-
-function WorkersCard() {
-  return (
-    <>
-      <p className="text-[10px] font-medium uppercase tracking-wide text-[#6b7280]">
-        {HERO_FLOAT_CARDS.workers.label}
-      </p>
-      <p className="mt-1 text-[15px] font-semibold text-white">
-        {HERO_FLOAT_CARDS.workers.value}
-      </p>
-      <div className="mt-2.5 flex items-center">
-        {["#ff2ec8", "#a855f7", "#6ea8ff", "#34d399"].map((c, i) => (
-          <span
-            key={c}
-            className="inline-block h-6 w-6 rounded-full border-2 border-[#0e1118]"
-            style={{
-              background: c,
-              marginLeft: i === 0 ? 0 : -8,
-              boxShadow: `0 0 8px ${c}88`,
-            }}
-            aria-hidden
-          />
-        ))}
-        <span className="ml-1.5 text-[10px] font-medium text-[#9b98a8]">
-          {HERO_FLOAT_CARDS.workers.extra}
-        </span>
-      </div>
-    </>
-  );
-}
-
-function ReadinessCard() {
-  return (
-    <>
-      <p className="text-[10px] font-medium uppercase tracking-wide text-[#6b7280]">
-        {HERO_FLOAT_CARDS.readiness.label}
-      </p>
-      <p className="mt-1 text-[15px] font-semibold text-white">
-        {HERO_FLOAT_CARDS.readiness.value}
-      </p>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full rounded-full bg-[#34d399] shadow-[0_0_12px_rgba(52,211,153,0.65)]"
-          style={{ width: `${HERO_FLOAT_CARDS.readiness.progress}%` }}
-        />
-      </div>
-    </>
-  );
-}
-
-const STAT_ICONS = {
-  workers: Bot,
-  sprints: Sparkles,
-  output: FileCheck2,
-  security: ShieldCheck,
-} as const;
+import HeroOrbit from "./hero-orbit";
 
 export default function HeroSection() {
   const reduce = useReducedMotion();
@@ -154,7 +34,6 @@ export default function HeroSection() {
 
   return (
     <section className="relative overflow-hidden" id="product">
-      {/* Moving grid */}
       <motion.div
         className="pointer-events-none absolute inset-0 opacity-[0.28]"
         aria-hidden
@@ -181,7 +60,7 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6 lg:py-20 xl:py-24">
+      <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-8 lg:py-20 xl:py-24">
         <motion.div
           className="flex flex-col justify-center"
           variants={container}
@@ -189,7 +68,7 @@ export default function HeroSection() {
           animate="show"
         >
           <motion.div variants={item}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#0e1118]/80 px-3.5 py-1.5 text-[12px] font-medium text-[#9b98a8] backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#0e1118]/80 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4c2d0] backdrop-blur">
               <span
                 className="h-1.5 w-1.5 rounded-full bg-[#a855f7] shadow-[0_0_8px_#a855f7]"
                 aria-hidden
@@ -200,60 +79,39 @@ export default function HeroSection() {
 
           <motion.h1
             variants={item}
-            className="mt-6 max-w-[560px] text-[2.4rem] font-extrabold leading-[1.08] text-white sm:text-[3rem] lg:text-[3.35rem]"
+            className="mt-7 max-w-[640px] text-[3.15rem] font-black leading-[0.92] tracking-[-0.05em] text-white sm:text-[4.35rem] lg:text-[5.15rem]"
           >
-            {HERO.headlineBefore}{" "}
+            {HERO.headlineBefore}
+            <br />
             <span className="mkt-grad-text">{HERO.headlineAccent}</span>
           </motion.h1>
 
           <motion.p
             variants={item}
-            className="mt-5 max-w-[480px] text-[15px] leading-relaxed text-[#9b98a8] sm:text-base"
+            className="mt-6 max-w-[520px] text-[16px] leading-relaxed text-[#9b98a8] sm:text-[17px]"
           >
             {HERO.subtext}
           </motion.p>
 
-          <motion.div variants={item} className="mt-8 flex flex-wrap items-center gap-3">
+          <motion.div variants={item} className="mt-9 flex flex-wrap items-center gap-3">
             <Link
-              href={APP_ENTRY}
-              className="mkt-grad-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-[0_0_32px_rgba(168,85,247,0.45)] transition-transform hover:-translate-y-0.5"
+              href={HERO.primaryHref}
+              className="mkt-grad-btn inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_32px_rgba(168,85,247,0.45)] transition-transform hover:-translate-y-0.5"
             >
               {HERO.primaryCta}
               <span aria-hidden>→</span>
             </Link>
-            <a
-              href={DEMO_HREF}
-              className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.12] bg-transparent px-5 py-3 text-sm font-medium text-white transition-all hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.04]"
+            <Link
+              href={HERO.secondaryHref}
+              className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.12] bg-transparent px-6 py-3.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.04]"
             >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/20">
-                <Play className="h-3 w-3 fill-white text-white" />
-              </span>
               {HERO.secondaryCta}
-            </a>
+            </Link>
           </motion.div>
-
-          <motion.ul
-            variants={item}
-            className="mt-10 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4"
-          >
-            {HERO_STATS.map((stat) => {
-              const Icon = STAT_ICONS[stat.icon];
-              return (
-                <li key={stat.id} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0e1118] text-[#a855f7] shadow-[0_0_16px_rgba(168,85,247,0.15)]">
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
-                  </span>
-                  <span className="text-[11px] font-medium leading-snug text-[#9b98a8]">
-                    {stat.label}
-                  </span>
-                </li>
-              );
-            })}
-          </motion.ul>
         </motion.div>
 
         <motion.div
-          className="relative mx-auto w-full max-w-[520px]"
+          className="relative mx-auto w-full max-w-[540px]"
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: reduce ? 0.3 : 0.75, delay: 0.12 }}
@@ -283,36 +141,7 @@ export default function HeroSection() {
               />
             </motion.div>
 
-            <FloatCard
-              delay={0}
-              className={`absolute left-0 top-[8%] z-20 hidden w-[150px] md:block ${floatCardShell}`}
-            >
-              <SprintCard />
-            </FloatCard>
-            <FloatCard
-              delay={0.7}
-              className={`absolute right-0 top-[24%] z-20 hidden w-[150px] md:block ${floatCardShell}`}
-            >
-              <WorkersCard />
-            </FloatCard>
-            <FloatCard
-              delay={1.3}
-              className={`absolute bottom-[10%] right-2 z-20 hidden w-[168px] md:block ${floatCardShell}`}
-            >
-              <ReadinessCard />
-            </FloatCard>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 md:hidden">
-            <div className={floatCardShell}>
-              <SprintCard />
-            </div>
-            <div className={floatCardShell}>
-              <WorkersCard />
-            </div>
-            <div className={floatCardShell}>
-              <ReadinessCard />
-            </div>
+            <HeroOrbit />
           </div>
         </motion.div>
       </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { APP_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
+import { API_ENTRY, DATA_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
 import { NoroWordmark } from "./noro-logo";
 
 export default function NavBar() {
@@ -38,12 +38,12 @@ export default function NavBar() {
         </Link>
 
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex"
           aria-label="Primary"
         >
           {NAV_LINKS.map((link) => (
             <a
-              key={link.href}
+              key={link.href + link.label}
               href={link.href}
               className="text-[13px] font-medium text-[#c4c2d0] transition-colors hover:text-white"
             >
@@ -54,22 +54,22 @@ export default function NavBar() {
 
         <div className="hidden items-center gap-4 md:flex">
           <Link
-            href={APP_ENTRY}
+            href={DATA_ENTRY}
             className="text-[13px] font-medium text-[#c4c2d0] transition-colors hover:text-white"
           >
             Sign in
           </Link>
           <Link
-            href={APP_ENTRY}
+            href={API_ENTRY}
             className="mkt-grad-btn rounded-full px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_22px_rgba(168,85,247,0.4)] transition-transform hover:-translate-y-0.5"
           >
-            Start Building
+            Get API Key
           </Link>
         </div>
 
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-lg border border-white/[0.08] p-2 text-white md:hidden"
+          className="inline-flex items-center justify-center rounded-lg border border-white/[0.08] p-2 text-white lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -81,14 +81,14 @@ export default function NavBar() {
 
       <div
         id="mobile-nav"
-        className={`overflow-hidden border-t border-white/[0.08] bg-[#05060a]/95 transition-[max-height,opacity] duration-300 md:hidden ${
-          open ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+        className={`overflow-hidden border-t border-white/[0.08] bg-[#05060a]/95 transition-[max-height,opacity] duration-300 lg:hidden ${
+          open ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
         <nav className="flex flex-col gap-1 px-5 py-3" aria-label="Mobile">
           {NAV_LINKS.map((link) => (
             <a
-              key={link.href}
+              key={link.href + link.label}
               href={link.href}
               className="rounded-lg px-3 py-2.5 text-sm text-[#9b98a8] hover:bg-[#0e1118] hover:text-white"
               onClick={() => setOpen(false)}
@@ -98,18 +98,18 @@ export default function NavBar() {
           ))}
           <div className="mt-2 flex flex-col gap-2 border-t border-white/[0.08] pt-3">
             <Link
-              href={APP_ENTRY}
+              href={DATA_ENTRY}
               className="rounded-lg px-3 py-2.5 text-sm text-[#9b98a8]"
               onClick={() => setOpen(false)}
             >
               Sign in
             </Link>
             <Link
-              href={APP_ENTRY}
+              href={API_ENTRY}
               className="mkt-grad-btn rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white"
               onClick={() => setOpen(false)}
             >
-              Start Building
+              Get API Key
             </Link>
           </div>
         </nav>

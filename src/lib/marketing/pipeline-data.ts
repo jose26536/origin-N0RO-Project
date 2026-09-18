@@ -41,25 +41,33 @@ export type FooterColumn = {
 };
 
 export const APP_ENTRY = "/start";
+export const DATA_ENTRY = "/data";
+export const API_ENTRY = "/data/api";
+export const LEADS_ENTRY = "/data/leads";
+export const INTEL_ENTRY = "/data/intelligence";
+export const DOCS_ENTRY = "/data/docs";
 export const DEMO_HREF = "mailto:hello@noro.ai?subject=NORO%20Demo";
 
 export const NAV_LINKS: NavLink[] = [
-  { href: "#product", label: "Product" },
-  { href: "#how-it-works", label: "How It Works" },
-  { href: "#features", label: "Features" },
   { href: "/data", label: "Data" },
+  { href: "/data/leads", label: "Leads" },
+  { href: "/data/intelligence", label: "Intelligence" },
+  { href: "/data/docs", label: "Developers" },
   { href: "#pricing", label: "Pricing" },
-  { href: "#docs", label: "Docs" },
+  { href: "/data/docs", label: "Docs" },
+  { href: "#noro-pay", label: "NORO Pay" },
 ];
 
 export const HERO = {
-  eyebrow: "The Autonomous AI Engineering OS",
-  headlineBefore: "Build production software with autonomous",
-  headlineAccent: "AI engineering.",
+  eyebrow: "The AI-native global data network",
+  headlineBefore: "Global data.",
+  headlineAccent: "One API key.",
   subtext:
-    "From idea to production — analyzed, planned, built, tested, and deployed by autonomous AI workers.",
-  primaryCta: "Start Building for Free",
-  secondaryCta: "Watch Demo",
+    "NORO connects companies, markets, historical changes and intelligence across one data layer accessible through API, Leads and Intelligence.",
+  primaryCta: "Explore Data",
+  secondaryCta: "Get API Key",
+  primaryHref: "/data",
+  secondaryHref: "/data/api",
 };
 
 export const HERO_STATS: HeroStat[] = [
@@ -281,11 +289,11 @@ export const TRUSTED = {
 };
 
 export const CTA_BLOCK = {
-  title: "Ready to build the future?",
+  title: "One data network. One key.",
   subtext:
-    "Launch NORO and go from idea to production-ready software with autonomous AI engineering.",
-  primaryCta: "Start Building for Free",
-  secondaryCta: "Book a Demo",
+    "Search and access companies, markets, signals and intelligence through NORO API, Leads, Intelligence, and Ask NORO.",
+  primaryCta: "Explore Data",
+  secondaryCta: "Get API Key",
 };
 
 export const DASHBOARD_MOCK = {
@@ -309,25 +317,25 @@ export const DASHBOARD_MOCK = {
 };
 
 export const FOOTER = {
-  blurb: "The autonomous AI engineering OS — from idea to production.",
-  copyright: "© 2025 NORO",
+  blurb: "The AI-native global data network — companies, markets, signals, one API key.",
+  copyright: "© 2026 NORO",
   columns: [
     {
       title: "Product",
       links: [
-        { href: "#features", label: "Features" },
-        { href: "#workers", label: "AI Workers" },
         { href: "/data", label: "NORO Data" },
-        { href: "#pricing", label: "Pricing" },
+        { href: "/data/api", label: "NORO API" },
+        { href: "/data/leads", label: "NORO Leads" },
+        { href: "/data/intelligence", label: "NORO Intelligence" },
       ],
     },
     {
       title: "Resources",
       links: [
-        { href: "#docs", label: "Documentation" },
-        { href: "#how-it-works", label: "Guides" },
-        { href: "#docs", label: "API Reference" },
-        { href: "#docs", label: "Changelog" },
+        { href: "/data/docs", label: "Documentation" },
+        { href: "/data/sources", label: "Sources" },
+        { href: "/data/docs", label: "API Reference" },
+        { href: "#noro-pay", label: "NORO Pay" },
       ],
     },
     {

@@ -1,7 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { NdButton, NdCard, NdInput } from "@/components/noro-data/ui";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { NdButton } from "@/components/noro-data/ui";
+import {
+  AskNoroInput,
+  CompanyRow,
+  ConfidenceBadge,
+  EmptyState,
+  FreshnessBadge,
+} from "./ds";
 
 type AskHit = {
   id: string;
@@ -15,6 +23,7 @@ type AskHit = {
   sources: string[];
   whyMatched: string[];
   qualityScore: number;
+  signals?: Array<{ kind: string; value: number | null }>;
 };
 
 type AskResult = {
@@ -28,7 +37,13 @@ type AskResult = {
   };
   filters?: Record<string, unknown>;
   results?: AskHit[];
-  coverage?: { canonicalCompanies: number; matched: number };
+  coverage?: {
+    canonicalCompanies: number;
+    searched?: number;
+    candidates?: number;
+    matched: number;
+    rejected?: number;
+  };
   inventedRows?: boolean;
   storeFirst?: boolean;
 };
@@ -38,52 +53,62 @@ export function AskNoro({
   busy,
   onAsk,
   onSave,
+  onOpen,
 }: {
   product: "api" | "leads" | "intelligence";
   busy?: boolean;
   onAsk: (body: { q: string; refine: boolean; product: string }) => Promise<AskResult | null>;
   onSave?: (hit: AskHit) => void;
+  onOpen?: (hit: AskHit) => void;
 }) {
+  const searchParams = useSearchParams();
+  const preset = searchParams.get("q") ?? "";
   const [q, setQ] = useState(
-    product === "intelligence"
-      ? "Find public issuers in the United States"
-      : "Find research institutions with a website",
+    preset ||
+      (product === "intelligence"
+        ? "Find public companies related to AI"
+        : "Find US software companies with a known domain"),
   );
   const [refine, setRefine] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
 
+  useEffect(() => {
+    if (preset) setQ(preset);
+  }, [preset]);
+
+  async function run(text: string, nextRefine = refine) {
+    const json = await onAsk({ q: text, refine: nextRefine, product });
+    setResult(json);
+    if (json) setRefine(true);
+  }
+
+  const coverage = result?.coverage;
+  const hits = result?.results ?? [];
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-      <NdCard>
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--noro-accent)]">Ask NORO</p>
-        <h2 className="mt-1 text-[18px] font-semibold text-white">Natural language over the NORO store</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-[var(--noro-text-muted)]">
-          The agent plans retrieval. It does not invent companies, contacts, or scores.
-          Results are verified against the combined constraints.
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-white/10 bg-[#0b0d12] p-4 sm:p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--noro-accent)]">
+          Ask NORO
         </p>
-        <NdInput
-          className="mt-4"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Find 50 public issuers in the US"
-        />
-        <label className="mt-3 flex items-center gap-2 text-[12px] text-[var(--noro-text-muted)]">
+        <h2 className="mt-1 text-[20px] font-bold text-white">Search the owned graph in natural language</h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#9b98a8]">
+          Deterministic plan over stored companies. Concise match reasons only. No invented rows.
+        </p>
+        <div className="mt-4">
+          <AskNoroInput value={q} onChange={setQ} onSubmit={() => void run(q)} busy={busy} />
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-[12px] text-[#9b98a8]">
           <input type="checkbox" checked={refine} onChange={(e) => setRefine(e.target.checked)} />
           Refine previous request
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
-          <NdButton
-            type="button"
-            disabled={busy || !q.trim()}
-            onClick={async () => {
-              const json = await onAsk({ q, refine, product });
-              setResult(json);
-              if (json) setRefine(true);
-            }}
-          >
-            Ask
-          </NdButton>
-          {["Only those with a domain", "Only the United States", "Find companies with multiple independent sources", "Show companies that changed recently"].map((hint) => (
+          {[
+            "Only companies with verified domains",
+            "Show companies that changed recently",
+            "Find companies with multiple independent sources",
+            "Save these companies as a lead list",
+          ].map((hint) => (
             <NdButton
               key={hint}
               type="button"
@@ -98,62 +123,75 @@ export function AskNoro({
             </NdButton>
           ))}
         </div>
-      </NdCard>
-      <NdCard>
-        <h3 className="text-[14px] font-semibold text-white">Interpreted request</h3>
-        {result?.interpreted ? (
-          <div className="mt-3 space-y-2 text-[12px] text-[var(--noro-text-muted)]">
-            <p>Product: {result.interpreted.product}</p>
-            <p>Limit: {result.interpreted.limit}</p>
-            <p>Filters: {JSON.stringify(result.interpreted.filters)}</p>
-            <p>Plan: {result.interpreted.version}</p>
-            <p>
-              Coverage: {result.coverage?.matched ?? 0} / {result.coverage?.canonicalCompanies ?? 0} stored
-              companies
-            </p>
-            <p>{result.inventedRows ? "Invented rows" : "No invented rows"} · store-first</p>
-          </div>
-        ) : (
-          <p className="mt-3 text-[13px] text-[#6b7280]">Ask a question to see the execution plan.</p>
-        )}
-      </NdCard>
-      <div className="lg:col-span-2 space-y-3">
-        {(result?.results ?? []).length === 0 && result ? (
-          <p className="text-[13px] text-[#6b7280]">
-            No stored company satisfied every constraint. NORO will not fabricate matches.
-          </p>
-        ) : null}
-        {(result?.results ?? []).map((hit) => (
-          <NdCard key={hit.id}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-[15px] font-semibold text-white">{hit.name}</p>
-                <p className="mt-1 font-mono text-[11px] text-[#9b98a8]">{hit.id}</p>
-                <p className="mt-2 text-[12px] text-[var(--noro-text-muted)]">
-                  {hit.companyClass}
-                  {hit.country ? ` · ${hit.country}` : ""}
-                  {hit.domain ? ` · ${hit.domain}` : ""}
-                  {hit.industry ? ` · ${hit.industry}` : ""}
-                </p>
-              </div>
-              {onSave ? (
-                <NdButton type="button" variant="secondary" onClick={() => onSave(hit)}>
-                  Save
-                </NdButton>
-              ) : null}
-            </div>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-[12px] text-[var(--noro-text-muted)]">
-              {hit.whyMatched.map((why) => (
-                <li key={why}>{why}</li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
-              Confidence {hit.confidence.toFixed(2)} · quality {hit.qualityScore.toFixed(2)} · sources{" "}
-              {hit.sources.join(" + ") || "none"} · {hit.freshness}
-            </p>
-          </NdCard>
-        ))}
       </div>
+
+      {coverage ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <CoverageTile label="Searched" value={coverage.searched ?? coverage.canonicalCompanies} />
+          <CoverageTile label="Candidates" value={coverage.candidates ?? coverage.matched} />
+          <CoverageTile label="Matches" value={coverage.matched} />
+          <CoverageTile label="Rejected" value={coverage.rejected ?? 0} />
+        </div>
+      ) : null}
+
+      {result && hits.length === 0 ? (
+        <EmptyState
+          title="No stored company satisfied every constraint."
+          body="NORO will not fabricate matches. Broaden the query or remove a filter."
+        />
+      ) : null}
+
+      {hits.length ? (
+        <div className="overflow-hidden rounded-xl border border-white/8">
+          <div className="hidden border-b border-white/8 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] sm:grid sm:grid-cols-[1.4fr_0.8fr_0.7fr_0.5fr_0.5fr]">
+            <span>Company</span>
+            <span>Domain</span>
+            <span>Location / industry</span>
+            <span>Confidence</span>
+            <span>Sources</span>
+          </div>
+          {hits.map((hit) => (
+            <div key={hit.id} className="border-b border-white/[0.04] last:border-0">
+              <CompanyRow
+                name={hit.name}
+                id={hit.id}
+                domain={hit.domain}
+                location={hit.country}
+                industry={hit.industry}
+                confidence={hit.confidence}
+                sources={hit.sources}
+                freshness={hit.freshness}
+                onOpen={() => onOpen?.(hit)}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3">
+                <p className="text-[12px] text-[#9b98a8]">{hit.whyMatched.join(" · ")}</p>
+                <div className="flex items-center gap-3">
+                  <ConfidenceBadge value={hit.confidence} />
+                  <FreshnessBadge value={hit.freshness} />
+                  {onSave ? (
+                    <NdButton type="button" variant="secondary" onClick={() => onSave(hit)}>
+                      Save
+                    </NdButton>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {result?.inventedRows === false ? (
+        <p className="text-[12px] text-[#6b7280]">No invented rows · store-first · plan {result.interpreted?.version}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function CoverageTile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl border border-white/8 bg-[#0e1118] px-4 py-3">
+      <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">{label}</p>
+      <p className="mt-1 text-[22px] font-extrabold tabular-nums text-white">{value.toLocaleString("en-US")}</p>
     </div>
   );
 }

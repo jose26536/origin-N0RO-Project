@@ -25,9 +25,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "NORO — Autonomous AI Engineering OS",
+  title: "NORO — The AI-native global data network",
   description:
-    "From idea to production — analyzed, planned, built, tested, and deployed by autonomous AI workers.",
+    "Global data. One API key. Search companies, markets, signals and intelligence through NORO API, Leads, and Intelligence.",
 };
 
 export default function RootLayout({

@@ -178,6 +178,9 @@ body {
   .mkt-grad-btn::after {
     display: none;
   }
+  .animate-pulse-soft {
+    animation: none;
+  }
 }
 
 ::selection {

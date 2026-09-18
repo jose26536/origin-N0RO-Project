@@ -12,6 +12,8 @@ import {
 } from "@/lib/noro-data/products";
 import { PlaygroundPanel } from "@/components/noro-data/PlaygroundPanel";
 import { AskNoro } from "@/components/noro-data/AskNoro";
+import { CompanyProfile, type CompanyDetail } from "@/components/noro-data/CompanyProfile";
+import { CompanyRow, CreditIndicator } from "@/components/noro-data/ds";
 import {
   NdAlert,
   NdButton,
@@ -168,7 +170,8 @@ export function ProductApp({
     sufficient: boolean;
     note: string;
   }>(null);
-  const [selected, setSelected] = useState<Record<string, unknown> | null>(null);
+  const [profile, setProfile] = useState<CompanyDetail | null>(null);
+  const [companies, setCompanies] = useState<CompanyDetail[]>([]);
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -311,28 +314,42 @@ export function ProductApp({
     const json = await post({ action: "intel", resource, input, method, id });
     const payload = (json as { result?: unknown } | undefined)?.result ?? json;
     setIntel(JSON.stringify(payload, null, 2));
+    const extracted = extractCompanies(payload);
+    if (extracted.length) {
+      setCompanies(extracted);
+      setProfile(extracted[0] ?? null);
+    }
   }
 
   async function runGateway(category: string, endpointAction: string, input: Record<string, unknown>) {
     const json = await post({ action: "playground", category, endpointAction, input });
     const payload = (json as { result?: unknown }).result ?? json;
     setIntel(JSON.stringify(payload, null, 2));
-    const data = (payload as { data?: unknown })?.data;
-    if (data && typeof data === "object") setSelected(data as Record<string, unknown>);
+    const extracted = extractCompanies(payload);
+    if (extracted.length) {
+      setCompanies(extracted);
+      setProfile(extracted[0] ?? null);
+    }
     return payload;
   }
 
+  async function openCompany(id: string, fallback?: CompanyDetail) {
+    const json = await post({ action: "company_detail", entityId: id });
+    const result = (json as { result?: CompanyDetail } | undefined)?.result;
+    setProfile(result ?? fallback ?? null);
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--noro-accent)]">
             {spec.name} · {snap.account.email}
           </p>
-          <h1 className="font-display text-[36px] text-white">{spec.tagline}</h1>
-          <p className="mt-1 text-[13px] text-[var(--noro-text-muted)]">{spec.customer}</p>
+          <h1 className="text-[28px] font-black tracking-tight text-white sm:text-[34px]">{spec.tagline}</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <CreditIndicator credits={snap.account.creditBalance} />
           {NORO_PRODUCTS.filter((p) => p.id !== product).map((p) => (
             <Link key={p.id} href={p.href} className="rounded-lg px-3 py-2 text-[12px] text-[var(--noro-text-muted)] hover:text-white">
               {p.name}
@@ -413,7 +430,25 @@ export function ProductApp({
                 payload: hit,
               });
             }}
+            onOpen={(hit) => {
+              void openCompany(hit.id, {
+                id: hit.id,
+                name: hit.name,
+                domain: hit.domain,
+                country: hit.country,
+                industry: hit.industry,
+                companyClass: hit.companyClass,
+                confidence: hit.confidence,
+                lastVerifiedAt: hit.freshness,
+                sources: hit.sources,
+              });
+            }}
           />
+          {profile && tab === "Ask NORO" ? (
+            <div className="mt-4">
+              <CompanyProfile company={profile} />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -490,11 +525,11 @@ export function ProductApp({
       ) : null}
 
       {product === "leads" && (tab === "Search" || tab === "Companies" || tab === "People") ? (
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className="mt-6 space-y-4">
           <NdCard>
             <h2 className="text-[15px] font-semibold">{tab}</h2>
             <p className="mt-1 text-[13px] text-[var(--noro-text-muted)]">
-              Visual search over the NORO store first. Apollo/Coresignal only when a real path is available. Emails are never fabricated.
+              Store-first search. Apollo/Coresignal only after cost preview and confirmation. Emails are never fabricated.
             </p>
             <NdInput className="mt-3" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Company, domain, or person" />
             <div className="mt-3 flex flex-wrap gap-2">
@@ -543,43 +578,61 @@ export function ProductApp({
               </p>
             ) : null}
           </NdCard>
-          <pre className="max-h-[480px] overflow-auto rounded-2xl border border-[var(--noro-border)] bg-black p-4 font-mono text-[11px] text-emerald-200">
-            {intel || "// real search response — empty means no coverage, not fake contacts"}
-          </pre>
-          {selected ? (
-            <NdCard className="lg:col-span-2">
-              <h3 className="text-[14px] font-semibold">Inspect</h3>
-              <p className="mt-1 text-[12px] text-[#6b7280]">Only fields returned by the engine. Missing contact data stays missing.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <NdButton
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    const lists = snap.lists ?? [];
-                    let listId = lists[0]?.id;
-                    if (!listId) {
-                      const created = (await post({ action: "save_list", name: listName, product: "leads" })) as ConsoleSnap;
-                      listId = created.lists?.[0]?.id ?? "";
-                    }
-                    if (!listId) return;
-                    await post({
-                      action: "save_list_item",
-                      listId,
-                      kind: tab === "People" ? "person" : "company",
-                      entityId: String(selected.id ?? selected.domain ?? selected.name ?? query),
-                      payload: selected,
-                    });
-                  }}
-                >
-                  Save to list
-                </NdButton>
-              </div>
-            </NdCard>
-          ) : (
-            <div className="lg:col-span-2">
-              <NdEmpty title="No result selected" body="Search a real company or person. If coverage is limited, this stays empty." />
+          {companies.length ? (
+            <div className="overflow-hidden rounded-xl border border-white/8">
+              {companies.map((company) => (
+                <CompanyRow
+                  key={company.id}
+                  name={company.name}
+                  id={company.id}
+                  domain={company.domain}
+                  location={company.country}
+                  industry={company.industry}
+                  confidence={company.confidence}
+                  sources={company.sources}
+                  freshness={company.lastVerifiedAt}
+                  onOpen={() => void openCompany(company.id, company)}
+                />
+              ))}
             </div>
+          ) : (
+            <NdEmpty
+              title="No result selected"
+              body="Search a real company or person. If coverage is limited, this stays empty."
+              actions={[{ href: "/data/leads?tab=ask", label: "Ask NORO", primary: true }]}
+            />
           )}
+          {profile ? <CompanyProfile company={profile} /> : null}
+          <div className="flex flex-wrap gap-2">
+            <NdButton
+              type="button"
+              disabled={busy || !profile}
+              onClick={async () => {
+                if (!profile) return;
+                const lists = snap.lists ?? [];
+                let listId = lists[0]?.id;
+                if (!listId) {
+                  const created = (await post({ action: "save_list", name: listName, product: "leads" })) as ConsoleSnap;
+                  listId = created.lists?.[0]?.id ?? "";
+                }
+                if (!listId) return;
+                await post({
+                  action: "save_list_item",
+                  listId,
+                  kind: tab === "People" ? "person" : "company",
+                  entityId: profile.id,
+                  payload: profile as unknown as Record<string, unknown>,
+                });
+              }}
+            >
+              Save to list
+            </NdButton>
+          </div>
+          {intel ? (
+            <pre className="max-h-[240px] overflow-auto rounded-2xl border border-[var(--noro-border)] bg-black p-4 font-mono text-[11px] text-emerald-200">
+              {intel}
+            </pre>
+          ) : null}
         </div>
       ) : null}
 
@@ -598,7 +651,14 @@ export function ProductApp({
             </NdButton>
           </form>
           {(snap.lists ?? []).length === 0 ? (
-            <NdEmpty title="No saved lists" body="Save a real search result. This is not a CRM." />
+            <NdEmpty
+              title="No companies are being tracked yet."
+              body="Save a real search or Ask NORO result into a list. This is not a CRM."
+              actions={[
+                { href: "/data/leads", label: "Search companies", primary: true },
+                { href: "/data/leads?tab=ask", label: "Ask NORO" },
+              ]}
+            />
           ) : (
             (snap.lists ?? []).map((list) => (
               <NdCard key={list.id}>
@@ -689,6 +749,29 @@ export function ProductApp({
           <pre className="max-h-[480px] overflow-auto rounded-2xl border border-[var(--noro-border)] bg-black p-4 font-mono text-[11px] text-emerald-200">
             {intel || "// real intelligence payload"}
           </pre>
+          {companies.length ? (
+            <div className="lg:col-span-2 overflow-hidden rounded-xl border border-white/8">
+              {companies.map((company) => (
+                <CompanyRow
+                  key={company.id}
+                  name={company.name}
+                  id={company.id}
+                  domain={company.domain}
+                  location={company.country}
+                  industry={company.industry}
+                  confidence={company.confidence}
+                  sources={company.sources}
+                  freshness={company.lastVerifiedAt}
+                  onOpen={() => void openCompany(company.id, company)}
+                />
+              ))}
+            </div>
+          ) : null}
+          {profile && product === "intelligence" ? (
+            <div className="lg:col-span-2">
+              <CompanyProfile company={profile} />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -724,6 +807,39 @@ export function ProductApp({
   );
 }
 
+function extractCompanies(payload: unknown): CompanyDetail[] {
+  const root = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
+  const data = root.data && typeof root.data === "object" ? (root.data as Record<string, unknown>) : root;
+  const list = [data.companies, data.results, data.items].find(Array.isArray) as unknown[] | undefined;
+  if (!list) return [];
+  return list.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const item = row as Record<string, unknown>;
+    const ids = item.providerIds && typeof item.providerIds === "object" ? (item.providerIds as Record<string, unknown>) : {};
+    const id = String(item.entityId ?? item.id ?? ids.noro ?? "");
+    const name = String(item.name ?? "");
+    if (!id && !name) return [];
+    const provenance = item.provenance && typeof item.provenance === "object" ? (item.provenance as Record<string, unknown>) : {};
+    const source =
+      typeof item.source === "string"
+        ? item.source
+        : typeof provenance.source === "string"
+          ? provenance.source
+          : null;
+    const company: CompanyDetail = {
+      id: id || name,
+      name: name || id,
+      domain: typeof item.domain === "string" ? item.domain : null,
+      country: typeof item.country === "string" ? item.country : null,
+      industry: typeof item.industry === "string" ? item.industry : null,
+      confidence: typeof item.confidence === "number" ? item.confidence : null,
+      sources: source ? [source] : Array.isArray(item.sources) ? item.sources.map(String) : [],
+      lastVerifiedAt: typeof item.observedAt === "string" ? item.observedAt : null,
+    };
+    return [company];
+  });
+}
+
 function KeysPanel({
   snap,
   post,
@@ -742,7 +858,14 @@ function KeysPanel({
         Issue key
       </NdButton>
       {snap.keys.length === 0 ? (
-        <NdEmpty title="No keys" body="Issue a key to call the API." />
+        <NdEmpty
+          title="No API keys yet."
+          body="Create your first noro_ key and run a request."
+          actions={[
+            { href: "/data/api?tab=keys", label: "Create API Key", primary: true },
+            { href: "/data/api?tab=explorer", label: "Open Playground" },
+          ]}
+        />
       ) : (
         snap.keys.map((k) => (
           <NdCard key={k.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
@@ -782,13 +905,23 @@ function UsagePanel({ product, snap }: { product: NoroProductId; snap: ConsoleSn
     <div className="mt-6">
       {display.length === 0 ? (
         <NdEmpty
-          title="No usage yet"
+          title="No API usage yet."
           body={
             product === "api"
-              ? "Run fx.latest from the explorer."
+              ? "Create your first noro_ key and run a request."
               : product === "leads"
                 ? "Search a company or person. Metrics come from the usage ledger."
                 : "Load a trend or create a watchlist."
+          }
+          actions={
+            product === "api"
+              ? [
+                  { href: "/data/api?tab=keys", label: "Create API Key", primary: true },
+                  { href: "/data/api?tab=explorer", label: "Open Playground" },
+                ]
+              : product === "leads"
+                ? [{ href: "/data/leads", label: "Search", primary: true }]
+                : [{ href: "/data/intelligence?tab=watchlists", label: "Create Watchlist", primary: true }]
           }
         />
       ) : (

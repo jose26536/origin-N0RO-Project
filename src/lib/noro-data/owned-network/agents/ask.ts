@@ -3,7 +3,7 @@ import { getOwnedCorpus } from "../corpus";
 import { recordDemand, topDemandCategories } from "../demand";
 import { runAgent, getOrchestrator } from "./orchestrator";
 import { applyRefinement, parseIntent, type QueryPlan } from "./intent";
-import { executePlan, verifyHits, type AskHit } from "./retrieve";
+import { countPlanCandidates, executePlan, verifyHits, type AskHit } from "./retrieve";
 import { nowIso } from "../util";
 
 export type AskSession = {
@@ -39,7 +39,13 @@ export async function askNoro(opts: {
   inventedRows: false;
   product: NoroProductId;
   session: AskSession;
-  coverage: { canonicalCompanies: number; matched: number };
+  coverage: {
+    canonicalCompanies: number;
+    searched: number;
+    candidates: number;
+    matched: number;
+    rejected: number;
+  };
   pendingActions: QueryPlan["actions"];
   people?: {
     mode: "on_demand";
@@ -77,8 +83,10 @@ export async function askNoro(opts: {
   });
 
   const corpus = getOwnedCorpus();
-  const rawHits = executePlan(corpus.listCompanies(), plan);
-  const verified = verifyHits(corpus.listCompanies(), plan, rawHits);
+  const companies = corpus.listCompanies();
+  const candidates = countPlanCandidates(companies, plan);
+  const rawHits = executePlan(companies, plan);
+  const verified = verifyHits(companies, plan, rawHits);
 
   await runAgent({
     agentType: "result_verifier",
@@ -136,7 +144,13 @@ export async function askNoro(opts: {
     inventedRows: false,
     product: plan.product,
     session,
-    coverage: { canonicalCompanies: corpus.listCompanies().length, matched: verified.length },
+    coverage: {
+      canonicalCompanies: companies.length,
+      searched: companies.length,
+      candidates,
+      matched: verified.length,
+      rejected: rawHits.length - verified.length,
+    },
     pendingActions: plan.actions,
     people,
   };

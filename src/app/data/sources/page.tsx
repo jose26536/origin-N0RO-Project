@@ -1,44 +1,66 @@
+import { OWNED_SOURCES } from "@/lib/noro-data/owned-network/sources";
 import { commercialSourceCatalog } from "@/lib/noro-data/products";
-import { NdBadge, NdCard } from "@/components/noro-data/ui";
+import { NdCard } from "@/components/noro-data/ui";
+import { SourceBadge } from "@/components/noro-data/ds";
 
 export const metadata = {
   title: "NORO Data sources",
-  description: "Factual availability for every NORO Data integration.",
+  description: "Declared source status, data class, and commercial/storage policy.",
 };
 
-function tone(state: string): "ok" | "warn" | "live" | "neutral" {
-  if (state === "Available") return "ok";
-  if (state === "Limited") return "live";
-  if (state === "Deferred") return "warn";
-  return "neutral";
-}
-
 export default function SourcesPage() {
-  const sources = commercialSourceCatalog();
+  const commercial = commercialSourceCatalog();
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--noro-accent)]">
-        Sources
+    <main className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--noro-accent)]">
+        Trust
       </p>
-      <h1 className="mt-3 font-display text-5xl text-white">What is actually live</h1>
+      <h1 className="mt-3 text-[2.4rem] font-black tracking-tight text-white">Sources</h1>
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--noro-text-muted)]">
-        Availability is declared, not inferred from an HTTP 200. TikTok, X, Reddit,
-        and Meta are never shown as Available unless a live customer path exists.
-        Coverage is not fabricated.
+        GREEN sources may be used in production ingest. YELLOW is limited. RED and UNKNOWN are not
+        presented as available production sources. Availability is declared, not inferred from HTTP 200.
       </p>
-      <div className="mt-10 grid gap-3 md:grid-cols-2">
-        {sources.map((row) => (
-          <NdCard key={row.source}>
+
+      <h2 className="mt-10 text-[18px] font-bold text-white">Owned company graph</h2>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {OWNED_SOURCES.map((source) => (
+          <NdCard key={source.sourceId}>
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-[16px] font-semibold text-white">{row.source}</h2>
-              <NdBadge tone={tone(row.state)}>{row.state}</NdBadge>
+              <div>
+                <h3 className="text-[16px] font-semibold text-white">{source.sourceName}</h3>
+                <p className="mt-1 text-[12px] text-[#6b7280]">{source.dataClasses.join(" · ")}</p>
+              </div>
+              <SourceBadge status={source.status} />
+            </div>
+            <p className="mt-3 text-[13px] leading-relaxed text-[var(--noro-text-muted)]">{source.notes}</p>
+            <p className="mt-3 text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
+              {source.commercialUseAllowed ? "Commercial allowed" : "Commercial restricted"} ·{" "}
+              {source.storageAllowed ? "Storage allowed" : "Storage restricted"} · {source.refreshPolicy}
+            </p>
+          </NdCard>
+        ))}
+      </div>
+
+      <h2 className="mt-12 text-[18px] font-bold text-white">Product integrations</h2>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {commercial.map((row) => (
+          <NdCard key={row.source + row.endpoints.join()}>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-[16px] font-semibold text-white">{row.source}</h3>
+              <SourceBadge
+                status={
+                  row.state === "Available"
+                    ? "GREEN"
+                    : row.state === "Limited"
+                      ? "YELLOW"
+                      : row.state === "Blocked" || row.state === "Deferred"
+                        ? "RED"
+                        : "UNKNOWN"
+                }
+              />
             </div>
             <p className="mt-2 text-[12px] text-[#6b7280]">{row.endpoints.join(" · ")}</p>
             <p className="mt-3 text-[13px] leading-relaxed text-[var(--noro-text-muted)]">{row.notes}</p>
-            <p className="mt-3 text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
-              {row.historicalTrackingAllowed ? "History allowed" : "History restricted"} ·{" "}
-              {row.credentialAvailable ? "Credential present or not required" : "Credential missing"}
-            </p>
           </NdCard>
         ))}
       </div>
