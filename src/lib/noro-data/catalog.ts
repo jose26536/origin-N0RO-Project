@@ -745,6 +745,7 @@ export function publicLiveEndpoints(): CapabilitySpec[] {
 
 /** Intelligence APIs sold on the same noro_ key. Not routed through the raw gateway. */
 export const INTEL_ENDPOINTS = [
+  { id: "intel.ask", path: "/api/v1/noro-data/ask", credits: 1, summary: "Ask NORO: natural-language plan over stored companies" },
   { id: "intel.search", path: "/api/v1/noro-data/search", credits: 1, summary: "Store-first intelligence search" },
   { id: "intel.trends", path: "/api/v1/noro-data/trends", credits: 1, summary: "Explainable rankings from stored observations" },
   { id: "intel.entities", path: "/api/v1/noro-data/entities/{id}", credits: 1, summary: "Entity graph, history, provenance" },

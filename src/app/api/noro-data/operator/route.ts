@@ -36,6 +36,44 @@ export async function POST(request: NextRequest) {
   if (action === "reply") {
     await store.replyTicket(String(body.ticketId ?? ""), String(body.reply ?? ""));
   }
+  if (action === "bootstrap_owned_network") {
+    const { runDataFactory } = await import("@/lib/noro-data/owned-network/agents/factory");
+    const { getOrchestrator } = await import("@/lib/noro-data/owned-network/agents/orchestrator");
+    const orch = getOrchestrator();
+    const sub = String(body.op ?? "run");
+    if (sub === "pause") orch.pause();
+    else if (sub === "resume") orch.resume();
+    else if (sub === "cancel") orch.cancel(String(body.jobId ?? ""));
+    else if (sub === "disable_source") orch.disableSource(String(body.sourceId ?? ""));
+    else if (sub === "enable_source") orch.enableSource(String(body.sourceId ?? ""));
+    else if (sub === "set_budget") orch.setDailyBudget(Number(body.dailyBudgetUsd ?? 5));
+    else if (sub === "set_concurrency") orch.setConcurrency(Number(body.concurrency ?? 1));
+    else {
+      try {
+        const result = await runDataFactory({
+          secLimit: Math.min(1000, Number(body.secLimit ?? 120)),
+          openAlexPages: Math.min(3, Number(body.openAlexPages ?? 1)),
+          openAlexPerPage: Math.min(100, Number(body.openAlexPerPage ?? 50)),
+          domainEnrichment: Math.min(12, Number(body.domainEnrichment ?? 6)),
+          webMetadata: Math.min(8, Number(body.webMetadata ?? 4)),
+          secWebsiteLimit: Math.min(12, Number(body.secWebsiteLimit ?? 6)),
+        });
+        const { flushKnowledge } = await import("@/lib/noro-data/intelligence-persist");
+        const { prisma } = await import("@/lib/db");
+        await flushKnowledge(prisma);
+        return NextResponse.json({ owned: result, ...(await operatorPayload()) });
+      } catch (error) {
+        const payload = await operatorPayload();
+        return NextResponse.json({
+          ...payload,
+          ok: false,
+          error: error instanceof Error ? error.message : "owned_bootstrap_failed",
+        });
+      }
+    }
+    return NextResponse.json(await operatorPayload());
+  }
+
   if (action === "bootstrap_intelligence") {
     const { bootstrapEcbHistory, getKnowledgeStore } = await import("@/lib/noro-data/intelligence");
     const knowledge = getKnowledgeStore();

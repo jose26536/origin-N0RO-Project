@@ -249,10 +249,18 @@ export async function handleIntelligence(opts: {
     }
     const domain = decodeURIComponent(opts.id ?? String(opts.input.domain ?? "")).toLowerCase();
     if (!domain) return fail(400, "invalid_query", "domain is required");
+    const owned = (await import("./owned-network/corpus")).getOwnedCorpus();
+    const ownedHit =
+      owned.getCompany(domain) ??
+      owned.listCompanies().find((c) => c.id === domain || c.domain === domain || c.id.endsWith(`:${domain}`));
     const entity =
+      (ownedHit ? knowledge.getEntity(ownedHit.id) : undefined) ??
+      knowledge.getEntity(domain) ??
       knowledge.getEntity(websiteEntityId(domain)) ??
       knowledge.getEntity(companyEntityId(`domain:${domain}`)) ??
-      knowledge.getEntity(`company:${domain}`);
+      knowledge.getEntity(`company:${domain}`) ??
+      knowledge.getEntity(`company:own:dom:${domain}`) ??
+      knowledge.search(domain, 5).find((e) => e.type === "company");
     const payload = entity ? entityPayload(knowledge, entity.id) : null;
     if (payload) {
       const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "companies", requestId);
@@ -483,6 +491,43 @@ export async function handleIntelligence(opts: {
         }),
       };
     }
+  }
+
+  if (resource === "ask") {
+    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "ask", requestId);
+    if (billed !== true) return billed;
+    const text = String(opts.input.q ?? opts.input.query ?? opts.input.text ?? "").trim();
+    if (!text) return fail(400, "invalid_query", "q is required");
+    const { askNoro } = await import("./owned-network/agents/ask");
+    const asked = await askNoro({
+      sessionId: authed.accountId,
+      text,
+      product: opts.input.product === "api" || opts.input.product === "leads" || opts.input.product === "intelligence" ? opts.input.product : "intelligence",
+      refine: Boolean(opts.input.refine),
+    });
+    knowledge.recordStoreHit();
+    const account = await opts.store.getAccount(authed.accountId);
+    return {
+      status: 200,
+      body: intelligenceEnvelope({
+        requestId,
+        origin: "STORE_HIT",
+        data: {
+          interpreted: asked.interpreted,
+          filters: asked.filters,
+          results: asked.results,
+          coverage: asked.coverage,
+          inventedRows: false,
+          storeFirst: true,
+          note: "Ask NORO plans retrieval. Rows come from the NORO store only.",
+        },
+        creditsUsed: 1,
+        creditsRemaining: account?.creditBalance ?? 0,
+        method: "ask_noro",
+        algorithmVersion: asked.interpreted.version,
+        evidence: asked.interpreted.evidence,
+      }),
+    };
   }
 
   if (resource === "search") {

@@ -11,6 +11,7 @@ import {
   productById,
 } from "@/lib/noro-data/products";
 import { PlaygroundPanel } from "@/components/noro-data/PlaygroundPanel";
+import { AskNoro } from "@/components/noro-data/AskNoro";
 import {
   NdAlert,
   NdButton,
@@ -87,9 +88,10 @@ export type ConsoleSnap = {
   billing?: { mode: string; configured: boolean; notice: string; blocked: string | null };
 };
 
-const API_TABS = ["Overview", "API Explorer", "Usage", "API Keys", "Billing"] as const;
-const LEADS_TABS = ["Search", "Companies", "People", "Lists", "Usage", "Billing"] as const;
+const API_TABS = ["Overview", "Ask NORO", "API Explorer", "Usage", "API Keys", "Billing"] as const;
+const LEADS_TABS = ["Ask NORO", "Search", "Companies", "People", "Lists", "Usage", "Billing"] as const;
 const INTEL_TABS = [
+  "Ask NORO",
   "Overview",
   "Trends",
   "Companies",
@@ -104,6 +106,7 @@ const INTEL_TABS = [
 function tabFromQuery(product: NoroProductId, raw: string | null) {
   const value = (raw ?? "").toLowerCase();
   if (product === "api") {
+    if (value === "ask") return "Ask NORO";
     if (value === "explorer") return "API Explorer";
     if (value === "keys") return "API Keys";
     if (value === "usage") return "Usage";
@@ -111,6 +114,7 @@ function tabFromQuery(product: NoroProductId, raw: string | null) {
     return "Overview";
   }
   if (product === "leads") {
+    if (value === "ask") return "Ask NORO";
     if (value === "companies") return "Companies";
     if (value === "people") return "People";
     if (value === "lists") return "Lists";
@@ -118,6 +122,7 @@ function tabFromQuery(product: NoroProductId, raw: string | null) {
     if (value === "billing") return "Billing";
     return "Search";
   }
+  if (value === "ask") return "Ask NORO";
   if (value === "trends") return "Trends";
   if (value === "companies") return "Companies";
   if (value === "signals") return "Signals";
@@ -346,6 +351,71 @@ export function ProductApp({
       ) : null}
 
       <NdTabs tabs={tabs} value={tab} onChange={(t) => setTab(t as typeof tab)} />
+
+      {tab === "Ask NORO" ? (
+        <div className="mt-6">
+          <AskNoro
+            product={product}
+            busy={busy}
+            onAsk={async ({ q, refine, product: p }) => {
+              const json = await post({ action: "ask", q, refine, product: p });
+              const result = (json as { result?: Record<string, unknown> } | undefined)?.result;
+              return (result as {
+                interpreted?: {
+                  version: string;
+                  product: string;
+                  filters: Record<string, unknown>;
+                  limit: number;
+                  evidence: string[];
+                  historicalCondition: string | null;
+                };
+                filters?: Record<string, unknown>;
+                results?: Array<{
+                  id: string;
+                  name: string;
+                  domain: string | null;
+                  country: string | null;
+                  industry: string | null;
+                  companyClass: string;
+                  confidence: number;
+                  freshness: string;
+                  sources: string[];
+                  whyMatched: string[];
+                  qualityScore: number;
+                }>;
+                coverage?: { canonicalCompanies: number; matched: number };
+                inventedRows?: boolean;
+                storeFirst?: boolean;
+              } | null) ?? null;
+            }}
+            onSave={(hit) => {
+              const listId = snap.lists?.[0]?.id;
+              if (!listId) {
+                void post({ action: "save_list", name: listName || "Ask NORO", product }).then((created) => {
+                  const id = (created as { lists?: Array<{ id: string }> }).lists?.at(-1)?.id;
+                  if (id) {
+                    void post({
+                      action: "save_list_item",
+                      listId: id,
+                      kind: "company",
+                      entityId: hit.id,
+                      payload: hit,
+                    });
+                  }
+                });
+                return;
+              }
+              void post({
+                action: "save_list_item",
+                listId,
+                kind: "company",
+                entityId: hit.id,
+                payload: hit,
+              });
+            }}
+          />
+        </div>
+      ) : null}
 
       {product === "api" && tab === "Overview" ? (
         <div className="mt-6 space-y-6">

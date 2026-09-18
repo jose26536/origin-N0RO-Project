@@ -22,6 +22,7 @@ export const NORO_PRODUCTS = [
     href: "/data/api",
     nav: [
       { href: "/data/api", label: "Overview" },
+      { href: "/data/api?tab=ask", label: "Ask NORO" },
       { href: "/data/api?tab=explorer", label: "API Explorer" },
       { href: "/data/sources", label: "Sources" },
       { href: "/data/api?tab=usage", label: "Usage" },
@@ -39,6 +40,7 @@ export const NORO_PRODUCTS = [
     model: "Result / usage based, customer-funded acquisition",
     href: "/data/leads",
     nav: [
+      { href: "/data/leads?tab=ask", label: "Ask NORO" },
       { href: "/data/leads", label: "Search" },
       { href: "/data/leads?tab=companies", label: "Companies" },
       { href: "/data/leads?tab=people", label: "People" },
@@ -56,6 +58,7 @@ export const NORO_PRODUCTS = [
     model: "Subscription + fair usage (TEST)",
     href: "/data/intelligence",
     nav: [
+      { href: "/data/intelligence?tab=ask", label: "Ask NORO" },
       { href: "/data/intelligence", label: "Overview" },
       { href: "/data/intelligence?tab=trends", label: "Trends" },
       { href: "/data/intelligence?tab=companies", label: "Companies" },

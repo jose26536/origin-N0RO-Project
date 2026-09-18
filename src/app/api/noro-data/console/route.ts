@@ -221,6 +221,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
+  if (action === "ask") {
+    const text = String(body.q ?? body.query ?? body.text ?? "").trim();
+    if (!text) return jsonError("q is required");
+    const { askNoro } = await import("@/lib/noro-data/owned-network/agents/ask");
+    const product = isNoroProductId(body.product) ? body.product : "leads";
+    const asked = await askNoro({
+      sessionId: accountId,
+      text,
+      product,
+      refine: Boolean(body.refine),
+    });
+    return NextResponse.json({ ok: true, result: asked, ...(await consoleSnapshot(accountId)) });
+  }
+
   if (action === "signout") {
     const jar = await cookies();
     jar.delete(SESSION_COOKIE);

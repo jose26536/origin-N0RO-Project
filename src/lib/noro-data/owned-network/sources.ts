@@ -1,0 +1,178 @@
+import type { OwnedSource } from "./types";
+
+export const OWNED_SOURCES: OwnedSource[] = [
+  {
+    sourceId: "sec-edgar",
+    sourceName: "SEC EDGAR",
+    sourceType: "government",
+    acquisitionMethod: "official_http",
+    dataClasses: ["company", "identifier"],
+    license: "US government public records. SEC fair-access policy and rate guidance apply.",
+    commercialUseAllowed: true,
+    storageAllowed: true,
+    redistributionAllowed: true,
+    derivedIntelligenceAllowed: true,
+    attributionRequired: "Source: SEC EDGAR.",
+    refreshPolicy: "Re-fetch company_tickers.json daily. Submissions on demand. Max 10 req/s.",
+    estimatedCost: { amountUsd: 0, kind: "FACT", note: "Official public HTTP. NORO egress only." },
+    status: "GREEN",
+    bulkIngestAllowed: true,
+    permittedBehaviors: ["company_tickers", "submissions_json", "identifiers", "append_observations"],
+    notes: "User-Agent with contact required. Do not hammer. Public issuers, not a private-company universe.",
+  },
+  {
+    sourceId: "openalex",
+    sourceName: "OpenAlex",
+    sourceType: "open_scholarly",
+    acquisitionMethod: "api_key",
+    dataClasses: ["company", "domain", "location", "identifier"],
+    license: "OpenAlex snapshot/API data is CC0. Attribution requested.",
+    commercialUseAllowed: true,
+    storageAllowed: true,
+    redistributionAllowed: true,
+    derivedIntelligenceAllowed: true,
+    attributionRequired: "Data from OpenAlex (https://openalex.org), CC0.",
+    refreshPolicy: "Institutions pages; polite pool via mailto/api_key. Re-fetch weekly.",
+    estimatedCost: { amountUsd: 0, kind: "FACT", note: "CC0 API. NORO egress only." },
+    status: "GREEN",
+    bulkIngestAllowed: true,
+    permittedBehaviors: ["institutions", "homepage_url", "country", "append_observations"],
+    notes: "Organizations/institutions. Not a substitute for private company registries.",
+  },
+  {
+    sourceId: "common-crawl",
+    sourceName: "Common Crawl",
+    sourceType: "open_index",
+    acquisitionMethod: "cdx_index",
+    dataClasses: ["domain", "content_metadata"],
+    license:
+      "Common Crawl crawl archives are provided for research/download; underlying page copyright stays with the site. Availability is not a redistribution license for page bodies.",
+    commercialUseAllowed: false,
+    storageAllowed: true,
+    redistributionAllowed: false,
+    derivedIntelligenceAllowed: true,
+    attributionRequired: "Common Crawl index capture metadata. Original URL remains the content source.",
+    refreshPolicy: "CDX lookup against the latest CC-MAIN index. No WARC body dump.",
+    estimatedCost: { amountUsd: 0, kind: "ASSUMPTION", note: "Index HTTP. Do not download WARC dumps in this loop." },
+    status: "YELLOW",
+    bulkIngestAllowed: false,
+    permittedBehaviors: ["cdx_metadata_for_known_domain", "capture_timestamp", "status_mime_digest"],
+    notes: "UNKNOWN pages are not bulk-ingested. Only CDX metadata for domains already in the NORO company graph.",
+  },
+  {
+    sourceId: "noro-fetch",
+    sourceName: "NORO web collector",
+    sourceType: "web_fetch",
+    acquisitionMethod: "html_fetch",
+    dataClasses: ["domain", "content_metadata", "product", "job"],
+    license: "Customer-directed / NORO-owned fetch of a public URL. Target-site ToS still apply.",
+    commercialUseAllowed: false,
+    storageAllowed: true,
+    redistributionAllowed: false,
+    derivedIntelligenceAllowed: true,
+    attributionRequired: "Target URL as source. Fetch service, not a page corpus.",
+    refreshPolicy: "Homepage/about metadata only for known company domains. TTL 300s for raw HTML. Metadata observations may be appended.",
+    estimatedCost: { amountUsd: 0.0002, kind: "ASSUMPTION", note: "NORO egress/CPU." },
+    status: "YELLOW",
+    bulkIngestAllowed: false,
+    permittedBehaviors: ["homepage_metadata", "about_metadata", "public_careers_count_if_linked"],
+    notes: "Do not crawl the web blindly. Do not store full article bodies. No PII harvest.",
+  },
+  {
+    sourceId: "opencorporates",
+    sourceName: "OpenCorporates",
+    sourceType: "company_registry",
+    acquisitionMethod: "disabled",
+    dataClasses: ["company", "identifier"],
+    license: "Commercial bulk reuse requires an OpenCorporates licence. Not confirmed.",
+    commercialUseAllowed: false,
+    storageAllowed: false,
+    redistributionAllowed: false,
+    derivedIntelligenceAllowed: false,
+    attributionRequired: null,
+    refreshPolicy: "Do not bulk ingest.",
+    estimatedCost: { amountUsd: 0, kind: "ASSUMPTION", note: "Unknown until licence." },
+    status: "RED",
+    bulkIngestAllowed: false,
+    permittedBehaviors: [],
+    notes: "Adapter exists. Bulk commercial ingestion stays disabled until licensing is confirmed.",
+  },
+  {
+    sourceId: "wikidata",
+    sourceName: "Wikidata",
+    sourceType: "open_index",
+    acquisitionMethod: "official_http",
+    dataClasses: ["company", "domain", "identifier"],
+    license: "Wikidata CC0.",
+    commercialUseAllowed: true,
+    storageAllowed: true,
+    redistributionAllowed: true,
+    derivedIntelligenceAllowed: true,
+    attributionRequired: "Wikidata, CC0.",
+    refreshPolicy: "On-demand official website (P856) for unresolved domains. Not a bulk people dump.",
+    estimatedCost: { amountUsd: 0.00002, kind: "ASSUMPTION", note: "CC0; NORO egress." },
+    status: "GREEN",
+    bulkIngestAllowed: false,
+    permittedBehaviors: ["official_website", "entity_id"],
+    notes: "Used as a join source for official websites. Not bulk-crawled in this loop.",
+  },
+  {
+    sourceId: "apollo",
+    sourceName: "Apollo",
+    sourceType: "licensed_provider",
+    acquisitionMethod: "api_key",
+    dataClasses: ["company", "identifier"],
+    license: "Apollo customer-funded on-demand. Not a NORO corpus foundation.",
+    commercialUseAllowed: false,
+    storageAllowed: false,
+    redistributionAllowed: false,
+    derivedIntelligenceAllowed: false,
+    attributionRequired: null,
+    refreshPolicy: "On-demand people/contact only when the customer funds it.",
+    estimatedCost: { amountUsd: 0.01, kind: "ASSUMPTION", note: "Customer-funded. No NORO bulk buy." },
+    status: "YELLOW",
+    bulkIngestAllowed: false,
+    permittedBehaviors: ["on_demand_customer_funded"],
+    notes: "Premium enrichment fallback. Not used to seed the owned corpus.",
+  },
+  {
+    sourceId: "coresignal",
+    sourceName: "Coresignal",
+    sourceType: "licensed_provider",
+    acquisitionMethod: "api_key",
+    dataClasses: ["company", "identifier"],
+    license: "Coresignal customer-funded collect. Not a NORO corpus foundation.",
+    commercialUseAllowed: false,
+    storageAllowed: false,
+    redistributionAllowed: false,
+    derivedIntelligenceAllowed: false,
+    attributionRequired: null,
+    refreshPolicy: "On-demand collect only when the customer funds it.",
+    estimatedCost: { amountUsd: 0.01, kind: "ASSUMPTION", note: "Customer-funded. No NORO bulk buy." },
+    status: "YELLOW",
+    bulkIngestAllowed: false,
+    permittedBehaviors: ["on_demand_customer_funded"],
+    notes: "Premium enrichment fallback. Not used to seed the owned corpus.",
+  },
+];
+
+export function ownedSourceById(id: string): OwnedSource | undefined {
+  return OWNED_SOURCES.find((s) => s.sourceId === id);
+}
+
+export function assertAcquirable(sourceId: string, behavior: string): OwnedSource {
+  const src = ownedSourceById(sourceId);
+  if (!src) {
+    throw new Error(`unknown_source:${sourceId}`);
+  }
+  if (src.status === "RED" || src.status === "UNKNOWN") {
+    throw new Error(`source_blocked:${sourceId}:${src.status}`);
+  }
+  if (src.status === "YELLOW" && !src.permittedBehaviors.includes(behavior)) {
+    throw new Error(`behavior_not_permitted:${sourceId}:${behavior}`);
+  }
+  if (behavior.startsWith("bulk_") && !src.bulkIngestAllowed) {
+    throw new Error(`bulk_disabled:${sourceId}`);
+  }
+  return src;
+}

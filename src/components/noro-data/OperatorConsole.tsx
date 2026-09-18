@@ -78,6 +78,10 @@ type Payload = {
     providerCallsAvoided?: number;
     averageSnapshotsPerEntity?: number;
   };
+  ownedNetwork?: {
+    report?: { canonicalCompanies?: number; rawRecords?: number; multiSourceCompanies?: number };
+    orchestrator?: { paused?: boolean; runs?: number; policyBlocks?: number; spendUsd?: number };
+  };
 };
 
 export function OperatorConsole({ initial }: { initial: Payload }) {
@@ -149,7 +153,21 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             >
               Bootstrap ECB 90d
             </button>
+            <button
+              type="button"
+              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-stone-300"
+              onClick={() => void post({ action: "bootstrap_owned_network", secLimit: 120 })}
+            >
+              Acquire owned companies
+            </button>
           </div>
+          <p className="mt-3 text-[12px] text-stone-500">
+            Owned corpus {data.ownedNetwork?.report?.canonicalCompanies ?? 0} companies · raw{" "}
+            {data.ownedNetwork?.report?.rawRecords ?? 0} · multi-source{" "}
+            {data.ownedNetwork?.report?.multiSourceCompanies ?? 0} · agent runs{" "}
+            {data.ownedNetwork?.orchestrator?.runs ?? 0} · policy blocks{" "}
+            {data.ownedNetwork?.orchestrator?.policyBlocks ?? 0}
+          </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-4">
             <Tile label="Entities" value={String(data.flywheel?.uniqueEntities ?? 0)} />
             <Tile label="Snapshots" value={String(data.flywheel?.historicalSnapshots ?? 0)} />

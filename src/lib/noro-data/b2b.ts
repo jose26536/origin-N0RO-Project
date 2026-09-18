@@ -179,10 +179,20 @@ export async function runB2b(opts: {
   const knowledge = getKnowledgeStore();
   const query = String(opts.input.q ?? opts.input.query ?? opts.input.domain ?? opts.input.name ?? "").trim();
   const availability: Array<{ source: string; status: string; reason: string }> = [];
+  if (query) {
+    const { recordDemand } = await import("./owned-network/demand");
+    recordDemand(query);
+  }
 
   if (opts.spec.id === "companies.profile") {
     const domain = canonicalDomain(String(opts.input.domain ?? query));
-    const stored = knowledge.getEntity(companyEntityId(`domain:${domain}`)) ?? knowledge.getEntity(websiteEntityId(domain));
+    const { getOwnedCorpus } = await import("./owned-network/corpus");
+    const owned = getOwnedCorpus().listCompanies().find((c) => c.domain === domain || c.id === String(opts.input.id ?? "") || c.identifiers.cik === query);
+    const stored =
+      (owned ? knowledge.getEntity(owned.id) : undefined) ??
+      knowledge.getEntity(companyEntityId(`domain:${domain}`)) ??
+      knowledge.getEntity(websiteEntityId(domain)) ??
+      knowledge.getEntity(`company:own:dom:${domain}`);
     if (stored) {
       knowledge.recordStoreHit();
       return {
@@ -264,7 +274,9 @@ export async function runB2b(opts: {
         source: e.source,
         providerId: "noro-store",
         storagePolicy: e.storagePolicy,
-        redistributionPolicy: licenseForProvider("coresignal").redistributionPolicy,
+        redistributionPolicy: licenseForProvider(
+          e.source.includes("sec-edgar") ? "sec-edgar" : e.source.includes("openalex") ? "openalex" : "noro-store",
+        ).redistributionPolicy,
       },
       signals: [],
       origin: "STORE_HIT" as const,

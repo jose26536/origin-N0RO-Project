@@ -45,6 +45,18 @@ export async function operatorPayload() {
     nextSources: NEXT_5_RECOMMENDED_SOURCES,
     youtubeCredentialPresent: youtubeCredentialPresent(),
     flywheel: (await import("./intelligence")).getKnowledgeStore().flywheel(),
+    ownedNetwork: {
+      sources: (await import("./owned-network/sources")).OWNED_SOURCES.map((s) => ({
+        sourceId: s.sourceId,
+        status: s.status,
+        bulkIngestAllowed: s.bulkIngestAllowed,
+        commercialUseAllowed: s.commercialUseAllowed,
+        notes: s.notes,
+      })),
+      report: (await import("./owned-network/corpus")).getOwnedCorpus().report(),
+      orchestrator: (await import("./owned-network/agents/orchestrator")).getOrchestrator().snapshot(),
+      demand: (await import("./owned-network/demand")).topDemandCategories(),
+    },
     mcpTools: (await import("./intelligence")).MCP_TOOL_CONTRACT,
     costEngine: (await import("./cost-engine")).getCostEngine().snapshot(),
     marginLedger: await store.listMarginLedger(50),

@@ -1318,3 +1318,55 @@ model NoroDataSavedListItem {
 
   @@index([listId])
 }
+
+/// Bounded owned-network agent runs. Additive; does not replace NoroDataAgentRun.
+model NoroOwnedAgentRun {
+  id          String    @id
+  jobId       String
+  agentType   String
+  objective   String
+  source      String
+  input       String    @default("{}")
+  output      String    @default("{}")
+  status      String
+  confidence  Float     @default(0)
+  provenance  String    @default("{}")
+  startedAt   DateTime
+  completedAt DateTime?
+  costUsd     Float     @default(0)
+  errors      String?
+  retryCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  @@index([agentType, startedAt])
+  @@index([status, startedAt])
+  @@index([jobId])
+}
+
+model NoroOwnedJob {
+  id         String   @id
+  sourceId   String
+  status     String
+  cursor     String
+  fetched    Int      @default(0)
+  accepted   Int      @default(0)
+  rejected   Int      @default(0)
+  duplicates Int      @default(0)
+  costUsd    Float    @default(0)
+  ceiling    Int
+  error      String?
+  startedAt  DateTime
+  updatedAt  DateTime
+
+  @@index([sourceId, status])
+}
+
+model NoroOwnedDemand {
+  id         String   @id
+  category   String
+  queryHash  String
+  count      Int      @default(1)
+  lastSeenAt DateTime
+
+  @@unique([category, queryHash])
+}
