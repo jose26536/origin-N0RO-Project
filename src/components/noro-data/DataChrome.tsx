@@ -112,7 +112,7 @@ export function DataChrome({ children }: { children: React.ReactNode }) {
             </nav>
           ) : null}
         </header>
-        {children}
+        <div className="flex-1">{children}</div>
         <footer className="border-t border-[var(--noro-border)] py-6 text-center text-[12px] text-[#6b7280]">
           NORO Data · One network. API, Leads, Intelligence.
         </footer>

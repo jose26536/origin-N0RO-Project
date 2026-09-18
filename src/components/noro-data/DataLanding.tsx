@@ -81,7 +81,7 @@ export function DataLanding() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <StatusIndicator live={Boolean(live)} label={live ? "Corpus hydrated" : "Loading corpus"} />
+          <StatusIndicator live={Boolean(live && live.canonicalCompanies > 0)} label={live?.canonicalCompanies ? "Corpus loaded" : "Corpus empty in this environment"} />
         </div>
       </div>
 

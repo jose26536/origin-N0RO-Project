@@ -4,12 +4,12 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 
 const NODES = [
-  { id: "api", label: "API", href: "/data/api", x: "6%", y: "18%" },
-  { id: "data", label: "DATA", href: "/data", x: "42%", y: "2%" },
-  { id: "intel", label: "INTELLIGENCE", href: "/data/intelligence", x: "70%", y: "16%" },
-  { id: "leads", label: "LEADS", href: "/data/leads", x: "0%", y: "52%" },
-  { id: "signals", label: "SIGNALS", href: "/data/intelligence?tab=signals", x: "78%", y: "54%" },
-  { id: "pay", label: "PAY", href: "#noro-pay", x: "38%", y: "86%" },
+  { id: "api", label: "API", href: "/data/api", x: "4%", y: "16%" },
+  { id: "data", label: "DATA", href: "/data", x: "42%", y: "1%" },
+  { id: "intel", label: "INTELLIGENCE", href: "/data/intelligence", x: "72%", y: "14%" },
+  { id: "leads", label: "LEADS", href: "/data/leads", x: "0%", y: "50%" },
+  { id: "signals", label: "SIGNALS", href: "/data/intelligence?tab=signals", x: "80%", y: "52%" },
+  { id: "pay", label: "PAY", href: "#noro-pay", x: "2%", y: "88%" },
 ] as const;
 
 /** Decorative network nodes around the existing 3D N. Does not modify the N. */

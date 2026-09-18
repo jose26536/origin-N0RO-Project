@@ -237,15 +237,18 @@ export function ProductApp({
 
   if (!snap) {
     return (
-      <div className="mx-auto max-w-md px-5 py-16">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--noro-accent)]">{spec.name}</p>
-        <h1 className="mt-2 font-display text-4xl text-white">
-          {mode === "signup" ? "Create your NORO account" : "Sign in"}
-        </h1>
-        <p className="mt-3 text-[14px] leading-relaxed text-[var(--noro-text-muted)]">
-          One account for API, Leads, and Intelligence. Shared wallet. Separate product UX.
-        </p>
-        <div className="mt-6 flex gap-2 text-[13px]">
+      <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--noro-accent)]">{spec.name}</p>
+          <h1 className="mt-2 text-[2rem] font-black tracking-tight text-white sm:text-[2.4rem]">
+            {mode === "signup" ? "Create your NORO account" : "Sign in"}
+          </h1>
+          <p className="mt-3 text-[14px] leading-relaxed text-[var(--noro-text-muted)]">
+            One account for API, Leads, and Intelligence. Shared wallet. Separate product UX. Same canonical company IDs.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-[#0e1118] p-5 sm:p-6">
+        <div className="flex gap-2 text-[13px]">
           <button type="button" className={mode === "signup" ? "text-white" : "text-[#6b7280]"} onClick={() => setMode("signup")}>
             Create account
           </button>
@@ -276,6 +279,7 @@ export function ProductApp({
             {mode === "signup" ? "Create account" : "Sign in"}
           </NdButton>
         </form>
+        </div>
       </div>
     );
   }
