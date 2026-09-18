@@ -79,8 +79,10 @@ export function companySatisfies(company: CanonicalCompany, plan: QueryPlan): { 
   if (plan.filters.targetCompany) {
     const token = plan.filters.targetCompany.toLowerCase();
     const blob = `${company.name} ${company.domain ?? ""} ${company.identifiers.ticker ?? ""}`.toLowerCase();
-    if (!blob.includes(token) && !token.split(" ").some((t) => t.length > 3 && blob.includes(t))) missing.push("target_company");
-    else reasons.push(`company ${company.name}`);
+    const words = token.split(/[^a-z0-9]+/).filter((t) => t.length > 2);
+    if (blob.includes(token) || (words.length > 0 && words.every((t) => blob.includes(t)))) {
+      reasons.push(`company ${company.name}`);
+    } else missing.push("target_company");
   }
   if (plan.filters.similarTo) {
     const token = plan.filters.similarTo.toLowerCase();

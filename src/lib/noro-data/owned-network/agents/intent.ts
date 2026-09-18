@@ -105,7 +105,7 @@ export function parseIntent(text: string, previous?: QueryPlan): QueryPlan {
     filters.companyClass = "research_institution";
     evidence.push("class:research_institution");
   }
-  if (/\b(website|domain|verified domain)\b/.test(lower)) {
+  if (/\b(website|domains?|verified domains?)\b/.test(lower)) {
     filters.domainRequired = true;
     filters.verifiedDomain = true;
     evidence.push("filter:domain");

@@ -249,6 +249,7 @@ describe("Ask NORO launch queries", () => {
     assert.equal(people.people?.providerCalls, 0);
     assert.equal(people.people?.premiumRequired, true);
     assert.ok(people.results.some((r) => r.id === "company:own:sec:320193"));
+    assert.equal(people.people?.targetCompanyId, "company:own:sec:320193");
 
     const isolated = await askNoro({
       sessionId: "q-multi",
@@ -258,6 +259,15 @@ describe("Ask NORO launch queries", () => {
     assert.equal(isolated.interpreted.filters.multiSource, undefined);
     assert.equal(isolated.interpreted.filters.peopleRole, undefined);
     assert.ok(isolated.results.some((r) => r.id === "company:own:sec:320193"));
+
+    const verified = await askNoro({
+      sessionId: "q-verified",
+      text: "Only companies with verified domains",
+      product: "leads",
+    });
+    assert.equal(verified.interpreted.filters.verifiedDomain, true);
+    assert.ok(verified.results.length >= 1);
+    assert.ok(verified.results.every((r) => r.domain));
   });
 });
 
