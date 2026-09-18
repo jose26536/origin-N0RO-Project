@@ -53,7 +53,7 @@ export async function askNoro(opts: {
   recordDemand(opts.text);
   const existing = sessions().get(opts.sessionId);
   const plan =
-    opts.refine && existing?.plan ? applyRefinement(existing.plan, opts.text) : parseIntent(opts.text, existing?.plan ?? undefined);
+    opts.refine && existing?.plan ? applyRefinement(existing.plan, opts.text) : parseIntent(opts.text);
   if (opts.product) plan.product = opts.product;
 
   const intentRun = await runAgent({

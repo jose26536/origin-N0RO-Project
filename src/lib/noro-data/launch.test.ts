@@ -249,6 +249,15 @@ describe("Ask NORO launch queries", () => {
     assert.equal(people.people?.providerCalls, 0);
     assert.equal(people.people?.premiumRequired, true);
     assert.ok(people.results.some((r) => r.id === "company:own:sec:320193"));
+
+    const isolated = await askNoro({
+      sessionId: "q-multi",
+      text: "Find public issuers in the United States",
+      product: "intelligence",
+    });
+    assert.equal(isolated.interpreted.filters.multiSource, undefined);
+    assert.equal(isolated.interpreted.filters.peopleRole, undefined);
+    assert.ok(isolated.results.some((r) => r.id === "company:own:sec:320193"));
   });
 });
 
