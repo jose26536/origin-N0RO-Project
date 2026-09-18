@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 type Props = {
   size?: number;
   className?: string;
@@ -7,25 +5,29 @@ type Props = {
   showWord?: boolean;
 };
 
-/** Official NORO mark — transparent PNG, no wrapper chrome. */
+/** Official NORO mark — transparent PNG, clipped to `size` so the 1024px asset cannot paint over the sidebar. */
 export function NoroLogoMark({
   size = 32,
   className = "",
-  priority = false,
-}: Omit<Props, "showWord">) {
+}: Omit<Props, "showWord" | "priority">) {
   return (
-    <span className="inline-flex shrink-0 overflow-hidden" style={{ width: size, height: size }}>
-      <Image
+    <span
+      className={`inline-block shrink-0 overflow-hidden ${className}`}
+      style={{
+        width: size,
+        height: size,
+        contain: "strict",
+        clipPath: "inset(0)",
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
         src="/nor3.png"
-        alt="NORO"
+        alt=""
         width={size}
         height={size}
-        priority={priority}
-        unoptimized
-        placeholder="empty"
-        className={`bg-transparent object-contain ${className}`}
-        style={{ width: size, height: size, maxWidth: size, maxHeight: size }}
-        sizes={`${Math.max(size * 2, 64)}px`}
+        className="block bg-transparent object-contain"
+        style={{ width: size, height: size }}
       />
     </span>
   );
@@ -34,12 +36,11 @@ export function NoroLogoMark({
 export function NoroWordmark({
   size = 32,
   className = "",
-  priority = false,
   showWord = true,
 }: Props) {
   return (
     <span className={`inline-flex items-center gap-2.5 bg-transparent ${className}`}>
-      <NoroLogoMark size={size} priority={priority} />
+      <NoroLogoMark size={size} />
       {showWord ? (
         <span className="text-[15px] font-semibold tracking-tight text-white">
           NORO
