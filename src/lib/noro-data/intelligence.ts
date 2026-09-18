@@ -603,6 +603,12 @@ export function createKnowledgeStore() {
     loadChange(row: IntelChange) {
       changes.push(row);
     },
+    loadSignal(row: IntelSignal) {
+      if (signals.some((s) => s.id === row.id)) return;
+      const idx = signals.findIndex((s) => s.entityId === row.entityId);
+      if (idx >= 0) signals[idx] = row;
+      else signals.push(row);
+    },
     trackedTargetKeys() {
       const keys = new Set<string>();
       for (const wl of watchlists.values()) {

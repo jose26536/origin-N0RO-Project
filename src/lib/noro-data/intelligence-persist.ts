@@ -79,6 +79,29 @@ export async function hydrateKnowledge(client: PrismaClient, store = getKnowledg
         createdAt: row.createdAt.toISOString(),
       });
     }
+    const sigs = await client.noroDataSignal.findMany();
+    for (const row of sigs) {
+      store.loadSignal({
+        id: row.id,
+        entityId: row.entityId,
+        method: row.method,
+        algorithmVersion: row.algorithmVersion,
+        signals: parseJson(row.signals, {
+          growthRate: null,
+          velocity: null,
+          acceleration: null,
+          momentum: null,
+          activityScore: null,
+          freshnessScore: 0,
+          sourceCoverage: 0,
+          confidenceScore: 0,
+          observationCount: 0,
+        }),
+        evidence: parseJson(row.evidence, {}),
+        inputObservationIds: parseJson(row.inputObservationIds, []),
+        createdAt: row.createdAt.toISOString(),
+      });
+    }
     const lists = await client.noroDataWatchlist.findMany({ include: { items: true } });
     for (const row of lists) {
       store.watchlists.set(row.id, {
