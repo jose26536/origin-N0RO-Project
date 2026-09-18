@@ -88,6 +88,11 @@ export async function handleV1Post(opts: {
   const parsed = parseJsonObject(opts.rawBody);
   if (!parsed.ok) return { status: parsed.status, body: parsed.body };
 
+  if (!process.env.NODE_TEST_CONTEXT) {
+    const { ensureOwnedCorpusReady } = await import("./owned-network/persist");
+    await ensureOwnedCorpusReady();
+  }
+
   const result = await getRuntime().gateway.handle({
     apiKey: parseBearer(opts.authorization),
     category: opts.category,

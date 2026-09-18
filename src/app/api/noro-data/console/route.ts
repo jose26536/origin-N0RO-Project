@@ -89,6 +89,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
   }
 
+  if (!process.env.NODE_TEST_CONTEXT) {
+    const { ensureOwnedCorpusReady } = await import("@/lib/noro-data/owned-network/persist");
+    await ensureOwnedCorpusReady();
+  }
+
   if (action === "set_password") {
     const password = String(body.password ?? "");
     const passwordError = validatePassword(password);

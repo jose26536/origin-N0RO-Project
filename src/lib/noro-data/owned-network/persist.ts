@@ -4,6 +4,8 @@ import { getOwnedCorpus, type OwnedCorpus } from "./corpus";
 import { applyClassification } from "./agents/classify";
 import { assessQuality } from "./agents/quality";
 
+const FLUSH_CHUNK = 150;
+
 function parsePayload(raw: string): CanonicalCompany | null {
   try {
     const row = JSON.parse(raw) as CanonicalCompany;
@@ -11,6 +13,16 @@ function parsePayload(raw: string): CanonicalCompany | null {
     return row;
   } catch {
     return null;
+  }
+}
+
+async function createManyChunked<T extends Record<string, unknown>>(
+  write: (chunk: T[]) => Promise<unknown>,
+  rows: T[],
+  size = FLUSH_CHUNK,
+): Promise<void> {
+  for (let i = 0; i < rows.length; i += size) {
+    await write(rows.slice(i, i + size));
   }
 }
 
@@ -96,30 +108,49 @@ export async function flushOwnedCorpus(
   client: PrismaClient,
   corpus: OwnedCorpus = getOwnedCorpus(),
 ): Promise<number> {
-  let n = 0;
+  const companies = corpus.listCompanies();
+  if (!companies.length) return 0;
   try {
-    for (const company of corpus.listCompanies()) {
-      await client.noroOwnedCompany.upsert({
-        where: { canonicalId: company.id },
-        create: {
-          id: company.id,
-          canonicalId: company.id,
-          payload: JSON.stringify(company),
-          companyClass: company.companyClass,
-          domain: company.domain,
-          sourceCount: company.sourceCount,
-        },
-        update: {
-          payload: JSON.stringify(company),
-          companyClass: company.companyClass,
-          domain: company.domain,
-          sourceCount: company.sourceCount,
-        },
-      });
-      n += 1;
-    }
+    const rows = companies.map((company) => ({
+      id: company.id,
+      canonicalId: company.id,
+      payload: JSON.stringify(company),
+      companyClass: company.companyClass,
+      domain: company.domain,
+      sourceCount: company.sourceCount,
+    }));
+    await createManyChunked(
+      (chunk) => client.noroOwnedCompany.createMany({ data: chunk, skipDuplicates: true }),
+      rows,
+    );
+    return companies.length;
   } catch {
-    /* tables may not exist yet */
+    return 0;
   }
-  return n;
+}
+
+let hydrateInflight: Promise<number> | null = null;
+let lastEmptyHydrateAt = 0;
+
+export async function ensureOwnedCorpusReady(): Promise<number> {
+  const existing = getOwnedCorpus().listCompanies().length;
+  if (existing > 0) return existing;
+  if (process.env.NODE_TEST_CONTEXT) return 0;
+  if (Date.now() - lastEmptyHydrateAt < 8_000) return 0;
+  if (!hydrateInflight) {
+    hydrateInflight = (async () => {
+      try {
+        const { prisma } = await import("@/lib/db");
+        const { hydrateKnowledge } = await import("../intelligence-persist");
+        await hydrateKnowledge(prisma);
+        return await hydrateOwnedCorpus(prisma);
+      } catch {
+        return 0;
+      } finally {
+        if (getOwnedCorpus().listCompanies().length === 0) lastEmptyHydrateAt = Date.now();
+        hydrateInflight = null;
+      }
+    })();
+  }
+  return hydrateInflight;
 }

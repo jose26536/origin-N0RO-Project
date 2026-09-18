@@ -54,6 +54,7 @@ export async function operatorPayload() {
         notes: s.notes,
       })),
       report: (await import("./owned-network/corpus")).getOwnedCorpus().report(),
+      ingest: (await import("./owned-network/ingest-runtime")).ingestSnapshot(),
       orchestrator: (await import("./owned-network/agents/orchestrator")).getOrchestrator().snapshot(),
       demand: (await import("./owned-network/demand")).topDemandCategories(),
     },

@@ -81,6 +81,12 @@ type Payload = {
   ownedNetwork?: {
     report?: { canonicalCompanies?: number; rawRecords?: number; multiSourceCompanies?: number };
     orchestrator?: { paused?: boolean; runs?: number; policyBlocks?: number; spendUsd?: number };
+    ingest?: {
+      status?: string;
+      production?: boolean;
+      error?: string | null;
+      flushedCompanies?: number;
+    };
   };
 };
 
@@ -160,6 +166,13 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             >
               Acquire owned companies
             </button>
+            <button
+              type="button"
+              className="rounded-full border border-emerald-400/30 px-3 py-1.5 text-[12px] text-emerald-200"
+              onClick={() => void post({ action: "bootstrap_owned_network", production: true })}
+            >
+              Production ingest (no reset)
+            </button>
           </div>
           <p className="mt-3 text-[12px] text-stone-500">
             Owned corpus {data.ownedNetwork?.report?.canonicalCompanies ?? 0} companies · raw{" "}
@@ -167,6 +180,14 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             {data.ownedNetwork?.report?.multiSourceCompanies ?? 0} · agent runs{" "}
             {data.ownedNetwork?.orchestrator?.runs ?? 0} · policy blocks{" "}
             {data.ownedNetwork?.orchestrator?.policyBlocks ?? 0}
+          </p>
+          <p className="mt-1 text-[12px] text-stone-500">
+            Ingest {data.ownedNetwork?.ingest?.status ?? "idle"}
+            {data.ownedNetwork?.ingest?.production ? " · production" : ""}
+            {data.ownedNetwork?.ingest?.error ? ` · ${data.ownedNetwork.ingest.error}` : ""}
+            {typeof data.ownedNetwork?.ingest?.flushedCompanies === "number"
+              ? ` · flushed ${data.ownedNetwork.ingest.flushedCompanies}`
+              : ""}
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-4">
             <Tile label="Entities" value={String(data.flywheel?.uniqueEntities ?? 0)} />

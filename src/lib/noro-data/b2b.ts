@@ -187,6 +187,10 @@ export async function runB2b(opts: {
   }
 
   const confirmPaid = Boolean(opts.input.confirmPaid ?? opts.input.confirm ?? opts.input.premium);
+  if (!process.env.NODE_TEST_CONTEXT) {
+    const { ensureOwnedCorpusReady } = await import("./owned-network/persist");
+    await ensureOwnedCorpusReady();
+  }
   const { getOwnedCorpus } = await import("./owned-network/corpus");
   const ownedCorpus = getOwnedCorpus();
 

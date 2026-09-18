@@ -284,7 +284,8 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
     const ai = aiStats();
     const people = peopleCounts();
     return {
-      rawRecords: raw.length,
+      rawRecords:
+        raw.length || list.reduce((sum, company) => sum + Math.max(1, company.sourceProvenance.length), 0),
       canonicalCompanies: list.length,
       publicCompanies: list.filter((c) => c.companyClass === "public_issuer").length,
       privateCompanies: list.filter((c) => c.companyClass === "private_company").length,

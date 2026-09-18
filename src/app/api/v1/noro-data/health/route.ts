@@ -9,6 +9,8 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const billing = billingStatus();
+  const { ensureOwnedCorpusReady } = await import("@/lib/noro-data/owned-network/persist");
+  await ensureOwnedCorpusReady();
   return NextResponse.json({
     ok: true,
     product: "noro-data",
@@ -34,6 +36,7 @@ export async function GET() {
       customerProviderKeyRequired: false,
     },
     ownedCorpus: (await import("@/lib/noro-data/owned-network/corpus")).getOwnedCorpus().report(),
+    ownedIngest: (await import("@/lib/noro-data/owned-network/ingest-runtime")).ingestSnapshot(),
     apolloPlan: (await import("@/lib/noro-data/providers/apollo")).apolloPlanSnapshot(),
     costEngine: getCostEngine().snapshot(),
     meta: metaStatus(),

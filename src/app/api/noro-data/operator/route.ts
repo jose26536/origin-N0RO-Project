@@ -37,7 +37,6 @@ export async function POST(request: NextRequest) {
     await store.replyTicket(String(body.ticketId ?? ""), String(body.reply ?? ""));
   }
   if (action === "bootstrap_owned_network") {
-    const { runDataFactory } = await import("@/lib/noro-data/owned-network/agents/factory");
     const { getOrchestrator } = await import("@/lib/noro-data/owned-network/agents/orchestrator");
     const orch = getOrchestrator();
     const sub = String(body.op ?? "run");
@@ -49,31 +48,18 @@ export async function POST(request: NextRequest) {
     else if (sub === "set_budget") orch.setDailyBudget(Number(body.dailyBudgetUsd ?? 5));
     else if (sub === "set_concurrency") orch.setConcurrency(Number(body.concurrency ?? 1));
     else {
-      try {
-        const result = await runDataFactory({
-          reset: false,
-          secLimit: Math.min(body.production === true ? 12_000 : 1000, Number(body.secLimit ?? (body.production === true ? 12_000 : 120))),
-          openAlexPages: Math.min(body.production === true ? 12 : 3, Number(body.openAlexPages ?? 1)),
-          openAlexPerPage: Math.min(200, Number(body.openAlexPerPage ?? 50)),
-          domainEnrichment: Math.min(body.production === true ? 80 : 12, Number(body.domainEnrichment ?? 6)),
-          webMetadata: Math.min(body.production === true ? 40 : 8, Number(body.webMetadata ?? 4)),
-          secWebsiteLimit: Math.min(body.production === true ? 200 : 12, Number(body.secWebsiteLimit ?? 6)),
-          privateCompanies: Math.min(body.production === true ? 40 : 20, Number(body.privateCompanies ?? 20)),
-        });
-        const { flushKnowledge } = await import("@/lib/noro-data/intelligence-persist");
-        const { flushOwnedCorpus } = await import("@/lib/noro-data/owned-network/persist");
-        const { prisma } = await import("@/lib/db");
-        await flushKnowledge(prisma);
-        await flushOwnedCorpus(prisma);
-        return NextResponse.json({ owned: result, ...(await operatorPayload()) });
-      } catch (error) {
-        const payload = await operatorPayload();
-        return NextResponse.json({
-          ...payload,
-          ok: false,
-          error: error instanceof Error ? error.message : "owned_bootstrap_failed",
-        });
-      }
+      const { startOwnedIngest } = await import("@/lib/noro-data/owned-network/ingest-runtime");
+      const ingest = startOwnedIngest({
+        production: body.production === true,
+        secLimit: Number(body.secLimit ?? 0) || undefined,
+        openAlexPages: Number(body.openAlexPages ?? 0) || undefined,
+        openAlexPerPage: Number(body.openAlexPerPage ?? 0) || undefined,
+        domainEnrichment: Number(body.domainEnrichment ?? 0) || undefined,
+        webMetadata: Number(body.webMetadata ?? 0) || undefined,
+        secWebsiteLimit: Number(body.secWebsiteLimit ?? 0) || undefined,
+        privateCompanies: Number(body.privateCompanies ?? 0) || undefined,
+      });
+      return NextResponse.json({ ingest, ...(await operatorPayload()) });
     }
     return NextResponse.json(await operatorPayload());
   }

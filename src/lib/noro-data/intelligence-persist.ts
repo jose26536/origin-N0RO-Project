@@ -99,131 +99,124 @@ export async function hydrateKnowledge(client: PrismaClient, store = getKnowledg
   }
 }
 
-export async function flushKnowledge(client: PrismaClient, store: KnowledgeStore = getKnowledgeStore()): Promise<void> {
+async function createManyChunked<T extends Record<string, unknown>>(
+  write: (chunk: T[]) => Promise<unknown>,
+  rows: T[],
+  size = 200,
+): Promise<void> {
+  for (let i = 0; i < rows.length; i += size) {
+    await write(rows.slice(i, i + size));
+  }
+}
+
+export async function flushKnowledge(
+  client: PrismaClient,
+  store: KnowledgeStore = getKnowledgeStore(),
+  opts?: { strict?: boolean },
+): Promise<number> {
+  let n = 0;
   try {
-    for (const entity of store.entities.values()) {
-      await client.noroDataEntity.upsert({
-        where: { canonicalKey: entity.canonicalKey },
-        create: {
-          id: entity.id,
-          type: entity.type,
-          canonicalKey: entity.canonicalKey,
-          displayName: entity.displayName,
-          source: entity.source,
-          storagePolicy: entity.storagePolicy,
-          attributes: JSON.stringify(entity.attributes),
-        },
-        update: {
-          displayName: entity.displayName,
-          attributes: JSON.stringify(entity.attributes),
-        },
-      });
-    }
-    for (const rel of store.relationships) {
-      await client.noroDataRelationship.upsert({
-        where: { fromId_toId_kind: { fromId: rel.fromId, toId: rel.toId, kind: rel.kind } },
-        create: {
-          id: rel.id,
-          fromId: rel.fromId,
-          toId: rel.toId,
-          kind: rel.kind,
-          confidence: rel.confidence,
-          method: rel.method,
-          reason: rel.reason,
-          evidence: JSON.stringify(rel.evidence),
-          modelVersion: rel.modelVersion,
-          canonical: rel.canonical,
-        },
-        update: {
-          confidence: rel.confidence,
-          canonical: rel.canonical,
-          reason: rel.reason,
-        },
-      });
-    }
-    for (const snap of store.snapshots) {
-      await client.noroDataSnapshot.upsert({
-        where: {
-          entityId_metric_observedAt_source: {
-            entityId: snap.entityId,
-            metric: snap.metric,
-            observedAt: new Date(snap.observedAt),
-            source: snap.source,
-          },
-        },
-        create: {
-          id: snap.id,
-          entityId: snap.entityId,
-          metric: snap.metric,
-          value: snap.value,
-          observedAt: new Date(snap.observedAt),
-          source: snap.source,
-          provenance: snap.provenance,
-          confidence: snap.confidence,
-          acquisitionId: snap.acquisitionId,
-          providerTimestamp: snap.providerTimestamp ? new Date(snap.providerTimestamp) : null,
-        },
-        update: {},
-      });
-    }
-    for (const chg of store.changes) {
-      await client.noroDataChangeEvent.upsert({
-        where: { id: chg.id },
-        create: {
-          id: chg.id,
-          entityId: chg.entityId,
-          kind: chg.kind,
-          metric: chg.metric,
-          fromValue: chg.fromValue,
-          toValue: chg.toValue,
-          fromSnapshotId: chg.fromSnapshotId,
-          toSnapshotId: chg.toSnapshotId,
-          observedAt: new Date(chg.observedAt),
-          evidence: JSON.stringify(chg.evidence),
-        },
-        update: {},
-      });
-    }
-    for (const sig of store.signals) {
-      await client.noroDataSignal.upsert({
-        where: { id: sig.id },
-        create: {
-          id: sig.id,
-          entityId: sig.entityId,
-          method: sig.method,
-          algorithmVersion: sig.algorithmVersion,
-          signals: JSON.stringify(sig.signals),
-          evidence: JSON.stringify(sig.evidence),
-          inputObservationIds: JSON.stringify(sig.inputObservationIds),
-        },
-        update: {
-          signals: JSON.stringify(sig.signals),
-          evidence: JSON.stringify(sig.evidence),
-          inputObservationIds: JSON.stringify(sig.inputObservationIds),
-        },
-      });
-    }
-    for (const row of store.rankings) {
-      await client.noroDataRankingRow.upsert({
-        where: { id: row.id },
-        create: {
-          id: row.id,
-          rankingVersion: row.rankingVersion,
-          category: row.category,
-          timeWindow: row.timeWindow,
-          rank: row.rank,
-          entityId: row.entityId,
-          score: row.score,
-          explanation: JSON.stringify(row.explanation),
-          inputObservationIds: JSON.stringify(row.inputObservationIds),
-        },
-        update: {
-          rank: row.rank,
-          score: row.score,
-          explanation: JSON.stringify(row.explanation),
-        },
-      });
-    }
+    const entities = [...store.entities.values()].map((entity) => ({
+      id: entity.id,
+      type: entity.type,
+      canonicalKey: entity.canonicalKey,
+      displayName: entity.displayName,
+      source: entity.source,
+      storagePolicy: entity.storagePolicy,
+      attributes: JSON.stringify(entity.attributes),
+    }));
+    await createManyChunked(
+      (chunk) => client.noroDataEntity.createMany({ data: chunk, skipDuplicates: true }),
+      entities,
+    );
+    n += entities.length;
+
+    const rels = store.relationships.map((rel) => ({
+      id: rel.id,
+      fromId: rel.fromId,
+      toId: rel.toId,
+      kind: rel.kind,
+      confidence: rel.confidence,
+      method: rel.method,
+      reason: rel.reason,
+      evidence: JSON.stringify(rel.evidence),
+      modelVersion: rel.modelVersion,
+      canonical: rel.canonical,
+    }));
+    await createManyChunked(
+      (chunk) => client.noroDataRelationship.createMany({ data: chunk, skipDuplicates: true }),
+      rels,
+    );
+    n += rels.length;
+
+    const snaps = store.snapshots.map((snap) => ({
+      id: snap.id,
+      entityId: snap.entityId,
+      metric: snap.metric,
+      value: snap.value,
+      observedAt: new Date(snap.observedAt),
+      source: snap.source,
+      provenance: snap.provenance,
+      confidence: snap.confidence,
+      acquisitionId: snap.acquisitionId,
+      providerTimestamp: snap.providerTimestamp ? new Date(snap.providerTimestamp) : null,
+    }));
+    await createManyChunked(
+      (chunk) => client.noroDataSnapshot.createMany({ data: chunk, skipDuplicates: true }),
+      snaps,
+    );
+    n += snaps.length;
+
+    const chgs = store.changes.map((chg) => ({
+      id: chg.id,
+      entityId: chg.entityId,
+      kind: chg.kind,
+      metric: chg.metric,
+      fromValue: chg.fromValue,
+      toValue: chg.toValue,
+      fromSnapshotId: chg.fromSnapshotId,
+      toSnapshotId: chg.toSnapshotId,
+      observedAt: new Date(chg.observedAt),
+      evidence: JSON.stringify(chg.evidence),
+    }));
+    await createManyChunked(
+      (chunk) => client.noroDataChangeEvent.createMany({ data: chunk, skipDuplicates: true }),
+      chgs,
+    );
+    n += chgs.length;
+
+    const sigs = store.signals.map((sig) => ({
+      id: sig.id,
+      entityId: sig.entityId,
+      method: sig.method,
+      algorithmVersion: sig.algorithmVersion,
+      signals: JSON.stringify(sig.signals),
+      evidence: JSON.stringify(sig.evidence),
+      inputObservationIds: JSON.stringify(sig.inputObservationIds),
+    }));
+    await createManyChunked(
+      (chunk) => client.noroDataSignal.createMany({ data: chunk, skipDuplicates: true }),
+      sigs,
+    );
+    n += sigs.length;
+
+    const ranks = store.rankings.map((row) => ({
+      id: row.id,
+      rankingVersion: row.rankingVersion,
+      category: row.category,
+      timeWindow: row.timeWindow,
+      rank: row.rank,
+      entityId: row.entityId,
+      score: row.score,
+      explanation: JSON.stringify(row.explanation),
+      inputObservationIds: JSON.stringify(row.inputObservationIds),
+    }));
+    await createManyChunked(
+      (chunk) => client.noroDataRankingRow.createMany({ data: chunk, skipDuplicates: true }),
+      ranks,
+    );
+    n += ranks.length;
+
     for (const wl of store.watchlists.values()) {
       await client.noroDataWatchlist.upsert({
         where: { id: wl.id },
@@ -243,7 +236,9 @@ export async function flushKnowledge(client: PrismaClient, store: KnowledgeStore
         });
       }
     }
-  } catch {
-    /* fail open — memory graph still serves this process */
+    return n;
+  } catch (error) {
+    if (opts?.strict) throw error;
+    return n;
   }
 }

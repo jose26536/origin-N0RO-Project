@@ -314,3 +314,107 @@ describe("Apollo adapter fail-closed", () => {
     assert.equal(cached.ok, false);
   });
 });
+
+describe("bounded Wikidata private discovery", () => {
+  it("keeps official-website businesses and drops exchange-listed entities", async () => {
+    const { fetchWikidataPrivateCompanies } = await import("./owned-network/wikidata-private");
+    const wd = await fetchWikidataPrivateCompanies({
+      limit: 8,
+      fetchImpl: async (url) => {
+        assert.ok(String(url).includes("wbgetentities"));
+        assert.ok(!String(url).includes("sparql"));
+        return new Response(
+          JSON.stringify({
+            entities: {
+              Q1421432: {
+                id: "Q1421432",
+                labels: { en: { value: "SpaceX" } },
+                claims: {
+                  P856: [{ mainsnak: { datavalue: { value: "https://www.spacex.com" } } }],
+                  P17: [{ mainsnak: { datavalue: { value: { id: "Q30" } } } }],
+                },
+              },
+              Q37156: {
+                id: "Q37156",
+                labels: { en: { value: "IBM" } },
+                claims: {
+                  P856: [{ mainsnak: { datavalue: { value: "https://www.ibm.com" } } }],
+                  P414: [{ mainsnak: { datavalue: { value: { id: "Q13677" } } } }],
+                },
+              },
+            },
+          }),
+        );
+      },
+    });
+    assert.equal(wd.records.length, 1);
+    assert.equal(wd.records[0]?.name, "SpaceX");
+    assert.equal(wd.records[0]?.domain, "spacex.com");
+    assert.equal(wd.records[0]?.country, "US");
+    assert.equal(wd.records[0]?.sourceId, "wikidata");
+  });
+});
+
+describe("hydrated corpus report", () => {
+  it("counts provenance as raw records when the live ingest buffer is empty", () => {
+    const corpus = resetOwnedCorpus();
+    corpus.loadCanonical({
+      id: "company:own:sec:320193",
+      name: "Apple Inc.",
+      legalName: "Apple Inc.",
+      domain: "apple.com",
+      website: "https://www.apple.com",
+      country: "US",
+      region: null,
+      industry: "software",
+      description: null,
+      companyClass: "public_issuer",
+      identifiers: { cik: "0000320193", ticker: "AAPL" },
+      publicProfiles: [],
+      products: [],
+      locations: ["US"],
+      sourceProvenance: [
+        {
+          sourceId: "sec-edgar",
+          externalId: "320193",
+          observedAt: new Date().toISOString(),
+          contentHash: "a",
+        },
+        {
+          sourceId: "noro-fetch",
+          externalId: "apple.com",
+          observedAt: new Date().toISOString(),
+          contentHash: "b",
+        },
+      ],
+      firstSeenAt: new Date().toISOString(),
+      lastSeenAt: new Date().toISOString(),
+      confidence: 0.8,
+      completeness: 0.7,
+      sourceCount: 2,
+      lastVerifiedAt: new Date().toISOString(),
+      classification: null,
+      quality: null,
+      topics: [],
+    });
+    const report = corpus.report();
+    assert.equal(report.canonicalCompanies, 1);
+    assert.equal(report.rawRecords, 2);
+    assert.equal(report.publicCompanies, 1);
+  });
+});
+
+describe("owned ingest runtime", () => {
+  it("does not start a second concurrent ingest", async () => {
+    const { startOwnedIngest, ingestSnapshot, resetOwnedIngest } = await import(
+      "./owned-network/ingest-runtime"
+    );
+    resetOwnedIngest();
+    const first = startOwnedIngest({ production: false, secLimit: 1, privateCompanies: 0, openAlexPages: 0 });
+    assert.equal(first.started, true);
+    const second = startOwnedIngest({ production: true });
+    assert.equal(second.started, false);
+    assert.equal(ingestSnapshot().status, "running");
+    resetOwnedIngest();
+  });
+});

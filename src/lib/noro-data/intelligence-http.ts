@@ -626,6 +626,10 @@ export async function serveIntel(
   const { getStore } = await import("./store");
   const { NextResponse } = await import("next/server");
   const store = getStore();
+  if (!process.env.NODE_TEST_CONTEXT) {
+    const { ensureOwnedCorpusReady } = await import("./owned-network/persist");
+    await ensureOwnedCorpusReady();
+  }
   let input: Record<string, unknown> = {};
   if (request.method === "GET") {
     request.nextUrl?.searchParams.forEach((value, key) => {

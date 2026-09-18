@@ -11,3 +11,5 @@ export { askNoro } from "./agents/ask";
 export { getOrchestrator } from "./agents/orchestrator";
 export { parseIntent } from "./agents/intent";
 export { classifyCompany } from "./agents/classify";
+export { ensureOwnedCorpusReady } from "./persist";
+export { startOwnedIngest, ingestSnapshot } from "./ingest-runtime";
