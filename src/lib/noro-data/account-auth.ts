@@ -77,12 +77,23 @@ export function parseDataSession(token: string | null | undefined): string | nul
   }
 }
 
+export function sessionCookieSecure() {
+  const site = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ""
+  ).trim();
+  if (site.startsWith("https://")) return true;
+  if (process.env.NODE_ENV !== "production") return false;
+  return site.length === 0;
+}
+
 export function sessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: sessionCookieSecure(),
     maxAge: 60 * 60 * 24 * 30,
   };
 }

@@ -21,13 +21,13 @@ export default function CtaBlock() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/data"
+              href="/demo"
               className="mkt-grad-btn inline-flex rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(168,85,247,0.4)] transition-transform hover:-translate-y-0.5"
             >
               {CTA_BLOCK.primaryCta}
             </Link>
             <Link
-              href="/data/api"
+              href="/data"
               className="inline-flex rounded-full border border-white/[0.12] px-5 py-3 text-sm font-medium text-white transition-all hover:-translate-y-0.5 hover:bg-white/[0.04]"
             >
               {CTA_BLOCK.secondaryCta}

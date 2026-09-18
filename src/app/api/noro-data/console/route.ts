@@ -28,6 +28,12 @@ async function setSession(accountId: string) {
   jar.set(SESSION_COOKIE, issueDataSession(accountId), sessionCookieOptions());
 }
 
+function jsonSession(accountId: string, body: Record<string, unknown>) {
+  const res = NextResponse.json({ ok: true, ...body });
+  res.cookies.set(SESSION_COOKIE, issueDataSession(accountId), sessionCookieOptions());
+  return res;
+}
+
 export async function GET() {
   const id = await readAccountId();
   if (!id) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
@@ -59,7 +65,7 @@ export async function POST(request: NextRequest) {
     if (isNoroProductId(body.product)) {
       await store.setPreferredProduct(account.id, body.product);
     }
-    return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
+    return jsonSession(account.id, await consoleSnapshot(account.id) as Record<string, unknown>);
   }
 
   if (action === "signin") {
@@ -81,7 +87,7 @@ export async function POST(request: NextRequest) {
       await store.issueKey(account.id, "default", ["*"]);
     }
     await setSession(account.id);
-    return NextResponse.json({ ok: true, ...(await consoleSnapshot(account.id)) });
+    return jsonSession(account.id, await consoleSnapshot(account.id) as Record<string, unknown>);
   }
 
   const accountId = await readAccountId();
@@ -320,6 +326,7 @@ export async function POST(request: NextRequest) {
     const text = String(body.q ?? body.query ?? body.text ?? "").trim();
     if (!text) return jsonError("q is required");
     const { askNoro } = await import("@/lib/noro-data/owned-network/agents/ask");
+    const { groundedAiSummary } = await import("@/lib/noro-data/architecture");
     const product = isNoroProductId(body.product) ? body.product : "leads";
     const asked = await askNoro({
       sessionId: accountId,
@@ -327,23 +334,83 @@ export async function POST(request: NextRequest) {
       product,
       refine: Boolean(body.refine),
     });
-    if (asked.pendingActions.includes("SAVE_LIST") && asked.results.length) {
-      const list = await store.createSavedList(accountId, "Ask NORO", product);
-      for (const hit of asked.results.slice(0, 25)) {
-        await store.addSavedListItem(accountId, list.id, {
-          kind: "company",
-          entityId: hit.id,
-          payload: hit as unknown as Record<string, unknown>,
-        });
-      }
-    }
-    return NextResponse.json({ ok: true, result: asked, ...(await consoleSnapshot(accountId)) });
+    const summary = groundedAiSummary({
+      product,
+      query: text,
+      matched: asked.coverage.matched,
+      searched: asked.coverage.searched,
+      names: asked.results.map((h) => h.name),
+      inventedRows: asked.inventedRows,
+    });
+    return NextResponse.json({
+      ok: true,
+      result: { ...asked, summary },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "gtm_list") {
+    const { listCampaigns, listPipeline } = await import("@/lib/noro-data/gtm");
+    return NextResponse.json({
+      ok: true,
+      result: {
+        campaigns: await listCampaigns(store, accountId),
+        pipeline: await listPipeline(store, accountId),
+        senderConnected: false,
+        inbox: [] as unknown[],
+        note: "No sender is connected. Inbox and sends stay empty until a real mailbox exists.",
+      },
+      ...(await consoleSnapshot(accountId)),
+    });
+  }
+
+  if (action === "gtm_create") {
+    const { createCampaign } = await import("@/lib/noro-data/gtm");
+    const campaign = await createCampaign(store, accountId, {
+      name: String(body.name ?? "Untitled campaign"),
+      listId: body.listId ? String(body.listId) : null,
+    });
+    return NextResponse.json({ ok: true, result: { campaign }, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "gtm_update") {
+    const { updateCampaign } = await import("@/lib/noro-data/gtm");
+    const campaign = await updateCampaign(store, accountId, String(body.campaignId ?? ""), {
+      name: body.name ? String(body.name) : undefined,
+      listId: body.listId === undefined ? undefined : body.listId ? String(body.listId) : null,
+      steps: Array.isArray(body.steps) ? (body.steps as never) : undefined,
+    });
+    if (!campaign) return jsonError("Campaign not found", 404);
+    return NextResponse.json({ ok: true, result: { campaign }, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "pipeline_upsert") {
+    const { upsertPipelineCard } = await import("@/lib/noro-data/gtm");
+    const companyId = String(body.companyId ?? body.entityId ?? "").trim();
+    const name = String(body.name ?? companyId).slice(0, 120);
+    if (!companyId) return jsonError("companyId required");
+    const column =
+      body.column === "enriched" ||
+      body.column === "contacted" ||
+      body.column === "replied" ||
+      body.column === "won"
+        ? body.column
+        : "discovered";
+    await upsertPipelineCard(store, accountId, {
+      id: String(body.id ?? companyId),
+      companyId,
+      name,
+      column,
+    });
+    return NextResponse.json({ ok: true, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "signout") {
     const jar = await cookies();
     jar.delete(SESSION_COOKIE);
-    return NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
+    return res;
   }
 
   return jsonError("Unknown action");

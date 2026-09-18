@@ -5,10 +5,13 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { API_ENTRY, DATA_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
 import { NoroWordmark } from "./noro-logo";
+import { useNoroSessionOptional } from "@/components/noro-data/session";
 
 export default function NavBar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const session = useNoroSessionOptional();
+  const authed = Boolean(session?.snap);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -54,16 +57,16 @@ export default function NavBar() {
 
         <div className="hidden items-center gap-4 md:flex">
           <Link
-            href={DATA_ENTRY}
+            href={authed ? (session?.snap?.account.preferredProduct === "leads" ? "/data/leads" : session?.snap?.account.preferredProduct === "intelligence" ? "/data/intelligence" : "/data") : DATA_ENTRY}
             className="text-[13px] font-medium text-[#c4c2d0] transition-colors hover:text-white"
           >
-            Sign in
+            {authed ? session?.snap?.account.email ?? "Workspace" : "Sign in"}
           </Link>
           <Link
-            href={API_ENTRY}
+            href={authed ? "/data" : API_ENTRY}
             className="mkt-grad-btn rounded-full px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_22px_rgba(168,85,247,0.4)] transition-transform hover:-translate-y-0.5"
           >
-            Get API Key
+            {authed ? "Open NORO" : "Start free"}
           </Link>
         </div>
 
@@ -98,18 +101,18 @@ export default function NavBar() {
           ))}
           <div className="mt-2 flex flex-col gap-2 border-t border-white/[0.08] pt-3">
             <Link
-              href={DATA_ENTRY}
+              href={authed ? "/data" : DATA_ENTRY}
               className="rounded-lg px-3 py-2.5 text-sm text-[#9b98a8]"
               onClick={() => setOpen(false)}
             >
-              Sign in
+              {authed ? "Open workspace" : "Sign in"}
             </Link>
             <Link
-              href={API_ENTRY}
+              href={authed ? "/data" : API_ENTRY}
               className="mkt-grad-btn rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white"
               onClick={() => setOpen(false)}
             >
-              Get API Key
+              {authed ? "Continue" : "Start free"}
             </Link>
           </div>
         </nav>

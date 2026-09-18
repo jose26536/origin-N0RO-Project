@@ -1,7 +1,7 @@
 "use client";
 
-import { ProductApp, type ConsoleSnap } from "./ProductApp";
+import { ProductSelector } from "./ProductWorkspace";
 
-export function CustomerConsole({ initial }: { initial: ConsoleSnap | null }) {
-  return <ProductApp product="api" initial={initial} allowOnboarding />;
+export function CustomerConsole() {
+  return <ProductSelector />;
 }

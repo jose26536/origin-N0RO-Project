@@ -1,69 +1,62 @@
-import { OWNED_SOURCES } from "@/lib/noro-data/owned-network/sources";
-import { commercialSourceCatalog } from "@/lib/noro-data/products";
+import { evidenceSourceCatalog } from "@/lib/noro-data/source-evidence";
 import { NdCard } from "@/components/noro-data/ui";
-import { SourceBadge } from "@/components/noro-data/ds";
 
 export const metadata = {
-  title: "NORO Data sources",
-  description: "Declared source status, data class, and commercial/storage policy.",
+  title: "NORO sources",
+  description: "Evidence-based source status. API keys are not treated as live proof.",
+};
+
+const TONE: Record<string, string> = {
+  LIVE: "text-emerald-200 border-emerald-400/30 bg-emerald-400/10",
+  "ON-DEMAND": "text-sky-200 border-sky-400/30 bg-sky-400/10",
+  "QUOTA LIMITED": "text-amber-200 border-amber-400/30 bg-amber-400/10",
+  "PLAN BLOCKED": "text-rose-200 border-rose-400/30 bg-rose-400/10",
+  "PERMISSION REQUIRED": "text-rose-200 border-rose-400/30 bg-rose-400/10",
+  "NOT PROVEN": "text-[#9b98a8] border-white/10",
 };
 
 export default function SourcesPage() {
-  const commercial = commercialSourceCatalog();
+  const cards = evidenceSourceCatalog();
+  const owned = cards.filter((c) => c.group === "owned-graph");
+  const rest = cards.filter((c) => c.group === "product-integration");
   return (
-    <main className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--noro-accent)]">
-        Trust
+    <main className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">Network</p>
+      <h1 className="mt-3 text-[2.2rem] font-black text-white">Sources</h1>
+      <p className="mt-3 max-w-2xl text-[14px] text-[#9b98a8]">
+        Status is evidence-based. A present API key is not proof a source is live. Provenance belongs on
+        results, not a vanity logo wall.
       </p>
-      <h1 className="mt-3 text-[2.4rem] font-black tracking-tight text-white">Sources</h1>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--noro-text-muted)]">
-        GREEN sources may be used in production ingest. YELLOW is limited. RED and UNKNOWN are not
-        presented as available production sources. Availability is declared, not inferred from HTTP 200.
-      </p>
-
-      <h2 className="mt-10 text-[18px] font-bold text-white">Owned company graph</h2>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {OWNED_SOURCES.map((source) => (
-          <NdCard key={source.sourceId}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-[16px] font-semibold text-white">{source.sourceName}</h3>
-                <p className="mt-1 text-[12px] text-[#6b7280]">{source.dataClasses.join(" · ")}</p>
-              </div>
-              <SourceBadge status={source.status} />
-            </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-[var(--noro-text-muted)]">{source.notes}</p>
-            <p className="mt-3 text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
-              {source.commercialUseAllowed ? "Commercial allowed" : "Commercial restricted"} ·{" "}
-              {source.storageAllowed ? "Storage allowed" : "Storage restricted"} · {source.refreshPolicy}
-            </p>
-          </NdCard>
-        ))}
-      </div>
-
-      <h2 className="mt-12 text-[18px] font-bold text-white">Product integrations</h2>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        {commercial.map((row) => (
-          <NdCard key={row.source + row.endpoints.join()}>
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="text-[16px] font-semibold text-white">{row.source}</h3>
-              <SourceBadge
-                status={
-                  row.state === "Available"
-                    ? "GREEN"
-                    : row.state === "Limited"
-                      ? "YELLOW"
-                      : row.state === "Blocked" || row.state === "Deferred"
-                        ? "RED"
-                        : "UNKNOWN"
-                }
-              />
-            </div>
-            <p className="mt-2 text-[12px] text-[#6b7280]">{row.endpoints.join(" · ")}</p>
-            <p className="mt-3 text-[13px] leading-relaxed text-[var(--noro-text-muted)]">{row.notes}</p>
-          </NdCard>
-        ))}
-      </div>
+      <h2 className="mt-10 text-[16px] font-semibold text-white">Owned company graph</h2>
+      <Grid cards={owned} />
+      <h2 className="mt-10 text-[16px] font-semibold text-white">Product integrations</h2>
+      <Grid cards={rest} />
     </main>
+  );
+}
+
+function Grid({ cards }: { cards: ReturnType<typeof evidenceSourceCatalog> }) {
+  return (
+    <div className="mt-4 grid gap-3 md:grid-cols-2">
+      {cards.map((card) => (
+        <NdCard key={card.id}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-[16px] font-semibold text-white">{card.name}</h3>
+              <p className="mt-1 text-[12px] text-[#6b7280]">{card.dataClasses.join(" · ")}</p>
+            </div>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] ${TONE[card.status]}`}>
+              {card.status}
+            </span>
+          </div>
+          <p className="mt-3 text-[13px] leading-relaxed text-[#9b98a8]">{card.why}</p>
+          {card.credentialPresent ? (
+            <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
+              Credential present · not used as live proof
+            </p>
+          ) : null}
+        </NdCard>
+      ))}
+    </div>
   );
 }

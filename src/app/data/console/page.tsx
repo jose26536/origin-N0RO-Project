@@ -1,24 +1,8 @@
-import { CustomerConsole } from "@/components/noro-data/CustomerConsole";
-import { consoleSnapshot, readAccountId } from "@/lib/noro-data/console-session";
-import { Suspense } from "react";
+import { ProductSelector } from "@/components/noro-data/ProductWorkspace";
 
 export const dynamic = "force-dynamic";
-
-export const metadata = {
-  title: "NORO Data console",
-  description: "One NORO account. Choose API, Leads, or Intelligence.",
-};
-
-async function ConsoleWorkspace() {
-  const id = await readAccountId();
-  const snap = id ? await consoleSnapshot(id) : null;
-  return <CustomerConsole initial={snap} />;
-}
+export const metadata = { title: "NORO console" };
 
 export default function DataConsolePage() {
-  return (
-    <Suspense fallback={<div className="px-6 py-16 text-[13px] text-[var(--noro-text-muted)]">Loading console…</div>}>
-      <ConsoleWorkspace />
-    </Suspense>
-  );
+  return <ProductSelector />;
 }

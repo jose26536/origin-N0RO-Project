@@ -46,28 +46,27 @@ export const API_ENTRY = "/data/api";
 export const LEADS_ENTRY = "/data/leads";
 export const INTEL_ENTRY = "/data/intelligence";
 export const DOCS_ENTRY = "/data/docs";
-export const DEMO_HREF = "mailto:hello@noro.ai?subject=NORO%20Demo";
+export const DEMO_HREF = "/demo";
 
 export const NAV_LINKS: NavLink[] = [
-  { href: "/data", label: "Data" },
+  { href: "/demo", label: "Demo" },
+  { href: "/data/api", label: "API" },
   { href: "/data/leads", label: "Leads" },
   { href: "/data/intelligence", label: "Intelligence" },
-  { href: "/data/docs", label: "Developers" },
   { href: "#pricing", label: "Pricing" },
-  { href: "/data/docs", label: "Docs" },
   { href: "#noro-pay", label: "NORO Pay" },
 ];
 
 export const HERO = {
-  eyebrow: "The AI-native global data network",
-  headlineBefore: "Global data.",
-  headlineAccent: "One API key.",
+  eyebrow: "NORO",
+  headlineBefore: "AI-native company intelligence.",
+  headlineAccent: "One graph. Three products.",
   subtext:
-    "NORO connects companies, markets, historical changes and intelligence across one data layer accessible through API, Leads and Intelligence.",
-  primaryCta: "Explore Data",
-  secondaryCta: "Get API Key",
-  primaryHref: "/data",
-  secondaryHref: "/data/api",
+    "NORO API, NORO Leads and NORO Intelligence share one canonical company graph. AI is native in each product — not a fourth app.",
+  primaryCta: "Try interactive demo",
+  secondaryCta: "Start free",
+  primaryHref: "/demo",
+  secondaryHref: "/data",
 };
 
 export const HERO_STATS: HeroStat[] = [
@@ -289,11 +288,11 @@ export const TRUSTED = {
 };
 
 export const CTA_BLOCK = {
-  title: "One data network. One key.",
+  title: "One graph. Three products.",
   subtext:
-    "Search and access companies, markets, signals and intelligence through NORO API, Leads, Intelligence, and Ask NORO.",
-  primaryCta: "Explore Data",
-  secondaryCta: "Get API Key",
+    "Start with the interactive DEMO, then create an account for NORO API, Leads, or Intelligence.",
+  primaryCta: "Try interactive demo",
+  secondaryCta: "Start free",
 };
 
 export const DASHBOARD_MOCK = {

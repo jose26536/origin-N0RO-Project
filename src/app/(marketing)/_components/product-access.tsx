@@ -4,30 +4,23 @@ const PRODUCTS = [
   {
     id: "api",
     name: "NORO API",
-    body: "Global data through one noro_ API key.",
+    body: "Build with company intelligence. One key, playground, live endpoints.",
     href: "/data/api",
-    cta: "Get API key",
+    cta: "Open API",
   },
   {
     id: "leads",
     name: "NORO Leads",
-    body: "Find companies and permitted decision-maker enrichment.",
+    body: "Find prospects and turn them into conversations. Cold email lives here.",
     href: "/data/leads",
     cta: "Open Leads",
   },
   {
     id: "intel",
     name: "NORO Intelligence",
-    body: "Track history, changes, signals and watchlists.",
+    body: "Ask, research and monitor companies and markets on the historical graph.",
     href: "/data/intelligence",
     cta: "Open Intelligence",
-  },
-  {
-    id: "ask",
-    name: "Ask NORO",
-    body: "Natural-language access to the NORO data network.",
-    href: "/data/leads?tab=ask",
-    cta: "Ask NORO",
   },
 ] as const;
 
@@ -36,13 +29,13 @@ export default function ProductAccess() {
     <section className="py-16 sm:py-20" id="products">
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
         <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#a855f7]">
-          Access
+          Three products
         </p>
         <h2 className="mt-3 max-w-3xl text-[2rem] font-extrabold tracking-tight text-white sm:text-[2.75rem]">
-          One data network.
-          <span className="block text-[#c4c2d0]">Multiple ways to use it.</span>
+          One data graph.
+          <span className="block text-[#c4c2d0]">Three ways to use it.</span>
         </h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
           {PRODUCTS.map((product) => (
             <Link
               key={product.id}
@@ -52,7 +45,7 @@ export default function ProductAccess() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a855f7]">
                 {product.name}
               </p>
-              <p className="mt-3 text-[18px] font-semibold leading-snug text-white">{product.body}</p>
+              <p className="mt-3 text-[17px] font-semibold leading-snug text-white">{product.body}</p>
               <p className="mt-6 text-[13px] font-semibold text-[#6ea8ff] group-hover:text-white">
                 {product.cta} →
               </p>

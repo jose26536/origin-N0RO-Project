@@ -429,11 +429,12 @@ describe("hydrated corpus report", () => {
 
 describe("product UI launch positioning", () => {
   it("positions the public landing on NORO Data", () => {
-    assert.equal(HERO.primaryCta, "Explore Data");
-    assert.equal(HERO.secondaryCta, "Get API Key");
-    assert.match(HERO.headlineBefore, /Global data/i);
-    assert.ok(NAV_LINKS.some((link) => link.href === "/data"));
-    assert.ok(!NAV_LINKS.some((link) => /idea|start building/i.test(link.label)));
+    assert.equal(HERO.primaryCta, "Try interactive demo");
+    assert.equal(HERO.secondaryCta, "Start free");
+    assert.match(HERO.headlineBefore, /AI-native company intelligence/i);
+    assert.ok(NAV_LINKS.some((link) => link.href === "/demo"));
+    assert.ok(NAV_LINKS.some((link) => link.href === "/data/api"));
+    assert.ok(!NAV_LINKS.some((link) => /idea|start building|ask noro/i.test(link.label)));
   });
 
   it("public metrics come from the stored corpus", async () => {

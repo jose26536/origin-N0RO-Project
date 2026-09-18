@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { DataChrome } from "@/components/noro-data/DataChrome";
 import { MCP_TOOL_CONTRACT } from "@/lib/noro-data/intelligence";
 
 export const metadata = {
@@ -9,8 +8,7 @@ export const metadata = {
 
 export default function IntelligenceDocs() {
   return (
-    <DataChrome>
-      <main className="mx-auto max-w-3xl px-5 py-16">
+    <main className="mx-auto max-w-3xl px-5 py-16">
         <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
           Intelligence layer
         </p>
@@ -79,6 +77,5 @@ curl -s https://n0ro.com/api/v1/noro-data/entities/fxpair%3AEUR%2FUSD \\
           <Link href="/data/docs">← All docs</Link>
         </p>
       </main>
-    </DataChrome>
   );
 }

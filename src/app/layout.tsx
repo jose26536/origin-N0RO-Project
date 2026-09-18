@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
 import "./globals.css";
+import { SessionProvider } from "@/components/noro-data/session";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,7 +28,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "NORO — The AI-native global data network",
   description:
-    "Global data. One API key. Search companies, markets, signals and intelligence through NORO API, Leads, and Intelligence.",
+    "AI-native company intelligence. One data graph. Three ways to use it: NORO API, NORO Leads, NORO Intelligence.",
 };
 
 export default function RootLayout({
@@ -40,7 +41,9 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh bg-[#05060a] text-stone-50">{children}</body>
+      <body className="min-h-dvh bg-[#05060a] text-stone-50">
+        <SessionProvider>{children}</SessionProvider>
+      </body>
     </html>
   );
 }

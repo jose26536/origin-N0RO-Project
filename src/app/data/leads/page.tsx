@@ -1,24 +1,16 @@
-import { ProductApp } from "@/components/noro-data/ProductApp";
-import { consoleSnapshot, readAccountId } from "@/lib/noro-data/console-session";
+import { ProductWorkspace } from "@/components/noro-data/ProductWorkspace";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
-
 export const metadata = {
   title: "NORO Leads",
-  description: "Find the right companies and people.",
+  description: "Find prospects and turn them into conversations.",
 };
-
-async function LeadsWorkspace() {
-  const id = await readAccountId();
-  const snap = id ? await consoleSnapshot(id) : null;
-  return <ProductApp product="leads" initial={snap} />;
-}
 
 export default function LeadsPage() {
   return (
-    <Suspense fallback={<div className="px-6 py-16 text-[13px] text-[var(--noro-text-muted)]">Loading NORO Leads…</div>}>
-      <LeadsWorkspace />
+    <Suspense fallback={<p className="px-6 py-16 text-[13px] text-[#9b98a8]">Loading NORO Leads…</p>}>
+      <ProductWorkspace product="leads" />
     </Suspense>
   );
 }

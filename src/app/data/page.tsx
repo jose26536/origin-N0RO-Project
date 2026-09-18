@@ -1,10 +1,10 @@
-import { DataLanding } from "@/components/noro-data/DataLanding";
+import { ProductSelector } from "@/components/noro-data/ProductWorkspace";
 
 export const metadata = {
-  title: "NORO Data",
-  description: "The world's companies, connected. Ask NORO, API, Leads, and Intelligence on one graph.",
+  title: "NORO",
+  description: "AI-native company intelligence. One data graph. Three ways to use it.",
 };
 
 export default function DataPage() {
-  return <DataLanding />;
+  return <ProductSelector />;
 }

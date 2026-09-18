@@ -45,5 +45,16 @@ export async function updateSession(request: NextRequest) {
   // Refresh session — do not remove. Required for Server Components.
   await supabase.auth.getUser();
 
+  const noroSid = request.cookies.get("noro_data_sid");
+  if (noroSid?.value && !supabaseResponse.cookies.get("noro_data_sid")) {
+    supabaseResponse.cookies.set("noro_data_sid", noroSid.value, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ?? false,
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  }
+
   return supabaseResponse;
 }
