@@ -160,7 +160,7 @@ export function createApolloProvider(opts?: {
         params.set("page", "1");
         params.set("per_page", String(Math.min(5, Number(input.per_page ?? input.limit ?? 5) || 5)));
         let method: "GET" | "POST" = "POST";
-        let body: Record<string, unknown> = {};
+        const body: Record<string, unknown> = {};
 
         if (action === "companies.enrich" || (action === "profile" && (input.domain || input.organization_name))) {
           path = "/organizations/enrich";

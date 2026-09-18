@@ -6,7 +6,6 @@ import {
   assertAcquirable,
   compareRecords,
   fetchOpenCorporatesBulk,
-  proposeCanonicalId,
   resetOwnedCorpus,
   shouldAutoMerge,
 } from "./owned-network";
