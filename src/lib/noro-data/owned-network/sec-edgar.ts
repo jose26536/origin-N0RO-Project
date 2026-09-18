@@ -58,11 +58,11 @@ export async function fetchSecCompanyTickers(opts?: {
   return { records, fetched: rows.length, costUsd: 0 };
 }
 
-export async function fetchSecSubmissionWebsite(opts: {
+export async function fetchSecSubmissionProfile(opts: {
   cik: string;
   fetchImpl?: FetchLike;
   gate?: RateGate;
-}): Promise<string | null> {
+}): Promise<{ website: string | null; sic: string | null; sicDescription: string | null; name: string | null }> {
   assertAcquirable("sec-edgar", "submissions_json");
   const fetchImpl = opts.fetchImpl ?? fetch;
   await (opts.gate ?? new RateGate(200)).take();
@@ -71,10 +71,29 @@ export async function fetchSecSubmissionWebsite(opts: {
     headers: { "user-agent": OWNED_UA, accept: "application/json" },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) return null;
-  const json = (await res.json()) as { website?: string; name?: string };
+  if (!res.ok) return { website: null, sic: null, sicDescription: null, name: null };
+  const json = (await res.json()) as {
+    website?: string;
+    name?: string;
+    sic?: string | number;
+    sicDescription?: string;
+  };
   const website = typeof json.website === "string" ? json.website.trim() : "";
-  return website || null;
+  return {
+    website: website || null,
+    sic: json.sic != null ? String(json.sic).padStart(4, "0") : null,
+    sicDescription: typeof json.sicDescription === "string" ? json.sicDescription : null,
+    name: typeof json.name === "string" ? json.name : null,
+  };
+}
+
+export async function fetchSecSubmissionWebsite(opts: {
+  cik: string;
+  fetchImpl?: FetchLike;
+  gate?: RateGate;
+}): Promise<string | null> {
+  const profile = await fetchSecSubmissionProfile(opts);
+  return profile.website;
 }
 
 export function parseSecTickersFixture(json: unknown, limit = 100): SourceRecord[] {

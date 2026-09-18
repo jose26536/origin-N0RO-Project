@@ -11,6 +11,9 @@ export type OrchestratorControls = {
   dailyBudgetUsd: number;
   maxAiCalls: number;
   maxProviderCalls: number;
+  retryLimit: number;
+  perProviderBudgetUsd: Map<string, number>;
+  providerSpendUsd: Map<string, number>;
 };
 
 const g = globalThis as unknown as {
@@ -38,6 +41,14 @@ function state() {
         dailyBudgetUsd: DEFAULT_CEILINGS.dailyBudgetUsd,
         maxAiCalls: 40,
         maxProviderCalls: DEFAULT_CEILINGS.maxProviderCalls,
+        retryLimit: DEFAULT_CEILINGS.retries,
+        perProviderBudgetUsd: new Map([
+          ["apollo", 0],
+          ["coresignal", 0],
+          ["sec-edgar", 0],
+          ["openalex", 0],
+        ]),
+        providerSpendUsd: new Map(),
       },
     };
   }
@@ -89,6 +100,9 @@ export function getOrchestrator() {
     setDailyBudget(usd: number) {
       s.controls.dailyBudgetUsd = Math.max(0, usd);
     },
+    setProviderBudget(sourceId: string, usd: number) {
+      s.controls.perProviderBudgetUsd.set(sourceId, Math.max(0, usd));
+    },
     snapshot() {
       const ai = aiStats();
       const byStatus: Record<string, number> = {};
@@ -97,6 +111,8 @@ export function getOrchestrator() {
         paused: s.controls.paused,
         concurrency: s.controls.concurrency,
         dailyBudgetUsd: s.controls.dailyBudgetUsd,
+        retryLimit: s.controls.retryLimit,
+        perProviderBudgetUsd: Object.fromEntries(s.controls.perProviderBudgetUsd),
         spendUsd: s.spendUsd,
         providerCalls: s.providerCalls,
         policyBlocks: s.policyBlocks,
@@ -170,6 +186,15 @@ export async function runAgent<T>(opts: {
     run.completedAt = nowIso();
     return { run, result: null };
   }
+  const providerCap = s.controls.perProviderBudgetUsd.get(opts.source);
+  const spent = s.controls.providerSpendUsd.get(opts.source) ?? 0;
+  if (providerCap != null && spent > providerCap) {
+    run.status = "BLOCKED_POLICY";
+    run.errors.push(`provider_budget_ceiling:${opts.source}`);
+    s.policyBlocks += 1;
+    run.completedAt = nowIso();
+    return { run, result: null };
+  }
 
   run.status = "RUNNING";
   try {
@@ -195,10 +220,13 @@ export async function runAgent<T>(opts: {
   }
 }
 
-export function recordProviderCall(costUsd = 0) {
+export function recordProviderCall(costUsd = 0, sourceId?: string) {
   const s = state();
   s.providerCalls += 1;
   s.spendUsd += costUsd;
+  if (sourceId) {
+    s.controls.providerSpendUsd.set(sourceId, (s.controls.providerSpendUsd.get(sourceId) ?? 0) + costUsd);
+  }
 }
 
 export function markRun(run: AgentRun, patch: Partial<AgentRun> & { status?: AgentRunStatus }) {

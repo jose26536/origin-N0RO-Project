@@ -17,6 +17,11 @@ export type QueryPlan = {
     momentum?: boolean;
     topics?: string[];
     similarTo?: string;
+    multiSource?: boolean;
+    recentlyChanged?: boolean;
+    peopleRole?: string;
+    targetCompany?: string;
+    verifiedDomain?: boolean;
   };
   joins: string[];
   historicalCondition: string | null;
@@ -100,9 +105,28 @@ export function parseIntent(text: string, previous?: QueryPlan): QueryPlan {
     filters.companyClass = "research_institution";
     evidence.push("class:research_institution");
   }
-  if (/\b(website|domain)\b/.test(lower)) {
+  if (/\b(website|domain|verified domain)\b/.test(lower)) {
     filters.domainRequired = true;
+    filters.verifiedDomain = true;
     evidence.push("filter:domain");
+  }
+  if (/\b(multiple|multi[- ]source|independent sources)\b/.test(lower)) {
+    filters.multiSource = true;
+    evidence.push("filter:multi_source");
+  }
+  if (/\b(changed recently|recent changes?|recently changed)\b/.test(lower)) {
+    filters.recentlyChanged = true;
+    evidence.push("filter:recent_change");
+  }
+  if (/\b(decision makers?|cto|chief technology|vp sales|head of)\b/.test(lower)) {
+    filters.peopleRole = /\bcto\b|chief technology/.test(lower) ? "CTO" : "decision_maker";
+    product = "leads";
+    evidence.push(`people:${filters.peopleRole}`);
+    const at = lower.match(/(?:at|for|of)\s+([a-z0-9 .&'-]{2,80})$/);
+    if (at?.[1]) {
+      filters.targetCompany = at[1].replace(/\b(these companies|this company)\b/g, "").trim();
+      evidence.push("target_company");
+    }
   }
   if (/\bticker\b/.test(lower)) {
     filters.tickerRequired = true;

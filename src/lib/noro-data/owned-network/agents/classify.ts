@@ -68,6 +68,20 @@ export function classifyCompany(company: CanonicalCompany): CompanyClassificatio
     evidence.push("keyword:ai");
     confidence = Math.max(confidence, 0.72);
   }
+  if (company.identifiers.sic) {
+    const sic = company.identifiers.sic;
+    evidence.push(`sic:${sic}`);
+    if (/^737[0-4]/.test(sic)) {
+      industry = "Software";
+      subindustry = subindustry && subindustry !== "Public Issuer" ? subindustry : "Software";
+      topics.push("Software");
+      evidence.push("sic:software");
+      confidence = Math.max(confidence, 0.82);
+    }
+    if (company.identifiers.sicDescription) {
+      evidence.push(`sicDescription:${company.identifiers.sicDescription}`);
+    }
+  }
   if (/\b(saas|software|platform|api|developer)\b/.test(text)) {
     industry = industry ?? "Software";
     businessModel = businessModel ?? "SaaS";
@@ -97,6 +111,10 @@ export function classifyCompany(company: CanonicalCompany): CompanyClassificatio
     industry = industry ?? "Energy";
     topics.push("Energy");
     evidence.push("keyword:energy");
+  }
+  if (company.companyClass === "private_company") {
+    companyStage = companyStage ?? "private";
+    evidence.push("private_company_evidence");
   }
   if (company.industry && company.industry !== "public_issuer" && company.industry !== "research_institution") {
     evidence.push(`source_industry:${company.industry}`);

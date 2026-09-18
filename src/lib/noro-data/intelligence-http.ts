@@ -505,6 +505,23 @@ export async function handleIntelligence(opts: {
       product: opts.input.product === "api" || opts.input.product === "leads" || opts.input.product === "intelligence" ? opts.input.product : "intelligence",
       refine: Boolean(opts.input.refine),
     });
+    if (asked.pendingActions.includes("CREATE_WATCHLIST") && asked.results.length) {
+      const list = knowledge.createWatchlist(authed.accountId, "Ask NORO");
+      for (const hit of asked.results.slice(0, 25)) {
+        knowledge.addWatchItem(list.id, authed.accountId, hit.id, "company");
+      }
+      void persistGraph();
+    }
+    if (asked.pendingActions.includes("SAVE_LIST") && asked.results.length) {
+      const list = await opts.store.createSavedList(authed.accountId, "Ask NORO", asked.product);
+      for (const hit of asked.results.slice(0, 25)) {
+        await opts.store.addSavedListItem(authed.accountId, list.id, {
+          kind: "company",
+          entityId: hit.id,
+          payload: hit as unknown as Record<string, unknown>,
+        });
+      }
+    }
     knowledge.recordStoreHit();
     const account = await opts.store.getAccount(authed.accountId);
     return {
@@ -520,6 +537,8 @@ export async function handleIntelligence(opts: {
           inventedRows: false,
           storeFirst: true,
           note: "Ask NORO plans retrieval. Rows come from the NORO store only.",
+          people: asked.people ?? null,
+          pendingActions: asked.pendingActions,
         },
         creditsUsed: 1,
         creditsRemaining: account?.creditBalance ?? 0,

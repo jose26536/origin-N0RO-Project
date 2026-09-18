@@ -232,6 +232,16 @@ export async function POST(request: NextRequest) {
       product,
       refine: Boolean(body.refine),
     });
+    if (asked.pendingActions.includes("SAVE_LIST") && asked.results.length) {
+      const list = await store.createSavedList(accountId, "Ask NORO", product);
+      for (const hit of asked.results.slice(0, 25)) {
+        await store.addSavedListItem(accountId, list.id, {
+          kind: "company",
+          entityId: hit.id,
+          payload: hit as unknown as Record<string, unknown>,
+        });
+      }
+    }
     return NextResponse.json({ ok: true, result: asked, ...(await consoleSnapshot(accountId)) });
   }
 

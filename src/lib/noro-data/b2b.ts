@@ -166,6 +166,8 @@ export function isB2bCapability(id: string) {
     id === "companies.search" ||
     id === "companies.profile" ||
     id === "people.search" ||
+    id === "people.enrich" ||
+    id === "contacts.enrich" ||
     id === "leads.search"
   );
 }
@@ -184,10 +186,96 @@ export async function runB2b(opts: {
     recordDemand(query);
   }
 
+  const confirmPaid = Boolean(opts.input.confirmPaid ?? opts.input.confirm ?? opts.input.premium);
+  const { getOwnedCorpus } = await import("./owned-network/corpus");
+  const ownedCorpus = getOwnedCorpus();
+
+  if (opts.spec.id === "people.enrich" || opts.spec.id === "contacts.enrich") {
+    const { persistPerson, listPeople } = await import("./owned-network/people");
+    const q = query.toLowerCase();
+    const storedPeople = listPeople().filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.companyId && p.companyId === String(opts.input.companyId ?? "")) ||
+        (p.email && p.email.toLowerCase() === q),
+    );
+    if (storedPeople.length && !opts.input.refresh) {
+      knowledge.recordStoreHit();
+      return {
+        result: success({
+          people: storedPeople,
+          origin: "STORE_HIT",
+          guessed: false,
+          note: "Stored people/contacts only. No provider call.",
+        }),
+        providerId: "noro-store",
+        cached: true,
+        origin: "STORE_HIT",
+      };
+    }
+    if (!confirmPaid) {
+      return {
+        result: success({
+          estimate: true,
+          confirmRequired: true,
+          origin: "EMPTY_HONEST",
+          note: "People/contact enrichment is on demand. Confirm with confirmPaid=true and sufficient prepaid credits. Provider was not called.",
+          guessed: false,
+        }),
+        providerId: "noro-store",
+        cached: true,
+        origin: "DERIVED",
+      };
+    }
+    const apollo = opts.router.get("apollo");
+    const cs = opts.router.get("coresignal");
+    const provider = apollo ?? cs;
+    if (!provider) {
+      return {
+        result: {
+          ok: false,
+          code: "provider_unconfigured",
+          message: "No premium people provider is configured.",
+          retryable: false,
+        },
+        providerId: "apollo",
+        cached: false,
+        origin: "UPSTREAM",
+      };
+    }
+    const fetched = await provider.fetch({
+      ...opts.input,
+      action: opts.spec.id === "contacts.enrich" ? "contacts.enrich" : "people.enrich",
+    });
+    if (!fetched.ok) {
+      return { result: fetched, providerId: provider.id, cached: false, origin: "UPSTREAM" };
+    }
+    const fields = flattenNormalized(fetched).data;
+    const name = String(fields.name ?? fields.fullName ?? "");
+    if (name) {
+      persistPerson({
+        companyId: String(opts.input.companyId ?? "") || null,
+        name,
+        title: typeof fields.title === "string" ? fields.title : null,
+        email: typeof fields.email === "string" ? fields.email : null,
+        phone: typeof fields.phone === "string" ? fields.phone : null,
+        sourceId: provider.id,
+        externalId: String(fields.providerId ?? name),
+      });
+    }
+    return {
+      result: success({ ...fields, guessed: false, origin: "REFRESH" }, fetched.costUsd, fetched.quotaUnits ?? 0),
+      providerId: provider.id,
+      cached: false,
+      origin: "REFRESH",
+    };
+  }
+
   if (opts.spec.id === "companies.profile") {
     const domain = canonicalDomain(String(opts.input.domain ?? query));
-    const { getOwnedCorpus } = await import("./owned-network/corpus");
-    const owned = getOwnedCorpus().listCompanies().find((c) => c.domain === domain || c.id === String(opts.input.id ?? "") || c.identifiers.cik === query);
+    const owned = ownedCorpus
+      .listCompanies()
+      .find((c) => c.domain === domain || c.id === String(opts.input.id ?? "") || c.identifiers.cik === query);
     const stored =
       (owned ? knowledge.getEntity(owned.id) : undefined) ??
       knowledge.getEntity(companyEntityId(`domain:${domain}`)) ??
@@ -281,6 +369,37 @@ export async function runB2b(opts: {
       signals: [],
       origin: "STORE_HIT" as const,
     }));
+  const ownedHits = query
+    ? ownedCorpus
+        .listCompanies()
+        .filter((c) => {
+          const blob = `${c.name} ${c.domain ?? ""} ${c.identifiers.ticker ?? ""} ${c.id}`.toLowerCase();
+          const q = query.toLowerCase();
+          return blob.includes(q) || q.split(/\s+/).some((t) => t.length > 3 && blob.includes(t));
+        })
+        .slice(0, 20)
+    : [];
+  for (const c of ownedHits) {
+    if (companies.some((row) => row.entityId === c.id)) continue;
+    companies.push({
+      entityId: c.id,
+      name: c.name,
+      domain: c.domain,
+      industry: c.classification?.industry ?? c.industry,
+      employees: null,
+      country: c.country,
+      source: c.sourceProvenance.map((p) => p.sourceId).join("+"),
+      providerIds: { noro: c.id },
+      provenance: {
+        source: c.sourceProvenance[0]?.sourceId ?? "noro-store",
+        providerId: "noro-store",
+        storagePolicy: "reusable_attributed",
+        redistributionPolicy: "permitted",
+      },
+      signals: [{ kind: "sourceCount", value: c.sourceCount, evidence: { sources: c.sourceProvenance.map((p) => p.sourceId) } }],
+      origin: "STORE_HIT",
+    });
+  }
 
   if (opts.spec.id === "leads.search") {
     const people = query ? knowledge.search(query, 20).filter((e) => e.type === "person") : [];
@@ -329,7 +448,7 @@ export async function runB2b(opts: {
         availability.push({ source: "coresignal", status: searched.code, reason: searched.message });
       }
     }
-    if (apollo) {
+    if (apollo && confirmPaid) {
       const ap = await apollo.fetch({ ...opts.input, action: "people.search" });
       if (!ap.ok) {
         availability.push({ source: "apollo", status: ap.code, reason: ap.message });
@@ -337,7 +456,11 @@ export async function runB2b(opts: {
         origin = "REFRESH";
       }
     } else {
-      availability.push({ source: "apollo", status: "provider_unconfigured", reason: "No Apollo provider registered." });
+      availability.push({
+        source: "apollo",
+        status: "confirm_required",
+        reason: "Apollo people search is plan-gated and customer-funded. Not called without confirmPaid.",
+      });
     }
     return {
       result: success({
@@ -355,13 +478,16 @@ export async function runB2b(opts: {
     };
   }
 
-  // companies.search — discovery first, no bulk collect
+  // companies.search — owned store first. Paid Apollo only with confirmPaid.
   const cs = opts.router.get("coresignal");
   const apollo = opts.router.get("apollo");
   let ids: string[] = [];
   let origin: StoreOrigin = companies.length ? "STORE_HIT" : "SEARCH";
   let quotaUnits = 0;
-  if (cs) {
+  const storeSatisfies = companies.length > 0 && !opts.input.refresh && !confirmPaid;
+  if (storeSatisfies) {
+    knowledge.recordStoreHit();
+  } else if (cs) {
     const searched = await cs.fetch({ ...opts.input, action: "search" });
     if (searched.ok) {
       const fields = flattenNormalized(searched).data;
@@ -375,7 +501,7 @@ export async function runB2b(opts: {
   } else {
     availability.push({ source: "coresignal", status: "provider_unconfigured", reason: "Coresignal provider is not registered." });
   }
-  if (apollo) {
+  if (apollo && confirmPaid && !storeSatisfies) {
     const ap = await apollo.fetch({ ...opts.input, action: "companies.search" });
     if (!ap.ok) {
       availability.push({ source: "apollo", status: ap.code, reason: ap.message });
@@ -410,10 +536,16 @@ export async function runB2b(opts: {
       origin = "REFRESH";
     }
   } else {
-    availability.push({ source: "apollo", status: "provider_unconfigured", reason: "No Apollo provider registered." });
+    availability.push({
+      source: "apollo",
+      status: confirmPaid ? "provider_unconfigured" : "confirm_required",
+      reason: confirmPaid
+        ? "No Apollo provider registered."
+        : "Apollo discovery is plan-gated. Not called without confirmPaid. Store-first owned corpus is preferred.",
+    });
   }
 
-  if (cs && query) {
+  if (!storeSatisfies && cs && query) {
     const jobs = await cs.fetch({ action: "jobs.search", company: query, q: query });
     if (jobs.ok) {
       const fields = flattenNormalized(jobs).data;

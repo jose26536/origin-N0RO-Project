@@ -12,6 +12,7 @@ import { aiStats } from "./agents/ai";
 import { getOrchestrator } from "./agents/orchestrator";
 import { applyClassification } from "./agents/classify";
 import { assessQuality } from "./agents/quality";
+import { peopleCounts } from "./people";
 
 function completeness(c: CanonicalCompany): number {
   const flags = [
@@ -38,6 +39,7 @@ function confidenceOf(c: CanonicalCompany): number {
 function classOf(record: SourceRecord): CanonicalCompany["companyClass"] {
   if (record.sourceId === "sec-edgar") return "public_issuer";
   if (record.sourceId === "openalex") return "research_institution";
+  if (record.sourceId === "wikidata") return "private_company";
   return "organization";
 }
 
@@ -116,6 +118,11 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
         classification: company.classification,
         quality: company.quality,
         topics: company.topics,
+        sourceProvenance: company.sourceProvenance,
+        products: company.products,
+        locations: company.locations,
+        publicProfiles: company.publicProfiles,
+        website: company.website,
       },
     });
     if (company.domain) {
@@ -250,6 +257,12 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
     return { id: company.id, created: true, duplicate: false };
   }
 
+  function loadCanonical(company: CanonicalCompany): void {
+    const copy = { ...company, identifiers: { ...company.identifiers }, sourceProvenance: [...company.sourceProvenance] };
+    companies.set(copy.id, copy);
+    indexCompany(copy);
+  }
+
   function report(): OwnedReport {
     const list = [...companies.values()];
     const multi = list.filter((c) => c.sourceCount >= 2).length;
@@ -258,15 +271,28 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
     const unresolved = matches.filter((m) => m.decision === "UNRESOLVED").length;
     const possible = matches.filter((m) => m.decision === "POSSIBLE_MATCH").length;
     const avg = list.length ? list.reduce((s, c) => s + c.confidence, 0) / list.length : 0;
+    const avgSources = list.length ? list.reduce((s, c) => s + c.sourceCount, 0) / list.length : 0;
+    const freshness =
+      list.length && list.every((c) => c.quality)
+        ? list.reduce((s, c) => s + (c.quality?.freshness ?? 0), 0) / list.length
+        : list.length
+          ? 1
+          : 0;
     const fly = knowledge.flywheel();
     const cost = [...bySource.values()].reduce((s, r) => s + r.costUsd, 0);
     const orch = getOrchestrator();
     const ai = aiStats();
+    const people = peopleCounts();
     return {
       rawRecords: raw.length,
       canonicalCompanies: list.length,
+      publicCompanies: list.filter((c) => c.companyClass === "public_issuer").length,
+      privateCompanies: list.filter((c) => c.companyClass === "private_company").length,
+      researchInstitutions: list.filter((c) => c.companyClass === "research_institution").length,
       multiSourceCompanies: multi,
       domains,
+      people: people.people,
+      contacts: people.contacts,
       jobs: 0,
       contentObservations: knowledge.snapshots.filter((s) => s.metric === "profile_hash").length,
       historicalSnapshots: knowledge.snapshots.filter((s) => list.some((c) => c.id === s.entityId)).length,
@@ -277,8 +303,12 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
       unresolved,
       possibleMatches: possible,
       averageConfidence: avg,
+      averageSourceCount: avgSources,
       domainCoverage: list.length ? domains / list.length : 0,
       multiSourceMatchRate: list.length ? multi / list.length : 0,
+      freshness,
+      conflictRate: matches.length ? conflicts / matches.length : 0,
+      unresolvedRate: matches.length ? unresolved / matches.length : 0,
       dedupRate: raw.length ? duplicatesRemoved / raw.length : 0,
       acquisitionCostUsd: cost,
       costPerUsefulCompany: list.length ? cost / list.length : null,
@@ -295,6 +325,7 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
 
   return {
     ingest,
+    loadCanonical,
     report,
     companies,
     raw,

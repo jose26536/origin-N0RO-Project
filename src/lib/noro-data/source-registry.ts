@@ -560,7 +560,7 @@ export function buildSourceRegistry(env: NodeJS.ProcessEnv = process.env): Sourc
       customerBYOKSupported: false,
       normalizerVersion: NORMALIZER,
       notes: apolloKey
-        ? "NORO-owned Apollo key. Mixed search may return plan_blocked; NORO never fabricates contacts. Customers use noro_ keys."
+        ? "NORO-owned Apollo key. Confirmed 2026-09-18: mixed search and enrich are PLAN_BLOCKED on the Free plan. Fail closed. No fabricated contacts."
         : "APOLLO_API_KEY missing. Not acquired.",
     },
     {

@@ -36,7 +36,7 @@ async function main() {
   const dir = path.join(__dirname, "..", "prisma/migrations");
   const files = fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name.includes("noro_data"))
+    .filter((d) => d.isDirectory() && (d.name.includes("noro_data") || d.name.includes("noro_owned")))
     .map((d) => path.join(dir, d.name, "migration.sql"))
     .filter((f) => fs.existsSync(f))
     .sort();
@@ -59,7 +59,7 @@ async function main() {
       }
     }
     const tables = await prisma.$queryRawUnsafe(
-      "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'NoroData%' ORDER BY 1",
+      "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND (tablename LIKE 'NoroData%' OR tablename LIKE 'NoroOwned%') ORDER BY 1",
     );
     console.log(
       "[noro-data-sql] tables",

@@ -950,6 +950,8 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
 
   void import("./intelligence-persist")
     .then(({ hydrateKnowledge }) => hydrateKnowledge(client))
+    .then(() => import("./owned-network/persist"))
+    .then(({ hydrateOwnedCorpus }) => hydrateOwnedCorpus(client))
     .catch(() => undefined);
 
   return store;

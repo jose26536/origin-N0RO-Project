@@ -15,7 +15,27 @@ export type ProviderRoute =
   | "STORE_HIT"
   | "DERIVED"
   | "FREE_SOURCE"
-  | "PAID_UPSTREAM_CUSTOMER_FUNDED";
+  | "PAID_UPSTREAM_CUSTOMER_FUNDED"
+  | "EMPTY_HONEST"
+  | "PROVIDER_LIMITED"
+  | "PROVIDER_ERROR";
+
+/** Ordered production router. Cheapest legally permitted source that satisfies the request. */
+export const PROVIDER_ROUTE_ORDER = [
+  "STORE_HIT",
+  "DERIVED",
+  "FREE_SOURCE",
+  "PAID_UPSTREAM_CUSTOMER_FUNDED",
+  "EMPTY_HONEST",
+] as const;
+
+export type ProviderOutcomeClass =
+  | "STORE_HIT"
+  | "FREE_SOURCE"
+  | "PAID_UPSTREAM_CUSTOMER_FUNDED"
+  | "EMPTY_HONEST"
+  | "PROVIDER_LIMITED"
+  | "PROVIDER_ERROR";
 
 export type ProviderSpendKind = "free" | "trial" | "paid" | "synthetic";
 
@@ -36,6 +56,21 @@ export type MarginRecord = {
   timestamp: string;
 };
 
+export type RouterTelemetry = {
+  provider: string;
+  capability: string;
+  estimatedCostUsd: number;
+  actualCostUsd: number;
+  customerChargeCredits: number;
+  grossMarginUsd: number;
+  latencyMs: number;
+  storeHit: boolean;
+  failure: boolean;
+  fallbackReason: string | null;
+  route: ProviderRoute;
+  outcome: ProviderOutcomeClass;
+};
+
 export type CostEngineConfig = {
   killSwitch: boolean;
   /** Per customer request: max paid collects (not a NORO bulk buy). */
@@ -54,11 +89,37 @@ export function decideProviderRoute(opts: {
   derived?: boolean;
   estimatedProviderCostUsd: number;
   spendKind?: ProviderSpendKind;
+  empty?: boolean;
+  providerLimited?: boolean;
+  providerError?: boolean;
 }): ProviderRoute {
-  if (opts.derived) return "DERIVED";
   if (opts.storeFresh) return "STORE_HIT";
+  if (opts.derived) return "DERIVED";
+  if (opts.providerError) return "PROVIDER_ERROR";
+  if (opts.providerLimited) return "PROVIDER_LIMITED";
+  if (opts.empty) return "EMPTY_HONEST";
   if (opts.spendKind === "free" || opts.estimatedProviderCostUsd <= 0) return "FREE_SOURCE";
   return "PAID_UPSTREAM_CUSTOMER_FUNDED";
+}
+
+export function classifyProviderOutcome(opts: {
+  storeFresh: boolean;
+  providerId?: string;
+  ok: boolean;
+  code?: string;
+  empty?: boolean;
+  paid?: boolean;
+}): ProviderOutcomeClass {
+  if (opts.storeFresh) return "STORE_HIT";
+  if (!opts.ok) {
+    if (opts.code === "plan_blocked" || opts.code === "provider_unconfigured" || opts.code === "paid_units_capped") {
+      return "PROVIDER_LIMITED";
+    }
+    return "PROVIDER_ERROR";
+  }
+  if (opts.empty) return "EMPTY_HONEST";
+  if (opts.paid) return "PAID_UPSTREAM_CUSTOMER_FUNDED";
+  return "FREE_SOURCE";
 }
 
 export function quoteForRoute(opts: {
@@ -67,7 +128,12 @@ export function quoteForRoute(opts: {
   estimatedProviderCostUsd: number;
 }): CostQuote {
   const providerCost =
-    opts.route === "STORE_HIT" || opts.route === "DERIVED" || opts.route === "FREE_SOURCE"
+    opts.route === "STORE_HIT" ||
+    opts.route === "DERIVED" ||
+    opts.route === "FREE_SOURCE" ||
+    opts.route === "EMPTY_HONEST" ||
+    opts.route === "PROVIDER_LIMITED" ||
+    opts.route === "PROVIDER_ERROR"
       ? 0
       : Math.max(0, opts.estimatedProviderCostUsd);
   return quoteAcquisition({
@@ -141,6 +207,7 @@ export function createCostEngine(opts?: { config?: Partial<CostEngineConfig>; en
   return {
     config,
     decideProviderRoute,
+    classifyProviderOutcome,
     quoteForRoute,
     assertCustomerCanFund,
     buildMarginRecord,
@@ -166,9 +233,11 @@ export type CostEngine = ReturnType<typeof createCostEngine>;
 
 export const ProviderCostRouter = {
   decide: decideProviderRoute,
+  classify: classifyProviderOutcome,
   quote: quoteForRoute,
   assertCustomerCanFund,
   buildMarginRecord,
+  order: PROVIDER_ROUTE_ORDER,
 };
 
 const g = globalThis as unknown as { __noroCostEngine?: CostEngine };

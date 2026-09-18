@@ -143,6 +143,44 @@ export function createGateway(deps: GatewayDeps) {
       const peekable = !["content.search", "search.multi", "social.search", "sim.paid"].includes(
         spec.id,
       );
+      const confirmPaid = Boolean(opts.input.confirmPaid ?? opts.input.confirm ?? opts.input.premium);
+      if (
+        (spec.id === "people.enrich" || spec.id === "contacts.enrich") &&
+        !confirmPaid
+      ) {
+        const previewQuote = quoteForRoute({
+          route: "PAID_UPSTREAM_CUSTOMER_FUNDED",
+          catalogCredits: spec.credits,
+          estimatedProviderCostUsd: spec.internalCogsUsd.amountUsd,
+        });
+        return {
+          ok: true,
+          requestId: id,
+          capability: spec.id,
+          data: {
+            estimate: true,
+            confirmRequired: true,
+            credits: previewQuote.credits,
+            providerCostUsd: previewQuote.providerCostUsd,
+            note: "Premium people/contact enrichment requires confirmPaid=true and prepaid balance. Provider was not called.",
+            guessed: false,
+          },
+          fieldProvenance: {},
+          meta: {
+            provider: spec.primaryProviderId,
+            cached: true,
+            creditsCharged: 0,
+            creditBalance: account.creditBalance,
+            freshnessSlaSeconds: spec.freshnessSlaSeconds,
+            commerciallyRedistributable: spec.commerciallyRedistributable,
+            origin: "DERIVED",
+            quote: previewQuote,
+            freshness: "fresh",
+            attribution: null,
+            source: "NORO Data Store",
+          },
+        };
+      }
       const fresh = peekable
         ? await deps.store.data.getFresh(canonicalKeyFor(spec.id, opts.input))
         : undefined;

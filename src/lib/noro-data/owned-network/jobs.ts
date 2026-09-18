@@ -2,8 +2,8 @@ import type { JobState } from "./types";
 import { nowIso } from "./util";
 
 export const DEFAULT_CEILINGS = {
-  maxCompanies: 1_000,
-  maxProviderCalls: 2_000,
+  maxCompanies: 25_000,
+  maxProviderCalls: 15_000,
   maxCostUsd: 5,
   dailyBudgetUsd: 5,
   concurrency: 1,

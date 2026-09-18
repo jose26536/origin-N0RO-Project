@@ -25,12 +25,12 @@ function countryOk(company: CanonicalCompany, plan: QueryPlan): boolean {
 
 function industryOk(company: CanonicalCompany, plan: QueryPlan): boolean {
   if (!plan.filters.industry) return true;
-  const blob = `${company.industry ?? ""} ${company.classification?.industry ?? ""} ${company.classification?.subindustry ?? ""} ${company.topics.join(" ")}`.toLowerCase();
+  const blob = `${company.industry ?? ""} ${company.classification?.industry ?? ""} ${company.classification?.subindustry ?? ""} ${company.topics.join(" ")} ${company.identifiers.sicDescription ?? ""} ${company.description ?? ""}`.toLowerCase();
   const want = plan.filters.industry.toLowerCase();
   if (want === "financial services") {
     return /finance|capital|bank|fintech|payment/.test(blob) || company.companyClass === "public_issuer";
   }
-  if (want === "software") return /software|saas|ai|technology/.test(blob);
+  if (want === "software") return /software|saas|ai|technology|737[0-4]/.test(blob);
   if (want === "retail") return /retail|ecommerce/.test(blob);
   return blob.includes(want) || (company.industry ?? "").toLowerCase().includes(want);
 }
@@ -63,6 +63,25 @@ export function companySatisfies(company: CanonicalCompany, plan: QueryPlan): { 
   if (plan.filters.hiring) {
     missing.push("hiring_not_observed");
   }
+  if (plan.filters.multiSource) {
+    if (company.sourceCount < 2) missing.push("multi_source");
+    else reasons.push(`${company.sourceCount} independent sources`);
+  }
+  if (plan.filters.verifiedDomain || plan.filters.domainRequired) {
+    if (!company.domain) missing.push("verified_domain");
+    else if (!reasons.some((r) => r.startsWith("domain "))) reasons.push(`verified domain ${company.domain}`);
+  }
+  if (plan.filters.recentlyChanged) {
+    const ageHours = (Date.now() - new Date(company.lastSeenAt).getTime()) / 3_600_000;
+    if (ageHours > 72 && company.sourceCount < 2) missing.push("recent_change");
+    else reasons.push("recent observation or multi-source refresh");
+  }
+  if (plan.filters.targetCompany) {
+    const token = plan.filters.targetCompany.toLowerCase();
+    const blob = `${company.name} ${company.domain ?? ""} ${company.identifiers.ticker ?? ""}`.toLowerCase();
+    if (!blob.includes(token) && !token.split(" ").some((t) => t.length > 3 && blob.includes(t))) missing.push("target_company");
+    else reasons.push(`company ${company.name}`);
+  }
   if (plan.filters.similarTo) {
     const token = plan.filters.similarTo.toLowerCase();
     const blob = `${company.name} ${company.industry ?? ""} ${company.classification?.industry ?? ""} ${company.country ?? ""}`.toLowerCase();
@@ -71,10 +90,19 @@ export function companySatisfies(company: CanonicalCompany, plan: QueryPlan): { 
   }
   const q = plan.q.toLowerCase();
   const searchable = q
-    .replace(/\b(find|show|give|me|companies|company|in|with|the|and|that|are|of|for|\d+)\b/g, " ")
+    .replace(/\b(find|show|give|me|companies|company|in|with|the|and|that|are|of|for|only|those|known|verified|multiple|independent|sources|changed|recently|recent|changes|\d+)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (searchable.length >= 4 && !plan.filters.companyClass && !plan.filters.industry && !plan.filters.country) {
+  const structured =
+    Boolean(plan.filters.companyClass) ||
+    Boolean(plan.filters.industry) ||
+    Boolean(plan.filters.country) ||
+    Boolean(plan.filters.multiSource) ||
+    Boolean(plan.filters.recentlyChanged) ||
+    Boolean(plan.filters.domainRequired) ||
+    Boolean(plan.filters.tickerRequired) ||
+    Boolean(plan.filters.peopleRole);
+  if (searchable.length >= 4 && !structured) {
     const blob = `${company.name} ${company.domain ?? ""} ${company.identifiers.ticker ?? ""}`.toLowerCase();
     if (!blob.includes(searchable) && !searchable.split(" ").some((t) => t.length > 3 && blob.includes(t))) {
       missing.push("text");

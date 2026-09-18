@@ -40,6 +40,15 @@ export async function askNoro(opts: {
   product: NoroProductId;
   session: AskSession;
   coverage: { canonicalCompanies: number; matched: number };
+  pendingActions: QueryPlan["actions"];
+  people?: {
+    mode: "on_demand";
+    premiumRequired: true;
+    role: string;
+    targetCompanyId: string | null;
+    note: string;
+    providerCalls: 0;
+  };
 }> {
   recordDemand(opts.text);
   const existing = sessions().get(opts.sessionId);
@@ -106,6 +115,18 @@ export async function askNoro(opts: {
   void plannerRun;
   void getOrchestrator;
 
+  const people =
+    plan.filters.peopleRole
+      ? {
+          mode: "on_demand" as const,
+          premiumRequired: true as const,
+          role: plan.filters.peopleRole,
+          targetCompanyId: verified[0]?.id ?? null,
+          note: "People and contacts are on demand. Stored evidence first. Paid Apollo/Coresignal enrichment requires confirmation and prepaid balance. No guessed emails or phones.",
+          providerCalls: 0 as const,
+        }
+      : undefined;
+
   return {
     interpreted: plan,
     filters: plan.filters,
@@ -116,6 +137,8 @@ export async function askNoro(opts: {
     product: plan.product,
     session,
     coverage: { canonicalCompanies: corpus.listCompanies().length, matched: verified.length },
+    pendingActions: plan.actions,
+    people,
   };
 }
 

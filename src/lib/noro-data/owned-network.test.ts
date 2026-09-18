@@ -143,6 +143,8 @@ describe("owned corpus + Ask NORO", () => {
     const report = corpus.report();
     assert.equal(report.canonicalCompanies, 4);
     assert.ok(report.multiSourceCompanies >= 1);
+    assert.ok(report.publicCompanies >= 3);
+    assert.ok(report.researchInstitutions >= 1);
     const apple = corpus.listCompanies().find((c) => c.identifiers.ticker === "AAPL");
     assert.equal(apple?.id, "company:own:sec:320193");
     assert.equal(apple?.companyClass, "public_issuer");

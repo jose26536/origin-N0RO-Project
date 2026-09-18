@@ -85,7 +85,7 @@ export type CanonicalCompany = {
   region: string | null;
   industry: string | null;
   description: string | null;
-  companyClass: "public_issuer" | "research_institution" | "organization";
+  companyClass: "public_issuer" | "research_institution" | "private_company" | "organization";
   identifiers: Record<string, string>;
   publicProfiles: string[];
   products: string[];
@@ -158,8 +158,13 @@ export type DemandSignal = {
 export type OwnedReport = {
   rawRecords: number;
   canonicalCompanies: number;
+  publicCompanies: number;
+  privateCompanies: number;
+  researchInstitutions: number;
   multiSourceCompanies: number;
   domains: number;
+  people: number;
+  contacts: number;
   jobs: number;
   contentObservations: number;
   historicalSnapshots: number;
@@ -170,8 +175,12 @@ export type OwnedReport = {
   unresolved: number;
   possibleMatches: number;
   averageConfidence: number;
+  averageSourceCount: number;
   domainCoverage: number;
   multiSourceMatchRate: number;
+  freshness: number;
+  conflictRate: number;
+  unresolvedRate: number;
   dedupRate: number;
   acquisitionCostUsd: number;
   costPerUsefulCompany: number | null;
@@ -216,7 +225,9 @@ export type AgentType =
   | "ask"
   | "intent"
   | "query_planner"
-  | "result_verifier";
+  | "result_verifier"
+  | "private_discovery"
+  | "people";
 
 export type AgentRunStatus =
   | "QUEUED"

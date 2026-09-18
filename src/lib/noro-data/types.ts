@@ -86,6 +86,8 @@ export type CapabilityId =
   | "companies.search"
   | "companies.profile"
   | "people.search"
+  | "people.enrich"
+  | "contacts.enrich"
   | "leads.search";
 
 export type CapabilitySpec = {
@@ -104,6 +106,7 @@ export type CapabilitySpec = {
     | "sim"
     | "companies"
     | "people"
+    | "contacts"
     | "leads";
   action:
     | "latest"
@@ -119,7 +122,8 @@ export type CapabilitySpec = {
     | "playlist"
     | "indicator"
     | "multi"
-    | "paid";
+    | "paid"
+    | "enrich";
   title: string;
   summary: string;
   state: CapabilityState;

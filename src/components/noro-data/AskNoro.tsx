@@ -83,7 +83,7 @@ export function AskNoro({
           >
             Ask
           </NdButton>
-          {["Only those with a domain", "Only the United States", "Only research institutions"].map((hint) => (
+          {["Only those with a domain", "Only the United States", "Find companies with multiple independent sources", "Show companies that changed recently"].map((hint) => (
             <NdButton
               key={hint}
               type="button"

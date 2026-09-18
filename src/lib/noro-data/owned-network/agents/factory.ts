@@ -2,7 +2,8 @@ import { fetchCommonCrawlCdx } from "../common-crawl";
 import { getOwnedCorpus, resetOwnedCorpus, type OwnedCorpus } from "../corpus";
 import { fetchOpenAlexInstitutions } from "../openalex";
 import { fetchHomepageMetadata } from "../noro-web";
-import { fetchSecCompanyTickers, fetchSecSubmissionWebsite } from "../sec-edgar";
+import { fetchSecCompanyTickers, fetchSecSubmissionProfile } from "../sec-edgar";
+import { fetchWikidataPrivateCompanies } from "../wikidata-private";
 import { complete, createJob, checkpoint, fail, assertWithinCeiling } from "../jobs";
 import { assertAcquirable } from "../sources";
 import { RateGate, normalizeDomain } from "../util";
@@ -25,6 +26,7 @@ export type FactoryOpts = {
   openAlexCursor?: string;
   domainEnrichment?: number;
   webMetadata?: number;
+  privateCompanies?: number;
   corpus?: OwnedCorpus;
   knowledge?: KnowledgeStore;
   fetchImpl?: typeof fetch;
@@ -122,10 +124,10 @@ export async function runDataFactory(opts: FactoryOpts = {}): Promise<{
     if (run.errors.length) errors.push(...run.errors);
   });
 
-  const issuers = corpus.listCompanies().filter((c) => c.identifiers.cik && !c.domain).slice(0, opts.secWebsiteLimit ?? 8);
+  const issuers = corpus.listCompanies().filter((c) => c.identifiers.cik && (!c.domain || !c.identifiers.sic)).slice(0, opts.secWebsiteLimit ?? 8);
   await runAgent({
     agentType: "company_website",
-    objective: "Join official websites from SEC submissions for known issuers",
+    objective: "Join official websites and SIC from SEC submissions for known issuers",
     source: "sec-edgar",
     input: { count: issuers.length },
     fn: async () => {
@@ -133,18 +135,22 @@ export async function runDataFactory(opts: FactoryOpts = {}): Promise<{
       const gate = new RateGate(200);
       let accepted = 0;
       for (const company of issuers) {
-        const website = await fetchSecSubmissionWebsite({ cik: company.identifiers.cik!, fetchImpl, gate });
+        const profile = await fetchSecSubmissionProfile({ cik: company.identifiers.cik!, fetchImpl, gate });
         recordProviderCall(0);
-        if (!website) continue;
-        const domain = normalizeDomain(website);
-        if (!domain) continue;
-        const rec = corpus.raw.find((r) => r.externalId === company.identifiers.cik);
+        const website = profile.website;
+        const domain = website ? normalizeDomain(website) : company.domain;
+        if (!website && !profile.sic) continue;
+        const rec = corpus.raw.find((r) => r.externalId === company.identifiers.cik || r.identifiers.cik === company.identifiers.cik);
         if (!rec) continue;
         corpus.ingest({
           ...rec,
-          website,
-          domain,
-          identifiers: { ...company.identifiers },
+          website: website ?? rec.website,
+          domain: domain ?? rec.domain,
+          identifiers: {
+            ...company.identifiers,
+            ...(profile.sic ? { sic: profile.sic } : {}),
+            ...(profile.sicDescription ? { sicDescription: profile.sicDescription } : {}),
+          },
           observedAt: new Date().toISOString(),
           contentHash: `${rec.contentHash}:site`,
         });
@@ -152,6 +158,38 @@ export async function runDataFactory(opts: FactoryOpts = {}): Promise<{
       }
       return { accepted };
     },
+  });
+
+  await runAgent({
+    agentType: "private_discovery",
+    objective: "Bounded Wikidata CC0 private companies with official websites. Not a bulk registry buy.",
+    source: "wikidata",
+    fn: async () => {
+      const limit = opts.privateCompanies ?? (fetchImpl ? 0 : 20);
+      if (limit <= 0) return { accepted: 0 };
+      const job = createJob("wikidata", limit);
+      job.status = "running";
+      try {
+        const wd = await fetchWikidataPrivateCompanies({ fetchImpl, limit });
+        recordProviderCall(0);
+        for (const rec of wd.records) {
+          assertWithinCeiling(job);
+          corpus.ingest(rec);
+          job.accepted += 1;
+        }
+        complete(job, { fetched: wd.records.length, accepted: wd.records.length });
+        corpus.jobs.set(job.id, job);
+        jobs.push(job.id);
+        return { accepted: wd.records.length };
+      } catch (error) {
+        fail(job, error instanceof Error ? error.message : "wikidata_private_failed");
+        corpus.jobs.set(job.id, job);
+        jobs.push(job.id);
+        throw error;
+      }
+    },
+  }).then(({ run }) => {
+    if (run.errors.length) errors.push(...run.errors);
   });
 
   const withDomain = corpus.listCompanies().filter((c) => c.domain).slice(0, opts.domainEnrichment ?? 8);

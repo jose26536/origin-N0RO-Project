@@ -330,7 +330,8 @@ describe("NORO Store is a reusable data asset, not a per-customer proxy", () => 
     assert.equal(res.ok, true);
     if (!res.ok) return;
     const availability = res.data.availability as Array<{ source: string; status: string }>;
-    assert.ok(availability.some((a) => a.source === "apollo" && a.status === "plan_blocked"));
+    assert.ok(availability.some((a) => a.source === "apollo" && (a.status === "plan_blocked" || a.status === "confirm_required")));
+    assert.equal(apollo.n, 0, "Apollo must not be called without confirmPaid");
     assert.equal(Array.isArray(res.data.companies), true);
     assert.equal(typeof res.data.note, "string");
     assert.match(String(res.data.note), /No bulk enrichment/);

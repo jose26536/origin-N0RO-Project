@@ -51,16 +51,20 @@ export async function POST(request: NextRequest) {
     else {
       try {
         const result = await runDataFactory({
-          secLimit: Math.min(1000, Number(body.secLimit ?? 120)),
-          openAlexPages: Math.min(3, Number(body.openAlexPages ?? 1)),
-          openAlexPerPage: Math.min(100, Number(body.openAlexPerPage ?? 50)),
-          domainEnrichment: Math.min(12, Number(body.domainEnrichment ?? 6)),
-          webMetadata: Math.min(8, Number(body.webMetadata ?? 4)),
-          secWebsiteLimit: Math.min(12, Number(body.secWebsiteLimit ?? 6)),
+          reset: false,
+          secLimit: Math.min(body.production === true ? 12_000 : 1000, Number(body.secLimit ?? (body.production === true ? 12_000 : 120))),
+          openAlexPages: Math.min(body.production === true ? 12 : 3, Number(body.openAlexPages ?? 1)),
+          openAlexPerPage: Math.min(200, Number(body.openAlexPerPage ?? 50)),
+          domainEnrichment: Math.min(body.production === true ? 80 : 12, Number(body.domainEnrichment ?? 6)),
+          webMetadata: Math.min(body.production === true ? 40 : 8, Number(body.webMetadata ?? 4)),
+          secWebsiteLimit: Math.min(body.production === true ? 200 : 12, Number(body.secWebsiteLimit ?? 6)),
+          privateCompanies: Math.min(body.production === true ? 40 : 20, Number(body.privateCompanies ?? 20)),
         });
         const { flushKnowledge } = await import("@/lib/noro-data/intelligence-persist");
+        const { flushOwnedCorpus } = await import("@/lib/noro-data/owned-network/persist");
         const { prisma } = await import("@/lib/db");
         await flushKnowledge(prisma);
+        await flushOwnedCorpus(prisma);
         return NextResponse.json({ owned: result, ...(await operatorPayload()) });
       } catch (error) {
         const payload = await operatorPayload();

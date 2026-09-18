@@ -1370,3 +1370,17 @@ model NoroOwnedDemand {
 
   @@unique([category, queryHash])
 }
+
+model NoroOwnedCompany {
+  id           String   @id
+  canonicalId  String   @unique
+  payload      String
+  companyClass String
+  domain       String?
+  sourceCount  Int      @default(1)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([companyClass])
+  @@index([domain])
+}

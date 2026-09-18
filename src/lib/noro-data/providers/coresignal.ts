@@ -79,12 +79,21 @@ export function createCoresignalProvider(opts?: {
         action === "companies.search" ||
         action === "companies.profile" ||
         action === "people.search" ||
+        action === "people.enrich" ||
+        action === "people.collect" ||
+        action === "contacts.enrich" ||
         action === "jobs.search"
       );
     },
     estimateCost(input) {
       const action = actionOf(input);
-      if (action.includes("collect") || action === "profile" || action === "companies.profile") {
+      if (
+        action.includes("collect") ||
+        action.includes("enrich") ||
+        action === "profile" ||
+        action === "companies.profile" ||
+        action === "people.enrich"
+      ) {
         return money(CORESIGNAL_COLLECT_USD, "Collect = 10 Coresignal credits. Customer-funded. ASSUMPTION $0.01.");
       }
       return money(0, "Search/filter is free per Coresignal Base API.", "FACT");
@@ -104,10 +113,15 @@ export function createCoresignalProvider(opts?: {
       }
       const action = actionOf(input);
       try {
-        if (action.includes("collect") || action === "profile" || action === "companies.profile") {
+        if (
+          action.includes("collect") ||
+          action.includes("enrich") ||
+          action === "profile" ||
+          action === "companies.profile"
+        ) {
           const cap = getCostEngine().config.maxPaidUnitsPerRequest;
           const ids = Array.isArray(input.ids) ? input.ids.map(String) : [];
-          const id = String(input.id ?? input.companyId ?? input.domain ?? ids[0] ?? "").trim();
+          const id = String(input.id ?? input.companyId ?? input.personId ?? input.domain ?? ids[0] ?? "").trim();
           if (!id) {
             errors += 1;
             return { ok: false, code: "invalid_query", message: "id or domain is required to collect.", retryable: false };
@@ -121,11 +135,14 @@ export function createCoresignalProvider(opts?: {
               retryable: false,
             };
           }
-          const path = `/company_base/collect/${encodeURIComponent(id)}`;
+          const people = action.includes("people") || action.includes("employee") || action.includes("contact");
+          const path = people
+            ? `/employee_base/collect/${encodeURIComponent(id)}`
+            : `/company_base/collect/${encodeURIComponent(id)}`;
           const { status, json, creditsRemaining } = await api("GET", path);
           if (status === 404) {
             errors += 1;
-            return { ok: false, code: "not_found", message: "Coresignal collect returned no company.", retryable: false };
+            return { ok: false, code: "not_found", message: "Coresignal collect returned no record.", retryable: false };
           }
           if (status < 200 || status >= 300 || !json || typeof json !== "object") {
             errors += 1;
@@ -140,11 +157,16 @@ export function createCoresignalProvider(opts?: {
           healthy = "up";
           return {
             ok: true,
-            raw: { kind: "coresignal.collect", id: row.id },
+            raw: { kind: people ? "coresignal.people.collect" : "coresignal.collect", id: row.id },
             normalized: {
               fields: {
                 providerId: raw(row.id ?? id),
-                name: raw(row.name ?? null),
+                name: raw(row.name ?? row.full_name ?? null),
+                fullName: raw(row.full_name ?? row.name ?? null),
+                title: raw(row.active_experience_title ?? row.title ?? null),
+                email: raw(null),
+                phone: raw(null),
+                guessed: raw(false),
                 website: raw(row.website ?? null),
                 domain: raw(domainFromWebsite(String(row.website ?? ""))),
                 industry: raw(row.industry ?? null),
@@ -157,12 +179,17 @@ export function createCoresignalProvider(opts?: {
                 source: raw("Coresignal"),
                 attribution: raw(ATTRIBUTION),
                 creditsRemaining: raw(creditsRemaining),
+                note: raw(
+                  people
+                    ? "Employee collect. Email/phone are only returned when the provider supplies them. NORO never guesses contacts."
+                    : "Company collect. Raw payload is not redistributed.",
+                ),
               },
             },
             costUsd: CORESIGNAL_COLLECT_USD,
             costKind: "ASSUMPTION",
             quotaUnits: CORESIGNAL_COLLECT_UNITS,
-            quotaBucket: "coresignal.collect",
+            quotaBucket: people ? "coresignal.people.collect" : "coresignal.collect",
           };
         }
 

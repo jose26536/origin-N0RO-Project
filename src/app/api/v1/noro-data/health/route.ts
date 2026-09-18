@@ -33,6 +33,8 @@ export async function GET() {
       credential: coresignalCredentialPresent() ? "PRESENT" : "MISSING",
       customerProviderKeyRequired: false,
     },
+    ownedCorpus: (await import("@/lib/noro-data/owned-network/corpus")).getOwnedCorpus().report(),
+    apolloPlan: (await import("@/lib/noro-data/providers/apollo")).apolloPlanSnapshot(),
     costEngine: getCostEngine().snapshot(),
     meta: metaStatus(),
     liveSources: liveSources().map((r) => r.endpoint),
