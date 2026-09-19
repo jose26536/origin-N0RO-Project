@@ -53,9 +53,9 @@ export const NAV_LINKS: NavLink[] = [
   { href: "/data/api", label: "API" },
   { href: "/data/leads", label: "Leads" },
   { href: "/data/intelligence", label: "Intelligence" },
-  { href: "#pricing", label: "Pricing" },
-  { href: "#noro-pay", label: "NORO Pay" },
-  { href: "#noro-card", label: "NORO Card" },
+  { href: "/#pricing", label: "Pricing" },
+  { href: "/#noro-pay", label: "NORO Pay" },
+  { href: "/#noro-card", label: "NORO Card" },
 ];
 
 export const HERO = {
@@ -332,18 +332,19 @@ export const FOOTER = {
     {
       title: "Resources",
       links: [
+        { href: "/resources", label: "Founder resources" },
         { href: "/data/docs", label: "Documentation" },
         { href: "/data/sources", label: "Sources" },
         { href: "/data/docs", label: "API Reference" },
-        { href: "#noro-pay", label: "NORO Pay" },
+        { href: "/#noro-pay", label: "NORO Pay" },
       ],
     },
     {
       title: "Company",
       links: [
-        { href: "#company", label: "About" },
-        { href: "#company", label: "Blog" },
-        { href: "#company", label: "Careers" },
+        { href: "/#company", label: "About" },
+        { href: "/#company", label: "Blog" },
+        { href: "/#company", label: "Careers" },
         { href: "mailto:hello@noro.ai", label: "Contact" },
       ],
     },
