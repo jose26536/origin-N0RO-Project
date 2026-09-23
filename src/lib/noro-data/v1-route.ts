@@ -39,6 +39,11 @@ export async function handleUnifiedV1(
     rawBody: raw,
     contentLength: request.method === "GET" ? undefined : Number.isFinite(declared) ? declared : undefined,
     idempotencyKey: request.headers.get("idempotency-key") ?? undefined,
+    clientRequestId: request.headers.get("x-request-id"),
   });
-  return NextResponse.json(result.body, { status: result.status });
+  const rid = String(result.body.requestId ?? result.body.request_id ?? "");
+  return NextResponse.json(result.body, {
+    status: result.status,
+    headers: rid ? { "x-request-id": rid } : undefined,
+  });
 }

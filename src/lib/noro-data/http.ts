@@ -1,6 +1,16 @@
+import { randomBytes } from "node:crypto";
 import { getRuntime } from "./runtime";
 
 export const NORO_DATA_MAX_BODY_BYTES = 32_768;
+
+/** Accept middleware `x-request-id` (UUID) or prior `req_*` ids; otherwise mint `req_*`. */
+export function resolveRequestId(incoming?: string | null): string {
+  const raw = (incoming ?? "").trim();
+  if (raw.length > 0 && raw.length <= 128 && /^[A-Za-z0-9_-]+$/.test(raw)) {
+    return raw;
+  }
+  return `req_${randomBytes(8).toString("hex")}`;
+}
 
 export type V1HttpResult = {
   status: number;
@@ -68,6 +78,7 @@ export async function handleV1Post(opts: {
   rawBody: string;
   contentLength?: number;
   idempotencyKey?: string;
+  clientRequestId?: string | null;
 }): Promise<V1HttpResult> {
   if (
     typeof opts.contentLength === "number" &&
@@ -99,6 +110,7 @@ export async function handleV1Post(opts: {
     action: opts.action,
     input: parsed.value,
     idempotencyKey: opts.idempotencyKey,
+    clientRequestId: opts.clientRequestId,
   });
   const status = result.ok
     ? 200

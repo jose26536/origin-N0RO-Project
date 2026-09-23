@@ -1,5 +1,4 @@
-import { randomBytes } from "node:crypto";
-import { parseBearer } from "./http";
+import { parseBearer, resolveRequestId } from "./http";
 import {
   bootstrapEcbHistory,
   companyEntityId,
@@ -17,21 +16,28 @@ import { intelligencePlanById } from "./products";
 
 export type IntelHttpResult = { status: number; body: Record<string, unknown> };
 
-function rid() {
-  return `req_${randomBytes(8).toString("hex")}`;
-}
-
-function fail(status: number, code: string, message: string, extra?: Record<string, unknown>): IntelHttpResult {
+function fail(
+  status: number,
+  code: string,
+  message: string,
+  extra?: Record<string, unknown>,
+): IntelHttpResult {
+  const requestId =
+    typeof extra?.requestId === "string" && String(extra.requestId).trim()
+      ? String(extra.requestId)
+      : resolveRequestId(null);
+  const rest = { ...(extra ?? {}) };
+  delete rest.requestId;
   return {
     status,
     body: {
       ok: false,
-      requestId: rid(),
-      request_id: extra?.requestId,
+      requestId,
+      request_id: requestId,
       code,
       message,
       fabricated: false,
-      ...extra,
+      ...rest,
     },
   };
 }
@@ -96,11 +102,17 @@ export async function handleIntelligence(opts: {
   resource: string;
   id?: string;
   input: Record<string, unknown>;
+  clientRequestId?: string | null;
 }): Promise<IntelHttpResult> {
+  const requestId = resolveRequestId(opts.clientRequestId);
   const authed = await auth(opts.store, opts.authorization, opts.sessionAccountId);
-  if ("status" in authed) return authed;
+  if ("status" in authed) {
+    return {
+      status: authed.status,
+      body: { ...authed.body, requestId, request_id: requestId },
+    };
+  }
   const knowledge = getKnowledgeStore();
-  const requestId = rid();
   const resource = opts.resource;
 
   if (resource === "trends" || resource === "rankings") {
@@ -645,6 +657,11 @@ export async function serveIntel(
     resource,
     id,
     input,
+    clientRequestId: request.headers.get("x-request-id"),
   });
-  return NextResponse.json(result.body, { status: result.status });
+  const ridHeader = String(result.body.requestId ?? result.body.request_id ?? "");
+  return NextResponse.json(result.body, {
+    status: result.status,
+    headers: ridHeader ? { "x-request-id": ridHeader } : undefined,
+  });
 }

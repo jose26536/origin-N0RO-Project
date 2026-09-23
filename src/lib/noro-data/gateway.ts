@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { canonicalKeyFor } from "./canonical";
 import { capabilityByPath } from "./catalog";
 import { assertEconomicallySafe } from "./cost-safety";
@@ -10,6 +9,7 @@ import {
   quoteForRoute,
 } from "./cost-engine";
 import { resolveFromStore } from "./engine";
+import { resolveRequestId } from "./http";
 import { flattenNormalized, ProviderRouter } from "./router";
 import type { NoroDataStore } from "./store";
 import type { DataProvider, GatewayResponse } from "./types";
@@ -18,10 +18,6 @@ export type GatewayDeps = {
   store: NoroDataStore;
   router: ProviderRouter;
 };
-
-function requestId() {
-  return `req_${randomBytes(8).toString("hex")}`;
-}
 
 export function createGateway(deps: GatewayDeps) {
   return {
@@ -32,8 +28,9 @@ export function createGateway(deps: GatewayDeps) {
       action: string;
       input: Record<string, unknown>;
       idempotencyKey?: string;
+      clientRequestId?: string | null;
     }): Promise<GatewayResponse> {
-      const id = requestId();
+      const id = resolveRequestId(opts.clientRequestId);
       const key = opts.apiKey
         ? await deps.store.findKey(opts.apiKey)
         : opts.sessionAccountId
