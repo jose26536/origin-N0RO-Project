@@ -1384,3 +1384,35 @@ model NoroOwnedCompany {
   @@index([companyClass])
   @@index([domain])
 }
+
+/// Tenant-scoped email suppression (unsubscribe / bounce / opt-out). Additive.
+model NoroDataSuppression {
+  id           String   @id @default(cuid())
+  accountId    String
+  email        String
+  contactRef   String
+  reason       String
+  source       String
+  campaignId   String?
+  suppressedAt DateTime
+  createdAt    DateTime @default(now())
+
+  @@unique([accountId, email])
+  @@index([accountId])
+  @@index([contactRef])
+}
+
+/// Opaque unsubscribe token rows. Email never appears in the public URL.
+model NoroDataUnsubscribeToken {
+  id          String    @id
+  accountId   String
+  email       String
+  contactRef  String
+  campaignId  String?
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
