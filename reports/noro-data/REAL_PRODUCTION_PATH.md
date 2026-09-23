@@ -45,3 +45,14 @@ Recorded 2026-09-23. Branch: `cursor/noro-data-closed-beta-readiness-41bf` (PR #
 6. Explicit live Stripe authorization
 7. Second tenant key for live isolation proof
 8. Production `noro_` key for authenticated E2E
+
+## Deploy attempt (2026-09-23)
+
+- Pre-deploy: Fly `n0ro` v36 `deployment-01M2XKF0864675SJMECF20ZSHB`
+- Command: `fly deploy -a n0ro --remote-only`
+- Result: **FAILED** — Fly account overdue invoices (HTTP 403 depot builder)
+- Production unchanged; `/unsubscribe` still **404**
+- Rollback target (unchanged): v36 / same image
+
+**Operator wall:** clear Fly billing / payment method, then merge+deploy PR #49 (or `fly deploy` this branch).
+
