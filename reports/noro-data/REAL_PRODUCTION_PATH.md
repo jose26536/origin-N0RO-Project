@@ -56,3 +56,21 @@ Recorded 2026-09-23. Branch: `cursor/noro-data-closed-beta-readiness-41bf` (PR #
 
 **Operator wall:** clear Fly billing / payment method, then merge+deploy PR #49 (or `fly deploy` this branch).
 
+## Authenticated production E2E (2026-09-23, CURRENT)
+
+Using freshly signed-up production accounts (probe emails). No paid `confirmPaid`. No Smartlead. No Stripe live.
+
+| Call | Result |
+|---|---|
+| `POST /fx/latest` | **200** REFRESH, credits charged |
+| `POST /companies/search` q=microsoft | **200** STORE_HIT, provenance present |
+| `POST /leads/search` | **200** store join (companies+people) |
+| `POST /contacts/enrich` without confirmPaid | **200** `confirmRequired=true`, **0 credits**, no provider call |
+| `POST /ask` | **200** intelligence path |
+| Bad key | **401** unauthorized |
+| Watchlist: tenant A create, tenant B list | **A ok, B n=0** — LIVE tenant isolation |
+
+Request-id correlation: client sent UUID; **body still `req_*`** (PR #49 not deployed). Middleware echoed client `x-request-id` header separately.
+
+Owned corpus live health: `people: 0`, `contacts: 0` → **REAL_CONTACT_PROVEN remains NO** without paid enrich authorization.
+
