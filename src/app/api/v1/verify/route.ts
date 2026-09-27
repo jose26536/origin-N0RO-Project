@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { logRequest } from "@/lib/obs/log";
 import { readAccountId } from "@/lib/noro-data/console-session";
 import { getStore } from "@/lib/noro-data/store";
 import {
@@ -26,6 +27,22 @@ function requestIdOf(request: NextRequest): string {
 function withRequestId(res: NextResponse, requestId: string): NextResponse {
   res.headers.set("x-request-id", requestId);
   return res;
+}
+
+function logVerify(input: {
+  requestId: string;
+  action: string;
+  durationMs: number;
+  error?: unknown;
+}) {
+  logRequest({
+    requestId: input.requestId,
+    method: "POST",
+    path: "/api/v1/verify",
+    action: input.action,
+    durationMs: input.durationMs,
+    error: input.error,
+  });
 }
 
 export async function GET(request: NextRequest) {
@@ -68,10 +85,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const requestId = requestIdOf(request);
+  const started = Date.now();
   let body: { query?: string; lei?: string } = {};
   try {
     body = (await request.json()) as { query?: string; lei?: string };
   } catch {
+    logVerify({ requestId, action: "verify.invalid_json", durationMs: Date.now() - started });
     return withRequestId(
       NextResponse.json(
         { ok: false, code: "invalid_json", message: "JSON body required.", requestId },
@@ -91,6 +110,7 @@ export async function POST(request: NextRequest) {
     account.verifyChecksRemaining > 0;
 
   if (!paidEligible && before.paywall) {
+    logVerify({ requestId, action: "verify.paywall", durationMs: Date.now() - started });
     const res = NextResponse.json(
       {
         ok: false,
@@ -110,6 +130,7 @@ export async function POST(request: NextRequest) {
   const query = typeof body.query === "string" ? body.query.trim() : "";
   const lei = typeof body.lei === "string" ? body.lei.trim() : "";
   if (!query && !lei) {
+    logVerify({ requestId, action: "verify.invalid_query", durationMs: Date.now() - started });
     return withRequestId(
       NextResponse.json(
         { ok: false, code: "invalid_query", message: "Provide a company name or LEI.", requestId },
@@ -119,6 +140,7 @@ export async function POST(request: NextRequest) {
     );
   }
   if (query.length > 200 || lei.length > 32) {
+    logVerify({ requestId, action: "verify.invalid_query", durationMs: Date.now() - started });
     return withRequestId(
       NextResponse.json(
         { ok: false, code: "invalid_query", message: "Query too long.", requestId },
@@ -137,6 +159,7 @@ export async function POST(request: NextRequest) {
   if (result.ok && paidEligible && accountId) {
     const consumed = await store.consumeVerifyCheck(accountId);
     if (!consumed.ok) {
+      logVerify({ requestId, action: `verify.paid_${consumed.code}`, durationMs: Date.now() - started });
       return withRequestId(
         NextResponse.json(
           {
@@ -169,6 +192,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (!result.ok) {
+    logVerify({
+      requestId,
+      action: `verify.${result.code}`,
+      durationMs: Date.now() - started,
+    });
     const res = NextResponse.json(
       {
         ok: false,
@@ -191,6 +219,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (result.kind === "ambiguous") {
+    logVerify({
+      requestId,
+      action: result.cacheHit ? "verify.ambiguous_cached" : "verify.ambiguous",
+      durationMs: Date.now() - started,
+    });
     const res = NextResponse.json({
       ok: true,
       kind: "ambiguous",
@@ -206,6 +239,11 @@ export async function POST(request: NextRequest) {
     return withRequestId(res, requestId);
   }
 
+  logVerify({
+    requestId,
+    action: result.cacheHit ? "verify.profile_cached" : "verify.profile",
+    durationMs: Date.now() - started,
+  });
   const res = NextResponse.json({
     ok: true,
     kind: "profile",
