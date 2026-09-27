@@ -40,6 +40,9 @@ type AccountRow = {
   intelligencePlan?: string | null;
   paidCentsLifetime: number;
   external: boolean;
+  verifyPaid?: boolean | null;
+  verifyChecksRemaining?: number | null;
+  verifyPeriodEnd?: Date | null;
   createdAt: Date;
 };
 
@@ -68,6 +71,9 @@ function toAccount(row: AccountRow): AccountRecord {
     intelligencePlan: isIntelligencePlanId(row.intelligencePlan) ? row.intelligencePlan : "trial",
     paidCentsLifetime: row.paidCentsLifetime,
     external: row.external,
+    verifyPaid: Boolean(row.verifyPaid),
+    verifyChecksRemaining: row.verifyChecksRemaining ?? 0,
+    verifyPeriodEnd: row.verifyPeriodEnd ? row.verifyPeriodEnd.toISOString() : null,
   };
 }
 
@@ -943,6 +949,40 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
         if (again) return { granted: false, duplicate: true };
         throw new Error("grant_payment_failed");
       }
+    },
+
+    async setVerifyEntitlement(accountId, entitlement) {
+      try {
+        await client.noroDataAccount.update({
+          where: { id: accountId },
+          data: {
+            verifyPaid: entitlement.paid,
+            verifyChecksRemaining: entitlement.checksRemaining,
+            verifyPeriodEnd: entitlement.periodEnd ? new Date(entitlement.periodEnd) : null,
+          },
+        });
+      } catch {
+        /* columns may be missing until migration — free cookie path still works */
+      }
+    },
+
+    async consumeVerifyCheck(accountId) {
+      const account = await this.getAccount(accountId);
+      if (!account?.verifyPaid) return { ok: false as const, code: "not_paid" };
+      if (account.verifyPeriodEnd && Date.parse(account.verifyPeriodEnd) < Date.now()) {
+        return { ok: false as const, code: "period_expired" };
+      }
+      if (account.verifyChecksRemaining <= 0) return { ok: false as const, code: "quota_exhausted" };
+      const remaining = account.verifyChecksRemaining - 1;
+      try {
+        await client.noroDataAccount.update({
+          where: { id: accountId },
+          data: { verifyChecksRemaining: remaining },
+        });
+      } catch {
+        return { ok: false as const, code: "persist_failed" };
+      }
+      return { ok: true as const, remaining };
     },
 
     data,

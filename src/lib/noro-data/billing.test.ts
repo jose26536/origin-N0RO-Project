@@ -14,13 +14,18 @@ describe("NORO Data billing", () => {
     else process.env.STRIPE_SECRET_KEY = prev;
   });
 
-  it("refuses live Stripe keys", () => {
+  it("keeps live checkout disabled until operator flag (no self-charge path)", () => {
     const prev = process.env.STRIPE_SECRET_KEY;
+    const prevFlag = process.env.NORO_STRIPE_LIVE_CHECKOUT_ENABLED;
     process.env.STRIPE_SECRET_KEY = "sk_live_dummy_not_a_real_secret";
+    delete process.env.NORO_STRIPE_LIVE_CHECKOUT_ENABLED;
     assert.equal(stripeMode(), "live");
-    assert.equal(billingStatus().blocked, "live_key_refused");
+    assert.equal(billingStatus().blocked, "live_checkout_disabled");
+    assert.equal(billingStatus().configured, false);
     if (prev === undefined) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = prev;
+    if (prevFlag === undefined) delete process.env.NORO_STRIPE_LIVE_CHECKOUT_ENABLED;
+    else process.env.NORO_STRIPE_LIVE_CHECKOUT_ENABLED = prevFlag;
   });
 
   it("grants prepaid credits once per Stripe event id", async () => {

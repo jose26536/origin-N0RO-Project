@@ -1,0 +1,115 @@
+{
+  "query": "NVIDIA Corporation",
+  "matchedBy": "NAME",
+  "verificationStatus": "OFFICIAL_SOURCE",
+  "retrievedAt": "2026-09-27T17:43:33.442Z",
+  "fields": {
+    "legalName": {
+      "value": "NVIDIA CORPORATION",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "lei": {
+      "value": "549300S4KLFTLO7GSQ80",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "entityStatus": {
+      "value": "ACTIVE",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "registrationStatus": {
+      "value": "ISSUED",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "jurisdiction": {
+      "value": "US-DE",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "registeredAddress": {
+      "value": "C/O CORPORATION SERVICE COMPANY, 251 LITTLE FALLS DRIVE, WILMINGTON, US-DE, 19808, US",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "headquartersAddress": {
+      "value": "2788 SAN TOMAS EXPRESSWAY, SANTA CLARA, US-CA, 95051, US",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "registrationAuthority": {
+      "value": "RA000602",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "registrationNumber": {
+      "value": "2862596",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "legalForm": {
+      "value": "XTIQ",
+      "status": "OFFICIAL_SOURCE",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z"
+    },
+    "parentLei": {
+      "value": null,
+      "status": "REPORTED_NOT_PROVEN",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z",
+      "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+    },
+    "ultimateParentLei": {
+      "value": null,
+      "status": "REPORTED_NOT_PROVEN",
+      "source": "GLEIF",
+      "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+      "retrievedAt": "2026-09-27T17:43:33.442Z",
+      "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+    },
+    "secCik": {
+      "value": "0001045810",
+      "status": "SINGLE_SOURCE",
+      "source": "SEC EDGAR",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+      "retrievedAt": "2026-09-27T17:43:33.442Z",
+      "note": "Matched SEC issuer title \"NVIDIA CORP\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+    },
+    "secTicker": {
+      "value": "NVDA",
+      "status": "SINGLE_SOURCE",
+      "source": "SEC EDGAR",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+      "retrievedAt": "2026-09-27T17:43:33.442Z",
+      "note": "Matched SEC issuer title \"NVIDIA CORP\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+    }
+  },
+  "sourcesUsed": [
+    "GLEIF",
+    "SEC EDGAR"
+  ],
+  "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+}

@@ -49,6 +49,7 @@ export const DOCS_ENTRY = "/data/docs";
 export const DEMO_HREF = "/demo";
 
 export const NAV_LINKS: NavLink[] = [
+  { href: "/verify", label: "Verify" },
   { href: "/demo", label: "Demo" },
   { href: "/data/api", label: "API" },
   { href: "/data/leads", label: "Leads" },
@@ -60,13 +61,13 @@ export const NAV_LINKS: NavLink[] = [
 
 export const HERO = {
   eyebrow: "NORO",
-  headlineBefore: "AI-native data and fintech infrastructure.",
-  headlineAccent: "NORO Data is available now.",
+  headlineBefore: "Evidence-backed company identity, live.",
+  headlineAccent: "NORO Verify is available now.",
   subtext:
-    "AVAILABLE NOW: NORO Data — API, Leads, and Intelligence on one canonical graph. COMING NEXT: NORO Pay and NORO Card in private beta.",
-  primaryCta: "Try interactive demo",
-  secondaryCta: "Start free",
-  primaryHref: "/demo",
+    "AVAILABLE NOW: NORO Verify — free 3 company checks, $39/mo for 50. Type a name, get GLEIF + SEC evidence per field. NORO Data API / Leads / Intelligence remain on /data.",
+  primaryCta: "Try NORO Verify",
+  secondaryCta: "Data console",
+  primaryHref: "/verify",
   secondaryHref: "/data",
 };
 

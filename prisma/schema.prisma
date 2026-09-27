@@ -950,6 +950,9 @@ model NoroDataAccount {
   intelligencePlan   String   @default("trial")
   paidCentsLifetime  Int      @default(0)
   external           Boolean  @default(true)
+  verifyPaid              Boolean   @default(false)
+  verifyChecksRemaining   Int       @default(0)
+  verifyPeriodEnd         DateTime?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

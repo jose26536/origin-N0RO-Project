@@ -1,0 +1,493 @@
+[
+  {
+    "label": "SOFTBANK GROUP CAPITAL LIMITED",
+    "kind": "profile",
+    "profile": {
+      "query": "894500D95YBZA22T8U77",
+      "matchedBy": "LEI",
+      "verificationStatus": "OFFICIAL_SOURCE",
+      "retrievedAt": "2026-09-27T17:44:36.361Z",
+      "fields": {
+        "legalName": {
+          "value": "SOFTBANK GROUP CAPITAL LIMITED",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "lei": {
+          "value": "894500D95YBZA22T8U77",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "entityStatus": {
+          "value": "ACTIVE",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "registrationStatus": {
+          "value": "ISSUED",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "jurisdiction": {
+          "value": "GB",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "registeredAddress": {
+          "value": "69 Grosvenor Street, London, GB-LND, W1K 3JP, GB",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "headquartersAddress": {
+          "value": "69 Grosvenor Street, London, GB-LND, W1K 3JP, GB",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "registrationAuthority": {
+          "value": "RA000585",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "registrationNumber": {
+          "value": "09569889",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "legalForm": {
+          "value": "H0PO",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z"
+        },
+        "parentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z",
+          "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+        },
+        "ultimateParentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/894500D95YBZA22T8U77",
+          "retrievedAt": "2026-09-27T17:44:36.361Z",
+          "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+        },
+        "secCik": {
+          "value": null,
+          "status": "NOT_FOUND",
+          "source": "SEC EDGAR",
+          "sourceUrl": null,
+          "retrievedAt": "2026-09-27T17:44:36.361Z",
+          "note": "No close SEC EDGAR issuer title match."
+        },
+        "secTicker": {
+          "value": null,
+          "status": "NOT_FOUND",
+          "source": "SEC EDGAR",
+          "sourceUrl": null,
+          "retrievedAt": "2026-09-27T17:44:36.361Z",
+          "note": "No close SEC EDGAR issuer title match."
+        }
+      },
+      "sourcesUsed": [
+        "GLEIF"
+      ],
+      "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+    }
+  },
+  {
+    "label": "TOYOTA MOTOR CREDIT CORPORATION",
+    "kind": "profile",
+    "profile": {
+      "query": "Z2VZBHUMB7PWWJ63I008",
+      "matchedBy": "LEI",
+      "verificationStatus": "OFFICIAL_SOURCE",
+      "retrievedAt": "2026-09-27T17:44:37.307Z",
+      "fields": {
+        "legalName": {
+          "value": "TOYOTA MOTOR CREDIT CORPORATION",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "lei": {
+          "value": "Z2VZBHUMB7PWWJ63I008",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "entityStatus": {
+          "value": "ACTIVE",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "registrationStatus": {
+          "value": "ISSUED",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "jurisdiction": {
+          "value": "US-CA",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "registeredAddress": {
+          "value": "C/O C T CORPORATION SYSTEM, 330 N BRAND BLVD, GLENDALE, US-CA, 91203, US",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "headquartersAddress": {
+          "value": "6565 HEADQUARTERS DRIVE, W2-5A, PLANO, US-TX, 75024-5965, US",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "registrationAuthority": {
+          "value": "RA000598",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "registrationNumber": {
+          "value": "1123946",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "legalForm": {
+          "value": "H1UM",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z"
+        },
+        "parentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z",
+          "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+        },
+        "ultimateParentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/Z2VZBHUMB7PWWJ63I008",
+          "retrievedAt": "2026-09-27T17:44:37.307Z",
+          "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+        },
+        "secCik": {
+          "value": null,
+          "status": "NOT_FOUND",
+          "source": "SEC EDGAR",
+          "sourceUrl": null,
+          "retrievedAt": "2026-09-27T17:44:37.307Z",
+          "note": "No close SEC EDGAR issuer title match."
+        },
+        "secTicker": {
+          "value": null,
+          "status": "NOT_FOUND",
+          "source": "SEC EDGAR",
+          "sourceUrl": null,
+          "retrievedAt": "2026-09-27T17:44:37.307Z",
+          "note": "No close SEC EDGAR issuer title match."
+        }
+      },
+      "sourcesUsed": [
+        "GLEIF"
+      ],
+      "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+    }
+  },
+  {
+    "label": "Siemens Energy AG",
+    "kind": "profile",
+    "profile": {
+      "query": "5299004MG7BJU2QS6Q75",
+      "matchedBy": "LEI",
+      "verificationStatus": "OFFICIAL_SOURCE",
+      "retrievedAt": "2026-09-27T17:44:37.637Z",
+      "fields": {
+        "legalName": {
+          "value": "Siemens Energy AG",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "lei": {
+          "value": "5299004MG7BJU2QS6Q75",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "entityStatus": {
+          "value": "ACTIVE",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "registrationStatus": {
+          "value": "ISSUED",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "jurisdiction": {
+          "value": "CH",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "registeredAddress": {
+          "value": "Freilagerstrasse 40, Zürich, CH-ZH, 8047, CH",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "headquartersAddress": {
+          "value": "Freilagerstrasse 40, Zürich, CH-ZH, 8047, CH",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "registrationAuthority": {
+          "value": "RA000549",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "registrationNumber": {
+          "value": "CHE-345.528.351",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "legalForm": {
+          "value": "MVII",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z"
+        },
+        "parentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z",
+          "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+        },
+        "ultimateParentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/5299004MG7BJU2QS6Q75",
+          "retrievedAt": "2026-09-27T17:44:37.637Z",
+          "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+        },
+        "secCik": {
+          "value": "0001830056",
+          "status": "SINGLE_SOURCE",
+          "source": "SEC EDGAR",
+          "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001830056",
+          "retrievedAt": "2026-09-27T17:44:37.637Z",
+          "note": "Matched SEC issuer title \"Siemens Energy AG/ADR\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+        },
+        "secTicker": {
+          "value": "SMERY",
+          "status": "SINGLE_SOURCE",
+          "source": "SEC EDGAR",
+          "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001830056",
+          "retrievedAt": "2026-09-27T17:44:37.637Z",
+          "note": "Matched SEC issuer title \"Siemens Energy AG/ADR\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+        }
+      },
+      "sourcesUsed": [
+        "GLEIF",
+        "SEC EDGAR"
+      ],
+      "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+    }
+  },
+  {
+    "label": "Theranos",
+    "kind": "error",
+    "result": {
+      "ok": false,
+      "code": "not_found",
+      "message": "No GLEIF legal-name match for that query."
+    }
+  },
+  {
+    "label": "WeWork Companies LLC",
+    "kind": "profile",
+    "profile": {
+      "query": "WeWork Companies LLC",
+      "matchedBy": "NAME",
+      "verificationStatus": "OFFICIAL_SOURCE",
+      "retrievedAt": "2026-09-27T17:44:40.555Z",
+      "fields": {
+        "legalName": {
+          "value": "WEWORK COMPANIES LLC",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "lei": {
+          "value": "549300HPTU3F8QRDLE02",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "entityStatus": {
+          "value": "ACTIVE",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "registrationStatus": {
+          "value": "LAPSED",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "jurisdiction": {
+          "value": "US-DE",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "registeredAddress": {
+          "value": "C/O CORPORATION SERVICE COMPANY, 251 LITTLE FALLS DRIVE, WILMINGTON, US-DE, 19808, US",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "headquartersAddress": {
+          "value": "575 Lexington Avenue, New York, US-NY, 10022, US",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "registrationAuthority": {
+          "value": "RA000602",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "registrationNumber": {
+          "value": "7517264",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "legalForm": {
+          "value": "HZEH",
+          "status": "OFFICIAL_SOURCE",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z"
+        },
+        "parentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z",
+          "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+        },
+        "ultimateParentLei": {
+          "value": null,
+          "status": "REPORTED_NOT_PROVEN",
+          "source": "GLEIF",
+          "sourceUrl": "https://search.gleif.org/#/record/549300HPTU3F8QRDLE02",
+          "retrievedAt": "2026-09-27T17:44:40.555Z",
+          "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+        },
+        "secCik": {
+          "value": null,
+          "status": "NOT_FOUND",
+          "source": "SEC EDGAR",
+          "sourceUrl": null,
+          "retrievedAt": "2026-09-27T17:44:40.555Z",
+          "note": "No close SEC EDGAR issuer title match."
+        },
+        "secTicker": {
+          "value": null,
+          "status": "NOT_FOUND",
+          "source": "SEC EDGAR",
+          "sourceUrl": null,
+          "retrievedAt": "2026-09-27T17:44:40.555Z",
+          "note": "No close SEC EDGAR issuer title match."
+        }
+      },
+      "sourcesUsed": [
+        "GLEIF"
+      ],
+      "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+    }
+  },
+  {
+    "label": "FTX Trading Ltd",
+    "kind": "error",
+    "result": {
+      "ok": false,
+      "code": "not_found",
+      "message": "No GLEIF legal-name match for that query."
+    }
+  }
+]

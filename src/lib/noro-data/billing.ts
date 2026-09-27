@@ -1,8 +1,17 @@
 import { CREDIT_PACKS } from "./policy";
 import { intelligencePlanById } from "./products";
 import { getStore } from "./store";
+import {
+  LIVE_VERIFY_PRICE_ID,
+  VERIFY_MONTHLY_USD,
+  VERIFY_PAID_CHECKS_PER_MONTH,
+  VERIFY_PRODUCT_NAME,
+  verifyPriceIdForMode,
+} from "./verify/catalog";
 
 const TEST_NOTICE = "TEST MODE — No live charges. Stripe test keys only.";
+const LIVE_BLOCKED_NOTICE =
+  "Live Stripe checkout is prepared but not enabled. FIRST_REAL_PAYMENT = FIRST_REAL_CUSTOMER. Set NORO_STRIPE_LIVE_CHECKOUT_ENABLED=true only with live keys after operator authorization.";
 
 export function publicSiteOrigin(candidate?: string) {
   const raw = (candidate || "").trim();
@@ -28,14 +37,42 @@ export function stripeMode(): "test" | "live" | "unset" {
   return "unset";
 }
 
+function liveCheckoutEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = (env.NORO_STRIPE_LIVE_CHECKOUT_ENABLED ?? "").trim().toLowerCase();
+  return v === "true" || v === "1" || v === "yes";
+}
+
 export function billingStatus() {
   const mode = stripeMode();
+  if (mode === "test") {
+    return {
+      mode,
+      live: false,
+      notice: TEST_NOTICE,
+      configured: true,
+      blocked: null as string | null,
+      verifyPriceId: verifyPriceIdForMode("test"),
+    };
+  }
+  if (mode === "live") {
+    const enabled = liveCheckoutEnabled();
+    return {
+      mode,
+      live: enabled,
+      notice: enabled ? "LIVE MODE — real charges enabled by operator flag." : LIVE_BLOCKED_NOTICE,
+      configured: enabled,
+      blocked: enabled ? null : "live_checkout_disabled",
+      verifyPriceId: verifyPriceIdForMode("live"),
+      liveVerifyPriceId: LIVE_VERIFY_PRICE_ID,
+    };
+  }
   return {
     mode,
     live: false,
     notice: TEST_NOTICE,
-    configured: mode === "test",
-    blocked: mode !== "test" ? (mode === "live" ? "live_key_refused" : "stripe_unconfigured") : null,
+    configured: false,
+    blocked: "stripe_unconfigured" as string | null,
+    verifyPriceId: null as string | null,
   };
 }
 
@@ -44,9 +81,14 @@ function packById(id: string) {
 }
 
 async function stripeClient() {
-  if (stripeMode() !== "test") return null;
+  const status = billingStatus();
+  if (!status.configured) return null;
   const Stripe = (await import("stripe")).default;
   return new Stripe(process.env.STRIPE_SECRET_KEY!.trim());
+}
+
+function periodEndIso(days = 31): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString();
 }
 
 export async function createCreditCheckout(opts: {
@@ -55,8 +97,12 @@ export async function createCreditCheckout(opts: {
   origin: string;
 }) {
   const status = billingStatus();
-  if (!status.configured) {
-    return { ok: false as const, code: status.blocked ?? "stripe_unconfigured", message: TEST_NOTICE };
+  if (!status.configured || status.mode !== "test") {
+    return {
+      ok: false as const,
+      code: status.blocked ?? "stripe_unconfigured",
+      message: status.mode === "live" ? LIVE_BLOCKED_NOTICE : TEST_NOTICE,
+    };
   }
   const pack = packById(opts.packId);
   if (!pack) return { ok: false as const, code: "unknown_pack", message: "Unknown credit pack" };
@@ -124,14 +170,139 @@ export async function applyIntelligenceSubscription(opts: {
   return { ok: true as const, granted: !duplicate, duplicate, planId: plan.id };
 }
 
+export async function applyVerifySubscription(opts: {
+  stripeEventId: string;
+  accountId: string;
+  paid: boolean;
+  mode?: string;
+  periodEnd?: string | null;
+}) {
+  const store = getStore();
+  const existing = await store.listPayments();
+  const duplicate = existing.some((p) => p.stripeEventId === opts.stripeEventId);
+  if (opts.paid) {
+    await store.setVerifyEntitlement(opts.accountId, {
+      paid: true,
+      checksRemaining: VERIFY_PAID_CHECKS_PER_MONTH,
+      periodEnd: opts.periodEnd ?? periodEndIso(31),
+    });
+    if (!duplicate) {
+      await store.grantPayment({
+        accountId: opts.accountId,
+        packId: "verify",
+        credits: 0,
+        amountCents: VERIFY_MONTHLY_USD * 100,
+        stripeEventId: opts.stripeEventId,
+        mode: opts.mode ?? "test",
+      });
+    }
+    return {
+      ok: true as const,
+      granted: !duplicate,
+      duplicate,
+      product: "verify" as const,
+      checks: VERIFY_PAID_CHECKS_PER_MONTH,
+    };
+  }
+  await store.setVerifyEntitlement(opts.accountId, {
+    paid: false,
+    checksRemaining: 0,
+    periodEnd: null,
+  });
+  if (!duplicate) {
+    await store.grantPayment({
+      accountId: opts.accountId,
+      packId: "verify_cancel",
+      credits: 0,
+      amountCents: 0,
+      stripeEventId: opts.stripeEventId,
+      mode: opts.mode ?? "test",
+    });
+  }
+  return { ok: true as const, granted: !duplicate, duplicate, product: "verify" as const, checks: 0 };
+}
+
+export async function createVerifyCheckout(opts: {
+  accountId: string;
+  origin: string;
+}) {
+  const status = billingStatus();
+  if (!status.configured) {
+    return {
+      ok: false as const,
+      code: status.blocked ?? "stripe_unconfigured",
+      message: status.notice,
+    };
+  }
+  const mode = status.mode;
+  if (mode !== "test" && mode !== "live") {
+    return { ok: false as const, code: "stripe_unconfigured", message: status.notice };
+  }
+  if (mode === "live" && !liveCheckoutEnabled()) {
+    return { ok: false as const, code: "live_checkout_disabled", message: LIVE_BLOCKED_NOTICE };
+  }
+  const priceId = verifyPriceIdForMode(mode);
+  if (!priceId) {
+    return { ok: false as const, code: "verify_price_unconfigured", message: "STRIPE_VERIFY_PRICE_ID_* missing" };
+  }
+  if (mode === "test" && priceId === LIVE_VERIFY_PRICE_ID) {
+    return {
+      ok: false as const,
+      code: "live_price_in_test",
+      message: "Refusing to use the LIVE Verify price ID under a TEST Stripe key.",
+    };
+  }
+  const stripe = await stripeClient();
+  if (!stripe) return { ok: false as const, code: "stripe_unconfigured", message: status.notice };
+  const origin = publicSiteOrigin(opts.origin);
+  const session = await stripe.checkout.sessions.create({
+    mode: "subscription",
+    payment_method_types: ["card"],
+    success_url: `${origin}/verify?billing=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/verify?billing=cancel`,
+    metadata: {
+      noro_account_id: opts.accountId,
+      noro_product: "verify",
+      noro_verify_plan: "verify",
+      noro_verify_checks: String(VERIFY_PAID_CHECKS_PER_MONTH),
+    },
+    subscription_data: {
+      metadata: {
+        noro_account_id: opts.accountId,
+        noro_product: "verify",
+        noro_verify_plan: "verify",
+        noro_verify_checks: String(VERIFY_PAID_CHECKS_PER_MONTH),
+      },
+    },
+    line_items: [{ quantity: 1, price: priceId }],
+  });
+  if (!session.url) {
+    return { ok: false as const, code: "checkout_failed", message: "Stripe did not return a URL" };
+  }
+  return {
+    ok: true as const,
+    url: session.url,
+    sessionId: session.id,
+    mode,
+    product: VERIFY_PRODUCT_NAME,
+    priceId,
+    amountUsd: VERIFY_MONTHLY_USD,
+    interval: "month" as const,
+  };
+}
+
 export async function createIntelligenceCheckout(opts: {
   accountId: string;
   planId: string;
   origin: string;
 }) {
   const status = billingStatus();
-  if (!status.configured) {
-    return { ok: false as const, code: status.blocked ?? "stripe_unconfigured", message: TEST_NOTICE };
+  if (!status.configured || status.mode !== "test") {
+    return {
+      ok: false as const,
+      code: status.blocked ?? "stripe_unconfigured",
+      message: status.mode === "live" ? LIVE_BLOCKED_NOTICE : TEST_NOTICE,
+    };
   }
   const plan = intelligencePlanById(opts.planId);
   if (plan.id === "trial") {
@@ -211,6 +382,8 @@ type StripeMetaObject = {
   amount_total?: number;
   amount_received?: number;
   amount?: number;
+  current_period_end?: number;
+  cancel_at_period_end?: boolean;
   metadata?: Record<string, string> | null;
 };
 
@@ -220,13 +393,64 @@ function paymentIntentId(value: StripeMetaObject["payment_intent"]): string {
   return value.id ?? "";
 }
 
-async function grantFromStripeObject(
-  obj: StripeMetaObject,
-  expectedAccountId?: string,
-) {
+async function grantFromStripeObject(obj: StripeMetaObject, expectedAccountId?: string) {
+  const mode = stripeMode();
   if (obj.livemode) {
-    return { ok: false as const, code: "live_key_refused" };
+    if (mode !== "live" || !liveCheckoutEnabled()) {
+      return { ok: false as const, code: "live_key_refused" };
+    }
   }
+  const accountId = obj.metadata?.noro_account_id ?? "";
+  const packId = obj.metadata?.noro_pack_id ?? "";
+  const intelPlan = obj.metadata?.noro_intelligence_plan ?? "";
+  const verifyPlan = obj.metadata?.noro_verify_plan ?? "";
+  const product = obj.metadata?.noro_product ?? "";
+
+  if (verifyPlan === "verify" || product === "verify") {
+    if (!accountId) return { ok: false as const, code: "missing_metadata" };
+    if (expectedAccountId && expectedAccountId !== accountId) {
+      return { ok: false as const, code: "account_mismatch" };
+    }
+    const canceled =
+      obj.status === "canceled" ||
+      obj.status === "unpaid" ||
+      obj.status === "incomplete_expired";
+    const paid =
+      !canceled &&
+      (obj.payment_status === "paid" ||
+        obj.payment_status === "no_payment_required" ||
+        obj.status === "succeeded" ||
+        obj.status === "paid" ||
+        obj.status === "active" ||
+        obj.status === "trialing");
+    if (!paid && !canceled) {
+      return { ok: false as const, code: "not_paid", paymentStatus: obj.payment_status ?? obj.status };
+    }
+    const eventId = paymentIntentId(obj.payment_intent) || obj.id;
+    const periodEnd =
+      typeof obj.current_period_end === "number"
+        ? new Date(obj.current_period_end * 1000).toISOString()
+        : periodEndIso(31);
+    const applied = await applyVerifySubscription({
+      stripeEventId: eventId,
+      accountId,
+      paid: Boolean(paid) && !canceled,
+      mode: obj.livemode ? "live" : "test",
+      periodEnd,
+    });
+    if (!applied.ok) return applied;
+    return {
+      ok: true as const,
+      provenance: "VERIFIED_EXTERNAL_PAYMENT" as const,
+      providerEventId: eventId,
+      granted: applied.granted,
+      duplicate: applied.duplicate,
+      credits: 0,
+      product: "verify" as const,
+      checks: applied.checks,
+    };
+  }
+
   const paid =
     obj.payment_status === "paid" ||
     obj.payment_status === "no_payment_required" ||
@@ -236,9 +460,6 @@ async function grantFromStripeObject(
   if (!paid) {
     return { ok: false as const, code: "not_paid", paymentStatus: obj.payment_status ?? obj.status };
   }
-  const accountId = obj.metadata?.noro_account_id ?? "";
-  const packId = obj.metadata?.noro_pack_id ?? "";
-  const intelPlan = obj.metadata?.noro_intelligence_plan ?? "";
   if (intelPlan) {
     if (!accountId) return { ok: false as const, code: "missing_metadata" };
     if (expectedAccountId && expectedAccountId !== accountId) {
@@ -286,7 +507,8 @@ async function grantFromStripeObject(
 }
 
 export async function confirmCheckoutSession(sessionId: string, expectedAccountId?: string) {
-  if (stripeMode() !== "test") {
+  const status = billingStatus();
+  if (!status.configured) {
     return { ok: false as const, code: "stripe_unconfigured" };
   }
   const stripe = await stripeClient();
@@ -302,7 +524,13 @@ export async function confirmCheckoutSession(sessionId: string, expectedAccountI
 }
 
 export async function handleStripeWebhook(rawBody: string, signature: string | null) {
-  if (stripeMode() !== "test") return { ok: false as const, code: "stripe_unconfigured" };
+  if (stripeMode() === "unset") return { ok: false as const, code: "stripe_unconfigured" };
+  if (stripeMode() === "live" && !liveCheckoutEnabled()) {
+    return { ok: false as const, code: "live_checkout_disabled" };
+  }
+  if (stripeMode() !== "test" && !(stripeMode() === "live" && liveCheckoutEnabled())) {
+    return { ok: false as const, code: "stripe_unconfigured" };
+  }
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!secret || !signature) return { ok: false as const, code: "webhook_unconfigured" };
   const stripe = await stripeClient();
@@ -317,7 +545,7 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
       outcome,
     });
   };
-  if (event.livemode) {
+  if (event.livemode && (stripeMode() !== "live" || !liveCheckoutEnabled())) {
     await record("live_key_refused");
     return { ok: false as const, code: "live_key_refused" };
   }
@@ -325,6 +553,7 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
     event.type !== "checkout.session.completed" &&
     event.type !== "payment_intent.succeeded" &&
     event.type !== "customer.subscription.updated" &&
+    event.type !== "customer.subscription.deleted" &&
     event.type !== "invoice.paid"
   ) {
     await record("ignored");
@@ -337,9 +566,12 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
   if (event.type === "payment_intent.succeeded") {
     obj.status = obj.status ?? "succeeded";
   }
+  if (event.type === "customer.subscription.deleted") {
+    obj.status = "canceled";
+  }
   if (event.type === "customer.subscription.updated" || event.type === "invoice.paid") {
     obj.payment_status = obj.payment_status ?? "paid";
-    if (obj.status === "active") obj.payment_status = "paid";
+    if (obj.status === "active" || obj.status === "trialing") obj.payment_status = "paid";
   }
   const applied = await grantFromStripeObject(obj);
   if (!applied.ok) {
@@ -352,8 +584,9 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
     ok: true as const,
     granted: applied.granted,
     duplicate: applied.duplicate,
-    credits: applied.credits,
+    credits: "credits" in applied ? applied.credits : 0,
     eventId: event.id,
-    provenance: applied.provenance,
+    provenance: "provenance" in applied ? applied.provenance : ("VERIFIED_EXTERNAL_PAYMENT" as const),
+    product: "product" in applied ? applied.product : undefined,
   };
 }

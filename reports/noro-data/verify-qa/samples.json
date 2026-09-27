@@ -1,0 +1,1172 @@
+[
+  {
+    "query": "NVIDIA Corporation",
+    "ms": 925,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "NVIDIA Corporation",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:33.442Z",
+        "fields": {
+          "legalName": {
+            "value": "NVIDIA CORPORATION",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "lei": {
+            "value": "549300S4KLFTLO7GSQ80",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "jurisdiction": {
+            "value": "US-DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "registeredAddress": {
+            "value": "C/O CORPORATION SERVICE COMPANY, 251 LITTLE FALLS DRIVE, WILMINGTON, US-DE, 19808, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "headquartersAddress": {
+            "value": "2788 SAN TOMAS EXPRESSWAY, SANTA CLARA, US-CA, 95051, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000602",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "registrationNumber": {
+            "value": "2862596",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "legalForm": {
+            "value": "XTIQ",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300S4KLFTLO7GSQ80",
+            "retrievedAt": "2026-09-27T17:43:33.442Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0001045810",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+            "retrievedAt": "2026-09-27T17:43:33.442Z",
+            "note": "Matched SEC issuer title \"NVIDIA CORP\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "NVDA",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001045810",
+            "retrievedAt": "2026-09-27T17:43:33.442Z",
+            "note": "Matched SEC issuer title \"NVIDIA CORP\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Stripe, Inc.",
+    "ms": 484,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "Stripe, Inc.",
+      "candidates": [
+        {
+          "lei": "254900VYCQ4K0SLSXF22",
+          "legalName": "STRIPE GLOBAL HOLDINGS INC.",
+          "jurisdiction": "US-DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "549300EXGSL3RJS5DW95",
+          "legalName": "ACCENT STRIPE, INC.",
+          "jurisdiction": "US-NY",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "6354007URUVNTUBDVM56",
+          "legalName": "STRIPE 152",
+          "jurisdiction": "IE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "635400HRTFJLAKITS212",
+          "legalName": "STRIPE 133",
+          "jurisdiction": "IE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "635400UDCXJZGGU4GP67",
+          "legalName": "STRIPE 151",
+          "jurisdiction": "IE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:43:34.367Z"
+    }
+  },
+  {
+    "query": "OpenAI OpCo, LLC",
+    "ms": 864,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "OpenAI OpCo, LLC",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:34.851Z",
+        "fields": {
+          "legalName": {
+            "value": "OPENAI OPCO, LLC",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "lei": {
+            "value": "984500C7AD3A48B9FP18",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "jurisdiction": {
+            "value": "US-DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "registeredAddress": {
+            "value": "CORPORATION TRUST CENTER 1209 ORANGE ST, New Castle, WILMINGTON, US-DE, 19801, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "headquartersAddress": {
+            "value": "1455 3RD STREET, SAN FRANCISCO, US-CA, 94158, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000602",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "registrationNumber": {
+            "value": "7063675",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "legalForm": {
+            "value": "HZEH",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/984500C7AD3A48B9FP18",
+            "retrievedAt": "2026-09-27T17:43:34.851Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": null,
+            "status": "NOT_FOUND",
+            "source": "SEC EDGAR",
+            "sourceUrl": null,
+            "retrievedAt": "2026-09-27T17:43:34.851Z",
+            "note": "No close SEC EDGAR issuer title match."
+          },
+          "secTicker": {
+            "value": null,
+            "status": "NOT_FOUND",
+            "source": "SEC EDGAR",
+            "sourceUrl": null,
+            "retrievedAt": "2026-09-27T17:43:34.851Z",
+            "note": "No close SEC EDGAR issuer title match."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "SoftBank Group Corp.",
+    "ms": 269,
+    "result": {
+      "ok": false,
+      "code": "not_found",
+      "message": "No GLEIF legal-name match for that query."
+    }
+  },
+  {
+    "query": "Revolut Ltd",
+    "ms": 495,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Revolut Ltd",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:35.985Z",
+        "fields": {
+          "legalName": {
+            "value": "REVOLUT LTD",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "lei": {
+            "value": "213800MQORWPL582SW82",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "jurisdiction": {
+            "value": "GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "registeredAddress": {
+            "value": "30 SOUTH COLONNADE, LONDON, GB-LND, E14 5HX, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "headquartersAddress": {
+            "value": "30 SOUTH COLONNADE, LONDON, GB-LND, E14 5HX, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000585",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "registrationNumber": {
+            "value": "08804411",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "legalForm": {
+            "value": "H0PO",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800MQORWPL582SW82",
+            "retrievedAt": "2026-09-27T17:43:35.985Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": null,
+            "status": "NOT_FOUND",
+            "source": "SEC EDGAR",
+            "sourceUrl": null,
+            "retrievedAt": "2026-09-27T17:43:35.985Z",
+            "note": "No close SEC EDGAR issuer title match."
+          },
+          "secTicker": {
+            "value": null,
+            "status": "NOT_FOUND",
+            "source": "SEC EDGAR",
+            "sourceUrl": null,
+            "retrievedAt": "2026-09-27T17:43:35.985Z",
+            "note": "No close SEC EDGAR issuer title match."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Apple Inc.",
+    "ms": 496,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Apple Inc.",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:36.480Z",
+        "fields": {
+          "legalName": {
+            "value": "Apple Inc.",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "lei": {
+            "value": "HWUPKR0MPOU8FGXBT394",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "jurisdiction": {
+            "value": "US-CA",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "registeredAddress": {
+            "value": "C/O C T Corporation System, 330 N. Brand Blvd, Suite 700, Glendale, US-CA, 91203, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "headquartersAddress": {
+            "value": "One Apple Park Way, Cupertino, US-CA, 95014, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000598",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "registrationNumber": {
+            "value": "806592",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "legalForm": {
+            "value": "H1UM",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/HWUPKR0MPOU8FGXBT394",
+            "retrievedAt": "2026-09-27T17:43:36.480Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0000320193",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+            "retrievedAt": "2026-09-27T17:43:36.480Z",
+            "note": "Matched SEC issuer title \"Apple Inc.\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "AAPL",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+            "retrievedAt": "2026-09-27T17:43:36.480Z",
+            "note": "Matched SEC issuer title \"Apple Inc.\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Microsoft Corporation",
+    "ms": 333,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Microsoft Corporation",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:36.976Z",
+        "fields": {
+          "legalName": {
+            "value": "MICROSOFT CORPORATION",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "lei": {
+            "value": "INR2EJN1ERAN0W5ZP974",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "jurisdiction": {
+            "value": "US-WA",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "registeredAddress": {
+            "value": "300 DESCHUTES WAY SW STE 208 MC-CSC1, TUMWATER, US-WA, 98501, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "headquartersAddress": {
+            "value": "ONE MICROSOFT WAY, REDMOND, US-WA, 98052-8300, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000641",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "registrationNumber": {
+            "value": "600 413 485",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "legalForm": {
+            "value": "NHYA",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/INR2EJN1ERAN0W5ZP974",
+            "retrievedAt": "2026-09-27T17:43:36.976Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0000789019",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000789019",
+            "retrievedAt": "2026-09-27T17:43:36.976Z",
+            "note": "Matched SEC issuer title \"MICROSOFT CORP\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "MSFT",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000789019",
+            "retrievedAt": "2026-09-27T17:43:36.976Z",
+            "note": "Matched SEC issuer title \"MICROSOFT CORP\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Amazon.com, Inc.",
+    "ms": 518,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Amazon.com, Inc.",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:37.309Z",
+        "fields": {
+          "legalName": {
+            "value": "AMAZON.COM, INC.",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "lei": {
+            "value": "ZXTILKJKG63JELOEG630",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "jurisdiction": {
+            "value": "US-DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "registeredAddress": {
+            "value": "C/O CORPORATION SERVICE COMPANY, 251 LITTLE FALLS DRIVE, WILMINGTON, US-DE, 19808, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "headquartersAddress": {
+            "value": "410 Terry Ave North, Seattle, US-WA, 98109, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000602",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "registrationNumber": {
+            "value": "2620453",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "legalForm": {
+            "value": "XTIQ",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/ZXTILKJKG63JELOEG630",
+            "retrievedAt": "2026-09-27T17:43:37.309Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0001018724",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001018724",
+            "retrievedAt": "2026-09-27T17:43:37.309Z",
+            "note": "Matched SEC issuer title \"AMAZON COM INC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "AMZN",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001018724",
+            "retrievedAt": "2026-09-27T17:43:37.309Z",
+            "note": "Matched SEC issuer title \"AMAZON COM INC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Meta Platforms, Inc.",
+    "ms": 586,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Meta Platforms, Inc.",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:37.827Z",
+        "fields": {
+          "legalName": {
+            "value": "META PLATFORMS, INC.",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "lei": {
+            "value": "BQ4BKCS1HXDV9HN80Z93",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "registrationStatus": {
+            "value": "LAPSED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "jurisdiction": {
+            "value": "US-DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "registeredAddress": {
+            "value": "251 LITTLE FALLS DRIVE, WILMINGTON, US-DE, 19808, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "headquartersAddress": {
+            "value": "1 META WAY, MENLO PARK, US-CA, 94025, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000602",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "registrationNumber": {
+            "value": "3835815",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "legalForm": {
+            "value": "XTIQ",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/BQ4BKCS1HXDV9HN80Z93",
+            "retrievedAt": "2026-09-27T17:43:37.827Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0001326801",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001326801",
+            "retrievedAt": "2026-09-27T17:43:37.827Z",
+            "note": "Matched SEC issuer title \"Meta Platforms, Inc.\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "META",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001326801",
+            "retrievedAt": "2026-09-27T17:43:37.827Z",
+            "note": "Matched SEC issuer title \"Meta Platforms, Inc.\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Tesla, Inc.",
+    "ms": 519,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Tesla, Inc.",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:38.413Z",
+        "fields": {
+          "legalName": {
+            "value": "TESLA, INC.",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "lei": {
+            "value": "54930043XZGB27CTOV49",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "jurisdiction": {
+            "value": "US-TX",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "registeredAddress": {
+            "value": "C/O C T Corporation System, 1999 Bryan Street, Suite 900, Dallas, US-TX, 75201, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "headquartersAddress": {
+            "value": "1 Tesla Road, Austin, US-TX, 78725, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000637",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "registrationNumber": {
+            "value": "0805587591",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "legalForm": {
+            "value": "C5K7",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/54930043XZGB27CTOV49",
+            "retrievedAt": "2026-09-27T17:43:38.413Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0001318605",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001318605",
+            "retrievedAt": "2026-09-27T17:43:38.413Z",
+            "note": "Matched SEC issuer title \"Tesla, Inc.\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "TSLA",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001318605",
+            "retrievedAt": "2026-09-27T17:43:38.413Z",
+            "note": "Matched SEC issuer title \"Tesla, Inc.\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Sony Group Corporation",
+    "ms": 342,
+    "result": {
+      "ok": false,
+      "code": "not_found",
+      "message": "No GLEIF legal-name match for that query."
+    }
+  },
+  {
+    "query": "JPMorgan Chase & Co.",
+    "ms": 335,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "JPMorgan Chase & Co.",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:43:39.274Z",
+        "fields": {
+          "legalName": {
+            "value": "JPMORGAN CHASE & CO.",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "lei": {
+            "value": "8I5DZWZKVSZI1NUHU748",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "jurisdiction": {
+            "value": "US-DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "registeredAddress": {
+            "value": "CORPORATION TRUST CENTER, 1209 ORANGE ST, WILMINGTON, US-DE, 19801, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "headquartersAddress": {
+            "value": "383 MADISON AVENUE, NEW YORK, US-NY, 10179, US",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000602",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "registrationNumber": {
+            "value": "691011",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "legalForm": {
+            "value": "XTIQ",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/8I5DZWZKVSZI1NUHU748",
+            "retrievedAt": "2026-09-27T17:43:39.274Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0000019617",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+            "retrievedAt": "2026-09-27T17:43:39.274Z",
+            "note": "Matched SEC issuer title \"JPMORGAN CHASE & CO\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "JPM",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000019617",
+            "retrievedAt": "2026-09-27T17:43:39.274Z",
+            "note": "Matched SEC issuer title \"JPMORGAN CHASE & CO\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  }
+]

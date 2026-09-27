@@ -1,0 +1,105 @@
+{
+  "count": 10,
+  "records": [
+    {
+      "prospectName": "company contact",
+      "company": "Accel",
+      "segment": 1,
+      "whyFit": "VC firm whose public site lists companies \u2014 analysts check entities daily.",
+      "publicSource": "https://www.accel.com/companies",
+      "publicContactPath": "https://www.accel.com/contact-us",
+      "outreachAngle": "Hand analysts a verified profile with source + date before the partner meeting.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Alloy",
+      "segment": 3,
+      "whyFit": "KYC/AML orchestration \u2014 segment 3.",
+      "publicSource": "https://alloy.com/",
+      "publicContactPath": "https://alloy.com/contact",
+      "outreachAngle": "Your customers need identity decisions with an audit trail \u2014 NORO Verify shows source + retrieval date on every company field.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Brex",
+      "segment": 3,
+      "whyFit": "Fintech with KYC-adjacent ops; published /contact.",
+      "publicSource": "https://www.brex.com/",
+      "publicContactPath": "https://www.brex.com/contact",
+      "outreachAngle": "Counterparty and vendor checks are already part of fintech ops \u2014 NORO Verify returns LEI/registration with source and date per field.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "ComplyAdvantage",
+      "segment": 3,
+      "whyFit": "Compliance screening vendor; published contact.",
+      "publicSource": "https://complyadvantage.com/",
+      "publicContactPath": "https://complyadvantage.com/contact/",
+      "outreachAngle": "You sell trust in screening data \u2014 NORO Verify is the company-identity counterpart with official registry sources inline.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "General Catalyst",
+      "segment": 1,
+      "whyFit": "VC firm with public portfolio; diligence-heavy.",
+      "publicSource": "https://www.generalcatalyst.com/portfolio",
+      "publicContactPath": "https://www.generalcatalyst.com/contact",
+      "outreachAngle": "When two sources disagree on a target, NORO Verify surfaces CONFLICTING/AMBIGUOUS instead of inventing a merge.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Greylock Partners",
+      "segment": 1,
+      "whyFit": "VC diligence / company research buyer.",
+      "publicSource": "https://www.greylock.com/portfolio/",
+      "publicContactPath": "https://greylock.com/contact-us/",
+      "outreachAngle": "NORO Verify is built for the short list of companies you actually diligence \u2014 evidence, not volume.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Index Ventures",
+      "segment": 1,
+      "whyFit": "European/US VC with public portfolio \u2014 diligence buyers.",
+      "publicSource": "https://www.indexventures.com/companies",
+      "publicContactPath": "https://www.indexventures.com/contact-us/",
+      "outreachAngle": "Cross-border targets often have messy legal names; NORO Verify shows GLEIF identity with confidence per field.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Middesk",
+      "segment": 3,
+      "whyFit": "Business verification / KYB.",
+      "publicSource": "https://www.middesk.com/",
+      "publicContactPath": "https://www.middesk.com/contact",
+      "outreachAngle": "You already sell business verification \u2014 NORO Verify is a lightweight LEI/registry check for teams that only need 50/month.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Trulioo",
+      "segment": 3,
+      "whyFit": "Global identity / KYB vendor.",
+      "publicSource": "https://www.trulioo.com/",
+      "publicContactPath": "https://www.trulioo.com/contact",
+      "outreachAngle": "KYB buyers already want registry truth \u2014 NORO Verify packages LEI/registration evidence per field.",
+      "icpScore": 9
+    },
+    {
+      "prospectName": "company contact",
+      "company": "Unit21",
+      "segment": 3,
+      "whyFit": "AML/compliance platform with published contact path.",
+      "publicSource": "https://www.unit21.ai/",
+      "publicContactPath": "https://www.unit21.ai/contact-unit21",
+      "outreachAngle": "Compliance workflows already demand provenance \u2014 NORO Verify makes company legal identity checkable the same way.",
+      "icpScore": 9
+    }
+  ]
+}
