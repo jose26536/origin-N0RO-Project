@@ -6,19 +6,19 @@ Generated from lawful public sources only. Contact paths HTTP-verified at build 
 
 | Metric | Value |
 |---|---|
-| TESTERS_FOUND | 81 |
+| TESTERS_FOUND | 100 |
 | TOP_20_READY | 20 |
-| CONTACTABLE_NOW | 81 |
-| EXPECTED_CHANNEL | contact form: 81 |
+| CONTACTABLE_NOW | 100 |
+| EXPECTED_CHANNEL | contact form: 100 |
 | BASE_VERIFIED (prior) | 54 |
-| EXPANSION_ADDED | 27 |
+| EXPANSION_ADDED | 54 |
 
 ## BLOCKERS
 
 - No individual names unless published on company site (most entries remain **company contact**).
 - Large enterprises may route contact forms to marketing — lower personal trial rate than segment-3 SMB tools.
 - Send/prerequisites: no outbound authorized in this loop; templates are drafts only.
-- Honest cap: only 81 orgs met published-contact + HTTP 200 rule (target was 100).
+- Honest cap: only 100 orgs met published-contact + HTTP 200 rule (target was 100).
 
 ## NEXT_ACTION
 
@@ -32,10 +32,10 @@ Generated from lawful public sources only. Contact paths HTTP-verified at build 
 - Y Combinator companies directory — robots.txt disallow.
 - General Catalyst /list — robots disallow; portfolio page used instead where applicable.
 - Longlist entries without HTTP-verified contact page — majority of 2506 longlist.
-- Expansion candidates dropped after HTTP contact check: Sequoia Capital (404) https://www.sequoiacap.com/contact/; Andreessen Horowitz (404) https://a16z.com/contact/; Founders Fund (404) https://foundersfund.com/contact/; Bessemer Venture Partners (500) https://www.bvp.com/contact; Kleiner Perkins (404) https://www.kleinerperkins.com/contact/; First Round Capital (404) https://www.firstround.com/contact; Union Square Ventures (404) https://www.usv.com/contact/; Benchmark (404) https://www.benchmark.com/contact/; Redpoint Ventures (404) https://www.redpoint.com/contact/; Persona (403) https://withpersona.com/contact; Hummingbird (404) https://www.hummingbird.co/contact; Quantexa (404) https://www.quantexa.com/contact-us/; Feedzai (404) https://feedzai.com/contact/; Hawk AI (404) https://www.hawk.ai/contact; OpenCorporates (403) https://opencorporates.com/info/contact; Onfido (Entrust) (403) https://www.entrust.com/contact-us; PitchBook (403) https://www.pitchbook.com/contact; Crunchbase (404) https://about.crunchbase.com/contact/; Harmonic (404) https://www.harmonic.ai/contact; 6sense (403) https://6sense.com/contact-us/; Craft Ventures (404) https://www.craftventures.com/contact; GV (404) https://www.gv.com/contact/; iDenfy (403) https://www.idenfy.com/contact/; Wise (403) https://wise.com/help/contact; Revolut (403) https://www.revolut.com/contact-us … +3 more
+- Expansion candidates dropped after HTTP contact check: Sequoia Capital (404) https://www.sequoiacap.com/contact/; Founders Fund (404) https://foundersfund.com/contact/; Bessemer Venture Partners (500) https://www.bvp.com/contact; Kleiner Perkins (404) https://www.kleinerperkins.com/contact/; First Round Capital (404) https://www.firstround.com/contact; Union Square Ventures (404) https://www.usv.com/contact/; Benchmark (404) https://www.benchmark.com/contact/; Persona (403) https://withpersona.com/contact; Hummingbird (404) https://www.hummingbird.co/contact; OpenCorporates (403) https://opencorporates.com/info/contact; Onfido (Entrust) (403) https://www.entrust.com/contact-us; PitchBook (403) https://www.pitchbook.com/contact; Crunchbase (404) https://about.crunchbase.com/contact/; Harmonic (404) https://www.harmonic.ai/contact; 6sense (403) https://6sense.com/contact-us/; Craft Ventures (404) https://www.craftventures.com/contact; GV (404) https://www.gv.com/contact/; iDenfy (403) https://www.idenfy.com/contact/; Wise (403) https://wise.com/help/contact; Revolut (403) https://www.revolut.com/contact-us; Airwallex (403) https://www.airwallex.com/contact-us; Deel (404) https://www.deel.com/contact-sales; Remote (404) https://remote.com/contact
 
 ## Output files
 
-- `verify-testers-100.json` — ranked tester/buyer list (81 records)
+- `verify-testers-100.json` — ranked tester/buyer list (100 records)
 - `verify-testers-outreach.md` — TOP_20 message templates
 

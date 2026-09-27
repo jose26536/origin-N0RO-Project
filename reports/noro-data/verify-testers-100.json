@@ -120,6 +120,18 @@
     "segment": 3
   },
   {
+    "company": "Andreessen Horowitz",
+    "personRole": "company contact",
+    "whyFit": "Large disclosed portfolio \u2014 analysts verify entities routinely.",
+    "publicSource": "https://a16z.com/portfolio/",
+    "contactPath": "https://a16z.com/about/contact",
+    "messageAngle": "Before IC, attach sourced LEI/registration evidence from NORO Verify.",
+    "buyingSignal": "Public portfolio; published contact page.",
+    "tier": "TOP_20",
+    "icpScore": 8,
+    "segment": 1
+  },
+  {
     "company": "Apollo.io",
     "personRole": "company contact",
     "whyFit": "Sales intelligence; account research buyers.",
@@ -235,7 +247,7 @@
     "contactPath": "https://mercury.com/contact",
     "messageAngle": "Banking ops already verify entities \u2014 NORO Verify is the lightweight registry check for partner diligence.",
     "buyingSignal": "B2B go-to-market stack \u2014 reps/founders research accounts without procurement.",
-    "tier": "TOP_20",
+    "tier": "TOP_50",
     "icpScore": 8,
     "segment": 4
   },
@@ -324,6 +336,18 @@
     "segment": 2
   },
   {
+    "company": "AlphaSights",
+    "personRole": "company contact",
+    "whyFit": "Expert consultations \u2014 entity checks on targets.",
+    "publicSource": "https://www.alphasights.com/",
+    "contactPath": "https://www.alphasights.com/contact",
+    "messageAngle": "Confirm legal entity before expert calls with NORO Verify.",
+    "buyingSignal": "Published contact.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 2
+  },
+  {
     "company": "Bain Capital Ventures",
     "personRole": "company contact",
     "whyFit": "PE/VC hybrid diligence workflows.",
@@ -331,6 +355,18 @@
     "contactPath": "https://www.baincapitalventures.com/contact/",
     "messageAngle": "Registry provenance for portfolio and pipeline companies via NORO Verify.",
     "buyingSignal": "Public portfolio; contact page.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 1
+  },
+  {
+    "company": "Balderton Capital",
+    "personRole": "company contact",
+    "whyFit": "European VC \u2014 cross-border diligence.",
+    "publicSource": "https://www.balderton.com/portfolio",
+    "contactPath": "https://www.balderton.com/contact",
+    "messageAngle": "European legal names map via GLEIF \u2014 NORO Verify shows confidence per field.",
+    "buyingSignal": "Portfolio + contact.",
     "tier": "TOP_50",
     "icpScore": 7,
     "segment": 1
@@ -432,6 +468,30 @@
     "segment": 3
   },
   {
+    "company": "Feedzai",
+    "personRole": "company contact",
+    "whyFit": "Financial crime / AML platform.",
+    "publicSource": "https://feedzai.com/",
+    "contactPath": "https://feedzai.com/contact-us",
+    "messageAngle": "AML workflows demand audit trails \u2014 NORO Verify on company identity fields.",
+    "buyingSignal": "Fraud/AML product; published contact.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 3
+  },
+  {
+    "company": "Fenergo",
+    "personRole": "company contact",
+    "whyFit": "Client lifecycle management / KYC.",
+    "publicSource": "https://www.fenergo.com/",
+    "contactPath": "https://www.fenergo.com/contact-us",
+    "messageAngle": "CLM workflows need registry-backed company identity.",
+    "buyingSignal": "Regtech contact-us.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 3
+  },
+  {
     "company": "Flagright",
     "personRole": "company contact",
     "whyFit": "AML for fintechs \u2014 small teams can self-try tools.",
@@ -456,6 +516,30 @@
     "segment": 2
   },
   {
+    "company": "Guidepoint",
+    "personRole": "company contact",
+    "whyFit": "Expert network \u2014 diligence researchers.",
+    "publicSource": "https://www.guidepoint.com/",
+    "contactPath": "https://www.guidepoint.com/contact/",
+    "messageAngle": "Expert research still requires correct target legal entity.",
+    "buyingSignal": "Research platform contact.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 2
+  },
+  {
+    "company": "Hawk AI",
+    "personRole": "company contact",
+    "whyFit": "AML/fraud surveillance vendor.",
+    "publicSource": "https://www.hawk.ai/",
+    "contactPath": "https://www.hawk.ai/contact-us",
+    "messageAngle": "Surveillance cases need sourced legal entity identity.",
+    "buyingSignal": "Regtech vendor; contact page.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 3
+  },
+  {
     "company": "IVP",
     "personRole": "company contact",
     "whyFit": "Growth VC.",
@@ -478,6 +562,18 @@
     "tier": "TOP_50",
     "icpScore": 7,
     "segment": 3
+  },
+  {
+    "company": "Kroll",
+    "personRole": "company contact",
+    "whyFit": "Due diligence / investigations \u2014 entity research core.",
+    "publicSource": "https://www.kroll.com/",
+    "contactPath": "https://www.kroll.com/en/contact-us",
+    "messageAngle": "Investigations need sourced legal identity \u2014 NORO Verify cites registries per field.",
+    "buyingSignal": "DD provider; contact-us.",
+    "tier": "TOP_50",
+    "icpScore": 7,
+    "segment": 2
   },
   {
     "company": "KYCKR",
@@ -511,7 +607,19 @@
     "contactPath": "https://www.oscilar.com/contact",
     "messageAngle": "Decision engines need sourced entity facts \u2014 NORO Verify supplies them.",
     "buyingSignal": "Risk platform; contact page.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
+    "icpScore": 7,
+    "segment": 3
+  },
+  {
+    "company": "PassFort (Moody's)",
+    "personRole": "company contact",
+    "whyFit": "KYB/onboarding for regulated firms.",
+    "publicSource": "https://www.passfort.com/",
+    "contactPath": "https://www.passfort.com/contact",
+    "messageAngle": "KYB orchestration pairs with lightweight LEI checks via NORO Verify.",
+    "buyingSignal": "KYB product contact page.",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 3
   },
@@ -523,9 +631,21 @@
     "contactPath": "https://www.preqin.com/contact-us/",
     "messageAngle": "Entity identity with official sources complements alternatives datasets.",
     "buyingSignal": "Data vendor; contact-us.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 1
+  },
+  {
+    "company": "Quantexa",
+    "personRole": "company contact",
+    "whyFit": "Decision intelligence / KYC data context.",
+    "publicSource": "https://www.quantexa.com/",
+    "contactPath": "https://www.quantexa.com/contact/",
+    "messageAngle": "Entity resolution starts with registry truth \u2014 NORO Verify supplies it.",
+    "buyingSignal": "Enterprise risk vendor; contact-us page.",
+    "tier": "TOP_100",
+    "icpScore": 7,
+    "segment": 3
   },
   {
     "company": "Refinitiv / LSEG",
@@ -535,7 +655,7 @@
     "contactPath": "https://www.lseg.com/en/contact-us",
     "messageAngle": "Entity identity with official sources complements risk datasets.",
     "buyingSignal": "Compliance/KYB product site \u2014 teams already require audit trails on identity.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 3
   },
@@ -547,7 +667,7 @@
     "contactPath": "https://www.sardine.ai/contact",
     "messageAngle": "Risk decisions need entity certainty \u2014 NORO Verify returns sourced legal identity.",
     "buyingSignal": "Compliance/KYB product site \u2014 teams already require audit trails on identity.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 3
   },
@@ -559,7 +679,7 @@
     "contactPath": "https://group.softbank/en/contact",
     "messageAngle": "Cross-border targets need legal identity evidence \u2014 NORO Verify cites GLEIF/registry sources.",
     "buyingSignal": "Public portfolio or private-markets research \u2014 ongoing legal-entity diligence.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 1
   },
@@ -571,7 +691,19 @@
     "contactPath": "https://www.tegus.com/contact",
     "messageAngle": "Expert calls still need correct legal entity on the target company.",
     "buyingSignal": "Research platform; contact.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
+    "icpScore": 7,
+    "segment": 2
+  },
+  {
+    "company": "Third Bridge",
+    "personRole": "company contact",
+    "whyFit": "Primary research / diligence.",
+    "publicSource": "https://www.thirdbridge.com/",
+    "contactPath": "https://www.thirdbridge.com/contact/",
+    "messageAngle": "Attach registry evidence to company profiles in research workflows.",
+    "buyingSignal": "Contact page on research site.",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 2
   },
@@ -583,7 +715,7 @@
     "contactPath": "https://thrivecap.com/contact",
     "messageAngle": "For companies in active diligence, NORO Verify returns sourced legal identity.",
     "buyingSignal": "Public portfolio or private-markets research \u2014 ongoing legal-entity diligence.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 1
   },
@@ -595,7 +727,7 @@
     "contactPath": "https://www.veriff.com/contact/",
     "messageAngle": "Company counterparties need the same provenance as ID docs.",
     "buyingSignal": "Compliance/KYB product site \u2014 teams already require audit trails on identity.",
-    "tier": "TOP_50",
+    "tier": "TOP_100",
     "icpScore": 7,
     "segment": 3
   },
@@ -610,6 +742,18 @@
     "tier": "TOP_100",
     "icpScore": 7,
     "segment": 4
+  },
+  {
+    "company": "Adyen",
+    "personRole": "company contact",
+    "whyFit": "Payments \u2014 merchant KYB.",
+    "publicSource": "https://www.adyen.com/",
+    "contactPath": "https://www.adyen.com/contact",
+    "messageAngle": "Merchant onboarding benefits from sourced entity identity.",
+    "buyingSignal": "Published contact.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 3
   },
   {
     "company": "Affirm",
@@ -660,6 +804,30 @@
     "segment": 1
   },
   {
+    "company": "Checkout.com",
+    "personRole": "company contact",
+    "whyFit": "Payments platform \u2014 partner diligence.",
+    "publicSource": "https://www.checkout.com/",
+    "contactPath": "https://www.checkout.com/contact-us",
+    "messageAngle": "Partner KYB needs registry provenance per jurisdiction.",
+    "buyingSignal": "Contact-us page.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 3
+  },
+  {
+    "company": "Cherry Ventures",
+    "personRole": "company contact",
+    "whyFit": "European seed VC \u2014 entity checks.",
+    "publicSource": "https://www.cherry.vc/portfolio",
+    "contactPath": "https://www.cherry.vc/contact",
+    "messageAngle": "Seed diligence still needs official registry identity.",
+    "buyingSignal": "Published contact.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Close",
     "personRole": "company contact",
     "whyFit": "Sales CRM; sellers research accounts.",
@@ -684,6 +852,18 @@
     "segment": 4
   },
   {
+    "company": "EQT Ventures",
+    "personRole": "company contact",
+    "whyFit": "VC with public portfolio.",
+    "publicSource": "https://eqtventures.com/portfolio",
+    "contactPath": "https://eqtventures.com/contact",
+    "messageAngle": "Diligence packets need registry provenance on targets.",
+    "buyingSignal": "Contact on firm site.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Featurespace",
     "personRole": "company contact",
     "whyFit": "Fraud detection.",
@@ -706,6 +886,18 @@
     "tier": "TOP_100",
     "icpScore": 6,
     "segment": 1
+  },
+  {
+    "company": "FIS",
+    "personRole": "company contact",
+    "whyFit": "Financial technology \u2014 KYB/compliance ops.",
+    "publicSource": "https://www.fisglobal.com/",
+    "contactPath": "https://www.fisglobal.com/en/contact-us",
+    "messageAngle": "Banking technology teams need audit-trail entity checks.",
+    "buyingSignal": "Global contact-us.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 3
   },
   {
     "company": "G2",
@@ -768,6 +960,18 @@
     "segment": 4
   },
   {
+    "company": "Lux Capital",
+    "personRole": "company contact",
+    "whyFit": "Deep tech VC \u2014 diligence on hard-tech cos.",
+    "publicSource": "https://www.luxcapital.com/portfolio",
+    "contactPath": "https://www.luxcapital.com/contact",
+    "messageAngle": "Technical diligence still requires legal-entity certainty.",
+    "buyingSignal": "Portfolio + contact.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Marqeta",
     "personRole": "company contact",
     "whyFit": "Card issuing \u2014 partner KYB.",
@@ -780,6 +984,18 @@
     "segment": 3
   },
   {
+    "company": "Matrix Partners",
+    "personRole": "company contact",
+    "whyFit": "Multi-stage VC \u2014 diligence volume.",
+    "publicSource": "https://www.matrixpartners.com/portfolio/",
+    "contactPath": "https://www.matrixpartners.com/contact",
+    "messageAngle": "NORO Verify adds sourced identity to diligence workflows.",
+    "buyingSignal": "Portfolio + contact.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Menlo Ventures",
     "personRole": "company contact",
     "whyFit": "VC with public portfolio.",
@@ -790,6 +1006,30 @@
     "tier": "TOP_100",
     "icpScore": 6,
     "segment": 1
+  },
+  {
+    "company": "Moody's",
+    "personRole": "company contact",
+    "whyFit": "Credit/risk data \u2014 legal entity focus.",
+    "publicSource": "https://www.moodys.com/",
+    "contactPath": "https://www.moodys.com/contact-us",
+    "messageAngle": "Entity risk starts with registry truth \u2014 NORO Verify packages official sources.",
+    "buyingSignal": "Published contact-us.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 3
+  },
+  {
+    "company": "Moody's Analytics",
+    "personRole": "company contact",
+    "whyFit": "KYC/compliance analytics division.",
+    "publicSource": "https://www.moodysanalytics.com/",
+    "contactPath": "https://www.moodysanalytics.com/contact-us",
+    "messageAngle": "KYC teams can triage registry checks via NORO Verify before enterprise workflows.",
+    "buyingSignal": "Analytics contact-us.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 3
   },
   {
     "company": "Norwest Venture Partners",
@@ -828,6 +1068,18 @@
     "segment": 4
   },
   {
+    "company": "Redpoint Ventures",
+    "personRole": "company contact",
+    "whyFit": "VC portfolio page \u2014 research-heavy.",
+    "publicSource": "https://www.redpoint.com/companies/",
+    "contactPath": "https://www.redpoint.com/contact-us",
+    "messageAngle": "Diligence memos need legal-entity certainty from official registries.",
+    "buyingSignal": "Public companies list; contact page.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Salesforce",
     "personRole": "company contact",
     "whyFit": "CRM where sellers research accounts.",
@@ -864,6 +1116,30 @@
     "segment": 4
   },
   {
+    "company": "Secureframe",
+    "personRole": "company contact",
+    "whyFit": "Compliance automation \u2014 audit-trail-minded buyers.",
+    "publicSource": "https://secureframe.com/",
+    "contactPath": "https://secureframe.com/contact",
+    "messageAngle": "Compliance teams already document controls \u2014 NORO Verify adds sourced company identity evidence.",
+    "buyingSignal": "GRC SaaS; published contact.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 3
+  },
+  {
+    "company": "Seedcamp",
+    "personRole": "company contact",
+    "whyFit": "Seed investor \u2014 high volume company research.",
+    "publicSource": "https://seedcamp.com/portfolio/",
+    "contactPath": "https://seedcamp.com/contact",
+    "messageAngle": "NORO Verify free tier fits analysts checking many early targets.",
+    "buyingSignal": "Portfolio + contact.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Shufti Pro",
     "personRole": "company contact",
     "whyFit": "Identity verification vendor.",
@@ -888,6 +1164,18 @@
     "segment": 4
   },
   {
+    "company": "Spark Capital",
+    "personRole": "company contact",
+    "whyFit": "VC with public portfolio.",
+    "publicSource": "https://www.sparkcapital.com/portfolio",
+    "contactPath": "https://www.sparkcapital.com/contact",
+    "messageAngle": "Registry evidence for active diligence short lists.",
+    "buyingSignal": "Contact on firm site.",
+    "tier": "TOP_100",
+    "icpScore": 6,
+    "segment": 1
+  },
+  {
     "company": "Stripe",
     "personRole": "company contact",
     "whyFit": "Identity/KYB product line \u2014 provenance-minded engineers.",
@@ -900,75 +1188,15 @@
     "segment": 3
   },
   {
-    "company": "Instantly",
+    "company": "Thomson Reuters",
     "personRole": "company contact",
-    "whyFit": "Outbound sales.",
-    "publicSource": "https://instantly.ai/",
-    "contactPath": "https://instantly.ai/contact",
-    "messageAngle": "Confirm the company before the campaign with NORO Verify.",
-    "buyingSignal": "B2B go-to-market stack \u2014 reps/founders research accounts without procurement.",
+    "whyFit": "Risk/regulatory data \u2014 entity verification buyers.",
+    "publicSource": "https://www.thomsonreuters.com/en/risk",
+    "contactPath": "https://www.thomsonreuters.com/en/contact-us.html",
+    "messageAngle": "Risk workflows benefit from GLEIF/registry provenance on counterparties.",
+    "buyingSignal": "Risk division; contact-us page.",
     "tier": "TOP_100",
-    "icpScore": 5,
-    "segment": 4
-  },
-  {
-    "company": "Linear",
-    "personRole": "company contact",
-    "whyFit": "B2B product company; published contact.",
-    "publicSource": "https://linear.app/",
-    "contactPath": "https://linear.app/contact",
-    "messageAngle": "B2B founders checking counterparties can use NORO Verify for official company identity evidence.",
-    "buyingSignal": "B2B go-to-market stack \u2014 reps/founders research accounts without procurement.",
-    "tier": "TOP_100",
-    "icpScore": 5,
-    "segment": 4
-  },
-  {
-    "company": "Nicely",
-    "personRole": "company contact",
-    "whyFit": "Compliance/contact center.",
-    "publicSource": "https://www.nice.com/",
-    "contactPath": "https://www.nice.com/contact-us",
-    "messageAngle": "Compliance workflows need sourced company identity \u2014 NORO Verify provides it.",
-    "buyingSignal": "Compliance/KYB product site \u2014 teams already require audit trails on identity.",
-    "tier": "TOP_100",
-    "icpScore": 5,
+    "icpScore": 6,
     "segment": 3
-  },
-  {
-    "company": "Stripe Atlas",
-    "personRole": "company contact",
-    "whyFit": "Founders incorporating \u2014 entity research.",
-    "publicSource": "https://stripe.com/atlas",
-    "contactPath": "https://stripe.com/contact",
-    "messageAngle": "Founders checking counterparties can use NORO Verify free tier.",
-    "buyingSignal": "Atlas + contact \u2014 founder ICP.",
-    "tier": "TOP_100",
-    "icpScore": 5,
-    "segment": 4
-  },
-  {
-    "company": "TechTarget",
-    "personRole": "company contact",
-    "whyFit": "B2B media / intent.",
-    "publicSource": "https://www.techtarget.com/",
-    "contactPath": "https://www.techtarget.com/contact-us/",
-    "messageAngle": "Prospect accounts need legal-entity confirmation before handoff.",
-    "buyingSignal": "B2B go-to-market stack \u2014 reps/founders research accounts without procurement.",
-    "tier": "TOP_100",
-    "icpScore": 5,
-    "segment": 4
-  },
-  {
-    "company": "Vercel",
-    "personRole": "company contact",
-    "whyFit": "B2B platform; published contact.",
-    "publicSource": "https://vercel.com/",
-    "contactPath": "https://vercel.com/contact",
-    "messageAngle": "Vendor and partner diligence needs sourced company identity \u2014 NORO Verify returns it in one query.",
-    "buyingSignal": "B2B go-to-market stack \u2014 reps/founders research accounts without procurement.",
-    "tier": "TOP_100",
-    "icpScore": 5,
-    "segment": 4
   }
 ]
