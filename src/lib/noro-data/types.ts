@@ -170,6 +170,10 @@ export type AccountRecord = {
   intelligencePlan: IntelligencePlanId;
   paidCentsLifetime: number;
   external: boolean;
+  /** NORO Verify paid entitlement — orthogonal to free cookie tier. */
+  verifyPaid: boolean;
+  verifyChecksRemaining: number;
+  verifyPeriodEnd: string | null;
 };
 
 export type SavedListItem = {

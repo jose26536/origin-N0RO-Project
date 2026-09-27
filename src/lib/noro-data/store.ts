@@ -117,6 +117,11 @@ export type NoroDataStore = {
     stripeEventId: string;
     mode: string;
   }): Promise<{ granted: boolean; duplicate: boolean }>;
+  setVerifyEntitlement(
+    accountId: string,
+    entitlement: { paid: boolean; checksRemaining: number; periodEnd: string | null },
+  ): Promise<void>;
+  consumeVerifyCheck(accountId: string): Promise<{ ok: true; remaining: number } | { ok: false; code: string }>;
   data: DataLayer;
 };
 
@@ -156,6 +161,9 @@ export function createMemoryStore(): NoroDataStore {
         intelligencePlan: "trial",
         paidCentsLifetime: 0,
         external: opts?.external ?? true,
+        verifyPaid: false,
+        verifyChecksRemaining: 0,
+        verifyPeriodEnd: null,
       };
       accounts.set(account.id, account);
       ledger.push({
@@ -507,6 +515,25 @@ export function createMemoryStore(): NoroDataStore {
         createdAt: now(),
       });
       return { granted: true, duplicate: false };
+    },
+
+    async setVerifyEntitlement(accountId, entitlement) {
+      const account = accounts.get(accountId);
+      if (!account) return;
+      account.verifyPaid = entitlement.paid;
+      account.verifyChecksRemaining = entitlement.checksRemaining;
+      account.verifyPeriodEnd = entitlement.periodEnd;
+    },
+
+    async consumeVerifyCheck(accountId) {
+      const account = accounts.get(accountId);
+      if (!account?.verifyPaid) return { ok: false as const, code: "not_paid" };
+      if (account.verifyPeriodEnd && Date.parse(account.verifyPeriodEnd) < Date.now()) {
+        return { ok: false as const, code: "period_expired" };
+      }
+      if (account.verifyChecksRemaining <= 0) return { ok: false as const, code: "quota_exhausted" };
+      account.verifyChecksRemaining -= 1;
+      return { ok: true as const, remaining: account.verifyChecksRemaining };
     },
 
     data,

@@ -1,0 +1,542 @@
+[
+  {
+    "company": "Accel",
+    "segment": 1,
+    "publicSource": "https://www.accel.com/companies",
+    "publicContactPath": "https://www.accel.com/contact-us",
+    "whyFit": "VC firm whose public site lists companies \u2014 analysts check entities daily.",
+    "outreachAngle": "Hand analysts a verified profile with source + date before the partner meeting.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Alloy",
+    "segment": 3,
+    "publicSource": "https://alloy.com/",
+    "publicContactPath": "https://alloy.com/contact",
+    "whyFit": "KYC/AML orchestration \u2014 segment 3.",
+    "outreachAngle": "Your customers need identity decisions with an audit trail \u2014 NORO Verify shows source + retrieval date on every company field.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Brex",
+    "segment": 3,
+    "publicSource": "https://www.brex.com/",
+    "publicContactPath": "https://www.brex.com/contact",
+    "whyFit": "Fintech with KYC-adjacent ops; published /contact.",
+    "outreachAngle": "Counterparty and vendor checks are already part of fintech ops \u2014 NORO Verify returns LEI/registration with source and date per field.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "ComplyAdvantage",
+    "segment": 3,
+    "publicSource": "https://complyadvantage.com/",
+    "publicContactPath": "https://complyadvantage.com/contact/",
+    "whyFit": "Compliance screening vendor; published contact.",
+    "outreachAngle": "You sell trust in screening data \u2014 NORO Verify is the company-identity counterpart with official registry sources inline.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "General Catalyst",
+    "segment": 1,
+    "publicSource": "https://www.generalcatalyst.com/portfolio",
+    "publicContactPath": "https://www.generalcatalyst.com/contact",
+    "whyFit": "VC firm with public portfolio; diligence-heavy.",
+    "outreachAngle": "When two sources disagree on a target, NORO Verify surfaces CONFLICTING/AMBIGUOUS instead of inventing a merge.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Greylock Partners",
+    "segment": 1,
+    "publicSource": "https://www.greylock.com/portfolio/",
+    "publicContactPath": "https://greylock.com/contact-us/",
+    "whyFit": "VC diligence / company research buyer.",
+    "outreachAngle": "NORO Verify is built for the short list of companies you actually diligence \u2014 evidence, not volume.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Index Ventures",
+    "segment": 1,
+    "publicSource": "https://www.indexventures.com/companies",
+    "publicContactPath": "https://www.indexventures.com/contact-us/",
+    "whyFit": "European/US VC with public portfolio \u2014 diligence buyers.",
+    "outreachAngle": "Cross-border targets often have messy legal names; NORO Verify shows GLEIF identity with confidence per field.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Middesk",
+    "segment": 3,
+    "publicSource": "https://www.middesk.com/",
+    "publicContactPath": "https://www.middesk.com/contact",
+    "whyFit": "Business verification / KYB.",
+    "outreachAngle": "You already sell business verification \u2014 NORO Verify is a lightweight LEI/registry check for teams that only need 50/month.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Trulioo",
+    "segment": 3,
+    "publicSource": "https://www.trulioo.com/",
+    "publicContactPath": "https://www.trulioo.com/contact",
+    "whyFit": "Global identity / KYB vendor.",
+    "outreachAngle": "KYB buyers already want registry truth \u2014 NORO Verify packages LEI/registration evidence per field.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Unit21",
+    "segment": 3,
+    "publicSource": "https://www.unit21.ai/",
+    "publicContactPath": "https://www.unit21.ai/contact-unit21",
+    "whyFit": "AML/compliance platform with published contact path.",
+    "outreachAngle": "Compliance workflows already demand provenance \u2014 NORO Verify makes company legal identity checkable the same way.",
+    "icpScore": 9,
+    "httpStatus": 200
+  },
+  {
+    "company": "Apollo.io",
+    "segment": 4,
+    "publicSource": "https://www.apollo.io/",
+    "publicContactPath": "https://www.apollo.io/contact-us",
+    "whyFit": "Sales intelligence; account research buyers.",
+    "outreachAngle": "Before outreach, confirm the legal entity with NORO Verify instead of trusting a scraped company card.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "CB Insights",
+    "segment": 2,
+    "publicSource": "https://www.cbinsights.com/",
+    "publicContactPath": "https://www.cbinsights.com/contact",
+    "whyFit": "Company intelligence / research vendor.",
+    "outreachAngle": "You already sell company context \u2014 NORO Verify is the legal-identity layer with provenance.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Clay",
+    "segment": 4,
+    "publicSource": "https://www.clay.com/",
+    "publicContactPath": "https://www.clay.com/contact",
+    "whyFit": "Sales enrichment / account research.",
+    "outreachAngle": "Enrichment is only as good as identity \u2014 NORO Verify is the registry check before you automate outreach.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Dun & Bradstreet",
+    "segment": 3,
+    "publicSource": "https://www.dnb.com/",
+    "publicContactPath": "https://www.dnb.com/contact-us.html",
+    "whyFit": "Business identity data.",
+    "outreachAngle": "Business identity is your category \u2014 NORO Verify is a lightweight LEI/registry check for small teams.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "HubSpot",
+    "segment": 4,
+    "publicSource": "https://www.hubspot.com/",
+    "publicContactPath": "https://www.hubspot.com/company/contact",
+    "whyFit": "B2B SaaS; sales teams do account research.",
+    "outreachAngle": "Account research already happens in your CRM workflows \u2014 NORO Verify adds official company identity evidence.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Insight Partners",
+    "segment": 1,
+    "publicSource": "https://www.insightpartners.com/portfolio/",
+    "publicContactPath": "https://www.insightpartners.com/contact/",
+    "whyFit": "Growth PE/VC with public portfolio \u2014 diligence buyer.",
+    "outreachAngle": "Scale diligence volume without losing registry provenance on each target.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "LegitScript",
+    "segment": 3,
+    "publicSource": "https://www.legitscript.com/",
+    "publicContactPath": "https://www.legitscript.com/contact/",
+    "whyFit": "Merchant monitoring / compliance.",
+    "outreachAngle": "Merchant reviews need legal entity certainty with sources.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "LexisNexis Risk",
+    "segment": 3,
+    "publicSource": "https://risk.lexisnexis.com/",
+    "publicContactPath": "https://risk.lexisnexis.com/contact-us",
+    "whyFit": "Risk / KYC data.",
+    "outreachAngle": "KYC buyers want registry truth \u2014 NORO Verify packages LEI/registration evidence.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Lightspeed Venture Partners",
+    "segment": 1,
+    "publicSource": "https://lsvp.com/companies/",
+    "publicContactPath": "https://lsvp.com/contact-us/",
+    "whyFit": "Public VC portfolio \u2014 diligence buyer.",
+    "outreachAngle": "NORO Verify attaches LEI/registration evidence to each company you diligence.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Mercury",
+    "segment": 4,
+    "publicSource": "https://mercury.com/",
+    "publicContactPath": "https://mercury.com/contact",
+    "whyFit": "Startup banking; KYC-adjacent ops.",
+    "outreachAngle": "Banking ops already verify entities \u2014 NORO Verify is the lightweight registry check for partner diligence.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "NEA",
+    "segment": 1,
+    "publicSource": "https://www.nea.com/portfolio",
+    "publicContactPath": "https://www.nea.com/contact",
+    "whyFit": "VC firm with public portfolio.",
+    "outreachAngle": "Diligence memos need legal-entity certainty \u2014 NORO Verify returns LEI/registration with sources.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Plaid",
+    "segment": 3,
+    "publicSource": "https://plaid.com/",
+    "publicContactPath": "https://plaid.com/contact",
+    "whyFit": "Fintech identity/data company; published contact.",
+    "outreachAngle": "Identity confidence is your product category \u2014 NORO Verify applies the same idea to company registry facts with provenance.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Ramp",
+    "segment": 4,
+    "publicSource": "https://ramp.com/",
+    "publicContactPath": "https://ramp.com/contact-sales",
+    "whyFit": "Spend platform; vendor checks.",
+    "outreachAngle": "Vendor onboarding needs entity certainty \u2014 NORO Verify returns LEI/registration with sources.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Sayari",
+    "segment": 3,
+    "publicSource": "https://sayari.com/",
+    "publicContactPath": "https://sayari.com/contact/",
+    "whyFit": "Corporate network / risk intelligence.",
+    "outreachAngle": "When mapping corporate networks, NORO Verify anchors each node to official registry identity.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Sumsub",
+    "segment": 3,
+    "publicSource": "https://sumsub.com/",
+    "publicContactPath": "https://sumsub.com/contact-us",
+    "whyFit": "KYC/AML vendor.",
+    "outreachAngle": "Extend KYC stacks with company registry verification that cites sources.",
+    "icpScore": 8,
+    "httpStatus": 200
+  },
+  {
+    "company": "Battery Ventures",
+    "segment": 1,
+    "publicSource": "https://www.battery.com/portfolio/",
+    "publicContactPath": "https://www.battery.com/contact/",
+    "whyFit": "VC/PE with public portfolio.",
+    "outreachAngle": "Diligence packets should include registry provenance \u2014 NORO Verify supplies it.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Bureau van Dijk",
+    "segment": 3,
+    "publicSource": "https://www.bvdinfo.com/",
+    "publicContactPath": "https://www.bvdinfo.com/en-gb/contact-us",
+    "whyFit": "Company information.",
+    "outreachAngle": "Orbis users already care about legal entities \u2014 NORO Verify is a lightweight check for teams that need 50/month.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Company Watch",
+    "segment": 3,
+    "publicSource": "https://www.companywatch.net/",
+    "publicContactPath": "https://www.companywatch.net/contact/",
+    "whyFit": "Company financial monitoring.",
+    "outreachAngle": "Monitoring starts with correct legal identity \u2014 NORO Verify confirms it with sources.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Forrester",
+    "segment": 2,
+    "publicSource": "https://www.forrester.com/",
+    "publicContactPath": "https://www.forrester.com/contact-us/",
+    "whyFit": "Analyst firm; account research buyers.",
+    "outreachAngle": "Attach LEI/registration evidence when you evaluate a vendor or market player.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "IVP",
+    "segment": 1,
+    "publicSource": "https://www.ivp.com/companies/",
+    "publicContactPath": "https://www.ivp.com/contact/",
+    "whyFit": "Growth VC.",
+    "outreachAngle": "Confirm legal entity before the partner meeting with NORO Verify.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Jumio",
+    "segment": 3,
+    "publicSource": "https://www.jumio.com/",
+    "publicContactPath": "https://www.jumio.com/contact/",
+    "whyFit": "Identity verification / KYC vendor.",
+    "outreachAngle": "Pair person identity checks with company legal-entity evidence from NORO Verify.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Notion",
+    "segment": 4,
+    "publicSource": "https://www.notion.com/",
+    "publicContactPath": "https://www.notion.com/contact-sales",
+    "whyFit": "B2B product company; public contact-sales path.",
+    "outreachAngle": "Teams evaluating vendors carefully can apply the same discipline to company legal identity with NORO Verify.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Refinitiv / LSEG",
+    "segment": 3,
+    "publicSource": "https://www.lseg.com/",
+    "publicContactPath": "https://www.lseg.com/en/contact-us",
+    "whyFit": "Market/risk data.",
+    "outreachAngle": "Entity identity with official sources complements risk datasets.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Sardine",
+    "segment": 3,
+    "publicSource": "https://www.sardine.ai/",
+    "publicContactPath": "https://www.sardine.ai/contact",
+    "whyFit": "Fraud/risk.",
+    "outreachAngle": "Risk decisions need entity certainty \u2014 NORO Verify returns sourced legal identity.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "SoftBank Vision Fund",
+    "segment": 1,
+    "publicSource": "https://visionfund.softbank.com/portfolio",
+    "publicContactPath": "https://group.softbank/en/contact",
+    "whyFit": "Growth investor \u2014 diligence buyer.",
+    "outreachAngle": "Cross-border targets need legal identity evidence \u2014 NORO Verify cites GLEIF/registry sources.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Thrive Capital",
+    "segment": 1,
+    "publicSource": "https://thrivecap.com/",
+    "publicContactPath": "https://thrivecap.com/contact",
+    "whyFit": "VC firm.",
+    "outreachAngle": "For companies in active diligence, NORO Verify returns sourced legal identity.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Veriff",
+    "segment": 3,
+    "publicSource": "https://www.veriff.com/",
+    "publicContactPath": "https://www.veriff.com/contact/",
+    "whyFit": "Identity verification.",
+    "outreachAngle": "Company counterparties need the same provenance as ID docs.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "ZoomInfo",
+    "segment": 4,
+    "publicSource": "https://www.zoominfo.com/",
+    "publicContactPath": "https://www.zoominfo.com/about/contact",
+    "whyFit": "B2B data / account research.",
+    "outreachAngle": "Complement firmographic data with official LEI/registration evidence from NORO Verify.",
+    "icpScore": 7,
+    "httpStatus": 200
+  },
+  {
+    "company": "Agency Spotter",
+    "segment": 4,
+    "publicSource": "https://www.agencyspotter.com/",
+    "publicContactPath": "https://www.agencyspotter.com/contact",
+    "whyFit": "Agency search.",
+    "outreachAngle": "Matching agencies starts with correct legal entities.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Close",
+    "segment": 4,
+    "publicSource": "https://www.close.com/",
+    "publicContactPath": "https://www.close.com/contact/",
+    "whyFit": "Sales CRM; sellers research accounts.",
+    "outreachAngle": "Give reps a registry-backed company check before the first call.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Common Room",
+    "segment": 4,
+    "publicSource": "https://www.commonroom.io/",
+    "publicContactPath": "https://www.commonroom.io/contact",
+    "whyFit": "Community-led growth / account signals.",
+    "outreachAngle": "Account signals need anchored company identity \u2014 NORO Verify provides registry evidence.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Featurespace",
+    "segment": 3,
+    "publicSource": "https://www.featurespace.com/",
+    "publicContactPath": "https://www.featurespace.com/contact/",
+    "whyFit": "Fraud detection.",
+    "outreachAngle": "Counterparty checks benefit from LEI/registration evidence with dates.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Gong",
+    "segment": 4,
+    "publicSource": "https://www.gong.io/",
+    "publicContactPath": "https://www.gong.io/contact-us/",
+    "whyFit": "Revenue intelligence; account research adjacent.",
+    "outreachAngle": "Deal reviews already inspect accounts \u2014 NORO Verify adds legal identity evidence to the packet.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Hunter.io",
+    "segment": 4,
+    "publicSource": "https://hunter.io/",
+    "publicContactPath": "https://hunter.io/contact",
+    "whyFit": "Email finding / B2B.",
+    "outreachAngle": "Finding a contact is useless if the company entity is wrong \u2014 NORO Verify checks identity first.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Lusha",
+    "segment": 4,
+    "publicSource": "https://www.lusha.com/",
+    "publicContactPath": "https://www.lusha.com/contact-us/",
+    "whyFit": "Sales data.",
+    "outreachAngle": "Pair contact data with company registry evidence from NORO Verify.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Pocus",
+    "segment": 4,
+    "publicSource": "https://www.pocus.com/",
+    "publicContactPath": "https://www.pocus.com/contact",
+    "whyFit": "Product-led sales.",
+    "outreachAngle": "PLG account qualification benefits from legal-entity certainty.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Salesforce",
+    "segment": 4,
+    "publicSource": "https://www.salesforce.com/",
+    "publicContactPath": "https://www.salesforce.com/form/contact/contactme/",
+    "whyFit": "CRM where sellers research accounts.",
+    "outreachAngle": "Before a deal review, NORO Verify confirms the legal entity behind the account name.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Seamless.AI",
+    "segment": 4,
+    "publicSource": "https://seamless.ai/",
+    "publicContactPath": "https://seamless.ai/contact/",
+    "whyFit": "Sales intelligence.",
+    "outreachAngle": "Before outreach, confirm legal entity with NORO Verify.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Sortlist",
+    "segment": 4,
+    "publicSource": "https://www.sortlist.com/",
+    "publicContactPath": "https://www.sortlist.com/contact",
+    "whyFit": "Agency marketplace.",
+    "outreachAngle": "Agency diligence needs registry-backed identity.",
+    "icpScore": 6,
+    "httpStatus": 200
+  },
+  {
+    "company": "Instantly",
+    "segment": 4,
+    "publicSource": "https://instantly.ai/",
+    "publicContactPath": "https://instantly.ai/contact",
+    "whyFit": "Outbound sales.",
+    "outreachAngle": "Confirm the company before the campaign with NORO Verify.",
+    "icpScore": 5,
+    "httpStatus": 200
+  },
+  {
+    "company": "Linear",
+    "segment": 4,
+    "publicSource": "https://linear.app/",
+    "publicContactPath": "https://linear.app/contact",
+    "whyFit": "B2B product company; published contact.",
+    "outreachAngle": "B2B founders checking counterparties can use NORO Verify for official company identity evidence.",
+    "icpScore": 5,
+    "httpStatus": 200
+  },
+  {
+    "company": "Nicely",
+    "segment": 3,
+    "publicSource": "https://www.nice.com/",
+    "publicContactPath": "https://www.nice.com/contact-us",
+    "whyFit": "Compliance/contact center.",
+    "outreachAngle": "Compliance workflows need sourced company identity \u2014 NORO Verify provides it.",
+    "icpScore": 5,
+    "httpStatus": 200
+  },
+  {
+    "company": "TechTarget",
+    "segment": 4,
+    "publicSource": "https://www.techtarget.com/",
+    "publicContactPath": "https://www.techtarget.com/contact-us/",
+    "whyFit": "B2B media / intent.",
+    "outreachAngle": "Prospect accounts need legal-entity confirmation before handoff.",
+    "icpScore": 5,
+    "httpStatus": 200
+  },
+  {
+    "company": "Vercel",
+    "segment": 4,
+    "publicSource": "https://vercel.com/",
+    "publicContactPath": "https://vercel.com/contact",
+    "whyFit": "B2B platform; published contact.",
+    "outreachAngle": "Vendor and partner diligence needs sourced company identity \u2014 NORO Verify returns it in one query.",
+    "icpScore": 5,
+    "httpStatus": 200
+  }
+]

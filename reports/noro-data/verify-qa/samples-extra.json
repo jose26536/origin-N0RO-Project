@@ -1,0 +1,715 @@
+[
+  {
+    "query": "SoftBank Group",
+    "ms": 626,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "SoftBank Group",
+      "candidates": [
+        {
+          "lei": "54930079F6U6SJ0R7A66",
+          "legalName": "SOFTBANK GROUP CAPITAL EUROPE LIMITED",
+          "jurisdiction": "GB",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "894500D95YBZA22T8U77",
+          "legalName": "SOFTBANK GROUP CAPITAL LIMITED",
+          "jurisdiction": "GB",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:44:01.887Z"
+    }
+  },
+  {
+    "query": "Sony Group",
+    "ms": 578,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "Sony Group",
+      "candidates": [
+        {
+          "lei": "254900MYHZWPAOGHS470",
+          "legalName": "Sony Group Corp. ADRhedged(TM)",
+          "jurisdiction": "US",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:44:02.513Z"
+    }
+  },
+  {
+    "query": "HSBC Holdings plc",
+    "ms": 416,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "HSBC Holdings plc",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:44:03.091Z",
+        "fields": {
+          "legalName": {
+            "value": "HSBC HOLDINGS PLC",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "lei": {
+            "value": "MLU0ZO3ML4LN2LL2TL39",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "jurisdiction": {
+            "value": "GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "registeredAddress": {
+            "value": "8 CANADA SQUARE, LONDON, GB-LND, E14 5HQ, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "headquartersAddress": {
+            "value": "8 CANADA SQUARE, LONDON, GB-LND, E14 5HQ, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000585",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "registrationNumber": {
+            "value": "00617987",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "legalForm": {
+            "value": "B6ES",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/MLU0ZO3ML4LN2LL2TL39",
+            "retrievedAt": "2026-09-27T17:44:03.091Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0001089113",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001089113",
+            "retrievedAt": "2026-09-27T17:44:03.091Z",
+            "note": "Matched SEC issuer title \"HSBC HOLDINGS PLC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "HSBC",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001089113",
+            "retrievedAt": "2026-09-27T17:44:03.091Z",
+            "note": "Matched SEC issuer title \"HSBC HOLDINGS PLC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Barclays PLC",
+    "ms": 501,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Barclays PLC",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:44:03.508Z",
+        "fields": {
+          "legalName": {
+            "value": "BARCLAYS PLC",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "lei": {
+            "value": "213800LBQA1Y9L22JB70",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "jurisdiction": {
+            "value": "GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "registeredAddress": {
+            "value": "1 CHURCHILL PLACE, LONDON, GB-LND, E14 5HP, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "headquartersAddress": {
+            "value": "1 CHURCHILL PLACE, LONDON, GB-LND, E14 5HP, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000585",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "registrationNumber": {
+            "value": "00048839",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "legalForm": {
+            "value": "B6ES",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/213800LBQA1Y9L22JB70",
+            "retrievedAt": "2026-09-27T17:44:03.508Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0000312069",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000312069",
+            "retrievedAt": "2026-09-27T17:44:03.508Z",
+            "note": "Matched SEC issuer title \"BARCLAYS PLC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "BCS",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000312069",
+            "retrievedAt": "2026-09-27T17:44:03.508Z",
+            "note": "Matched SEC issuer title \"BARCLAYS PLC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Unilever PLC",
+    "ms": 335,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "Unilever PLC",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:44:04.009Z",
+        "fields": {
+          "legalName": {
+            "value": "UNILEVER PLC",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "lei": {
+            "value": "549300MKFYEKVRWML317",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "jurisdiction": {
+            "value": "GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "registeredAddress": {
+            "value": "PORT SUNLIGHT, LIVERPOOL, GB-WRL, CH62 4ZD, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "headquartersAddress": {
+            "value": "PORT SUNLIGHT, LIVERPOOL, GB-WRL, CH62 4ZD, GB",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000585",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "registrationNumber": {
+            "value": "00041424",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "legalForm": {
+            "value": "B6ES",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/549300MKFYEKVRWML317",
+            "retrievedAt": "2026-09-27T17:44:04.009Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0000217410",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000217410",
+            "retrievedAt": "2026-09-27T17:44:04.009Z",
+            "note": "Matched SEC issuer title \"UNILEVER PLC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "UL",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000217410",
+            "retrievedAt": "2026-09-27T17:44:04.009Z",
+            "note": "Matched SEC issuer title \"UNILEVER PLC\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Siemens AG",
+    "ms": 462,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "Siemens AG",
+      "candidates": [
+        {
+          "lei": "391200GVHYOMW4GQ0Y26",
+          "legalName": "Siemens Pensionsfonds AG",
+          "jurisdiction": "DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "5299002E02OYUN0XT444",
+          "legalName": "Siemens Schweiz AG",
+          "jurisdiction": "CH",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "5299004MG7BJU2QS6Q75",
+          "legalName": "Siemens Energy AG",
+          "jurisdiction": "CH",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "5299005CHJZ14D4FDJ62",
+          "legalName": "Siemens Energy AG",
+          "jurisdiction": "DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "529900A2XKDE9KOXYE50",
+          "legalName": "Wohlfahrtsfonds der Siemens Schweiz AG",
+          "jurisdiction": "CH",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:44:04.344Z"
+    }
+  },
+  {
+    "query": "Nestle S.A.",
+    "ms": 471,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "Nestle S.A.",
+      "candidates": [
+        {
+          "lei": "5493009ERCG0ZX5NHQ96",
+          "legalName": "NESTLÉ TREASURY INTERNATIONAL S.A.",
+          "jurisdiction": "LU",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "549300CJIDHZBCKJ7T95",
+          "legalName": "SOCIÉTÉ DES PRODUITS NESTLÉ S.A.",
+          "jurisdiction": "CH",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "549300I7SZ8QJI626183",
+          "legalName": "NESTLÉ PURINA PETCARE ESPAÑA, S.A.",
+          "jurisdiction": "ES",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "549300KTW28O6OO6EZ47",
+          "legalName": "NESTLE ECUADOR S.A.",
+          "jurisdiction": "EC",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "549300L0UPXK456RL324",
+          "legalName": "NESTLÉ SUISSE S.A.",
+          "jurisdiction": "CH",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:44:04.806Z"
+    }
+  },
+  {
+    "query": "Toyota Motor Corporation",
+    "ms": 280,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "Toyota Motor Corporation",
+      "candidates": [
+        {
+          "lei": "254900XD4WFWSTW55V46",
+          "legalName": "TOYOTA MOTOR CORPORATION ADRHEDGED",
+          "jurisdiction": "US",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "Z2VZBHUMB7PWWJ63I008",
+          "legalName": "TOYOTA MOTOR CREDIT CORPORATION",
+          "jurisdiction": "US-CA",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:44:05.277Z"
+    }
+  },
+  {
+    "query": "SAP SE",
+    "ms": 349,
+    "result": {
+      "ok": true,
+      "kind": "profile",
+      "profile": {
+        "query": "SAP SE",
+        "matchedBy": "NAME",
+        "verificationStatus": "OFFICIAL_SOURCE",
+        "retrievedAt": "2026-09-27T17:44:05.557Z",
+        "fields": {
+          "legalName": {
+            "value": "SAP SE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "lei": {
+            "value": "529900D6BF99LW9R2E68",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "entityStatus": {
+            "value": "ACTIVE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "registrationStatus": {
+            "value": "ISSUED",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "jurisdiction": {
+            "value": "DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "registeredAddress": {
+            "value": "Dietmar-Hopp-Allee 16, Walldorf, DE-BW, 69190, DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "headquartersAddress": {
+            "value": "Dietmar-Hopp-Allee 16, Walldorf, DE-BW, 69190, DE",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "registrationAuthority": {
+            "value": "RA000296",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "registrationNumber": {
+            "value": "HRB 719915",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "legalForm": {
+            "value": "SGST",
+            "status": "OFFICIAL_SOURCE",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z"
+          },
+          "parentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z",
+            "note": "Parent LEI not reported in GLEIF for this record — absence is not proof of no parent."
+          },
+          "ultimateParentLei": {
+            "value": null,
+            "status": "REPORTED_NOT_PROVEN",
+            "source": "GLEIF",
+            "sourceUrl": "https://search.gleif.org/#/record/529900D6BF99LW9R2E68",
+            "retrievedAt": "2026-09-27T17:44:05.557Z",
+            "note": "Ultimate parent not reported in GLEIF — treat as reported gap, not proven independence."
+          },
+          "secCik": {
+            "value": "0001000184",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001000184",
+            "retrievedAt": "2026-09-27T17:44:05.557Z",
+            "note": "Matched SEC issuer title \"SAP SE\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          },
+          "secTicker": {
+            "value": "SAP",
+            "status": "SINGLE_SOURCE",
+            "source": "SEC EDGAR",
+            "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001000184",
+            "retrievedAt": "2026-09-27T17:44:05.557Z",
+            "note": "Matched SEC issuer title \"SAP SE\" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI."
+          }
+        },
+        "sourcesUsed": [
+          "GLEIF",
+          "SEC EDGAR"
+        ],
+        "disclaimer": "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one."
+      }
+    }
+  },
+  {
+    "query": "Deutsche Bank AG",
+    "ms": 542,
+    "result": {
+      "ok": true,
+      "kind": "ambiguous",
+      "query": "Deutsche Bank AG",
+      "candidates": [
+        {
+          "lei": "213800UKM7QB7JFTYF81",
+          "legalName": "DEUTSCHE BANK AG UK EXECUTIVE FUND TRACKER RETIREMENT PLAN",
+          "jurisdiction": "JE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "3912007KGGUR8HY25C94",
+          "legalName": "Jubiäums-Stiftung der Deutsche Bank AG Filiale München zugunsten des Lenbachhauses in München",
+          "jurisdiction": "DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "391200PPRQXVYQZHO064",
+          "legalName": "Jubiläums-Stiftung der Deutsche Bank AG Filiale München zugunsten des Projekts \"Zu Hause gesund werden\"",
+          "jurisdiction": "DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "529900EXG2PM316ISO63",
+          "legalName": "Deutsche WertpapierService Bank AG",
+          "jurisdiction": "DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        },
+        {
+          "lei": "529900HNOAA1KXQJUQ27",
+          "legalName": "DZ BANK AG Deutsche Zentral-Genossenschaftsbank, Frankfurt am Main",
+          "jurisdiction": "DE",
+          "entityStatus": "ACTIVE",
+          "score": 5
+        }
+      ],
+      "retrievedAt": "2026-09-27T17:44:05.906Z"
+    }
+  },
+  {
+    "query": "INACTIVE test",
+    "ms": 280,
+    "result": {
+      "ok": false,
+      "code": "not_found",
+      "message": "No GLEIF legal-name match for that query."
+    }
+  }
+]
