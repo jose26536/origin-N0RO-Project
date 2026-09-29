@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
 import { HERO } from "@/lib/marketing/pipeline-data";
 import HeroPlatform from "./hero-platform";
 import HeroOrbit from "./hero-orbit";
@@ -54,9 +55,12 @@ export default function HeroSection() {
 
       <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-10 px-6 py-20 sm:gap-12 sm:px-10 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8 lg:px-16 lg:py-[100px]">
         <motion.div className="relative z-20 max-w-[600px]" variants={container} initial="hidden" animate="show">
-          <motion.p variants={item} className="text-[15px] font-semibold tracking-[0.12em] text-[#F8F9FB]">
-            {HERO.eyebrow}
-          </motion.p>
+          <motion.div variants={item} className="flex flex-wrap items-center gap-3">
+            <span className="text-[15px] font-semibold tracking-[0.12em] text-[#F8F9FB]">
+              {HERO.eyebrow}
+            </span>
+            <AiNativeBadge />
+          </motion.div>
           <motion.h1 variants={item} className="noro-type-h0 mt-5">
             {HERO.headlineBefore}
             <span className="mt-1 block bg-[linear-gradient(90deg,#F8F9FB_0%,#7C5CFF_55%,#00D9FF_100%)] bg-clip-text text-transparent">
@@ -108,12 +112,12 @@ export default function HeroSection() {
           >
             <Image
               src="/nor3.png"
-              alt="NORO operating core"
+              alt="NORO mark"
               width={1024}
               height={1024}
               priority
               unoptimized
-              className={`h-full w-full object-contain ${reduce ? "" : "noro-spin"}`}
+              className="h-full w-full object-contain"
             />
           </motion.div>
         </motion.div>

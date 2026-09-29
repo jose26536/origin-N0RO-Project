@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { ApiExample } from "@/components/noro-data/ApiExample";
+import { DashboardHero } from "@/components/noro-data/DashboardHero";
+import { DOCS_PRODUCT } from "@/lib/noro-data/architecture";
 import { NdCode } from "@/components/noro-data/ui";
 
 export const metadata = {
-  title: "NORO Data docs",
-  description: "Quickstart, authentication, credits, origins, and endpoint reference.",
+  title: "Docs — NORO Platform Documentation",
+  description: "Authentication, endpoints, credits, and provenance — written for production.",
 };
 
 const NAV = [
@@ -35,15 +37,17 @@ export default function DataDocsIndex() {
           ))}
         </nav>
       </aside>
-      <article className="max-w-3xl space-y-12 text-[14px] leading-relaxed text-[#9b98a8]">
-        <header>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">Documentation</p>
-          <h1 className="mt-2 font-display text-4xl text-white">NORO Data API</h1>
-          <p className="mt-3">
-            Store-first data infrastructure. Acquire once, normalize, store, refresh once,
-            serve many customers. One <code className="text-white">noro_</code> key.
-          </p>
-        </header>
+      <article className="max-w-3xl space-y-12 text-[14px] leading-relaxed text-[#A8AABC]">
+        <DashboardHero
+          product={DOCS_PRODUCT.name}
+          title={DOCS_PRODUCT.title}
+          subtitle={DOCS_PRODUCT.subtitle}
+          accent={DOCS_PRODUCT.accent}
+        />
+        <p className="-mt-4">
+          Store-first data infrastructure. Acquire once, normalize, store, refresh once, serve many
+          customers. One <code className="text-white">noro_</code> key.
+        </p>
 
         <section id="quickstart">
           <h2 className="font-display text-2xl text-white">Quickstart</h2>

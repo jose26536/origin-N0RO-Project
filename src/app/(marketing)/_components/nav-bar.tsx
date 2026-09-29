@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { API_ENTRY, DATA_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
+import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
 import { useNoroSessionOptional } from "@/components/noro-data/session";
 
 export default function NavBar() {
@@ -56,7 +57,8 @@ export default function NavBar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-5 md:flex">
+        <div className="hidden items-center gap-4 md:flex">
+          <AiNativeBadge size="sm" className="hidden lg:inline-flex" />
           <Link
             href={
               authed

@@ -5,46 +5,50 @@ const PRODUCTS = [
   {
     id: "verify",
     name: "Verify",
-    body: "Instant company verification against official sources.",
+    body: "Official identity. Evidence on every field.",
     href: "/verify",
     cta: "Verify a Company",
     icon: ShieldCheck,
     stat: "99.8%",
     statLabel: "Peak confidence",
     features: ["Official registries", "Per-field evidence", "Honest not-found"],
+    accent: "#00C853",
   },
   {
     id: "api",
     name: "API",
-    body: "Developer-grade intelligence API.",
-    href: "/data/docs",
-    cta: "View Documentation",
+    body: "Production endpoints. One key. Full provenance.",
+    href: "/data/api",
+    cta: "Open API",
     icon: Terminal,
     stat: "<2m",
     statLabel: "First useful request",
     features: ["Live endpoints", "Source attribution", "Usage visibility"],
+    accent: "#2E7FFF",
   },
   {
     id: "intel",
     name: "Intelligence",
-    body: "AI-powered research and market analysis.",
+    body: "Ask the graph. Answers with sources — never guesses.",
     href: "/data/intelligence",
-    cta: "Try Intelligence",
+    cta: "Open Intelligence",
     icon: Brain,
     stat: "Graph",
     statLabel: "Grounded answers",
     features: ["Cited responses", "Watchlists", "Change alerts"],
+    accent: "#7C5CFF",
   },
   {
     id: "leads",
     name: "Leads",
-    body: "Qualified B2B company prospects.",
+    body: "Qualified B2B prospects. Evidence before outreach.",
     href: "/data/leads",
-    cta: "Generate Leads",
+    cta: "Open Leads",
     icon: Target,
     stat: "ICP",
     statLabel: "Evidence-backed match",
     features: ["Qualification rigor", "Lists & pipeline", "Bulk export path"],
+    accent: "#00D9FF",
   },
 ] as const;
 
@@ -76,9 +80,13 @@ export default function ProductAccess() {
                 >
                   <Icon className="h-6 w-6 text-[#050609]" strokeWidth={2.25} />
                 </span>
-                <h3 className="noro-type-h3 mt-5">{product.name}</h3>
+                <h3 className="noro-type-h3 mt-5" style={{ color: product.accent }}>
+                  {product.name}
+                </h3>
                 <p className="noro-type-body-s mt-2">{product.body}</p>
-                <p className="noro-type-stat mt-4 text-[2rem]">{product.stat}</p>
+                <p className="noro-type-stat mt-4 text-[2rem]" style={{ color: product.accent }}>
+                  {product.stat}
+                </p>
                 <p className="noro-caption mt-1">{product.statLabel}</p>
                 <ul className="mt-auto space-y-1.5 pt-4 text-[13px] text-[#A8AABC]">
                   {product.features.map((f) => (

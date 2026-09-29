@@ -15,6 +15,7 @@ import { CompanyProfile, type CompanyDetail } from "./CompanyProfile";
 import { PlaygroundPanel } from "./PlaygroundPanel";
 import { useNoroSession } from "./session";
 import { DataPanel, EmptyState } from "./ds";
+import { DashboardHero } from "./DashboardHero";
 import { NdButton, NdCode, NdInput } from "./ui";
 
 function tabOf(product: NoroProductId, raw: string | null) {
@@ -133,8 +134,14 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
-      {error ? <p className="mb-4 text-[13px] text-rose-300">{error}</p> : null}
+    <main className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6">
+      <DashboardHero
+        product={spec.name}
+        title={spec.title}
+        subtitle={spec.subtitle}
+        accent={spec.accent}
+      />
+      {error ? <p className="mb-4 text-[13px] text-[#ff5c7a]">{error}</p> : null}
 
       {product === "api" && tab === "overview" ? (
         <ApiQuickstart sample={sample} onAsk={ask} busy={busy} onApi={(hit) => router.push(`/data/api?tab=playground&q=${encodeURIComponent(hit.domain ?? hit.name)}`)} />
@@ -368,39 +375,36 @@ function ApiQuickstart({
           </pre>
           <p className="mt-4 text-[12px] text-[#6E7281]">
             Live path uses <span className="font-mono text-[#A8AABC]">/api/v1/noro-data/…</span> on n0ro.com.
-            Example above is the product contract shape.
           </p>
           <details className="mt-3">
             <summary className="cursor-pointer text-[12px] text-[#00D9FF]">Show live curl</summary>
             <NdCode className="mt-2">{curl}</NdCode>
           </details>
         </div>
-        <div>
-          <p className="noro-caption">NORO API</p>
-          <h1 className="noro-type-h1 mt-2 text-[2rem]">
-            Developer Intelligence API
-          </h1>
-          <p className="noro-type-body-l mt-3">
-            Production-ready endpoints for enterprise verification. Every response includes source
-            attribution.
-          </p>
-          <ol className="mt-6 space-y-3 text-sm text-[#A8AABC]">
+        <div className="flex flex-col justify-center">
+          <ol className="space-y-4 text-sm text-[#D4D7E3]">
             <li>
-              <span className="font-mono text-[#00D9FF]">01</span> Issue an API key
+              <span className="font-mono text-[#2E7FFF]">01</span>
+              <span className="ml-2 font-semibold text-white">Issue a key</span>
+              <p className="mt-1 text-[#A8AABC]">Mint a secret once. Keep it server-side.</p>
             </li>
             <li>
-              <span className="font-mono text-[#00D9FF]">02</span> Copy a request into your client
+              <span className="font-mono text-[#2E7FFF]">02</span>
+              <span className="ml-2 font-semibold text-white">Call an endpoint</span>
+              <p className="mt-1 text-[#A8AABC]">Company search, profiles, signals — same graph.</p>
             </li>
             <li>
-              <span className="font-mono text-[#00D9FF]">03</span> Inspect provenance in the response
+              <span className="font-mono text-[#2E7FFF]">03</span>
+              <span className="ml-2 font-semibold text-white">Inspect provenance</span>
+              <p className="mt-1 text-[#A8AABC]">Every response carries source attribution.</p>
             </li>
           </ol>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/data/docs" className="noro-btn noro-btn-primary">
-              Full Documentation →
+              Open Docs →
             </Link>
             <Link href="/data/api?tab=playground" className="noro-btn noro-btn-secondary">
-              View Examples
+              Playground
             </Link>
           </div>
         </div>

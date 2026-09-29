@@ -11,27 +11,35 @@ export type ProductNavItem = {
 export const PRODUCT_ROUTE_MAP = {
   api: {
     id: "api" as const,
-    name: "NORO API",
+    name: "API",
+    shortName: "API",
+    title: "Developer Intelligence API",
+    subtitle: "Production endpoints. One key. Full provenance on every response.",
     audience: "Developers, AI agents, applications",
-    value: "One API for company data, history, signals, enrichment and intelligence.",
+    value: "Ship verified company intelligence into your product in minutes.",
     href: "/data/api",
-    homePrompt: "Generate the API request for this dataset.",
+    homePrompt: "Generate the API request for OpenAI company profile with sources.",
+    accent: "#2E7FFF",
     nav: [
-      { href: "/data/api", label: "Quickstart", tab: "overview" },
+      { href: "/data/api", label: "Overview", tab: "overview" },
       { href: "/data/api?tab=playground", label: "Playground", tab: "playground" },
       { href: "/data/api?tab=catalog", label: "Catalog", tab: "catalog" },
-      { href: "/data/api?tab=keys", label: "API keys", tab: "keys" },
+      { href: "/data/api?tab=keys", label: "Keys", tab: "keys" },
       { href: "/data/api?tab=usage", label: "Usage", tab: "usage" },
       { href: "/data/docs", label: "Docs" },
     ] satisfies ProductNavItem[],
   },
   leads: {
     id: "leads" as const,
-    name: "NORO Leads",
+    name: "Leads",
+    shortName: "Leads",
+    title: "Qualified B2B Prospects",
+    subtitle: "Evidence-backed matches. Qualification before outreach — never spam.",
     audience: "Sales, growth, founders, agencies, recruiters",
-    value: "Find the right companies and people, then turn data into conversations.",
+    value: "Find companies you can defend, then move them into pipeline.",
     href: "/data/leads",
-    homePrompt: "Find 100 SaaS founders in London matching this ICP.",
+    homePrompt: "Find Series A SaaS companies in the US matching enterprise ICP.",
+    accent: "#00D9FF",
     nav: [
       { href: "/data/leads", label: "Discover", tab: "discover" },
       { href: "/data/leads?tab=people", label: "People", tab: "people" },
@@ -45,11 +53,15 @@ export const PRODUCT_ROUTE_MAP = {
   },
   intelligence: {
     id: "intelligence" as const,
-    name: "NORO Intelligence",
+    name: "Intelligence",
+    shortName: "Intel",
+    title: "AI Research Command",
+    subtitle: "Ask the graph. Grounded answers with sources — never invented rows.",
     audience: "Founders, analysts, investors, strategy and research teams",
-    value: "Understand companies, markets and changes using NORO’s historical data graph.",
+    value: "Understand companies, markets, and change with inspectable evidence.",
     href: "/data/intelligence",
-    homePrompt: "Which cybersecurity companies raised or hired aggressively recently?",
+    homePrompt: "What is Apple's revenue model, with official sources?",
+    accent: "#7C5CFF",
     nav: [
       { href: "/data/intelligence", label: "Research", tab: "research" },
       { href: "/data/intelligence?tab=companies", label: "Companies", tab: "companies" },
@@ -60,6 +72,26 @@ export const PRODUCT_ROUTE_MAP = {
       { href: "/data/sources", label: "Sources" },
     ] satisfies ProductNavItem[],
   },
+} as const;
+
+export const VERIFY_PRODUCT = {
+  id: "verify" as const,
+  name: "Verify",
+  shortName: "Verify",
+  title: "Company Identity Verification",
+  subtitle: "Official registries. Confidence you can inspect. Evidence on every field.",
+  accent: "#00C853",
+  href: "/verify",
+} as const;
+
+export const DOCS_PRODUCT = {
+  id: "docs" as const,
+  name: "Docs",
+  shortName: "Docs",
+  title: "Platform Documentation",
+  subtitle: "Authentication, endpoints, credits, and provenance — written for production.",
+  accent: "#2E7FFF",
+  href: "/data/docs",
 } as const;
 
 export const SHARED_NAV: ProductNavItem[] = [

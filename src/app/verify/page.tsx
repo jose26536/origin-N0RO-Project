@@ -8,6 +8,10 @@ import {
   VERIFY_PAID_CHECKS,
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
+import { VERIFY_PRODUCT } from "@/lib/noro-data/architecture";
+import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
+import { NoroLogoMark } from "@/app/(marketing)/_components/noro-logo";
+
 const exampleProfile = exampleProfileJson as VerifiedProfile;
 
 export const metadata: Metadata = {
@@ -63,13 +67,12 @@ export default function VerifyLandingPage() {
         style={{ borderColor: "rgba(124,92,255,0.1)" }}
       >
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6 sm:px-8">
-          <Link
-            href="/"
-            className="text-[20px] font-bold tracking-[-0.03em] text-[#F8F9FB]"
-          >
-            NORO
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <NoroLogoMark size={28} />
+            <span className="text-[20px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
           </Link>
-          <nav className="flex items-center gap-6 text-sm font-light text-[#A8AABC]">
+          <nav className="flex items-center gap-4 text-sm font-light text-[#A8AABC] sm:gap-6">
+            <AiNativeBadge size="sm" className="hidden sm:inline-flex" />
             <a href="#pricing" className="noro-nav-link">
               Pricing
             </a>
@@ -85,16 +88,20 @@ export default function VerifyLandingPage() {
 
       <main className="mx-auto w-full max-w-[1200px] px-6 pb-24 sm:px-8">
         <section className="pt-12 sm:pt-16">
-          <p className="noro-caption">NORO Verify</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="noro-caption" style={{ color: VERIFY_PRODUCT.accent }}>
+              {VERIFY_PRODUCT.name}
+            </p>
+            <AiNativeBadge size="sm" />
+          </div>
           <h1 className="noro-type-h1 mt-4 max-w-3xl">
-            Verify Any Company Instantly
-            <span className="mt-2 block bg-[linear-gradient(90deg,#F8F9FB,#7C5CFF,#00D9FF)] bg-clip-text text-transparent">
-              Official records, real-time verification
+            {VERIFY_PRODUCT.title}
+            <span className="mt-2 block bg-[linear-gradient(90deg,#F8F9FB,#00C853,#00D9FF)] bg-clip-text text-transparent">
+              {VERIFY_PRODUCT.subtitle}
             </span>
           </h1>
           <p className="noro-type-body-l mt-5 max-w-2xl">
-            Give NORO a company name. Get back a verified profile with evidence — not a guess, not a
-            scrape.
+            Give NORO a company name. Get a verified profile with evidence — not a guess, not a scrape.
           </p>
           <p className="mt-4 flex flex-wrap gap-2 text-sm">
             <span className="noro-chip noro-chip-inactive">

@@ -313,6 +313,50 @@ body {
   color: #f8f9fb;
 }
 
+.noro-ai-native {
+  color: #f8f9fb;
+  border: 1px solid rgba(124, 92, 255, 0.45);
+  background: linear-gradient(
+    135deg,
+    rgba(124, 92, 255, 0.28) 0%,
+    rgba(46, 127, 255, 0.18) 50%,
+    rgba(0, 217, 255, 0.12) 100%
+  );
+  box-shadow: 0 0 20px rgba(124, 92, 255, 0.2);
+}
+
+.noro-ai-stars {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 1px;
+  color: #00d9ff;
+  filter: drop-shadow(0 0 6px rgba(0, 217, 255, 0.55));
+}
+
+.noro-dash-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(124, 92, 255, 0.18);
+  background:
+    radial-gradient(ellipse 80% 120% at 100% 0%, rgba(124, 92, 255, 0.18), transparent 55%),
+    linear-gradient(135deg, #1a1d2e 0%, #0a0e1f 55%, #050609 100%);
+  padding: 28px 28px 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.noro-dash-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(124, 92, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 92, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 80% at 85% 20%, black, transparent);
+  pointer-events: none;
+}
+
 .noro-ai-orb {
   width: 28px;
   height: 28px;

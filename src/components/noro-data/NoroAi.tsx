@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
+import { AiNativeBadge } from "./AiNativeBadge";
 import { NdButton } from "./ui";
 import { CompanyRow, EmptyState } from "./ds";
 
@@ -75,11 +76,16 @@ export function NoroAi({
 
   return (
     <section className="noro-card p-4 sm:p-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="noro-ai-orb" aria-hidden />
-        <div>
-          <p className="noro-caption text-[#00D9FF]">AI Intelligence</p>
-          <p className="text-[13px] text-[#A8AABC]">{spec.name} · grounded in the owned graph</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="noro-caption" style={{ color: spec.accent }}>
+              {spec.name}
+            </p>
+            <AiNativeBadge size="sm" />
+          </div>
+          <p className="mt-1 text-[13px] text-[#A8AABC]">{spec.subtitle}</p>
         </div>
       </div>
       <form
