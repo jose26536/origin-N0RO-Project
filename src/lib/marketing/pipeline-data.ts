@@ -50,13 +50,10 @@ export const DEMO_HREF = "/demo";
 
 export const NAV_LINKS: NavLink[] = [
   { href: "/verify", label: "Verify" },
-  { href: "/demo", label: "Demo" },
   { href: "/data/api", label: "API" },
-  { href: "/data/leads", label: "Leads" },
   { href: "/data/intelligence", label: "Intelligence" },
+  { href: "/data/leads", label: "Leads" },
   { href: "/#pricing", label: "Pricing" },
-  { href: "/#noro-pay", label: "NORO Pay" },
-  { href: "/#noro-card", label: "NORO Card" },
 ];
 
 export const HERO = {

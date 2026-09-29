@@ -53,15 +53,18 @@ export default function HeroSection() {
       />
       <div className="relative mx-auto grid w-full max-w-[1200px] items-center gap-12 px-6 py-24 sm:px-10 lg:grid-cols-2 lg:px-20 lg:py-[120px]">
         <motion.div variants={container} initial="hidden" animate="show">
-          <motion.p variants={item} className="noro-caption text-[#A8AABC]">
+          <motion.p
+            variants={item}
+            className="text-[1.25rem] font-bold tracking-[-0.03em] text-white sm:text-[1.5rem]"
+          >
             {HERO.eyebrow}
           </motion.p>
           <motion.h1
             variants={item}
-            className="mt-6 max-w-[16ch] text-[2.6rem] font-bold leading-[1.15] tracking-[-0.03em] text-white sm:text-[3.15rem] lg:text-[3.5rem] lg:leading-[1.2]"
+            className="mt-4 max-w-[16ch] text-[2.6rem] font-bold leading-[1.15] tracking-[-0.03em] text-white sm:text-[3.15rem] lg:text-[3.5rem] lg:leading-[1.2]"
           >
             {HERO.headlineBefore}
-            <span className="mt-1 block">{HERO.headlineAccent}</span>
+            <span className="mt-1 block text-[#00D9FF]">{HERO.headlineAccent}</span>
           </motion.h1>
           <motion.p variants={item} className="mt-6 max-w-[36rem] text-[1.125rem] leading-[1.6] text-[#A8AABC]">
             {HERO.subtext}
