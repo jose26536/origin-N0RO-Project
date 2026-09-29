@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const PRODUCT_WORDS = [
   { label: "Data", angle: 0 },
@@ -10,35 +10,62 @@ const PRODUCT_WORDS = [
   { label: "Intelligence", angle: 270 },
 ] as const;
 
-/** Three orbital rings: data particles, product words, outer signal accents. */
+/** Three orbital rings with JS-driven upright product labels. */
 export default function HeroOrbit() {
   const reduce = useReducedMotion();
+  const [midDeg, setMidDeg] = useState(0);
   const [active, setActive] = useState<"inner" | "mid" | "outer" | null>(null);
 
   const particles = useMemo(
     () =>
-      Array.from({ length: reduce ? 10 : 40 }, (_, i) => ({
+      Array.from({ length: 36 }, (_, i) => ({
         id: i,
-        angle: (i / 40) * 360,
+        angle: (i / 36) * 360,
         size: 2 + (i % 3),
         delay: (i % 8) * 0.35,
         ring: i % 3,
       })),
-    [reduce],
+    [],
   );
+
+  useEffect(() => {
+    if (reduce) return;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      // 60s clockwise period for product ring
+      setMidDeg((((now - start) / 60000) * 360) % 360);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [reduce]);
 
   if (reduce) {
     return (
       <div className="pointer-events-none absolute inset-0 z-20" aria-hidden>
         <div className="absolute inset-[10%] rounded-full border border-[rgba(124,92,255,0.25)]" />
         <div className="absolute inset-[22%] rounded-full border border-[rgba(0,217,255,0.2)]" />
+        {PRODUCT_WORDS.map((word) => (
+          <span
+            key={word.label}
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[12px] font-light text-[#D4D7E3]"
+            style={{
+              transform: `rotate(${word.angle}deg) translateY(-150px) rotate(-${word.angle}deg)`,
+            }}
+          >
+            {word.label}
+          </span>
+        ))}
       </div>
     );
   }
 
+  const radius = 168;
+
   return (
     <div className="absolute inset-0 z-20" aria-hidden>
-      {/* Ring 1 — inner data, 45s CCW */}
+      {/* Ring 1 — inner data, CSS 45s CCW */}
       <div
         className={`noro-orbit-inner absolute inset-[24%] rounded-full border border-[rgba(0,217,255,0.22)] transition-opacity duration-300 ${
           active && active !== "inner" ? "opacity-55" : "opacity-100"
@@ -51,36 +78,37 @@ export default function HeroOrbit() {
         <span className="absolute right-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-[#2E7FFF]" />
       </div>
 
-      {/* Ring 2 — product words, 60s CW; labels counter-rotate to stay upright */}
+      {/* Ring 2 track */}
       <div
-        className={`noro-orbit-mid absolute inset-[6%] rounded-full border border-[rgba(124,92,255,0.28)] transition-[opacity,box-shadow] duration-300 ${
+        className={`absolute inset-[6%] rounded-full border border-[rgba(124,92,255,0.28)] transition-[opacity,box-shadow] duration-300 ${
           active === "mid" ? "shadow-[0_0_60px_rgba(124,92,255,0.25)]" : ""
         } ${active && active !== "mid" ? "opacity-55" : "opacity-100"}`}
         onMouseEnter={() => setActive("mid")}
         onMouseLeave={() => setActive(null)}
-      >
-        {PRODUCT_WORDS.map((word) => (
+      />
+
+      {/* Product words — orbit via JS, always upright */}
+      {PRODUCT_WORDS.map((word) => {
+        const deg = word.angle + midDeg;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const x = Math.cos(rad) * radius;
+        const y = Math.sin(rad) * radius;
+        return (
           <span
             key={word.label}
-            className="absolute left-1/2 top-1/2"
+            className={`absolute left-1/2 top-1/2 whitespace-nowrap text-[12px] font-light tracking-[0.06em] text-[#D4D7E3] sm:text-[14px] ${
+              active === "mid" ? "text-[#F8F9FB]" : ""
+            }`}
             style={{
-              // Place on ring, then undo the placement angle so the label starts upright;
-              // noro-orbit-mid-counter cancels the parent's continuous spin.
-              transform: `rotate(${word.angle}deg) translateY(-168px) rotate(-${word.angle}deg)`,
+              transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`,
             }}
           >
-            <span
-              className={`noro-orbit-mid-counter block -translate-x-1/2 whitespace-nowrap text-[12px] font-light tracking-[0.06em] text-[#D4D7E3] sm:text-[14px] ${
-                active === "mid" ? "text-[#F8F9FB]" : ""
-              }`}
-            >
-              {word.label}
-            </span>
+            {word.label}
           </span>
-        ))}
-      </div>
+        );
+      })}
 
-      {/* Ring 3 — outer signals, 90s CCW */}
+      {/* Ring 3 — outer signals, CSS 90s CCW */}
       <div
         className={`noro-orbit-outer absolute inset-0 rounded-full border border-[rgba(46,127,255,0.14)] transition-opacity duration-300 ${
           active && active !== "outer" ? "opacity-55" : "opacity-100"
