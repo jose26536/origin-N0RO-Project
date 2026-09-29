@@ -3,8 +3,8 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "NORO Leads",
-  description: "Find prospects and turn them into conversations.",
+  title: "Leads — Qualified B2B Prospects",
+  description: "Evidence-backed matches. Qualification before outreach.",
 };
 
 export default function LeadsPage() {

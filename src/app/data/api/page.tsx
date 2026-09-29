@@ -3,8 +3,8 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "NORO API",
-  description: "One API for company data, history, signals, enrichment and intelligence.",
+  title: "API — Developer Intelligence",
+  description: "Production endpoints. One key. Full provenance on every response.",
 };
 
 export default function ApiPage() {

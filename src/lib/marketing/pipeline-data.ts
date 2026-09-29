@@ -322,11 +322,11 @@ export const FOOTER = {
     {
       title: "Product",
       links: [
-        { href: "/verify", label: "NORO Verify" },
-        { href: "/data", label: "NORO Data" },
-        { href: "/data/api", label: "NORO API" },
-        { href: "/data/leads", label: "NORO Leads" },
-        { href: "/data/intelligence", label: "NORO Intelligence" },
+        { href: "/verify", label: "Verify" },
+        { href: "/data/api", label: "API" },
+        { href: "/data/intelligence", label: "Intelligence" },
+        { href: "/data/leads", label: "Leads" },
+        { href: "/data/docs", label: "Docs" },
       ],
     },
     {
