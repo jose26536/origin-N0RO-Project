@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { AskAiProvider } from "@/components/noro-data/AskAiAssistant";
+import { LaunchBeacon } from "@/components/noro-data/LaunchBeacon";
 import { SessionProvider } from "@/components/noro-data/session";
 
 const geistSans = Geist({
@@ -44,7 +45,10 @@ export default function RootLayout({
     >
       <body className="min-h-dvh bg-[#0A0E1F] text-[#F8F9FB]">
         <SessionProvider>
-          <AskAiProvider>{children}</AskAiProvider>
+          <AskAiProvider>
+            <LaunchBeacon />
+            {children}
+          </AskAiProvider>
         </SessionProvider>
       </body>
     </html>

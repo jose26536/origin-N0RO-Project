@@ -8,6 +8,7 @@ import {
   VERIFY_PAID_CHECKS,
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
+import { FeedbackPrompt } from "@/components/noro-data/FeedbackPrompt";
 
 type Quota = { used: number; remaining: number; paywall: boolean; kind?: string };
 
@@ -313,6 +314,15 @@ export default function VerifyDemo({
         }
         setCandidates(null);
         setProfile(data.profile);
+        void fetch("/api/noro-data/launch", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            action: "event",
+            kind: "first_action",
+            product: "verify",
+          }),
+        }).catch(() => undefined);
         setAltCandidates(data.profile.candidates?.length ? data.profile.candidates : null);
         setCacheHit(Boolean(data.cacheHit));
       } catch {
@@ -433,6 +443,15 @@ export default function VerifyDemo({
               type="button"
               className="noro-btn noro-btn-primary"
               onClick={() => {
+                void fetch("/api/noro-data/launch", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({
+                    action: "event",
+                    kind: "trial_checkout_start",
+                    product: "verify",
+                  }),
+                }).catch(() => undefined);
                 void fetch("/api/noro-data/billing/checkout", {
                   method: "POST",
                   headers: { "content-type": "application/json" },
@@ -544,6 +563,8 @@ export default function VerifyDemo({
           </p>
         </div>
       ) : null}
+
+      <FeedbackPrompt product="verify" ready={Boolean(profile)} />
     </div>
   );
 }

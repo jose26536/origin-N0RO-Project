@@ -13,6 +13,7 @@ import {
 import { aiAssistedSequenceDraft, PIPELINE_COLUMNS, type CampaignRecord, type SequenceStep } from "@/lib/noro-data/gtm";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { AuthGate } from "./AuthGate";
+import { FeedbackPrompt } from "./FeedbackPrompt";
 import { NoroAi, type AiResult } from "./NoroAi";
 import { CompanyProfile, type CompanyDetail } from "./CompanyProfile";
 import { PlaygroundPanel } from "./PlaygroundPanel";
@@ -66,6 +67,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [acted, setActed] = useState(false);
 
   useEffect(() => {
     if (product !== "leads") return;
@@ -102,6 +104,17 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       setError(String(json.error ?? "Ask failed"));
       return null;
     }
+    setActed(true);
+    void fetch("/api/noro-data/launch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "event",
+        kind: "first_action",
+        product,
+        accountRef: snap?.account.email ?? null,
+      }),
+    }).catch(() => undefined);
     return (json.result as AiResult) ?? null;
   }
 
@@ -320,6 +333,11 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       <p className="mt-10 text-[12px] text-[#6b7280]">{spec.value}</p>
+      <FeedbackPrompt
+        product={product}
+        ready={acted}
+        accountRef={snap?.account.email ?? null}
+      />
     </main>
   );
 }
