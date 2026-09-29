@@ -5,9 +5,11 @@ import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
+import { NORO_TRIAL } from "@/lib/noro-data/commercial-catalog";
 import { HERO } from "@/lib/marketing/pipeline-data";
 import HeroPlatform from "./hero-platform";
 import HeroOrbit from "./hero-orbit";
+import HeroFloatCards from "./hero-float-cards";
 
 export default function HeroSection() {
   const reduce = useReducedMotion();
@@ -40,20 +42,29 @@ export default function HeroSection() {
     <section
       className="relative flex min-h-dvh items-center overflow-hidden"
       id="product"
-      style={{ background: "linear-gradient(180deg, #0A0E1F 0%, #050609 100%)" }}
+      style={{ background: "linear-gradient(180deg, #050609 0%, #0A0E1F 42%, #050609 100%)" }}
     >
       <div
-        className="pointer-events-none absolute inset-0 opacity-30"
+        className="pointer-events-none absolute inset-0 opacity-40"
         aria-hidden
         style={{
           backgroundImage:
-            "linear-gradient(rgba(124,92,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,92,255,0.04) 1px, transparent 1px)",
-          backgroundSize: "72px 72px",
-          maskImage: "radial-gradient(ellipse 65% 55% at 72% 48%, black, transparent)",
+            "linear-gradient(rgba(124,92,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(124,92,255,0.05) 1px, transparent 1px)",
+          backgroundSize: "64px 64px",
+          maskImage: "radial-gradient(ellipse 70% 60% at 70% 48%, black, transparent)",
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-y-[10%] right-[8%] w-[28%] opacity-50"
+        aria-hidden
+        style={{
+          background:
+            "linear-gradient(180deg, transparent, rgba(168,85,247,0.18), rgba(46,127,255,0.12), transparent)",
+          filter: "blur(28px)",
         }}
       />
 
-      <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-10 px-6 py-20 sm:gap-12 sm:px-10 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8 lg:px-16 lg:py-[100px]">
+      <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-10 px-6 py-20 sm:gap-12 sm:px-10 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6 lg:px-16 lg:py-[100px]">
         <motion.div className="relative z-20 max-w-[600px]" variants={container} initial="hidden" animate="show">
           <motion.div variants={item} className="flex flex-wrap items-center gap-3">
             <span className="text-[15px] font-semibold tracking-[0.12em] text-[#F8F9FB]">
@@ -63,7 +74,7 @@ export default function HeroSection() {
           </motion.div>
           <motion.h1 variants={item} className="noro-type-h0 mt-5">
             {HERO.headlineBefore}
-            <span className="mt-1 block bg-[linear-gradient(90deg,#F8F9FB_0%,#7C5CFF_55%,#00D9FF_100%)] bg-clip-text text-transparent">
+            <span className="mt-1 block bg-[linear-gradient(90deg,#F8F9FB_0%,#A855F7_40%,#2E7FFF_70%,#00D9FF_100%)] bg-clip-text text-transparent">
               {HERO.headlineAccent}
             </span>
           </motion.h1>
@@ -82,13 +93,13 @@ export default function HeroSection() {
             </Link>
           </motion.div>
           <motion.p variants={item} className="mt-5 text-[13px] text-[#6E7281]">
-            No credit card for the first Verify checks. Cancel anytime from billing.
+            {NORO_TRIAL.disclosure}
           </motion.p>
         </motion.div>
 
         <motion.div
           ref={stage}
-          className="relative z-10 mx-auto mt-2 h-[220px] w-[220px] overflow-visible sm:mt-0 sm:h-[320px] sm:w-[320px] lg:h-[420px] lg:w-[420px]"
+          className="relative z-10 mx-auto mt-2 h-[240px] w-[240px] overflow-visible sm:mt-0 sm:h-[340px] sm:w-[340px] lg:h-[460px] lg:w-[460px]"
           style={{ y, scale }}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -98,16 +109,17 @@ export default function HeroSection() {
           <div className="hidden sm:block">
             <HeroOrbit />
           </div>
-          {/* Simplified mobile rings — no orbiting labels */}
           <div className="pointer-events-none absolute inset-0 sm:hidden" aria-hidden>
             <div className="absolute inset-[18%] rounded-full border border-[rgba(124,92,255,0.28)]" />
             <div className="absolute inset-[32%] rounded-full border border-[rgba(0,217,255,0.2)]" />
           </div>
+          <HeroFloatCards />
           <motion.div
             className="absolute inset-[24%] z-10 flex items-center justify-center sm:inset-[28%] lg:inset-[26%]"
-            whileHover={reduce ? undefined : { scale: 1.04 }}
+            whileHover={reduce ? undefined : { scale: 1.03 }}
             style={{
-              filter: "drop-shadow(0 20px 60px rgba(0,0,0,0.6)) drop-shadow(0 0 40px rgba(124,92,255,0.25))",
+              filter:
+                "drop-shadow(0 20px 60px rgba(0,0,0,0.65)) drop-shadow(0 0 48px rgba(168,85,247,0.28)) drop-shadow(0 0 32px rgba(0,217,255,0.18))",
             }}
           >
             <Image
@@ -124,7 +136,7 @@ export default function HeroSection() {
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center" aria-hidden>
-        <span className="h-8 w-px bg-gradient-to-b from-transparent via-[#7C5CFF]/60 to-transparent" />
+        <span className="h-8 w-px bg-gradient-to-b from-transparent via-[#A855F7]/60 to-transparent" />
       </div>
     </section>
   );

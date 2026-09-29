@@ -606,11 +606,13 @@ body {
 
 .noro-nav-link {
   position: relative;
-  font-size: 14px;
-  font-weight: 300;
-  letter-spacing: 0.01em;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: #a8aabc;
-  transition: color 200ms var(--ease);
+  transition:
+    color 200ms var(--ease),
+    text-shadow 200ms var(--ease);
 }
 
 .noro-nav-link::after {
@@ -619,15 +621,20 @@ body {
   left: 0;
   bottom: -6px;
   width: 100%;
-  height: 2px;
-  background: #7c5cff;
+  height: 1.5px;
+  background: var(--nav-accent, #7c5cff);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 200ms var(--ease);
+  transition: transform 220ms var(--ease);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--nav-accent, #7c5cff) 55%, transparent);
 }
 
 .noro-nav-link:hover {
-  color: #d4d7e3;
+  color: #f8f9fb;
+}
+
+.noro-nav-product:hover {
+  color: var(--nav-accent, #f8f9fb);
 }
 
 .noro-nav-link:hover::after,
@@ -637,6 +644,50 @@ body {
 
 .noro-nav-link[data-active="true"] {
   color: #f8f9fb;
+}
+
+.noro-ask-ai-trigger {
+  border-radius: 999px;
+  border: 1px solid rgba(124, 92, 255, 0.4);
+  background: linear-gradient(
+    135deg,
+    rgba(124, 92, 255, 0.2) 0%,
+    rgba(46, 127, 255, 0.12) 55%,
+    rgba(0, 217, 255, 0.1) 100%
+  );
+  padding: 0.4rem 0.85rem;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f8f9fb;
+  box-shadow: 0 0 18px rgba(124, 92, 255, 0.18);
+  transition:
+    border-color 200ms var(--ease),
+    box-shadow 200ms var(--ease),
+    transform 120ms ease-out;
+}
+
+.noro-ask-ai-trigger:hover {
+  border-color: rgba(0, 217, 255, 0.55);
+  box-shadow: 0 0 24px rgba(0, 217, 255, 0.2);
+}
+
+.noro-float-card {
+  animation: noro-float-y 5.5s ease-in-out infinite;
+}
+
+@keyframes noro-float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.noro-radar-spin {
+  animation: noro-spin 48s linear infinite;
 }
 
 @keyframes pulse-soft {
@@ -725,7 +776,9 @@ body {
   .noro-orbit-mid,
   .noro-orbit-mid-counter,
   .noro-orbit-outer,
-  .noro-twinkle {
+  .noro-twinkle,
+  .noro-float-card,
+  .noro-radar-spin {
     animation: none;
   }
   .noro-card-hover:hover {

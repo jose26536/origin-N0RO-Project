@@ -1,0 +1,396 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { X } from "lucide-react";
+import {
+  DOCS_PRODUCT,
+  PRODUCT_ROUTE_MAP,
+  VERIFY_PRODUCT,
+} from "@/lib/noro-data/architecture";
+import { NORO_SUBSCRIPTIONS, NORO_TRIAL, trialThenPriceLine } from "@/lib/noro-data/commercial-catalog";
+import { useNoroSessionOptional } from "./session";
+
+type AskAiContextValue = {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  toggle: () => void;
+};
+
+const AskAiContext = createContext<AskAiContextValue | null>(null);
+
+export function useAskAi() {
+  const ctx = useContext(AskAiContext);
+  return ctx;
+}
+
+export function AskAiProvider({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const toggle = useCallback(() => setOpen((v) => !v), []);
+  const value = useMemo(() => ({ open, setOpen, toggle }), [open, toggle]);
+
+  return (
+    <AskAiContext.Provider value={value}>
+      {children}
+      <AskAiPanel />
+    </AskAiContext.Provider>
+  );
+}
+
+type Message = { role: "user" | "assistant"; text: string };
+
+function contextFromPath(pathname: string) {
+  if (pathname.startsWith("/verify")) {
+    return {
+      id: "verify" as const,
+      title: VERIFY_PRODUCT.title,
+      accent: VERIFY_PRODUCT.accent,
+      prompts: [
+        "What can I do here?",
+        "How does Verify work?",
+        "What sources does Verify use?",
+        "Explain my current usage",
+      ],
+    };
+  }
+  if (pathname.startsWith("/data/leads")) {
+    return {
+      id: "leads" as const,
+      title: PRODUCT_ROUTE_MAP.leads.title,
+      accent: PRODUCT_ROUTE_MAP.leads.accent,
+      prompts: [
+        "What can I do here?",
+        "How are leads qualified?",
+        "How do I start a discovery search?",
+        "Explain my current usage",
+      ],
+    };
+  }
+  if (pathname.startsWith("/data/intelligence")) {
+    return {
+      id: "intelligence" as const,
+      title: PRODUCT_ROUTE_MAP.intelligence.title,
+      accent: PRODUCT_ROUTE_MAP.intelligence.accent,
+      prompts: [
+        "What can I do here?",
+        "Show me how Intelligence works",
+        "How do watchlists work?",
+        "Explain my current usage",
+      ],
+    };
+  }
+  if (pathname.startsWith("/data/docs") || pathname.startsWith("/data/api") || pathname.startsWith("/data/playground")) {
+    const docs = pathname.startsWith("/data/docs");
+    return {
+      id: docs ? ("docs" as const) : ("api" as const),
+      title: docs ? DOCS_PRODUCT.title : PRODUCT_ROUTE_MAP.api.title,
+      accent: docs ? DOCS_PRODUCT.accent : PRODUCT_ROUTE_MAP.api.accent,
+      prompts: [
+        "What can I do here?",
+        "How do I use the API?",
+        "Where do I find my API key?",
+        "Explain my current usage",
+      ],
+    };
+  }
+  if (pathname.startsWith("/data")) {
+    return {
+      id: "workspace" as const,
+      title: "NORO workspace",
+      accent: "#7C5CFF",
+      prompts: [
+        "What can I do here?",
+        "How does Verify work?",
+        "How do I use the API?",
+        "Show me how Intelligence works",
+      ],
+    };
+  }
+  return {
+    id: "home" as const,
+    title: "NORO",
+    accent: "#7C5CFF",
+    prompts: [
+      "What can I do here?",
+      "How does Verify work?",
+      "How do I use the API?",
+      "How are leads qualified?",
+      "Show me how Intelligence works",
+    ],
+  };
+}
+
+function answerFor(question: string, pathname: string, creditBalance: number | null): string {
+  const q = question.toLowerCase();
+  const ctx = contextFromPath(pathname);
+
+  if (/usage|quota|credits|billing|plan|price|trial/.test(q)) {
+    const lines = NORO_SUBSCRIPTIONS.map(
+      (p) => `${p.name}: $${p.monthlyUsd}/month · ${NORO_TRIAL.disclosure}`,
+    );
+    const credits =
+      creditBalance == null
+        ? "Sign in to see your account credits and plan state."
+        : creditBalance === 0
+          ? "Credits remaining: 0. No prepaid usage balance on this account."
+          : `Credits remaining: ${creditBalance.toLocaleString()} (from your account).`;
+    return [
+      "Billing truth from the live NORO catalog:",
+      ...lines,
+      "",
+      `Trial: ${NORO_TRIAL.days} days · $${NORO_TRIAL.amountTodayUsd} today · card required · then monthly unless canceled.`,
+      credits,
+      "I only report real account fields — I will not invent MRR, fake invoices, or placeholder usage.",
+    ].join("\n");
+  }
+
+  if (/verify/.test(q)) {
+    return [
+      "NORO Verify confirms company legal identity against official registries.",
+      "You enter a company name; NORO returns a verified profile with source and confidence on every field.",
+      "Primary sources in product today include GLEIF and SEC EDGAR when a match exists.",
+      `Plan: $${subscriptionLine("verify")}.`,
+      "Empty or conflicting evidence stays empty or flagged — Verify does not invent identity.",
+    ].join("\n");
+  }
+
+  if (/api|endpoint|key|docs/.test(q)) {
+    return [
+      "NORO API is the developer intelligence surface.",
+      "Use your workspace to create a key, open the playground, and call documented endpoints.",
+      "Responses carry provenance — sources stay attached to the data.",
+      `Plan: $${subscriptionLine("api")}.`,
+      "Open Docs from the workspace for authentication, endpoints, and examples.",
+    ].join("\n");
+  }
+
+  if (/lead|prospect|qualif|outreach|spam/.test(q)) {
+    return [
+      "NORO Leads finds qualified B2B prospects with evidence — not spam lists.",
+      "Discovery → enrich → verify → list → outreach only when the match is defensible.",
+      "Each match should explain why it qualified.",
+      `Plan: $${subscriptionLine("leads")}.`,
+    ].join("\n");
+  }
+
+  if (/intel|research|watchlist|signal|graph/.test(q)) {
+    return [
+      "NORO Intelligence is the AI research command over the company graph.",
+      "Ask grounded questions; answers cite stored evidence. Empty stays empty.",
+      "Use watchlists, signals, changes, and trends for ongoing research.",
+      `Plan: $${subscriptionLine("intelligence")}.`,
+    ].join("\n");
+  }
+
+  if (/what can i do|here\?|onboarding|start|help/.test(q)) {
+    return [
+      `You are on ${ctx.title}.`,
+      "Across NORO you can:",
+      "• Verify — confirm company identity with evidence",
+      "• API — call production endpoints with provenance",
+      "• Intelligence — ask the graph with grounded answers",
+      "• Leads — qualify B2B prospects before outreach",
+      "• Docs — authentication, endpoints, and quick start",
+      "",
+      "Ask a product-specific question, or use a suggested prompt below.",
+    ].join("\n");
+  }
+
+  return [
+    "I can help with NORO products, onboarding, usage, and how to perform common tasks.",
+    "I will not invent customers, metrics, billing numbers, or capabilities that are not in the product.",
+    "",
+    "Try a suggested prompt, or ask about Verify, API, Intelligence, Leads, Docs, trial, or usage.",
+  ].join("\n");
+}
+
+function subscriptionLine(id: "verify" | "api" | "intelligence" | "leads") {
+  const p = NORO_SUBSCRIPTIONS.find((x) => x.id === id)!;
+  return `${p.monthlyUsd}/month · ${trialThenPriceLine(p.monthlyUsd)}`;
+}
+
+function AskAiPanel() {
+  const ctx = useAskAi();
+  const pathname = usePathname() ?? "/";
+  const session = useNoroSessionOptional();
+  const page = contextFromPath(pathname);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!ctx?.open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") ctx.setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ctx]);
+
+  useEffect(() => {
+    setMessages([]);
+    setInput("");
+  }, [pathname]);
+
+  if (!ctx) return null;
+
+  async function submit(text: string) {
+    const q = text.trim();
+    if (!q || busy) return;
+    setBusy(true);
+    setMessages((m) => [...m, { role: "user", text: q }]);
+    setInput("");
+    // Prefer grounded console ask when signed in on a product surface.
+    let reply: string | null = null;
+    const product =
+      page.id === "api" || page.id === "leads" || page.id === "intelligence" ? page.id : null;
+    if (session?.snap && product && /compan|find |search|match|who |which /.test(q.toLowerCase())) {
+      try {
+        const json = (await session.post({
+          action: "ask",
+          q,
+          product,
+          refine: false,
+        })) as { summary?: string; ok?: boolean } | null;
+        if (json?.summary) reply = json.summary;
+      } catch {
+        reply = null;
+      }
+    }
+    if (!reply) {
+      reply = answerFor(q, pathname, session?.snap?.account.creditBalance ?? null);
+    }
+    setMessages((m) => [...m, { role: "assistant", text: reply! }]);
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-[60] bg-black/50 transition-opacity duration-300 ${
+          ctx.open ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        aria-hidden={!ctx.open}
+        onClick={() => ctx.setOpen(false)}
+      />
+      <aside
+        className={`fixed inset-y-0 right-0 z-[70] flex w-full max-w-[420px] flex-col border-l border-[rgba(124,92,255,0.22)] bg-[#0A0E1F]/96 shadow-[-20px_0_60px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-transform duration-300 ${
+          ctx.open ? "translate-x-0" : "translate-x-full"
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="NORO Ask AI"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-[rgba(124,92,255,0.14)] px-5 py-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="noro-ai-orb" aria-hidden />
+              <p className="text-[15px] font-semibold tracking-tight text-[#F8F9FB]">
+                ✦ Ask AI
+              </p>
+            </div>
+            <p className="mt-1 truncate text-[12px] text-[#A8AABC]" style={{ color: page.accent }}>
+              {page.title}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="rounded-[10px] border border-[rgba(124,92,255,0.2)] p-2 text-[#A8AABC] hover:text-white"
+            aria-label="Close Ask AI"
+            onClick={() => ctx.setOpen(false)}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {messages.length === 0 ? (
+            <div className="noro-glass rounded-2xl p-4">
+              <p className="text-[13px] leading-relaxed text-[#D4D7E3]">
+                Ask about this page, products, onboarding, or usage. Answers stay grounded in
+                real NORO capabilities — no invented metrics.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {page.prompts.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className="rounded-full border border-[rgba(124,92,255,0.28)] bg-[rgba(124,92,255,0.08)] px-3 py-1.5 text-[12px] text-[#D4D7E3] transition-colors hover:border-[rgba(124,92,255,0.55)] hover:text-white"
+                    onClick={() => void submit(p)}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            messages.map((m, i) => (
+              <div
+                key={`${m.role}-${i}`}
+                className={`rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap ${
+                  m.role === "user"
+                    ? "ml-8 bg-[rgba(124,92,255,0.18)] text-[#F8F9FB]"
+                    : "mr-4 border border-[rgba(124,92,255,0.14)] bg-[rgba(26,29,46,0.75)] text-[#D4D7E3]"
+                }`}
+              >
+                {m.text}
+              </div>
+            ))
+          )}
+          {busy ? (
+            <p className="text-[12px] text-[#6E7281]">Thinking with NORO context…</p>
+          ) : null}
+        </div>
+
+        <form
+          className="border-t border-[rgba(124,92,255,0.14)] p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit(input);
+          }}
+        >
+          <label className="sr-only" htmlFor="noro-ask-ai-input">
+            Ask me anything
+          </label>
+          <div className="flex items-end gap-2 rounded-2xl border border-[rgba(124,92,255,0.28)] bg-[rgba(5,6,9,0.85)] p-2 shadow-[0_0_24px_rgba(124,92,255,0.12)]">
+            <textarea
+              id="noro-ask-ai-input"
+              rows={2}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask me anything..."
+              className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent px-2 py-2 text-[14px] text-white outline-none placeholder:text-[#6E7281]"
+            />
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              className="noro-btn noro-btn-primary !min-h-10 shrink-0 px-4 text-[13px]"
+            >
+              Ask
+            </button>
+          </div>
+        </form>
+      </aside>
+    </>
+  );
+}
+
+/** Compact header control — sparkle Ask AI. */
+export function AskAiTrigger({ className = "" }: { className?: string }) {
+  const ctx = useAskAi();
+  if (!ctx) return null;
+  return (
+    <button
+      type="button"
+      onClick={ctx.toggle}
+      className={`noro-ask-ai-trigger inline-flex items-center gap-1.5 ${className}`}
+      aria-expanded={ctx.open}
+      aria-haspopup="dialog"
+    >
+      <span aria-hidden className="text-[#00D9FF]">
+        ✦
+      </span>
+      <span>Ask AI</span>
+    </button>
+  );
+}

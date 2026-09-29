@@ -376,7 +376,8 @@ export default function VerifyDemo({
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-[#A8AABC]">
         <span>
-          Free: {VERIFY_FREE_LIMIT} checks · Paid: ${VERIFY_PAID_MONTHLY_USD}/mo for {VERIFY_PAID_CHECKS}
+          Preview: {VERIFY_FREE_LIMIT} checks · Then ${VERIFY_PAID_MONTHLY_USD}/mo · 2-day trial · card
+          required
         </span>
         {paid ? (
           <span className="noro-chip noro-chip-confirmed">Paid · {entitlement.remaining} left</span>
@@ -422,10 +423,10 @@ export default function VerifyDemo({
 
       {paywall ? (
         <div className="noro-card border-[rgba(245,185,66,0.35)] p-5 text-sm text-[#fff4d6]">
-          <p className="font-medium text-white">You&apos;ve used your {VERIFY_FREE_LIMIT} free checks.</p>
+          <p className="font-medium text-white">You&apos;ve used your {VERIFY_FREE_LIMIT} preview checks.</p>
           <p className="mt-1 text-[#A8AABC]">
-            NORO Verify is ${VERIFY_PAID_MONTHLY_USD}/month for {VERIFY_PAID_CHECKS} checks per billing
-            period.
+            Start a 2-day free trial (card required, $0 today). Then ${VERIFY_PAID_MONTHLY_USD}/month
+            for {VERIFY_PAID_CHECKS} checks unless canceled.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -458,7 +459,7 @@ export default function VerifyDemo({
                   .catch(() => setError("Checkout unavailable right now."));
               }}
             >
-              Upgrade — ${VERIFY_PAID_MONTHLY_USD}/mo
+              Start Free Trial — ${VERIFY_PAID_MONTHLY_USD}/mo
             </button>
             <a href="#pricing" className="noro-btn noro-btn-secondary">
               See pricing

@@ -2,14 +2,25 @@
 
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { usePathname } from "next/navigation";
 import { API_ENTRY, DATA_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
-import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
+import { AskAiTrigger } from "@/components/noro-data/AskAiAssistant";
 import { useNoroSessionOptional } from "@/components/noro-data/session";
+
+const PRODUCT_ACCENT: Record<string, string> = {
+  Verify: "#00C853",
+  API: "#2E7FFF",
+  Intelligence: "#7C5CFF",
+  Leads: "#00D9FF",
+  Docs: "#C0C4D4",
+  Pricing: "#A8AABC",
+};
 
 export default function NavBar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const pathname = usePathname() ?? "/";
   const session = useNoroSessionOptional();
   const authed = Boolean(session?.snap);
 
@@ -33,10 +44,10 @@ export default function NavBar() {
     <header
       className={`sticky top-0 z-50 border-b backdrop-blur-xl transition-[background,box-shadow] duration-300 ${
         scrolled
-          ? "bg-[#0A0E1F]/92 shadow-[0_8px_32px_rgba(0,0,0,0.35)]"
-          : "bg-[#0A0E1F]/72"
+          ? "bg-[#050609]/94 shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+          : "bg-[#0A0E1F]/78"
       }`}
-      style={{ borderColor: "rgba(124,92,255,0.1)" }}
+      style={{ borderColor: "rgba(124,92,255,0.12)" }}
     >
       <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-6 px-6 sm:px-10">
         <Link
@@ -47,18 +58,31 @@ export default function NavBar() {
         </Link>
 
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-12 lg:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 xl:gap-11 lg:flex"
           aria-label="Primary"
         >
-          {NAV_LINKS.map((link) => (
-            <a key={link.href + link.label} href={link.href} className="noro-nav-link">
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const accent = PRODUCT_ACCENT[link.label] ?? "#7C5CFF";
+            const active =
+              link.href.startsWith("/#")
+                ? false
+                : pathname === link.href || pathname.startsWith(`${link.href}/`);
+            return (
+              <a
+                key={link.href + link.label}
+                href={link.href}
+                className="noro-nav-link noro-nav-product"
+                data-active={active ? "true" : "false"}
+                style={{ "--nav-accent": accent } as CSSProperties}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
-        <div className="hidden items-center gap-4 md:flex">
-          <AiNativeBadge size="sm" className="hidden lg:inline-flex" />
+        <div className="hidden items-center gap-3 md:flex">
+          <AskAiTrigger className="hidden lg:inline-flex" />
           <Link
             href={
               authed
@@ -74,7 +98,7 @@ export default function NavBar() {
             {authed ? (session?.snap?.account.email ?? "Workspace") : "Sign in"}
           </Link>
           <Link href={authed ? "/data" : API_ENTRY} className="noro-btn noro-btn-primary !min-h-10 px-4 text-[13px]">
-            {authed ? "Open NORO" : "Start Verification"}
+            {authed ? "Open NORO" : "Start Free Trial"}
           </Link>
         </div>
 
@@ -92,8 +116,8 @@ export default function NavBar() {
 
       <div
         id="mobile-nav"
-        className={`overflow-hidden border-t border-[rgba(124,92,255,0.1)] bg-[#0A0E1F]/98 transition-[max-height,opacity] duration-300 lg:hidden ${
-          open ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
+        className={`overflow-hidden border-t border-[rgba(124,92,255,0.1)] bg-[#050609]/98 transition-[max-height,opacity] duration-300 lg:hidden ${
+          open ? "max-h-[36rem] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
         <nav className="flex flex-col gap-1 px-5 py-3" aria-label="Mobile">
@@ -101,13 +125,15 @@ export default function NavBar() {
             <a
               key={link.href + link.label}
               href={link.href}
-              className="rounded-[10px] px-3 py-2.5 text-sm font-light text-[#A8AABC] hover:bg-[#1A1D2E] hover:text-[#F8F9FB]"
+              className="rounded-[10px] px-3 py-2.5 text-sm font-medium text-[#A8AABC] hover:bg-[#1A1D2E] hover:text-[#F8F9FB]"
+              style={{ borderLeft: `2px solid ${PRODUCT_ACCENT[link.label] ?? "transparent"}` }}
               onClick={() => setOpen(false)}
             >
               {link.label}
             </a>
           ))}
           <div className="mt-2 flex flex-col gap-2 border-t border-[rgba(124,92,255,0.1)] pt-3">
+            <AskAiTrigger className="justify-start px-3 py-2.5" />
             <Link
               href={authed ? "/data" : DATA_ENTRY}
               className="rounded-[10px] px-3 py-2.5 text-sm font-light text-[#A8AABC]"
@@ -120,7 +146,7 @@ export default function NavBar() {
               className="noro-btn noro-btn-primary w-full"
               onClick={() => setOpen(false)}
             >
-              {authed ? "Continue" : "Start Verification"}
+              {authed ? "Continue" : "Start Free Trial"}
             </Link>
           </div>
         </nav>

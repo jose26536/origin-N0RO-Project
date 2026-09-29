@@ -107,7 +107,7 @@ export default function SiteFooter() {
           <span className="noro-chip noro-chip-inactive">SSL</span>
           <span className="noro-chip noro-chip-inactive">Privacy</span>
           <span className="noro-chip noro-chip-inactive">Terms</span>
-          <span>No credit card for first Verify checks</span>
+          <span>$0 today · 2-day trial · Card required</span>
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[rgba(124,92,255,0.1)] pt-6 sm:flex-row sm:items-center">

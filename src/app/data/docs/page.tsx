@@ -87,10 +87,10 @@ export default function DataDocsIndex() {
         <section id="credits">
           <h2 className="font-display text-2xl text-white">Credits</h2>
           <p>
-            500 developer credits on signup. Successful calls debit credits, including
-            STORE_HIT. Failed upstream calls are not charged. Prepaid packs: 10k / $9,
-            100k / $49, 1M / $299. No subscription. Unused credits are not refunded.
-            Checkout is Stripe TEST until live billing is enabled.
+            Successful calls debit account credits, including STORE_HIT. Failed upstream
+            calls are not charged. Public NORO API subscription is $59/month (live Stripe)
+            with a 2-day free trial, card required, then monthly unless canceled. Unused
+            prepaid credits are not refunded.
           </p>
         </section>
 

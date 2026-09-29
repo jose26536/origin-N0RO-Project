@@ -90,7 +90,7 @@ export const DOCS_PRODUCT = {
   shortName: "Docs",
   title: "Platform Documentation",
   subtitle: "Authentication, endpoints, credits, and provenance — written for production.",
-  accent: "#2E7FFF",
+  accent: "#C0C4D4",
   href: "/data/docs",
 } as const;
 

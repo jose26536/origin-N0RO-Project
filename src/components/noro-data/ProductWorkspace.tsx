@@ -5,8 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
-import { CREDIT_PACKS } from "@/lib/noro-data/policy";
-import { INTELLIGENCE_PLANS, LEADS_VALUE_PRICES_USD } from "@/lib/noro-data/products";
+import {
+  NORO_SUBSCRIPTIONS,
+  NORO_TRIAL,
+  trialThenPriceLine,
+} from "@/lib/noro-data/commercial-catalog";
 import { aiAssistedSequenceDraft, PIPELINE_COLUMNS, type CampaignRecord, type SequenceStep } from "@/lib/noro-data/gtm";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { AuthGate } from "./AuthGate";
@@ -821,90 +824,44 @@ function IntelResource({ tab }: { tab: string }) {
 
 export function BillingBoard() {
   const { snap } = useNoroSession();
-  const [interval, setInterval] = useState<"month" | "year">("month");
   const billing = snap?.billing;
+  const credits = snap?.account.creditBalance;
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-[1.8rem] font-black text-white">Plan and usage</h1>
         <p className="mt-2 text-[14px] text-[#9b98a8]">
-          Prices below are the current configured TEST list prices. They are not silently replaced.
+          Live Stripe subscription prices. {NORO_TRIAL.disclosure}.
           {billing?.notice ? ` ${billing.notice}` : ""}
         </p>
       </div>
-      <DataPanel title="Current plan" kicker={snap?.account.planLabel ?? "Developer"}>
+      <DataPanel title="Current account" kicker={snap?.account.planLabel ?? "No plan loaded"}>
         <p className="text-[13px] text-[#c4c2d0]">
-          Credits remaining {snap?.account.creditBalance.toLocaleString()} · Intelligence {snap?.intelligence?.planId ?? "trial"}
+          {credits == null
+            ? "Billing data unavailable"
+            : credits === 0
+              ? "No usage yet · 0 credits remaining"
+              : `${credits.toLocaleString()} credits remaining`}
+          {" · "}
+          Intelligence plan: {snap?.intelligence?.planId ?? "Billing data unavailable"}
         </p>
         <p className="mt-2 text-[12px] text-[#6b7280]">
-          Usage vs allowance is remaining prepaid credits. Invoices, payment-method changes and cancellation
-          are not a separate NORO portal — they exist only inside Stripe TEST checkout when configured.
+          Invoices, payment methods, and cancellation are managed in Stripe Checkout for the active
+          subscription. NORO does not invent MRR, fake invoices, or placeholder usage.
         </p>
       </DataPanel>
-      <div className="flex gap-2">
-        <NdButton variant={interval === "month" ? "primary" : "secondary"} onClick={() => setInterval("month")}>
-          Monthly
-        </NdButton>
-        <NdButton variant={interval === "year" ? "primary" : "secondary"} onClick={() => setInterval("year")}>
-          Annual
-        </NdButton>
-      </div>
-      {interval === "year" ? (
-        <p className="text-[12px] text-[#9b98a8]">
-          Annual is presentation-only. Stripe checkout for Intelligence remains monthly TEST. No invented annual discount.
-        </p>
-      ) : null}
-      <div className="grid gap-3 lg:grid-cols-3">
-        <DataPanel title="NORO API" kicker="Prepaid credits">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-            {CREDIT_PACKS.map((p) => (
-              <li key={p.id} className="flex justify-between">
-                <span>{p.credits.toLocaleString()} requests/credits</span>
-                <span>${p.priceUsd}</span>
-              </li>
-            ))}
-          </ul>
-          <NdButton
-            className="mt-4"
-            disabled={!billing?.configured || interval === "year"}
-            onClick={async () => {
-              const res = await fetch("/api/noro-data/billing/checkout", {
-                method: "POST",
-                credentials: "include",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ packId: "pack_10k" }),
-              });
-              const json = (await res.json()) as { ok?: boolean; url?: string };
-              if (json.url) window.location.href = json.url;
-            }}
-          >
-            {interval === "year"
-              ? "Annual checkout unavailable"
-              : billing?.configured
-                ? "Checkout TEST pack"
-                : "Checkout unavailable"}
-          </NdButton>
-        </DataPanel>
-        <DataPanel title="NORO Leads" kicker="Usage">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-            <li>Company discovery from ${LEADS_VALUE_PRICES_USD.company_discovery}</li>
-            <li>Person discovery from ${LEADS_VALUE_PRICES_USD.person_discovery}</li>
-            <li>Verified contact enrichment from ${LEADS_VALUE_PRICES_USD.contact_enrichment}</li>
-            <li>Email sends: not included until a sender is connected</li>
-          </ul>
-        </DataPanel>
-        <DataPanel title="NORO Intelligence" kicker="Subscription TEST">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-            {INTELLIGENCE_PLANS.map((p) => (
-              <li key={p.id} className="flex justify-between">
-                <span>
-                  {p.name} · {p.watchlists} watchlists
-                </span>
-                <span>{p.monthlyUsd == null ? "Custom" : `$${interval === "year" ? p.monthlyUsd * 12 : p.monthlyUsd}`}</span>
-              </li>
-            ))}
-          </ul>
-        </DataPanel>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {NORO_SUBSCRIPTIONS.map((product) => (
+          <DataPanel key={product.id} title={`NORO ${product.name}`} kicker={`$${product.monthlyUsd}/month`}>
+            <p className="text-[12px] leading-relaxed text-[#c4c2d0]">
+              {trialThenPriceLine(product.monthlyUsd)}
+            </p>
+            <p className="mt-3 text-[12px] text-[#6b7280]">{product.tagline}</p>
+            <Link href={product.href} className="noro-btn noro-btn-secondary mt-4 !min-h-10 w-full text-[12px]">
+              {NORO_TRIAL.cta}
+            </Link>
+          </DataPanel>
+        ))}
       </div>
     </div>
   );

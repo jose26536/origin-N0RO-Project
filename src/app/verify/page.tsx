@@ -9,6 +9,7 @@ import {
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
 import { VERIFY_PRODUCT } from "@/lib/noro-data/architecture";
+import { AskAiTrigger } from "@/components/noro-data/AskAiAssistant";
 import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
 import { NoroLogoMark } from "@/app/(marketing)/_components/noro-logo";
 
@@ -17,11 +18,11 @@ const exampleProfile = exampleProfileJson as VerifiedProfile;
 export const metadata: Metadata = {
   title: "NORO Verify — evidence-backed company identity",
   description:
-    "Give NORO a company name. Get a verified profile with source and confidence on every field. Free: 3 checks. Paid: $39/mo for 50.",
+    "Give NORO a company name. Get a verified profile with source and confidence on every field. $39/mo · 2-day trial · card required.",
   openGraph: {
     title: "NORO Verify — evidence-backed company identity",
     description:
-      "Company identity checks with GLEIF + SEC EDGAR evidence. Free 3 checks · $39/mo for 50.",
+      "Company identity checks with GLEIF + SEC EDGAR evidence. $39/mo · 2-day trial · card required.",
     url: "https://n0ro.com/verify",
     siteName: "NORO",
     type: "website",
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "NORO Verify",
-    description: "Evidence-backed company identity. Free 3 · $39/mo for 50.",
+    description: "Evidence-backed company identity. $39/mo · 2-day trial · card required.",
   },
 };
 
@@ -71,8 +72,9 @@ export default function VerifyLandingPage() {
             <NoroLogoMark size={28} />
             <span className="text-[20px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
           </Link>
-          <nav className="flex items-center gap-4 text-sm font-light text-[#A8AABC] sm:gap-6">
-            <AiNativeBadge size="sm" className="hidden sm:inline-flex" />
+          <nav className="flex items-center gap-3 text-sm font-light text-[#A8AABC] sm:gap-5">
+            <AskAiTrigger className="hidden sm:inline-flex" />
+            <AiNativeBadge size="sm" className="hidden md:inline-flex" />
             <a href="#pricing" className="noro-nav-link">
               Pricing
             </a>
@@ -105,10 +107,10 @@ export default function VerifyLandingPage() {
           </p>
           <p className="mt-4 flex flex-wrap gap-2 text-sm">
             <span className="noro-chip noro-chip-inactive">
-              Free · {VERIFY_FREE_LIMIT} checks · no card
+              $0 today · 2-day trial · card required
             </span>
             <span className="noro-chip noro-chip-official">
-              ${VERIFY_PAID_MONTHLY_USD}/mo · {VERIFY_PAID_CHECKS} checks
+              Then ${VERIFY_PAID_MONTHLY_USD}/mo · {VERIFY_PAID_CHECKS} checks
             </span>
           </p>
           <div id="verify-box" className="mx-auto mt-10 max-w-[700px] scroll-mt-24">
@@ -173,17 +175,11 @@ export default function VerifyLandingPage() {
 
         <section id="pricing" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
           <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Pricing</h2>
-          <p className="mt-2 text-[#A8AABC]">Two options. Nothing else.</p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="noro-card p-6">
-              <p className="noro-caption text-[#6E7281]">Free</p>
-              <p className="mt-2 text-[2.5rem] font-bold text-white">$0</p>
-              <p className="mt-3 text-sm text-[#A8AABC]">
-                {VERIFY_FREE_LIMIT} company checks total. No card. Lifetime soft limit (browser cookie —
-                clearing cookies can reset it; this is an accepted free-tier soft limit, not a security
-                boundary).
-              </p>
-            </div>
+          <p className="mt-2 text-[#A8AABC]">
+            Live Stripe price. $0 today · 2-day free trial · Card required · Then monthly unless
+            canceled.
+          </p>
+          <div className="mt-6 grid max-w-md gap-4">
             <div
               className="noro-card p-6"
               style={{
@@ -197,11 +193,15 @@ export default function VerifyLandingPage() {
                 <span className="text-lg font-normal text-[#6E7281]">/mo</span>
               </p>
               <p className="mt-3 text-sm text-[#A8AABC]">
-                {VERIFY_PAID_CHECKS} checks per billing month. Same evidence-backed profile as free —
-                higher volume.
+                {VERIFY_PAID_CHECKS} checks per billing month after trial. Evidence-backed profile with
+                source and confidence on every field.
+              </p>
+              <p className="mt-2 text-xs text-[#6E7281]">
+                Soft preview allowance of {VERIFY_FREE_LIMIT} checks may still be available in-product
+                before checkout; the subscription trial requires a card.
               </p>
               <a href="#verify-box" className="noro-btn noro-btn-primary mt-5">
-                Verify a Company
+                Start Free Trial
               </a>
             </div>
           </div>
@@ -242,8 +242,8 @@ export default function VerifyLandingPage() {
         >
           <p className="text-[2rem] font-semibold text-white">Verify a company in under a minute</p>
           <p className="mx-auto mt-2 max-w-lg text-sm text-[#A8AABC]">
-            Free {VERIFY_FREE_LIMIT} checks · ${VERIFY_PAID_MONTHLY_USD}/mo for {VERIFY_PAID_CHECKS}. No
-            signup wall for the first result.
+            $0 today · 2-day trial · Card required · Then ${VERIFY_PAID_MONTHLY_USD}/mo for{" "}
+            {VERIFY_PAID_CHECKS} checks unless canceled.
           </p>
           <a href="#verify-box" className="noro-btn noro-btn-primary mt-6">
             Verify a Company

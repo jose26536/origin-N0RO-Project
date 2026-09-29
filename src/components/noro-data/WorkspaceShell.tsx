@@ -13,6 +13,7 @@ import {
   productFromWorkspacePath,
 } from "@/lib/noro-data/architecture";
 import type { NoroProductId } from "@/lib/noro-data/types";
+import { AskAiTrigger } from "./AskAiAssistant";
 import { AiNativeBadge } from "./AiNativeBadge";
 import { ndCls } from "./ui";
 import { useNoroSessionOptional } from "./session";
@@ -151,9 +152,10 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              <AiNativeBadge size="sm" className="hidden sm:inline-flex" />
+              <AskAiTrigger />
+              <AiNativeBadge size="sm" className="hidden md:inline-flex" />
               {session?.snap ? (
-                <span className="hidden rounded-full border border-[rgba(124,92,255,0.2)] bg-[rgba(124,92,255,0.08)] px-3 py-1 text-[12px] text-[#D4D7E3] md:inline">
+                <span className="hidden rounded-full border border-[rgba(124,92,255,0.2)] bg-[rgba(124,92,255,0.08)] px-3 py-1 text-[12px] text-[#D4D7E3] lg:inline">
                   {session.snap.account.creditBalance.toLocaleString()} credits
                 </span>
               ) : (
