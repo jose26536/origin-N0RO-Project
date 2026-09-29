@@ -1,47 +1,83 @@
 "use client";
 
+import { ShieldCheck, Database, Activity, Radio } from "lucide-react";
 import { usePublicMetrics } from "./public-metrics-client";
 
 function fmt(n: number) {
   return n.toLocaleString("en-US");
 }
 
+function pct(value: number) {
+  const n = value <= 1 ? value * 100 : value;
+  return `${n.toFixed(1)}%`;
+}
+
 export default function LandingMetrics() {
   const { metrics, status } = usePublicMetrics();
   if (status === "hidden") return null;
 
-  const cards = metrics
-    ? [
-        { label: "Canonical companies", value: fmt(metrics.canonicalCompanies) },
-        { label: "Historical snapshots", value: fmt(metrics.historicalSnapshots) },
-        { label: "Change events", value: fmt(metrics.changeEvents) },
-        { label: "Derived signals", value: fmt(metrics.signals) },
-      ]
-    : [
-        { label: "Canonical companies", value: "—" },
-        { label: "Historical snapshots", value: "—" },
-        { label: "Change events", value: "—" },
-        { label: "Derived signals", value: "—" },
-      ];
+  const sourceCount = metrics?.sources.length ?? 0;
+  const cards = [
+    {
+      icon: Database,
+      label: "Companies in graph",
+      value: metrics ? fmt(metrics.canonicalCompanies) : "",
+      hint: "Live owned corpus",
+    },
+    {
+      icon: ShieldCheck,
+      label: "Configured sources",
+      value: metrics ? fmt(sourceCount) : "",
+      hint: "Named in the source registry",
+    },
+    {
+      icon: Activity,
+      label: "Average confidence",
+      value: metrics ? pct(metrics.averageConfidence) : "",
+      hint: "Across stored companies",
+    },
+    {
+      icon: Radio,
+      label: "Freshness",
+      value: metrics ? pct(metrics.freshness) : "",
+      hint: "Corpus freshness score",
+    },
+  ];
 
   return (
-    <section className="relative border-t border-white/[0.06] py-10 sm:py-12" aria-label="Live NORO corpus">
-      <div className="mx-auto grid max-w-[1180px] grid-cols-2 gap-4 px-5 sm:px-8 lg:grid-cols-4">
-        {cards.map((card) => (
-          <div
-            key={card.label}
-            className="rounded-2xl border border-white/[0.08] bg-[#0e1118]/80 px-4 py-5 backdrop-blur"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8b8a99]">{card.label}</p>
-            <p className="mt-3 font-sans text-[1.85rem] font-black tabular-nums leading-none tracking-tight text-white sm:text-[2.15rem]">
-              {status === "loading" ? (
-                <span className="inline-block h-8 w-24 animate-pulse rounded bg-white/10" />
-              ) : (
-                card.value
-              )}
-            </p>
-          </div>
-        ))}
+    <section className="border-y border-[rgba(0,102,255,0.1)] bg-[#0A0E27] py-16" aria-label="Live NORO corpus">
+      <div className="mx-auto max-w-[1200px] px-6 sm:px-8">
+        <div className="mb-8 max-w-2xl">
+          <p className="noro-caption text-[#A8AABC]">Trust</p>
+          <h2 className="mt-3 text-[2rem] font-semibold leading-[1.3] text-white">
+            Provenance. Official sources. Confidence you can inspect.
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <article key={card.label} className="noro-glass rounded-xl px-5 py-6">
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
+                  style={{ background: "linear-gradient(135deg, #0066FF, #00D9FF)" }}
+                  aria-hidden
+                >
+                  <Icon className="h-4 w-4 text-[#0A0E27]" />
+                </span>
+                <p className="mt-5 text-[2rem] font-semibold leading-none tracking-tight text-white tabular-nums">
+                  {status === "loading" ? (
+                    <span className="noro-skeleton inline-block h-8 w-24" />
+                  ) : (
+                    card.value
+                  )}
+                </p>
+                <p className="noro-caption mt-3 text-[#A8AABC]">{card.label}</p>
+                <p className="mt-2 text-xs text-[#6E7281]">{card.hint}</p>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

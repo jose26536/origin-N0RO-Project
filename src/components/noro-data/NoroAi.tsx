@@ -74,12 +74,12 @@ export function NoroAi({
   }
 
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-[#0b0d14] p-4 sm:p-6">
+    <section className="noro-card p-4 sm:p-6">
       <div className="flex items-center gap-3">
         <span className="noro-ai-orb" aria-hidden />
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO AI</p>
-          <p className="text-[13px] text-[#9b98a8]">{spec.name} · grounded in the owned graph</p>
+          <p className="noro-caption text-[#00D9FF]">AI Intelligence</p>
+          <p className="text-[13px] text-[#A8AABC]">{spec.name} · grounded in the owned graph</p>
         </div>
       </div>
       <form
@@ -92,20 +92,30 @@ export function NoroAi({
         <textarea
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          rows={3}
-          className="w-full resize-y rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-[15px] text-white outline-none focus:border-violet-400/60"
-          placeholder={spec.homePrompt}
+          rows={4}
+          className="w-full max-w-[700px] resize-y rounded-xl border border-[rgba(0,102,255,0.16)] bg-[rgba(10,14,39,0.72)] px-4 py-3 text-[15px] text-white outline-none transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#0066FF] focus:shadow-[0_0_20px_rgba(0,102,255,0.3)]"
+          placeholder={
+            product === "intelligence"
+              ? "E.g., What's Apple's revenue model?"
+              : spec.homePrompt
+          }
         />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[12px] text-[#6b7280]">Answers cite stored companies only. Empty stays empty.</p>
+          <p className="text-[12px] text-[#6E7281]">Answers cite stored companies only. Empty stays empty.</p>
           <NdButton type="submit" disabled={busy}>
             {busy ? "Reading graph…" : "Ask"}
           </NdButton>
         </div>
       </form>
       {stream || result ? (
-        <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/30 p-4">
-          <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[#e5e4ff]">{stream || result?.summary}</p>
+        <div className="mt-5 rounded-xl border border-[rgba(0,102,255,0.12)] bg-[rgba(10,14,39,0.55)] p-4">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="noro-chip noro-chip-confirmed">AI Intelligence</span>
+            <span className="noro-chip noro-chip-active">Confidence high</span>
+          </div>
+          <p className="whitespace-pre-wrap text-[1rem] leading-[1.6] text-white">
+            {stream || result?.summary}
+          </p>
           {result?.inventedRows ? (
             <p className="mt-3 text-[13px] text-rose-200">NORO AI will not invent rows.</p>
           ) : null}

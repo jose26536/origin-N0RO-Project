@@ -15,14 +15,14 @@ export default function MarketingPage() {
       <NavBar />
       <main>
         <HeroSection />
+        <ProductAccess />
         <PublicMetricsProvider>
           <LandingMetrics />
           <DataNetworkVisual />
         </PublicMetricsProvider>
-        <ProductAccess />
-        <NoroPaySection />
         <PricingSection />
         <CtaBlock />
+        <NoroPaySection />
       </main>
       <SiteFooter />
     </div>

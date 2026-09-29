@@ -325,27 +325,93 @@ function ApiQuickstart({
   busy?: boolean;
   onApi: (hit: { id: string; name: string; domain: string | null }) => void;
 }) {
-  const curl = `curl -sS https://n0ro.com/api/v1/noro-data/companies/search \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"q":"OpenAI"}'`;
+  const curl = `curl -X POST https://api.noro.com/verify \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"company":"Apple Inc."}'`;
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO API</p>
-        <h1 className="mt-2 text-[2rem] font-black tracking-tight text-white">First useful request in under two minutes.</h1>
-        <p className="mt-2 max-w-2xl text-[14px] text-[#9b98a8]">
-          One key. Company search, profiles, history and signals. Playground runs against your session.
-        </p>
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="noro-code">
+          <p className="noro-caption mb-3 text-[#6E7281]">Request example</p>
+          <pre className="whitespace-pre-wrap">
+            <span className="tok-key">$</span> curl -X POST{"\n"}
+            {"  "}
+            <span className="tok-str">https://api.noro.com/verify</span> \{`\n`}
+            {"  "}-H <span className="tok-str">&quot;Authorization: Bearer {sample}&quot;</span> \{`\n`}
+            {"  "}-d <span className="tok-str">&apos;{`{"company":"Apple Inc."}`}&apos;</span>
+          </pre>
+          <p className="noro-caption mb-2 mt-6 text-[#6E7281]">Response</p>
+          <pre className="whitespace-pre-wrap">
+            <span className="tok-pun">{"{"}</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;status&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-str">&quot;official&quot;</span>
+            <span className="tok-pun">,</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;confidence&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-num">0.998</span>
+            <span className="tok-pun">,</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;sources&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-pun">[</span>
+            <span className="tok-str">&quot;sec&quot;</span>
+            <span className="tok-pun">,</span> <span className="tok-str">&quot;state&quot;</span>
+            <span className="tok-pun">]</span>
+            <span className="tok-pun">,</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;last_verified&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-str">&quot;2024-01-15&quot;</span>
+            {"\n"}
+            <span className="tok-pun">{"}"}</span>
+          </pre>
+          <p className="mt-4 text-[12px] text-[#6E7281]">
+            Live path uses <span className="font-mono text-[#A8AABC]">/api/v1/noro-data/…</span> on n0ro.com.
+            Example above is the product contract shape.
+          </p>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-[12px] text-[#00D9FF]">Show live curl</summary>
+            <NdCode className="mt-2">{curl}</NdCode>
+          </details>
+        </div>
+        <div>
+          <p className="noro-caption text-[#A8AABC]">NORO API</p>
+          <h1 className="mt-2 text-[2rem] font-semibold leading-[1.3] tracking-tight text-white">
+            Developer-Grade Intelligence API
+          </h1>
+          <p className="mt-3 text-[1.125rem] leading-[1.6] text-[#A8AABC]">
+            Production-ready endpoints for company verification. Every response includes source
+            attribution.
+          </p>
+          <ol className="mt-6 space-y-3 text-sm text-[#A8AABC]">
+            <li>
+              <span className="font-mono text-[#00D9FF]">01</span> Issue an API key
+            </li>
+            <li>
+              <span className="font-mono text-[#00D9FF]">02</span> Copy a request into your client
+            </li>
+            <li>
+              <span className="font-mono text-[#00D9FF]">03</span> Inspect provenance in the response
+            </li>
+          </ol>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/data/docs" className="noro-btn noro-btn-primary">
+              Full Documentation →
+            </Link>
+            <Link href="/data/api?tab=playground" className="noro-btn noro-btn-secondary">
+              View Examples
+            </Link>
+          </div>
+        </div>
       </div>
       <DataPanel title="Your API key" kicker="Keep secret">
         <NdCode>{sample}</NdCode>
         {sample === "noro_YOUR_KEY" ? (
-          <p className="mt-2 text-[12px] text-[#9b98a8]">Issue a key in API keys. The plaintext secret is shown once.</p>
+          <p className="mt-2 text-[12px] text-[#A8AABC]">
+            Issue a key in API keys. The plaintext secret is shown once.
+          </p>
         ) : null}
-      </DataPanel>
-      <DataPanel title="Example" kicker="companies.search">
-        <NdCode>{curl}</NdCode>
-        <Link href="/data/api?tab=playground" className="mt-3 inline-block text-[13px] text-[#c4b5fd]">
-          Open playground →
-        </Link>
       </DataPanel>
       <NoroAi product="api" busy={busy} onAsk={onAsk} onApi={onApi} />
     </div>

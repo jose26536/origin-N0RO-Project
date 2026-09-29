@@ -61,14 +61,14 @@ export const NAV_LINKS: NavLink[] = [
 
 export const HERO = {
   eyebrow: "NORO",
-  headlineBefore: "Evidence-backed company identity, live.",
-  headlineAccent: "NORO Verify is available now.",
+  headlineBefore: "Verified Company Intelligence",
+  headlineAccent: "With Evidence Attached",
   subtext:
-    "AVAILABLE NOW: NORO Verify — free 3 company checks, $39/mo for 50. Type a name, get GLEIF + SEC evidence per field. NORO Data API / Leads / Intelligence remain on /data.",
-  primaryCta: "Try NORO Verify",
-  secondaryCta: "Data console",
+    "Enterprise-grade company verification, AI-powered insights, and qualified leads. Built for serious intelligence.",
+  primaryCta: "Start Free Trial",
+  secondaryCta: "See How It Works",
   primaryHref: "/verify",
-  secondaryHref: "/data",
+  secondaryHref: "#products",
 };
 
 export const HERO_STATS: HeroStat[] = [
@@ -290,11 +290,11 @@ export const TRUSTED = {
 };
 
 export const CTA_BLOCK = {
-  title: "NORO Data is live. Pay and Card are next.",
+  title: "Start with a company you can defend.",
   subtext:
-    "Start with the interactive DEMO, then create an account for NORO API, Leads, or Intelligence. NORO Pay and NORO Card remain private beta — not live money or issuing.",
-  primaryCta: "Try interactive demo",
-  secondaryCta: "Start free",
+    "The first Verify checks need no card. API, Intelligence, and Leads open from the same account. NORO Pay and NORO Card stay in private beta.",
+  primaryCta: "Start Free Trial",
+  secondaryCta: "See How It Works",
 };
 
 export const DASHBOARD_MOCK = {
@@ -318,12 +318,14 @@ export const DASHBOARD_MOCK = {
 };
 
 export const FOOTER = {
-  blurb: "The AI-native global data network — companies, markets, signals, one API key.",
+  blurb:
+    "Verified company intelligence with evidence attached. Official sources, confidence you can inspect, and qualified prospects.",
   copyright: "© 2026 NORO",
   columns: [
     {
       title: "Product",
       links: [
+        { href: "/verify", label: "NORO Verify" },
         { href: "/data", label: "NORO Data" },
         { href: "/data/api", label: "NORO API" },
         { href: "/data/leads", label: "NORO Leads" },

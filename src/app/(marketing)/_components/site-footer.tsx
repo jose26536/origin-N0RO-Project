@@ -103,8 +103,15 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center">
-          <p className="text-[13px] text-[#6b7280]">
+        <div className="mt-10 flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-[0.05em] text-[#6E7281]">
+          <span className="noro-chip noro-chip-inactive">SSL</span>
+          <span className="noro-chip noro-chip-inactive">Privacy</span>
+          <span className="noro-chip noro-chip-inactive">Terms</span>
+          <span>No credit card for first Verify checks</span>
+        </div>
+
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-[rgba(0,102,255,0.1)] pt-6 sm:flex-row sm:items-center">
+          <p className="text-[13px] text-[#6E7281]">
             {FOOTER.copyright}. All rights reserved.
           </p>
           <ul className="flex items-center gap-2">
@@ -116,7 +123,7 @@ export default function SiteFooter() {
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] text-[#9b98a8] transition-all hover:-translate-y-0.5 hover:border-white/20 hover:text-white"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[rgba(0,102,255,0.12)] text-[#A8AABC] transition-all duration-150 hover:-translate-y-0.5 hover:border-[rgba(0,102,255,0.4)] hover:text-white"
                     aria-label={item.label}
                   >
                     <Icon className="h-4 w-4" />
