@@ -30,7 +30,7 @@ export function NdInput(props: InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={ndCls(
-        "h-12 w-full rounded-xl border border-[rgba(0,102,255,0.16)] bg-[rgba(10,14,39,0.72)] px-3.5 text-sm text-white outline-none placeholder:text-[#6E7281] transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#0066FF] focus:shadow-[0_0_20px_rgba(0,102,255,0.3)]",
+        "h-12 w-full rounded-xl border border-[rgba(124,92,255,0.16)] bg-[rgba(10,14,39,0.72)] px-3.5 text-sm text-white outline-none placeholder:text-[#6E7281] transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#7C5CFF] focus:shadow-[0_0_20px_rgba(124,92,255,0.3)]",
         props.className,
       )}
     />
@@ -130,7 +130,7 @@ export function NdAlert({
   children: ReactNode;
 }) {
   const toneCls = {
-    info: "border-[rgba(0,102,255,0.3)] bg-[rgba(0,102,255,0.08)] text-[#dce9ff]",
+    info: "border-[rgba(124,92,255,0.3)] bg-[rgba(124,92,255,0.08)] text-[#dce9ff]",
     warn: "border-[rgba(245,185,66,0.35)] bg-[rgba(245,185,66,0.1)] text-[#fff4d6]",
     danger: "border-[rgba(255,92,122,0.35)] bg-[rgba(255,92,122,0.1)] text-[#ffd0d8]",
   }[tone];
@@ -151,7 +151,7 @@ export function NdEmpty({
   actions?: Array<{ href: string; label: string; primary?: boolean }>;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[rgba(0,102,255,0.2)] px-4 py-16 text-center">
+    <div className="rounded-xl border border-dashed border-[rgba(124,92,255,0.2)] px-4 py-16 text-center">
       <p className="text-[2rem] font-semibold text-white">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-[1rem] leading-[1.6] text-[#A8AABC]">{body}</p>
       {actions?.length ? (

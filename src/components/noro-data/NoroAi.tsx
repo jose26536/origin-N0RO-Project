@@ -93,7 +93,7 @@ export function NoroAi({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           rows={4}
-          className="w-full max-w-[700px] resize-y rounded-xl border border-[rgba(0,102,255,0.16)] bg-[rgba(10,14,39,0.72)] px-4 py-3 text-[15px] text-white outline-none transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#0066FF] focus:shadow-[0_0_20px_rgba(0,102,255,0.3)]"
+          className="w-full max-w-[700px] resize-y rounded-xl border border-[rgba(124,92,255,0.16)] bg-[rgba(10,14,39,0.72)] px-4 py-3 text-[15px] text-white outline-none transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#7C5CFF] focus:shadow-[0_0_20px_rgba(124,92,255,0.3)]"
           placeholder={
             product === "intelligence"
               ? "E.g., What's Apple's revenue model?"
@@ -108,7 +108,7 @@ export function NoroAi({
         </div>
       </form>
       {stream || result ? (
-        <div className="mt-5 rounded-xl border border-[rgba(0,102,255,0.12)] bg-[rgba(10,14,39,0.55)] p-4">
+        <div className="mt-5 rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="noro-chip noro-chip-confirmed">AI Intelligence</span>
             <span className="noro-chip noro-chip-active">Confidence high</span>

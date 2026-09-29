@@ -3,23 +3,20 @@ import { CTA_BLOCK } from "@/lib/marketing/pipeline-data";
 
 export default function CtaBlock() {
   return (
-    <section className="py-16 sm:py-24">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-8">
+    <section className="py-20 sm:py-28">
+      <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
         <div
-          className="noro-glass overflow-hidden rounded-2xl px-8 py-12 sm:px-12"
+          className="overflow-hidden rounded-2xl px-8 py-14 sm:px-14"
           style={{
             background:
-              "linear-gradient(135deg, rgba(0,102,255,0.16) 0%, rgba(17,22,41,0.95) 45%, rgba(0,217,255,0.08) 100%)",
-            boxShadow: "0 0 64px rgba(0,102,255,0.12)",
+              "linear-gradient(135deg, rgba(124,92,255,0.16) 0%, rgba(5,6,9,0.95) 48%, rgba(0,217,255,0.08) 100%)",
+            border: "1px solid rgba(124,92,255,0.2)",
+            boxShadow: "0 20px 80px rgba(0,0,0,0.4)",
           }}
         >
-          <h2 className="max-w-xl text-[2rem] font-semibold leading-[1.3] tracking-tight text-white sm:text-[2.5rem] sm:font-bold">
-            {CTA_BLOCK.title}
-          </h2>
-          <p className="mt-4 max-w-xl text-[1.125rem] leading-[1.6] text-[#A8AABC]">
-            {CTA_BLOCK.subtext}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <h2 className="noro-type-h1 max-w-xl">{CTA_BLOCK.title}</h2>
+          <p className="noro-type-body-l mt-4 max-w-xl">{CTA_BLOCK.subtext}</p>
+          <div className="mt-10 flex flex-wrap gap-4">
             <Link href="/verify" className="noro-btn noro-btn-primary">
               {CTA_BLOCK.primaryCta}
             </Link>

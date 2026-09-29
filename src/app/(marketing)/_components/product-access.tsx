@@ -9,8 +9,9 @@ const PRODUCTS = [
     href: "/verify",
     cta: "Verify a Company",
     icon: ShieldCheck,
-    from: "#00D97E",
-    to: "#00D9FF",
+    stat: "99.8%",
+    statLabel: "Peak confidence",
+    features: ["Official registries", "Per-field evidence", "Honest not-found"],
   },
   {
     id: "api",
@@ -19,8 +20,9 @@ const PRODUCTS = [
     href: "/data/docs",
     cta: "View Documentation",
     icon: Terminal,
-    from: "#0066FF",
-    to: "#00D9FF",
+    stat: "<2m",
+    statLabel: "First useful request",
+    features: ["Live endpoints", "Source attribution", "Usage visibility"],
   },
   {
     id: "intel",
@@ -29,8 +31,9 @@ const PRODUCTS = [
     href: "/data/intelligence",
     cta: "Try Intelligence",
     icon: Brain,
-    from: "#9D4EDD",
-    to: "#0066FF",
+    stat: "Graph",
+    statLabel: "Grounded answers",
+    features: ["Cited responses", "Watchlists", "Change alerts"],
   },
   {
     id: "leads",
@@ -39,43 +42,50 @@ const PRODUCTS = [
     href: "/data/leads",
     cta: "Generate Leads",
     icon: Target,
-    from: "#00D9FF",
-    to: "#9D4EDD",
+    stat: "ICP",
+    statLabel: "Evidence-backed match",
+    features: ["Qualification rigor", "Lists & pipeline", "Bulk export path"],
   },
 ] as const;
 
 export default function ProductAccess() {
   return (
-    <section className="py-16 sm:py-24" id="products">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-8">
-        <p className="noro-caption text-[#A8AABC]">Product family</p>
-        <h2 className="mt-3 max-w-3xl text-[2rem] font-semibold leading-[1.3] text-white sm:text-[2.5rem] sm:font-bold">
-          Four ways to use the same evidence.
-        </h2>
-        <div className="mt-10 grid justify-center gap-6 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="py-20 sm:py-28" id="products">
+      <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
+        <p className="noro-caption">Product family</p>
+        <h2 className="noro-type-h1 mt-4 max-w-3xl">Four ways to use the same evidence.</h2>
+        <p className="noro-type-body-l mt-4 max-w-2xl">
+          One intelligence graph. Verify, query, research, or qualify — without inventing rows.
+        </p>
+        <div className="mt-14 grid justify-center gap-8 sm:grid-cols-2 xl:grid-cols-4">
           {PRODUCTS.map((product) => {
             const Icon = product.icon;
             return (
               <Link
                 key={product.id}
                 href={product.href}
-                className="noro-card noro-card-hover group flex h-[320px] w-full max-w-[280px] flex-col justify-between p-6"
+                className="noro-card noro-card-hover group flex min-h-[340px] w-full max-w-[280px] flex-col p-6"
               >
                 <span
                   className="inline-flex h-12 w-12 items-center justify-center rounded-xl"
                   style={{
-                    background: `linear-gradient(135deg, ${product.from}, ${product.to})`,
-                    boxShadow: "0 0 20px rgba(0,102,255,0.25)",
+                    background: "linear-gradient(135deg, #7C5CFF, #00D9FF)",
+                    boxShadow: "0 0 24px rgba(124,92,255,0.25)",
                   }}
                   aria-hidden
                 >
-                  <Icon className="h-6 w-6 text-[#0A0E27]" strokeWidth={2.25} />
+                  <Icon className="h-6 w-6 text-[#050609]" strokeWidth={2.25} />
                 </span>
-                <div>
-                  <h3 className="text-[2rem] font-semibold leading-[1.3] text-white">{product.name}</h3>
-                  <p className="mt-2 text-[0.875rem] leading-[1.5] text-[#A8AABC]">{product.body}</p>
-                </div>
-                <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#00D9FF] group-hover:text-white">
+                <h3 className="noro-type-h3 mt-5">{product.name}</h3>
+                <p className="noro-type-body-s mt-2">{product.body}</p>
+                <p className="noro-type-stat mt-4 text-[2rem]">{product.stat}</p>
+                <p className="noro-caption mt-1">{product.statLabel}</p>
+                <ul className="mt-auto space-y-1.5 pt-4 text-[13px] text-[#A8AABC]">
+                  {product.features.map((f) => (
+                    <li key={f}>· {f}</li>
+                  ))}
+                </ul>
+                <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#7C5CFF] group-hover:text-[#00D9FF]">
                   {product.cta}
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </p>

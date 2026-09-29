@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { API_ENTRY, DATA_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
-import { NoroWordmark } from "./noro-logo";
 import { useNoroSessionOptional } from "@/components/noro-data/session";
 
 export default function NavBar() {
@@ -31,32 +30,33 @@ export default function NavBar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b backdrop-blur-xl transition-colors ${
-        scrolled ? "bg-[#111629]/92" : "bg-[#111629]/72"
+      className={`sticky top-0 z-50 border-b backdrop-blur-xl transition-[background,box-shadow] duration-300 ${
+        scrolled
+          ? "bg-[#0A0E1F]/92 shadow-[0_8px_32px_rgba(0,0,0,0.35)]"
+          : "bg-[#0A0E1F]/72"
       }`}
-      style={{ borderColor: "rgba(0,102,255,0.1)" }}
+      style={{ borderColor: "rgba(124,92,255,0.1)" }}
     >
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-6 sm:px-8">
-        <Link href="/" className="shrink-0 rounded-lg">
-          <NoroWordmark size={32} priority />
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-6 px-6 sm:px-10">
+        <Link
+          href="/"
+          className="shrink-0 text-[20px] font-bold tracking-[-0.03em] text-[#F8F9FB]"
+        >
+          NORO
         </Link>
 
         <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-12 lg:flex"
           aria-label="Primary"
         >
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href + link.label}
-              href={link.href}
-              className="text-[13px] font-medium text-[#A8AABC] transition-colors duration-[150ms] hover:text-white"
-            >
+            <a key={link.href + link.label} href={link.href} className="noro-nav-link">
               {link.label}
             </a>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-5 md:flex">
           <Link
             href={
               authed
@@ -67,18 +67,18 @@ export default function NavBar() {
                     : "/data"
                 : DATA_ENTRY
             }
-            className="noro-btn noro-btn-ghost text-[13px]"
+            className="noro-nav-link"
           >
             {authed ? (session?.snap?.account.email ?? "Workspace") : "Sign in"}
           </Link>
-          <Link href={authed ? "/data" : API_ENTRY} className="noro-btn noro-btn-primary text-[13px]">
-            {authed ? "Open NORO" : "Start Free Trial"}
+          <Link href={authed ? "/data" : API_ENTRY} className="noro-btn noro-btn-primary !min-h-10 px-4 text-[13px]">
+            {authed ? "Open NORO" : "Start Verification"}
           </Link>
         </div>
 
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-[10px] border border-[rgba(0,102,255,0.16)] p-2 text-white lg:hidden"
+          className="inline-flex items-center justify-center rounded-[10px] border border-[rgba(124,92,255,0.2)] p-2 text-[#F8F9FB] lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -90,7 +90,7 @@ export default function NavBar() {
 
       <div
         id="mobile-nav"
-        className={`overflow-hidden border-t border-[rgba(0,102,255,0.1)] bg-[#111629]/98 transition-[max-height,opacity] duration-300 lg:hidden ${
+        className={`overflow-hidden border-t border-[rgba(124,92,255,0.1)] bg-[#0A0E1F]/98 transition-[max-height,opacity] duration-300 lg:hidden ${
           open ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
@@ -99,26 +99,26 @@ export default function NavBar() {
             <a
               key={link.href + link.label}
               href={link.href}
-              className="rounded-[10px] px-3 py-2.5 text-sm text-[#A8AABC] hover:bg-[#16192B] hover:text-white"
+              className="rounded-[10px] px-3 py-2.5 text-sm font-light text-[#A8AABC] hover:bg-[#1A1D2E] hover:text-[#F8F9FB]"
               onClick={() => setOpen(false)}
             >
               {link.label}
             </a>
           ))}
-          <div className="mt-2 flex flex-col gap-2 border-t border-[rgba(0,102,255,0.1)] pt-3">
+          <div className="mt-2 flex flex-col gap-2 border-t border-[rgba(124,92,255,0.1)] pt-3">
             <Link
               href={authed ? "/data" : DATA_ENTRY}
-              className="rounded-[10px] px-3 py-2.5 text-sm text-[#A8AABC]"
+              className="rounded-[10px] px-3 py-2.5 text-sm font-light text-[#A8AABC]"
               onClick={() => setOpen(false)}
             >
               {authed ? "Open workspace" : "Sign in"}
             </Link>
             <Link
-              href={authed ? "/data" : API_ENTRY}
+              href={authed ? "/data" : "/verify"}
               className="noro-btn noro-btn-primary w-full"
               onClick={() => setOpen(false)}
             >
-              {authed ? "Continue" : "Start Free Trial"}
+              {authed ? "Continue" : "Start Verification"}
             </Link>
           </div>
         </nav>

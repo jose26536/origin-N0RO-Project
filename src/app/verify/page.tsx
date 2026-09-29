@@ -57,12 +57,12 @@ export default function VerifyLandingPage() {
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(ellipse 70% 45% at 50% -10%, rgba(0,102,255,0.18), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 20%, rgba(0,217,255,0.08), transparent 50%), linear-gradient(180deg, #0A0E27 0%, #111629 55%, #0A0E27 100%)",
+            "radial-gradient(ellipse 70% 45% at 50% -10%, rgba(124,92,255,0.18), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 20%, rgba(0,217,255,0.08), transparent 50%), linear-gradient(180deg, #0A0E1F 0%, #050609 55%, #0A0E1F 100%)",
         }}
       />
       <header
-        className="sticky top-0 z-40 border-b bg-[#111629]/88 backdrop-blur-xl"
-        style={{ borderColor: "rgba(0,102,255,0.1)" }}
+        className="sticky top-0 z-40 border-b bg-[#050609]/88 backdrop-blur-xl"
+        style={{ borderColor: "rgba(124,92,255,0.1)" }}
       >
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6 sm:px-8">
           <Link href="/" className="rounded-lg">
@@ -84,12 +84,14 @@ export default function VerifyLandingPage() {
 
       <main className="mx-auto w-full max-w-[1200px] px-6 pb-24 sm:px-8">
         <section className="pt-12 sm:pt-16">
-          <p className="noro-caption text-[#A8AABC]">NORO Verify</p>
-          <h1 className="mt-4 max-w-3xl text-[2.5rem] font-bold leading-[1.2] tracking-tight text-white sm:text-[3.5rem]">
-            Verified Company Intelligence
-            <span className="mt-1 block text-[#00D9FF]">With Evidence Attached</span>
+          <p className="noro-caption">NORO Verify</p>
+          <h1 className="noro-type-h1 mt-4 max-w-3xl">
+            Verify Any Company Instantly
+            <span className="mt-2 block bg-[linear-gradient(90deg,#F8F9FB,#7C5CFF,#00D9FF)] bg-clip-text text-transparent">
+              Official records, real-time verification
+            </span>
           </h1>
-          <p className="mt-5 max-w-2xl text-[1.125rem] leading-[1.6] text-[#A8AABC]">
+          <p className="noro-type-body-l mt-5 max-w-2xl">
             Give NORO a company name. Get back a verified profile with evidence — not a guess, not a
             scrape.
           </p>
@@ -106,7 +108,7 @@ export default function VerifyLandingPage() {
           </div>
         </section>
 
-        <section className="mt-20 grid gap-10 border-t border-[rgba(0,102,255,0.1)] pt-12 lg:grid-cols-2">
+        <section className="mt-20 grid gap-10 border-t border-[rgba(124,92,255,0.1)] pt-12 lg:grid-cols-2">
           <div>
             <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">How it works</h2>
             <ol className="mt-5 space-y-4 text-[#A8AABC]">
@@ -134,7 +136,7 @@ export default function VerifyLandingPage() {
           </div>
         </section>
 
-        <section id="sources" className="mt-16 border-t border-[rgba(0,102,255,0.1)] pt-12">
+        <section id="sources" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
           <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Sources in this product</h2>
           <p className="mt-3 max-w-3xl text-[#A8AABC]">
             Verify queries these registries directly. Other NORO Data sources exist in the broader
@@ -150,7 +152,7 @@ export default function VerifyLandingPage() {
           </ul>
         </section>
 
-        <section className="mt-16 border-t border-[rgba(0,102,255,0.1)] pt-12">
+        <section className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
           <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Who it is for</h2>
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {SEGMENTS.map((line) => (
@@ -161,7 +163,7 @@ export default function VerifyLandingPage() {
           </ul>
         </section>
 
-        <section id="pricing" className="mt-16 border-t border-[rgba(0,102,255,0.1)] pt-12">
+        <section id="pricing" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
           <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Pricing</h2>
           <p className="mt-2 text-[#A8AABC]">Two options. Nothing else.</p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -177,8 +179,8 @@ export default function VerifyLandingPage() {
             <div
               className="noro-card p-6"
               style={{
-                borderColor: "rgba(0,102,255,0.45)",
-                boxShadow: "0 0 24px rgba(0,102,255,0.2)",
+                borderColor: "rgba(124,92,255,0.45)",
+                boxShadow: "0 0 24px rgba(124,92,255,0.2)",
               }}
             >
               <p className="noro-caption text-[#00D9FF]">NORO Verify</p>
@@ -197,7 +199,7 @@ export default function VerifyLandingPage() {
           </div>
         </section>
 
-        <section id="faq" className="mt-16 border-t border-[rgba(0,102,255,0.1)] pt-12">
+        <section id="faq" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
           <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">FAQ</h2>
           <dl className="mt-6 space-y-6 text-[#A8AABC]">
             <div>
@@ -225,9 +227,9 @@ export default function VerifyLandingPage() {
         <section
           className="mt-16 rounded-2xl px-6 py-10 text-center"
           style={{
-            border: "1px solid rgba(0,102,255,0.25)",
+            border: "1px solid rgba(124,92,255,0.25)",
             background:
-              "linear-gradient(135deg, rgba(0,102,255,0.14), rgba(17,22,41,0.9) 55%, rgba(0,217,255,0.08))",
+              "linear-gradient(135deg, rgba(124,92,255,0.14), rgba(17,22,41,0.9) 55%, rgba(0,217,255,0.08))",
           }}
         >
           <p className="text-[2rem] font-semibold text-white">Verify a company in under a minute</p>
@@ -241,7 +243,7 @@ export default function VerifyLandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[rgba(0,102,255,0.1)] py-8 text-center text-xs text-[#6E7281]">
+      <footer className="border-t border-[rgba(124,92,255,0.1)] py-8 text-center text-xs text-[#6E7281]">
         NORO Verify · evidence over volume · <Link href="/">n0ro.com</Link>
       </footer>
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono, JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/components/noro-data/session";
 
@@ -13,16 +13,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
-  weight: "400",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["300", "400", "500", "600", "700", "800"],
 });
 
 const jetbrains = JetBrains_Mono({
@@ -32,9 +26,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NORO — AI-native company intelligence",
+  title: "NORO — Verified Intelligence Operating Core",
   description:
-    "AI-native company intelligence. One data graph. Three ways to use it: NORO API, NORO Leads, NORO Intelligence.",
+    "Enterprise-grade company intelligence with evidence attached. AI-powered insights grounded in official sources.",
 };
 
 export default function RootLayout({
@@ -45,9 +39,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${inter.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh bg-[#0A0E27] text-white">
+      <body className="min-h-dvh bg-[#0A0E1F] text-[#F8F9FB]">
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

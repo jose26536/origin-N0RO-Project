@@ -121,7 +121,7 @@ function StatusBadge({ status, large }: { status: string; large?: boolean }) {
 
 function SourcePill({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-[#A8AABC] ring-1 ring-[rgba(0,102,255,0.2)]">
+    <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-[#A8AABC] ring-1 ring-[rgba(124,92,255,0.2)]">
       <span aria-hidden className="text-[#00D9FF]">
         ●
       </span>
@@ -133,7 +133,7 @@ function SourcePill({ label }: { label: string }) {
 function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
   const empty = field.value === null || field.value === undefined || field.value === "";
   return (
-    <div className="grid gap-2 border-b border-[rgba(0,102,255,0.08)] py-3.5 last:border-0 sm:grid-cols-[minmax(0,11rem)_1fr]">
+    <div className="grid gap-2 border-b border-[rgba(124,92,255,0.08)] py-3.5 last:border-0 sm:grid-cols-[minmax(0,11rem)_1fr]">
       <div className="noro-caption text-[#6E7281]">{label}</div>
       <div className="min-w-0 space-y-2">
         <div className={`break-words ${empty ? "font-medium text-[#6E7281]" : "font-medium text-white"}`}>
@@ -174,7 +174,7 @@ function ProfileCard({
   const confidence = confidenceFromStatus(profile.verificationStatus);
   return (
     <article className="noro-card overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
-      <header className="space-y-3 border-b border-[rgba(0,102,255,0.1)] px-5 py-5 sm:px-6">
+      <header className="space-y-3 border-b border-[rgba(124,92,255,0.1)] px-5 py-5 sm:px-6">
         {caption ? <p className="noro-caption text-[#00D9FF]">{caption}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={profile.verificationStatus} large />
@@ -221,7 +221,7 @@ function ProfileCard({
         <FieldRow label="SEC CIK" field={profile.fields.secCik} />
         <FieldRow label="SEC ticker" field={profile.fields.secTicker} />
       </div>
-      <footer className="space-y-1 border-t border-[rgba(0,102,255,0.1)] px-5 py-4 text-sm text-[#A8AABC] sm:px-6">
+      <footer className="space-y-1 border-t border-[rgba(124,92,255,0.1)] px-5 py-4 text-sm text-[#A8AABC] sm:px-6">
         <p>{profile.disclaimer}</p>
         {requestId ? <p className="font-mono text-[11px] text-[#6E7281]">request-id {requestId}</p> : null}
       </footer>
@@ -340,7 +340,7 @@ export default function VerifyDemo({
         <div className="relative w-full max-w-[600px] flex-1">
           <Search
             className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-150 ${
-              focused ? "text-[#0066FF]" : "text-[#6E7281]"
+              focused ? "text-[#7C5CFF]" : "text-[#6E7281]"
             }`}
             aria-hidden
           />
@@ -480,7 +480,7 @@ export default function VerifyDemo({
               <li key={c.lei}>
                 <button
                   type="button"
-                  className="w-full rounded-xl border border-[rgba(0,102,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition duration-300 hover:border-[rgba(0,102,255,0.45)] hover:shadow-[0_0_20px_rgba(0,102,255,0.2)]"
+                  className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition duration-300 hover:border-[rgba(124,92,255,0.45)] hover:shadow-[0_0_20px_rgba(124,92,255,0.2)]"
                   onClick={() => run({ lei: c.lei, query })}
                 >
                   <div className="font-medium text-white">{c.legalName}</div>
@@ -509,7 +509,7 @@ export default function VerifyDemo({
                     <li key={c.lei}>
                       <button
                         type="button"
-                        className="w-full rounded-xl border border-[rgba(0,102,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition hover:border-[rgba(0,102,255,0.4)]"
+                        className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition hover:border-[rgba(124,92,255,0.4)]"
                         onClick={() => run({ lei: c.lei, query: query || profile.query })}
                       >
                         <div className="font-medium text-white">{c.legalName}</div>
@@ -535,7 +535,7 @@ export default function VerifyDemo({
       ) : null}
 
       {!pending && !hasSearched && !showExample ? (
-        <div className="rounded-2xl border border-dashed border-[rgba(0,102,255,0.2)] bg-[rgba(17,22,41,0.4)] px-5 py-16 text-center">
+        <div className="rounded-2xl border border-dashed border-[rgba(124,92,255,0.2)] bg-[rgba(17,22,41,0.4)] px-5 py-16 text-center">
           <p className="text-[2rem] font-semibold text-white">Enter a company name to verify</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-[#A8AABC]">
             Results show legal identity with source and retrieval date on every field — including honest

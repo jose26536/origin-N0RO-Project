@@ -376,12 +376,12 @@ function ApiQuickstart({
           </details>
         </div>
         <div>
-          <p className="noro-caption text-[#A8AABC]">NORO API</p>
-          <h1 className="mt-2 text-[2rem] font-semibold leading-[1.3] tracking-tight text-white">
-            Developer-Grade Intelligence API
+          <p className="noro-caption">NORO API</p>
+          <h1 className="noro-type-h1 mt-2 text-[2rem]">
+            Developer Intelligence API
           </h1>
-          <p className="mt-3 text-[1.125rem] leading-[1.6] text-[#A8AABC]">
-            Production-ready endpoints for company verification. Every response includes source
+          <p className="noro-type-body-l mt-3">
+            Production-ready endpoints for enterprise verification. Every response includes source
             attribution.
           </p>
           <ol className="mt-6 space-y-3 text-sm text-[#A8AABC]">

@@ -58,12 +58,11 @@ export const NAV_LINKS: NavLink[] = [
 
 export const HERO = {
   eyebrow: "NORO",
-  headlineBefore: "Verified Company Intelligence",
-  headlineAccent: "With Evidence Attached",
-  subtext:
-    "Enterprise-grade company verification, AI-powered insights, and qualified leads. Built for serious intelligence.",
-  primaryCta: "Start Free Trial",
-  secondaryCta: "See How It Works",
+  headlineBefore: "Verified Intelligence",
+  headlineAccent: "Operating Core",
+  subtext: "Enterprise-grade company intelligence with evidence attached.",
+  primaryCta: "Start Verification",
+  secondaryCta: "Explore Products",
   primaryHref: "/verify",
   secondaryHref: "#products",
 };
@@ -287,11 +286,11 @@ export const TRUSTED = {
 };
 
 export const CTA_BLOCK = {
-  title: "Start with a company you can defend.",
+  title: "Ready to trust your data?",
   subtext:
-    "The first Verify checks need no card. API, Intelligence, and Leads open from the same account. NORO Pay and NORO Card stay in private beta.",
-  primaryCta: "Start Free Trial",
-  secondaryCta: "See How It Works",
+    "Start with Verify — no card for the first checks. API, Intelligence, and Leads open from the same account.",
+  primaryCta: "Start Verification",
+  secondaryCta: "Explore Products",
 };
 
 export const DASHBOARD_MOCK = {

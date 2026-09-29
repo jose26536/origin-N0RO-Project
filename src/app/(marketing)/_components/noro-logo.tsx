@@ -42,7 +42,7 @@ export function NoroWordmark({
     <span className={`inline-flex items-center gap-2.5 bg-transparent ${className}`}>
       <NoroLogoMark size={size} />
       {showWord ? (
-        <span className="text-[15px] font-semibold tracking-tight text-white">
+        <span className="text-[15px] font-bold tracking-[-0.03em] text-[#F8F9FB]">
           NORO
         </span>
       ) : null}

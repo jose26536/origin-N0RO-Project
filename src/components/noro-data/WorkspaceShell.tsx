@@ -29,12 +29,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r bg-[var(--bg-primary)] transition-[width] duration-300 lg:flex",
           collapsed ? "w-20" : "w-[240px]",
         )}
-        style={{ borderColor: "rgba(0,102,255,0.08)" }}
+        style={{ borderColor: "rgba(124,92,255,0.08)" }}
       >
         <div className="flex h-16 items-center justify-between gap-2 px-4">
           <Link href={session?.snap ? "/data" : "/"} className="flex min-w-0 items-center">
             {collapsed ? (
-              <span className="noro-caption text-[#0066FF]">N</span>
+              <span className="noro-caption text-[#7C5CFF]">N</span>
             ) : (
               <NoroWordmark size={28} />
             )}
@@ -60,8 +60,8 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 className={ndCls(
                   "block rounded-[10px] border-l-2 px-3 py-2 text-[13px] font-medium transition-colors duration-150",
                   active
-                    ? "border-l-[#0066FF] bg-[rgba(0,102,255,0.12)] text-white"
-                    : "border-l-transparent text-[#A8AABC] hover:bg-[rgba(0,102,255,0.06)] hover:text-white",
+                    ? "border-l-[#7C5CFF] bg-[rgba(124,92,255,0.12)] text-white"
+                    : "border-l-transparent text-[#A8AABC] hover:bg-[rgba(124,92,255,0.06)] hover:text-white",
                   collapsed && "truncate px-2 text-center text-[11px]",
                 )}
               >
@@ -72,7 +72,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         </nav>
         <nav
           className="border-t px-3 py-3"
-          style={{ borderColor: "rgba(0,102,255,0.08)" }}
+          style={{ borderColor: "rgba(124,92,255,0.08)" }}
           aria-label="Account"
         >
           {SHARED_NAV.map((item) => (
@@ -99,13 +99,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header
           className="sticky top-0 z-40 border-b bg-[var(--bg-secondary)]/90 backdrop-blur"
-          style={{ borderColor: "rgba(0,102,255,0.1)" }}
+          style={{ borderColor: "rgba(124,92,255,0.1)" }}
         >
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3 lg:hidden">
               <button
                 type="button"
-                className="rounded-[10px] border border-[rgba(0,102,255,0.16)] p-2 text-white"
+                className="rounded-[10px] border border-[rgba(124,92,255,0.16)] p-2 text-white"
                 aria-label={open ? "Close navigation" : "Open navigation"}
                 onClick={() => setOpen((v) => !v)}
               >
@@ -135,7 +135,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           {open ? (
-            <div className="border-t border-[rgba(0,102,255,0.1)] px-3 py-3 lg:hidden">
+            <div className="border-t border-[rgba(124,92,255,0.1)] px-3 py-3 lg:hidden">
               <ProductSwitcher active={product} collapsed={false} />
               <nav className="mt-3 grid grid-cols-2 gap-1">
                 {nav.concat(SHARED_NAV).map((item) => (
@@ -143,7 +143,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-[10px] px-3 py-2 text-[13px] text-[#A8AABC] hover:bg-[rgba(0,102,255,0.08)]"
+                    className="rounded-[10px] px-3 py-2 text-[13px] text-[#A8AABC] hover:bg-[rgba(124,92,255,0.08)]"
                   >
                     {item.label}
                   </Link>
@@ -170,7 +170,7 @@ function ProductSwitcher({
   return (
     <div
       className={ndCls(
-        "mx-3 grid gap-1 rounded-xl border border-[rgba(0,102,255,0.12)] bg-[rgba(10,14,39,0.55)] p-1",
+        "mx-3 grid gap-1 rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] p-1",
         collapsed ? "grid-cols-1" : "grid-cols-2",
       )}
     >
@@ -192,7 +192,7 @@ function ProductSwitcher({
             className={ndCls(
               "rounded-[10px] px-1 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-150",
               isActiveProduct
-                ? "bg-[#0066FF] text-white shadow-[0_0_16px_rgba(0,102,255,0.35)]"
+                ? "bg-[#7C5CFF] text-white shadow-[0_0_16px_rgba(124,92,255,0.35)]"
                 : "text-[#A8AABC] hover:text-white",
             )}
           >
