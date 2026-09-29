@@ -8,8 +8,6 @@ import {
   VERIFY_PAID_CHECKS,
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
-import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
-
 const exampleProfile = exampleProfileJson as VerifiedProfile;
 
 export const metadata: Metadata = {
@@ -65,17 +63,20 @@ export default function VerifyLandingPage() {
         style={{ borderColor: "rgba(124,92,255,0.1)" }}
       >
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6 sm:px-8">
-          <Link href="/" className="rounded-lg">
-            <NoroWordmark size={32} priority />
+          <Link
+            href="/"
+            className="text-[20px] font-bold tracking-[-0.03em] text-[#F8F9FB]"
+          >
+            NORO
           </Link>
-          <nav className="flex items-center gap-3 text-sm text-[#A8AABC]">
-            <a href="#pricing" className="hover:text-white">
+          <nav className="flex items-center gap-6 text-sm font-light text-[#A8AABC]">
+            <a href="#pricing" className="noro-nav-link">
               Pricing
             </a>
-            <a href="#sources" className="hover:text-white">
+            <a href="#sources" className="noro-nav-link">
               Sources
             </a>
-            <a href="#verify-box" className="noro-btn noro-btn-primary text-[13px]">
+            <a href="#verify-box" className="noro-btn noro-btn-primary !min-h-10 text-[13px]">
               Verify a Company
             </a>
           </nav>

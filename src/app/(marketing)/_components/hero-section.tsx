@@ -52,8 +52,8 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-12 px-6 py-24 sm:px-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8 lg:px-16 lg:py-[100px]">
-        <motion.div className="max-w-[600px]" variants={container} initial="hidden" animate="show">
+      <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-10 px-6 py-20 sm:gap-12 sm:px-10 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8 lg:px-16 lg:py-[100px]">
+        <motion.div className="relative z-20 max-w-[600px]" variants={container} initial="hidden" animate="show">
           <motion.p variants={item} className="text-[15px] font-semibold tracking-[0.12em] text-[#F8F9FB]">
             {HERO.eyebrow}
           </motion.p>
@@ -84,16 +84,23 @@ export default function HeroSection() {
 
         <motion.div
           ref={stage}
-          className="relative mx-auto h-[280px] w-[280px] sm:h-[360px] sm:w-[360px] lg:h-[420px] lg:w-[420px]"
+          className="relative z-10 mx-auto mt-2 h-[220px] w-[220px] overflow-visible sm:mt-0 sm:h-[320px] sm:w-[320px] lg:h-[420px] lg:w-[420px]"
           style={{ y, scale }}
           initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: reduce ? 0.2 : 0.55, ease: [0.4, 0, 0.2, 1] }}
         >
           <HeroPlatform />
-          <HeroOrbit />
+          <div className="hidden sm:block">
+            <HeroOrbit />
+          </div>
+          {/* Simplified mobile rings — no orbiting labels */}
+          <div className="pointer-events-none absolute inset-0 sm:hidden" aria-hidden>
+            <div className="absolute inset-[18%] rounded-full border border-[rgba(124,92,255,0.28)]" />
+            <div className="absolute inset-[32%] rounded-full border border-[rgba(0,217,255,0.2)]" />
+          </div>
           <motion.div
-            className="absolute inset-[28%] z-10 flex items-center justify-center sm:inset-[26%]"
+            className="absolute inset-[24%] z-10 flex items-center justify-center sm:inset-[28%] lg:inset-[26%]"
             whileHover={reduce ? undefined : { scale: 1.04 }}
             style={{
               filter: "drop-shadow(0 20px 60px rgba(0,0,0,0.6)) drop-shadow(0 0 40px rgba(124,92,255,0.25))",
