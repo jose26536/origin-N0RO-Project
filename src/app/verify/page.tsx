@@ -11,7 +11,8 @@ import {
 import { VERIFY_PRODUCT } from "@/lib/noro-data/architecture";
 import { AskAiTrigger } from "@/components/noro-data/AskAiAssistant";
 import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
-import { NoroLogoMark } from "@/app/(marketing)/_components/noro-logo";
+import { ProductNavLinks } from "@/components/noro-data/ProductNavLinks";
+import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
 
 const exampleProfile = exampleProfileJson as VerifiedProfile;
 
@@ -67,18 +68,17 @@ export default function VerifyLandingPage() {
         className="sticky top-0 z-40 border-b bg-[#050609]/88 backdrop-blur-xl"
         style={{ borderColor: "rgba(124,92,255,0.1)" }}
       >
-        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6 sm:px-8">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <NoroLogoMark size={28} />
-            <span className="text-[20px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
+        <div className="mx-auto flex h-[4.25rem] w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
+          <Link href="/" className="shrink-0">
+            <NoroWordmark size={30} className="[&>span:last-child]:text-[18px]" />
           </Link>
-          <nav className="flex items-center gap-3 text-sm font-light text-[#A8AABC] sm:gap-5">
+          <div className="hidden lg:block">
+            <ProductNavLinks />
+          </div>
+          <nav className="flex items-center gap-2 text-sm sm:gap-3">
             <AskAiTrigger className="hidden sm:inline-flex" />
-            <AiNativeBadge size="sm" className="hidden md:inline-flex" />
-            <a href="#pricing" className="noro-nav-link">
-              Pricing
-            </a>
-            <a href="#sources" className="noro-nav-link">
+            <AiNativeBadge size="sm" className="hidden xl:inline-flex" />
+            <a href="#sources" className="hidden text-[13px] font-medium text-[#A8AABC] hover:text-white md:inline">
               Sources
             </a>
             <a href="#verify-box" className="noro-btn noro-btn-primary !min-h-10 text-[13px]">

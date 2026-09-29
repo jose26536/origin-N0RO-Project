@@ -27,11 +27,18 @@ const NAV = [
 export default function DataDocsIndex() {
   const live = publicLiveEndpoints();
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[200px_1fr]">
+    <div className="mx-auto grid max-w-6xl gap-10 px-1 py-2 sm:px-2 lg:grid-cols-[220px_1fr]">
       <aside className="hidden lg:block">
-        <nav className="sticky top-20 space-y-1 text-[13px]">
+        <nav className="noro-panel sticky top-24 space-y-1 rounded-2xl p-3 text-[13px]">
+          <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C0C4D4]">
+            On this page
+          </p>
           {NAV.map(([href, label]) => (
-            <a key={href} href={href} className="block rounded-md px-2 py-1 text-[#9b98a8] hover:text-white">
+            <a
+              key={href}
+              href={href}
+              className="block rounded-xl px-3 py-2 text-[#9b98a8] transition-colors hover:bg-[rgba(192,196,212,0.08)] hover:text-white"
+            >
               {label}
             </a>
           ))}
@@ -44,7 +51,7 @@ export default function DataDocsIndex() {
           subtitle={DOCS_PRODUCT.subtitle}
           accent={DOCS_PRODUCT.accent}
         />
-        <p className="-mt-4">
+        <p className="-mt-4 rounded-2xl border border-[rgba(192,196,212,0.14)] bg-[rgba(26,29,46,0.55)] px-5 py-4">
           Store-first data infrastructure. Acquire once, normalize, store, refresh once, serve many
           customers. One <code className="text-white">noro_</code> key.
         </p>

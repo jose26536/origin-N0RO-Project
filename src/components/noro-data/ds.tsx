@@ -38,7 +38,7 @@ export function DataPanel({
   return (
     <section
       className={ndCls(
-        "rounded-xl border border-[var(--noro-border)] bg-[var(--noro-surface)] p-4 sm:p-5",
+        "noro-panel rounded-2xl border border-[rgba(124,92,255,0.16)] bg-[rgba(26,29,46,0.72)] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.28)] sm:p-5",
         className,
       )}
     >
@@ -49,7 +49,7 @@ export function DataPanel({
               {kicker}
             </p>
           ) : null}
-          <h2 className="text-[15px] font-semibold text-white">{title}</h2>
+          <h2 className="text-[15px] font-semibold tracking-tight text-white">{title}</h2>
         </div>
         {action}
       </header>
@@ -228,8 +228,11 @@ export function EmptyState({
   actions?: Array<{ href: string; label: string; primary?: boolean }>;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-white/10 px-5 py-10 text-center">
-      <p className="text-[15px] font-semibold text-white">{title}</p>
+    <div className="noro-empty rounded-2xl border border-dashed border-[rgba(124,92,255,0.22)] bg-[rgba(10,14,31,0.55)] px-6 py-12 text-center">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[rgba(124,92,255,0.25)] bg-[rgba(124,92,255,0.08)]">
+        <span className="text-[13px] font-bold tracking-[0.12em] text-[#C0C4D4]">N</span>
+      </div>
+      <p className="text-[16px] font-semibold tracking-tight text-white">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#9b98a8]">{body}</p>
       {actions?.length ? (
         <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -238,7 +241,7 @@ export function EmptyState({
               key={action.href + action.label}
               href={action.href}
               className={ndCls(
-                "rounded-lg px-4 py-2 text-[13px] font-semibold",
+                "rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-colors",
                 action.primary
                   ? "bg-[var(--noro-accent)] text-white hover:bg-[var(--noro-accent-hover)]"
                   : "border border-white/12 text-white hover:bg-white/[0.04]",

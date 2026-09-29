@@ -51,8 +51,17 @@ export function AuthGate({
   return (
     <div className="mx-auto max-w-xl px-5 py-12">
       <div className="noro-dash-hero">
-        <div className="relative z-[1] flex items-center gap-3">
-          <NoroLogoMark size={40} />
+        <div className="relative z-[1] flex flex-wrap items-center gap-3">
+          <div
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border"
+            style={{
+              borderColor: `${spec?.accent ?? "#7C5CFF"}44`,
+              background: `linear-gradient(145deg, ${spec?.accent ?? "#7C5CFF"}22, rgba(5,6,9,0.92))`,
+            }}
+          >
+            <NoroLogoMark size={32} />
+          </div>
+          <span className="text-[16px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
           <AiNativeBadge />
         </div>
         <p className="noro-caption relative z-[1] mt-5" style={{ color: spec?.accent ?? "#7C5CFF" }}>

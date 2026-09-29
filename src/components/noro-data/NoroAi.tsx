@@ -75,11 +75,12 @@ export function NoroAi({
   }
 
   return (
-    <section className="noro-card p-4 sm:p-6">
+    <section className="noro-panel rounded-2xl p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <span className="noro-ai-orb" aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[12px] font-bold tracking-[-0.02em] text-[#F8F9FB]">NORO</p>
             <p className="noro-caption" style={{ color: spec.accent }}>
               {spec.name}
             </p>
