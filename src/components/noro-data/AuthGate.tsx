@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
+import { NoroLogoMark } from "@/app/(marketing)/_components/noro-logo";
+import { AiNativeBadge } from "./AiNativeBadge";
 import { NdButton, NdInput } from "./ui";
 import { useNoroSession } from "./session";
 
@@ -23,7 +25,11 @@ export function AuthGate({
   const [busy, setBusy] = useState(false);
 
   if (loading) {
-    return <p className="px-6 py-16 text-[13px] text-[#9b98a8]">Checking session…</p>;
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-6">
+        <div className="noro-spinner" aria-label="Loading" />
+      </div>
+    );
   }
   if (snap) return <>{children}</>;
 
@@ -43,41 +49,73 @@ export function AuthGate({
   }
 
   return (
-    <div className="mx-auto max-w-xl px-5 py-10">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--noro-accent)]">
-        {spec?.name ?? "NORO"}
-      </p>
-      <h1 className="mt-2 text-[1.85rem] font-black tracking-tight text-white sm:text-[2.15rem]">
-        {mode === "signup" ? "Create your NORO account" : "Welcome back"}
-      </h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-[#9b98a8]">
-        One identity for API, Leads and Intelligence. Same company graph. Session stays until you
-        sign out.
-      </p>
-      <p className="mt-2 text-[13px] text-[#6b7280]">
+    <div className="mx-auto max-w-xl px-5 py-12">
+      <div className="noro-dash-hero">
+        <div className="relative z-[1] flex flex-wrap items-center gap-3">
+          <div
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border"
+            style={{
+              borderColor: `${spec?.accent ?? "#7C5CFF"}44`,
+              background: `linear-gradient(145deg, ${spec?.accent ?? "#7C5CFF"}22, rgba(5,6,9,0.92))`,
+            }}
+          >
+            <NoroLogoMark size={32} />
+          </div>
+          <span className="text-[16px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
+          <AiNativeBadge />
+        </div>
+        <p className="noro-caption relative z-[1] mt-5" style={{ color: spec?.accent ?? "#7C5CFF" }}>
+          {spec?.name ?? "NORO"}
+        </p>
+        <h1 className="noro-type-h1 relative z-[1] mt-2 text-[1.85rem] sm:text-[2.15rem]">
+          {mode === "signup" ? "Enter the command center" : "Welcome back"}
+        </h1>
+        <p className="noro-type-body-l relative z-[1] mt-2 text-[0.95rem]">
+          {spec?.subtitle ??
+            "One identity for Verify, API, Intelligence, and Leads. Same evidence graph."}
+        </p>
+      </div>
+
+      <p className="mt-4 text-[13px] text-[#6E7281]">
         Or{" "}
-        <a href="/demo" className="text-[#c4b5fd] underline-offset-2 hover:underline">
+        <a href="/demo" className="text-[#7C5CFF] underline-offset-2 hover:underline">
           try the interactive DEMO
         </a>{" "}
         without an account.
       </p>
+
       <form
-        className="mt-6 rounded-2xl border border-white/10 bg-[#0e1118] p-5 sm:p-6"
+        className="noro-card mt-6 p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <div className="flex gap-3 text-[13px]">
-          <button type="button" className={mode === "signin" ? "text-white" : "text-[#6b7280]"} onClick={() => setMode("signin")}>
+        <div className="flex gap-4 text-[13px]">
+          <button
+            type="button"
+            className={mode === "signin" ? "font-semibold text-white" : "text-[#6E7281]"}
+            onClick={() => setMode("signin")}
+          >
             Sign in
           </button>
-          <button type="button" className={mode === "signup" ? "text-white" : "text-[#6b7280]"} onClick={() => setMode("signup")}>
+          <button
+            type="button"
+            className={mode === "signup" ? "font-semibold text-white" : "text-[#6E7281]"}
+            onClick={() => setMode("signup")}
+          >
             Create account
           </button>
         </div>
         <div className="mt-5 space-y-3">
-          <NdInput type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+          <NdInput
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
+          />
           <NdInput
             type="password"
             required
@@ -87,9 +125,9 @@ export function AuthGate({
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password (8+ characters)"
           />
-          {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+          {error ? <p className="text-sm text-[#ff5c7a]">{error}</p> : null}
           <NdButton type="submit" disabled={busy} className="w-full">
-            {mode === "signup" ? "Create account" : "Sign in"}
+            {mode === "signup" ? "Start free" : "Enter workspace"}
           </NdButton>
         </div>
       </form>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
+import { Geist, Geist_Mono, JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
+import { AskAiProvider } from "@/components/noro-data/AskAiAssistant";
+import { LaunchBeacon } from "@/components/noro-data/LaunchBeacon";
 import { SessionProvider } from "@/components/noro-data/session";
 
 const geistSans = Geist({
@@ -13,22 +15,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
-  weight: "400",
+  weight: ["300", "400", "500", "600", "700", "800"],
 });
 
-const inter = Inter({
-  variable: "--font-inter",
+const jetbrains = JetBrains_Mono({
+  variable: "--font-jetbrains",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "NORO — AI-native company intelligence",
+  title: "NORO — Verified Intelligence Operating Core",
   description:
-    "AI-native company intelligence. One data graph. Three ways to use it: NORO API, NORO Leads, NORO Intelligence.",
+    "Enterprise-grade company intelligence with evidence attached. AI-powered insights grounded in official sources.",
 };
 
 export default function RootLayout({
@@ -39,10 +41,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${inter.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh bg-[#05060a] text-stone-50">
-        <SessionProvider>{children}</SessionProvider>
+      <body className="min-h-dvh bg-[#0A0E1F] text-[#F8F9FB]">
+        <SessionProvider>
+          <AskAiProvider>
+            <LaunchBeacon />
+            {children}
+          </AskAiProvider>
+        </SessionProvider>
       </body>
     </html>
   );

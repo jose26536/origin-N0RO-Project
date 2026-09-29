@@ -5,16 +5,21 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
-import { CREDIT_PACKS } from "@/lib/noro-data/policy";
-import { INTELLIGENCE_PLANS, LEADS_VALUE_PRICES_USD } from "@/lib/noro-data/products";
+import {
+  NORO_SUBSCRIPTIONS,
+  NORO_TRIAL,
+  trialThenPriceLine,
+} from "@/lib/noro-data/commercial-catalog";
 import { aiAssistedSequenceDraft, PIPELINE_COLUMNS, type CampaignRecord, type SequenceStep } from "@/lib/noro-data/gtm";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { AuthGate } from "./AuthGate";
+import { FeedbackPrompt } from "./FeedbackPrompt";
 import { NoroAi, type AiResult } from "./NoroAi";
 import { CompanyProfile, type CompanyDetail } from "./CompanyProfile";
 import { PlaygroundPanel } from "./PlaygroundPanel";
 import { useNoroSession } from "./session";
 import { DataPanel, EmptyState } from "./ds";
+import { DashboardHero } from "./DashboardHero";
 import { NdButton, NdCode, NdInput } from "./ui";
 
 function tabOf(product: NoroProductId, raw: string | null) {
@@ -62,6 +67,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [acted, setActed] = useState(false);
 
   useEffect(() => {
     if (product !== "leads") return;
@@ -98,6 +104,17 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       setError(String(json.error ?? "Ask failed"));
       return null;
     }
+    setActed(true);
+    void fetch("/api/noro-data/launch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "event",
+        kind: "first_action",
+        product,
+        accountRef: snap?.account.email ?? null,
+      }),
+    }).catch(() => undefined);
     return (json.result as AiResult) ?? null;
   }
 
@@ -133,8 +150,14 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
-      {error ? <p className="mb-4 text-[13px] text-rose-300">{error}</p> : null}
+    <main className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6">
+      <DashboardHero
+        product={spec.name}
+        title={spec.title}
+        subtitle={spec.subtitle}
+        accent={spec.accent}
+      />
+      {error ? <p className="mb-4 text-[13px] text-[#ff5c7a]">{error}</p> : null}
 
       {product === "api" && tab === "overview" ? (
         <ApiQuickstart sample={sample} onAsk={ask} busy={busy} onApi={(hit) => router.push(`/data/api?tab=playground&q=${encodeURIComponent(hit.domain ?? hit.name)}`)} />
@@ -310,6 +333,11 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       <p className="mt-10 text-[12px] text-[#6b7280]">{spec.value}</p>
+      <FeedbackPrompt
+        product={product}
+        ready={acted}
+        accountRef={snap?.account.email ?? null}
+      />
     </main>
   );
 }
@@ -325,27 +353,90 @@ function ApiQuickstart({
   busy?: boolean;
   onApi: (hit: { id: string; name: string; domain: string | null }) => void;
 }) {
-  const curl = `curl -sS https://n0ro.com/api/v1/noro-data/companies/search \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"q":"OpenAI"}'`;
+  const curl = `curl -X POST https://api.noro.com/verify \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"company":"Apple Inc."}'`;
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO API</p>
-        <h1 className="mt-2 text-[2rem] font-black tracking-tight text-white">First useful request in under two minutes.</h1>
-        <p className="mt-2 max-w-2xl text-[14px] text-[#9b98a8]">
-          One key. Company search, profiles, history and signals. Playground runs against your session.
-        </p>
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="noro-code">
+          <p className="noro-caption mb-3 text-[#6E7281]">Request example</p>
+          <pre className="whitespace-pre-wrap">
+            <span className="tok-key">$</span> curl -X POST{"\n"}
+            {"  "}
+            <span className="tok-str">https://api.noro.com/verify</span> \{`\n`}
+            {"  "}-H <span className="tok-str">&quot;Authorization: Bearer {sample}&quot;</span> \{`\n`}
+            {"  "}-d <span className="tok-str">&apos;{`{"company":"Apple Inc."}`}&apos;</span>
+          </pre>
+          <p className="noro-caption mb-2 mt-6 text-[#6E7281]">Response</p>
+          <pre className="whitespace-pre-wrap">
+            <span className="tok-pun">{"{"}</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;status&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-str">&quot;official&quot;</span>
+            <span className="tok-pun">,</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;confidence&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-num">0.998</span>
+            <span className="tok-pun">,</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;sources&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-pun">[</span>
+            <span className="tok-str">&quot;sec&quot;</span>
+            <span className="tok-pun">,</span> <span className="tok-str">&quot;state&quot;</span>
+            <span className="tok-pun">]</span>
+            <span className="tok-pun">,</span>
+            {"\n"}
+            {"  "}
+            <span className="tok-key">&quot;last_verified&quot;</span>
+            <span className="tok-pun">:</span> <span className="tok-str">&quot;2024-01-15&quot;</span>
+            {"\n"}
+            <span className="tok-pun">{"}"}</span>
+          </pre>
+          <p className="mt-4 text-[12px] text-[#6E7281]">
+            Live path uses <span className="font-mono text-[#A8AABC]">/api/v1/noro-data/…</span> on n0ro.com.
+          </p>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-[12px] text-[#00D9FF]">Show live curl</summary>
+            <NdCode className="mt-2">{curl}</NdCode>
+          </details>
+        </div>
+        <div className="flex flex-col justify-center">
+          <ol className="space-y-4 text-sm text-[#D4D7E3]">
+            <li>
+              <span className="font-mono text-[#2E7FFF]">01</span>
+              <span className="ml-2 font-semibold text-white">Issue a key</span>
+              <p className="mt-1 text-[#A8AABC]">Mint a secret once. Keep it server-side.</p>
+            </li>
+            <li>
+              <span className="font-mono text-[#2E7FFF]">02</span>
+              <span className="ml-2 font-semibold text-white">Call an endpoint</span>
+              <p className="mt-1 text-[#A8AABC]">Company search, profiles, signals — same graph.</p>
+            </li>
+            <li>
+              <span className="font-mono text-[#2E7FFF]">03</span>
+              <span className="ml-2 font-semibold text-white">Inspect provenance</span>
+              <p className="mt-1 text-[#A8AABC]">Every response carries source attribution.</p>
+            </li>
+          </ol>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/data/docs" className="noro-btn noro-btn-primary">
+              Open Docs →
+            </Link>
+            <Link href="/data/api?tab=playground" className="noro-btn noro-btn-secondary">
+              Playground
+            </Link>
+          </div>
+        </div>
       </div>
       <DataPanel title="Your API key" kicker="Keep secret">
         <NdCode>{sample}</NdCode>
         {sample === "noro_YOUR_KEY" ? (
-          <p className="mt-2 text-[12px] text-[#9b98a8]">Issue a key in API keys. The plaintext secret is shown once.</p>
+          <p className="mt-2 text-[12px] text-[#A8AABC]">
+            Issue a key in API keys. The plaintext secret is shown once.
+          </p>
         ) : null}
-      </DataPanel>
-      <DataPanel title="Example" kicker="companies.search">
-        <NdCode>{curl}</NdCode>
-        <Link href="/data/api?tab=playground" className="mt-3 inline-block text-[13px] text-[#c4b5fd]">
-          Open playground →
-        </Link>
       </DataPanel>
       <NoroAi product="api" busy={busy} onAsk={onAsk} onApi={onApi} />
     </div>
@@ -751,90 +842,44 @@ function IntelResource({ tab }: { tab: string }) {
 
 export function BillingBoard() {
   const { snap } = useNoroSession();
-  const [interval, setInterval] = useState<"month" | "year">("month");
   const billing = snap?.billing;
+  const credits = snap?.account.creditBalance;
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-[1.8rem] font-black text-white">Plan and usage</h1>
         <p className="mt-2 text-[14px] text-[#9b98a8]">
-          Prices below are the current configured TEST list prices. They are not silently replaced.
+          Live Stripe subscription prices. {NORO_TRIAL.disclosure}.
           {billing?.notice ? ` ${billing.notice}` : ""}
         </p>
       </div>
-      <DataPanel title="Current plan" kicker={snap?.account.planLabel ?? "Developer"}>
+      <DataPanel title="Current account" kicker={snap?.account.planLabel ?? "No plan loaded"}>
         <p className="text-[13px] text-[#c4c2d0]">
-          Credits remaining {snap?.account.creditBalance.toLocaleString()} · Intelligence {snap?.intelligence?.planId ?? "trial"}
+          {credits == null
+            ? "Billing data unavailable"
+            : credits === 0
+              ? "No usage yet · 0 credits remaining"
+              : `${credits.toLocaleString()} credits remaining`}
+          {" · "}
+          Intelligence plan: {snap?.intelligence?.planId ?? "Billing data unavailable"}
         </p>
         <p className="mt-2 text-[12px] text-[#6b7280]">
-          Usage vs allowance is remaining prepaid credits. Invoices, payment-method changes and cancellation
-          are not a separate NORO portal — they exist only inside Stripe TEST checkout when configured.
+          Invoices, payment methods, and cancellation are managed in Stripe Checkout for the active
+          subscription. NORO does not invent MRR, fake invoices, or placeholder usage.
         </p>
       </DataPanel>
-      <div className="flex gap-2">
-        <NdButton variant={interval === "month" ? "primary" : "secondary"} onClick={() => setInterval("month")}>
-          Monthly
-        </NdButton>
-        <NdButton variant={interval === "year" ? "primary" : "secondary"} onClick={() => setInterval("year")}>
-          Annual
-        </NdButton>
-      </div>
-      {interval === "year" ? (
-        <p className="text-[12px] text-[#9b98a8]">
-          Annual is presentation-only. Stripe checkout for Intelligence remains monthly TEST. No invented annual discount.
-        </p>
-      ) : null}
-      <div className="grid gap-3 lg:grid-cols-3">
-        <DataPanel title="NORO API" kicker="Prepaid credits">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-            {CREDIT_PACKS.map((p) => (
-              <li key={p.id} className="flex justify-between">
-                <span>{p.credits.toLocaleString()} requests/credits</span>
-                <span>${p.priceUsd}</span>
-              </li>
-            ))}
-          </ul>
-          <NdButton
-            className="mt-4"
-            disabled={!billing?.configured || interval === "year"}
-            onClick={async () => {
-              const res = await fetch("/api/noro-data/billing/checkout", {
-                method: "POST",
-                credentials: "include",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ packId: "pack_10k" }),
-              });
-              const json = (await res.json()) as { ok?: boolean; url?: string };
-              if (json.url) window.location.href = json.url;
-            }}
-          >
-            {interval === "year"
-              ? "Annual checkout unavailable"
-              : billing?.configured
-                ? "Checkout TEST pack"
-                : "Checkout unavailable"}
-          </NdButton>
-        </DataPanel>
-        <DataPanel title="NORO Leads" kicker="Usage">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-            <li>Company discovery from ${LEADS_VALUE_PRICES_USD.company_discovery}</li>
-            <li>Person discovery from ${LEADS_VALUE_PRICES_USD.person_discovery}</li>
-            <li>Verified contact enrichment from ${LEADS_VALUE_PRICES_USD.contact_enrichment}</li>
-            <li>Email sends: not included until a sender is connected</li>
-          </ul>
-        </DataPanel>
-        <DataPanel title="NORO Intelligence" kicker="Subscription TEST">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-            {INTELLIGENCE_PLANS.map((p) => (
-              <li key={p.id} className="flex justify-between">
-                <span>
-                  {p.name} · {p.watchlists} watchlists
-                </span>
-                <span>{p.monthlyUsd == null ? "Custom" : `$${interval === "year" ? p.monthlyUsd * 12 : p.monthlyUsd}`}</span>
-              </li>
-            ))}
-          </ul>
-        </DataPanel>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {NORO_SUBSCRIPTIONS.map((product) => (
+          <DataPanel key={product.id} title={`NORO ${product.name}`} kicker={`$${product.monthlyUsd}/month`}>
+            <p className="text-[12px] leading-relaxed text-[#c4c2d0]">
+              {trialThenPriceLine(product.monthlyUsd)}
+            </p>
+            <p className="mt-3 text-[12px] text-[#6b7280]">{product.tagline}</p>
+            <Link href={product.href} className="noro-btn noro-btn-secondary mt-4 !min-h-10 w-full text-[12px]">
+              {NORO_TRIAL.cta}
+            </Link>
+          </DataPanel>
+        ))}
       </div>
     </div>
   );

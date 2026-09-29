@@ -1,88 +1,79 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { CREDIT_PACKS } from "@/lib/noro-data/policy";
-import { INTELLIGENCE_PLANS, LEADS_VALUE_PRICES_USD } from "@/lib/noro-data/products";
+import { Check } from "lucide-react";
+import {
+  NORO_SUBSCRIPTIONS,
+  NORO_TRIAL,
+  trialThenPriceLine,
+} from "@/lib/noro-data/commercial-catalog";
 
 export default function PricingSection() {
-  const [interval, setInterval] = useState<"month" | "year">("month");
   return (
-    <section className="py-16 sm:py-20" id="pricing">
-      <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#a855f7]">Pricing</p>
-        <h2 className="mt-3 text-[2rem] font-extrabold tracking-tight text-white sm:text-[2.75rem]">
-          Pay for the product you use.
-        </h2>
-        <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#9b98a8]">
-          These are the current configured TEST list prices. Checkout, where enabled, is Stripe TEST
-          mode and monthly only. Annual is presentation-only until a yearly Stripe price exists — the
-          Annual toggle does not start checkout.
+    <section className="py-20 sm:py-28" id="pricing">
+      <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
+        <p className="noro-caption">Pricing</p>
+        <h2 className="noro-type-h1 mt-4">Simple, transparent pricing</h2>
+        <p className="noro-type-body-l mt-4 max-w-2xl">
+          Live Stripe subscription prices. {NORO_TRIAL.disclosure}.
         </p>
-        <div className="mt-6 flex gap-2">
-          <button
-            type="button"
-            onClick={() => setInterval("month")}
-            className={`rounded-full px-4 py-2 text-[13px] font-semibold ${interval === "month" ? "bg-white text-black" : "border border-white/15 text-white"}`}
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            onClick={() => setInterval("year")}
-            className={`rounded-full px-4 py-2 text-[13px] font-semibold ${interval === "year" ? "bg-white text-black" : "border border-white/15 text-white"}`}
-          >
-            Annual
-          </button>
+
+        <div className="mt-12 grid justify-center gap-8 sm:grid-cols-2 xl:grid-cols-4">
+          {NORO_SUBSCRIPTIONS.map((product) => (
+            <article
+              key={product.id}
+              className={`noro-card relative flex h-full min-h-[400px] w-full max-w-[300px] flex-col p-7 ${
+                product.popular
+                  ? "border-[rgba(124,92,255,0.55)] shadow-[0_0_40px_rgba(124,92,255,0.18)] xl:scale-[1.03]"
+                  : ""
+              }`}
+            >
+              {product.popular ? (
+                <span className="noro-chip noro-chip-confirmed absolute -top-3 right-4">
+                  Most popular
+                </span>
+              ) : null}
+              <h3 className="noro-type-h3" style={{ color: product.accent }}>
+                {product.name}
+              </h3>
+              <p className="noro-type-body-s mt-2">{product.tagline}</p>
+              <div className="mt-6">
+                <p className="noro-type-stat text-[2.5rem]">
+                  ${product.monthlyUsd}
+                  <span className="ml-1 text-sm font-normal text-[#6E7281]">/month</span>
+                </p>
+                <p className="mt-3 text-xs leading-relaxed text-[#A8AABC]">
+                  {trialThenPriceLine(product.monthlyUsd)}
+                </p>
+              </div>
+              <Link href={product.href} className="noro-btn noro-btn-primary mt-7 w-full">
+                {NORO_TRIAL.cta}
+              </Link>
+              <ul className="mt-7 space-y-2.5 text-sm text-[#D4D7E3]">
+                {product.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#00C853]" aria-hidden />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
         </div>
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
-          <article className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a855f7]">NORO API</p>
-            <p className="mt-3 text-[18px] font-semibold text-white">Prepaid credits</p>
-            <ul className="mt-4 space-y-2 text-[14px] text-[#c4c2d0]">
-              {CREDIT_PACKS.map((p) => (
-                <li key={p.id} className="flex justify-between">
-                  <span>{p.credits.toLocaleString()} credits</span>
-                  <span>${p.priceUsd}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-[12px] text-[#6b7280]">Included: API requests against live endpoints. Usage limit = remaining credits. Overage: buy another TEST pack.</p>
-          </article>
-          <article className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a855f7]">NORO Leads</p>
-            <p className="mt-3 text-[18px] font-semibold text-white">Find, then converse</p>
-            <ul className="mt-4 space-y-2 text-[14px] text-[#c4c2d0]">
-              <li>Lead searches from ${LEADS_VALUE_PRICES_USD.company_discovery}</li>
-              <li>Enrichments from ${LEADS_VALUE_PRICES_USD.company_profile}</li>
-              <li>Verified contacts from ${LEADS_VALUE_PRICES_USD.contact_enrichment}</li>
-              <li>Email sends: not billed until a sender is connected</li>
-            </ul>
-            <p className="mt-4 text-[12px] text-[#6b7280]">Connected senders and mailbox are not live in this revision.</p>
-          </article>
-          <article className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a855f7]">NORO Intelligence</p>
-            <p className="mt-3 text-[18px] font-semibold text-white">Research subscription</p>
-            <ul className="mt-4 space-y-2 text-[14px] text-[#c4c2d0]">
-              {INTELLIGENCE_PLANS.map((p) => (
-                <li key={p.id} className="flex justify-between gap-3">
-                  <span>
-                    {p.name} · {p.watchlists} watchlists
-                  </span>
-                  <span>
-                    {p.monthlyUsd == null
-                      ? "Custom"
-                      : `$${interval === "year" ? p.monthlyUsd * 12 : p.monthlyUsd}`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-[12px] text-[#6b7280]">Seats: single-account today. AI usage draws the same prepaid credits. TEST checkout is monthly only.</p>
-          </article>
+
+        <div className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-[#6E7281]">
+          <span>$0 today</span>
+          <span aria-hidden>·</span>
+          <span>2-day free trial</span>
+          <span aria-hidden>·</span>
+          <span>Card required</span>
+          <span aria-hidden>·</span>
+          <span>Then monthly unless canceled</span>
+          <span aria-hidden>·</span>
+          <Link href="/data/billing" className="text-[#7C5CFF] hover:text-[#00D9FF]">
+            Open billing →
+          </Link>
         </div>
-        <Link href="/data/billing" className="mt-8 inline-flex text-[14px] font-semibold text-[#c4b5fd]">
-          Open billing →
-        </Link>
       </div>
     </section>
   );

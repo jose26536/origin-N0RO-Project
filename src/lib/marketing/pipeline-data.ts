@@ -50,25 +50,22 @@ export const DEMO_HREF = "/demo";
 
 export const NAV_LINKS: NavLink[] = [
   { href: "/verify", label: "Verify" },
-  { href: "/demo", label: "Demo" },
   { href: "/data/api", label: "API" },
-  { href: "/data/leads", label: "Leads" },
   { href: "/data/intelligence", label: "Intelligence" },
+  { href: "/data/leads", label: "Leads" },
+  { href: "/data/docs", label: "Docs" },
   { href: "/#pricing", label: "Pricing" },
-  { href: "/#noro-pay", label: "NORO Pay" },
-  { href: "/#noro-card", label: "NORO Card" },
 ];
 
 export const HERO = {
   eyebrow: "NORO",
-  headlineBefore: "Evidence-backed company identity, live.",
-  headlineAccent: "NORO Verify is available now.",
-  subtext:
-    "AVAILABLE NOW: NORO Verify — free 3 company checks, $39/mo for 50. Type a name, get GLEIF + SEC evidence per field. NORO Data API / Leads / Intelligence remain on /data.",
-  primaryCta: "Try NORO Verify",
-  secondaryCta: "Data console",
+  headlineBefore: "Verified Intelligence",
+  headlineAccent: "Operating Core",
+  subtext: "Enterprise-grade company intelligence with evidence attached.",
+  primaryCta: "Start Verification",
+  secondaryCta: "Explore Products",
   primaryHref: "/verify",
-  secondaryHref: "/data",
+  secondaryHref: "#products",
 };
 
 export const HERO_STATS: HeroStat[] = [
@@ -78,10 +75,11 @@ export const HERO_STATS: HeroStat[] = [
   { id: "security", label: "Enterprise Grade Security", icon: "security" },
 ];
 
+/** Real product concepts only — never fake traction metrics. */
 export const HERO_FLOAT_CARDS = {
-  sprint: { label: "Sprint Progress", value: "12 / 42", progress: 29 },
-  workers: { label: "AI Workers", value: "5 Active", extra: "+2" },
-  readiness: { label: "Production Readiness", value: "98%", progress: 98 },
+  verify: { label: "Verify", value: "Official registries", body: "Evidence on every field" },
+  api: { label: "API", value: "Developer intelligence", body: "Provenance on every response" },
+  intelligence: { label: "Intelligence", value: "AI research command", body: "Grounded answers only" },
 };
 
 export const PIPELINE_SECTION = {
@@ -290,11 +288,11 @@ export const TRUSTED = {
 };
 
 export const CTA_BLOCK = {
-  title: "NORO Data is live. Pay and Card are next.",
+  title: "Ready to trust your data?",
   subtext:
-    "Start with the interactive DEMO, then create an account for NORO API, Leads, or Intelligence. NORO Pay and NORO Card remain private beta — not live money or issuing.",
-  primaryCta: "Try interactive demo",
-  secondaryCta: "Start free",
+    "Start with Verify — no card for the first checks. API, Intelligence, and Leads open from the same account.",
+  primaryCta: "Start Verification",
+  secondaryCta: "Explore Products",
 };
 
 export const DASHBOARD_MOCK = {
@@ -318,16 +316,18 @@ export const DASHBOARD_MOCK = {
 };
 
 export const FOOTER = {
-  blurb: "The AI-native global data network — companies, markets, signals, one API key.",
+  blurb:
+    "Verified company intelligence with evidence attached. Official sources, confidence you can inspect, and qualified prospects.",
   copyright: "© 2026 NORO",
   columns: [
     {
       title: "Product",
       links: [
-        { href: "/data", label: "NORO Data" },
-        { href: "/data/api", label: "NORO API" },
-        { href: "/data/leads", label: "NORO Leads" },
-        { href: "/data/intelligence", label: "NORO Intelligence" },
+        { href: "/verify", label: "Verify" },
+        { href: "/data/api", label: "API" },
+        { href: "/data/intelligence", label: "Intelligence" },
+        { href: "/data/leads", label: "Leads" },
+        { href: "/data/docs", label: "Docs" },
       ],
     },
     {

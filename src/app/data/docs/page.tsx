@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { ApiExample } from "@/components/noro-data/ApiExample";
+import { DashboardHero } from "@/components/noro-data/DashboardHero";
+import { DOCS_PRODUCT } from "@/lib/noro-data/architecture";
 import { NdCode } from "@/components/noro-data/ui";
 
 export const metadata = {
-  title: "NORO Data docs",
-  description: "Quickstart, authentication, credits, origins, and endpoint reference.",
+  title: "Docs — NORO Platform Documentation",
+  description: "Authentication, endpoints, credits, and provenance — written for production.",
 };
 
 const NAV = [
@@ -25,25 +27,34 @@ const NAV = [
 export default function DataDocsIndex() {
   const live = publicLiveEndpoints();
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[200px_1fr]">
+    <div className="mx-auto grid max-w-6xl gap-10 px-1 py-2 sm:px-2 lg:grid-cols-[220px_1fr]">
       <aside className="hidden lg:block">
-        <nav className="sticky top-20 space-y-1 text-[13px]">
+        <nav className="noro-panel sticky top-24 space-y-1 rounded-2xl p-3 text-[13px]">
+          <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C0C4D4]">
+            On this page
+          </p>
           {NAV.map(([href, label]) => (
-            <a key={href} href={href} className="block rounded-md px-2 py-1 text-[#9b98a8] hover:text-white">
+            <a
+              key={href}
+              href={href}
+              className="block rounded-xl px-3 py-2 text-[#9b98a8] transition-colors hover:bg-[rgba(192,196,212,0.08)] hover:text-white"
+            >
               {label}
             </a>
           ))}
         </nav>
       </aside>
-      <article className="max-w-3xl space-y-12 text-[14px] leading-relaxed text-[#9b98a8]">
-        <header>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">Documentation</p>
-          <h1 className="mt-2 font-display text-4xl text-white">NORO Data API</h1>
-          <p className="mt-3">
-            Store-first data infrastructure. Acquire once, normalize, store, refresh once,
-            serve many customers. One <code className="text-white">noro_</code> key.
-          </p>
-        </header>
+      <article className="max-w-3xl space-y-12 text-[14px] leading-relaxed text-[#A8AABC]">
+        <DashboardHero
+          product={DOCS_PRODUCT.name}
+          title={DOCS_PRODUCT.title}
+          subtitle={DOCS_PRODUCT.subtitle}
+          accent={DOCS_PRODUCT.accent}
+        />
+        <p className="-mt-4 rounded-2xl border border-[rgba(192,196,212,0.14)] bg-[rgba(26,29,46,0.55)] px-5 py-4">
+          Store-first data infrastructure. Acquire once, normalize, store, refresh once, serve many
+          customers. One <code className="text-white">noro_</code> key.
+        </p>
 
         <section id="quickstart">
           <h2 className="font-display text-2xl text-white">Quickstart</h2>
@@ -83,10 +94,10 @@ export default function DataDocsIndex() {
         <section id="credits">
           <h2 className="font-display text-2xl text-white">Credits</h2>
           <p>
-            500 developer credits on signup. Successful calls debit credits, including
-            STORE_HIT. Failed upstream calls are not charged. Prepaid packs: 10k / $9,
-            100k / $49, 1M / $299. No subscription. Unused credits are not refunded.
-            Checkout is Stripe TEST until live billing is enabled.
+            Successful calls debit account credits, including STORE_HIT. Failed upstream
+            calls are not charged. Public NORO API subscription is $59/month (live Stripe)
+            with a 2-day free trial, card required, then monthly unless canceled. Unused
+            prepaid credits are not refunded.
           </p>
         </section>
 

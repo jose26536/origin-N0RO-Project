@@ -3,8 +3,8 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "NORO Intelligence",
-  description: "Ask, research and monitor companies and markets.",
+  title: "Intelligence — AI Research Command",
+  description: "Ask the graph. Grounded answers with sources — never invented rows.",
 };
 
 export default function IntelligencePage() {
