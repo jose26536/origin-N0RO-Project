@@ -44,6 +44,16 @@ export function AuthGate({
       setError(String(json.error ?? "Could not authenticate"));
       return;
     }
+    void fetch("/api/noro-data/launch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "event",
+        kind: "sign_in",
+        product: product ?? "workspace",
+        accountRef: email,
+      }),
+    }).catch(() => undefined);
     router.refresh();
     if (product) router.push(PRODUCT_ROUTE_MAP[product].href);
   }
