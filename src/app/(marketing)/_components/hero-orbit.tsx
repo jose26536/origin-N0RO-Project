@@ -64,7 +64,9 @@ export default function HeroOrbit() {
             key={word.label}
             className="absolute left-1/2 top-1/2"
             style={{
-              transform: `rotate(${word.angle}deg) translateY(calc(-50% - 168px))`,
+              // Place on ring, then undo the placement angle so the label starts upright;
+              // noro-orbit-mid-counter cancels the parent's continuous spin.
+              transform: `rotate(${word.angle}deg) translateY(-168px) rotate(-${word.angle}deg)`,
             }}
           >
             <span
