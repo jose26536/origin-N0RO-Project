@@ -1,3 +1,4 @@
+import { observeBehavior } from "@/lib/noro-data/behavior-request";
 import { launchUsage, consumeLaunchQuota } from "@/lib/noro-data/launch-quota";
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
@@ -86,6 +87,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const response = await postVerify(request);
+  if (response.ok) {
+    const data = await response.clone().json().catch(() => ({}));
+    if (data.ok) { await observeBehavior(request, "verify_run", "verify", "verify"); await observeBehavior(request, "activation", "verify", "verify"); }
+  }
+  return response;
+}
+async function postVerify(request: NextRequest) {
   const requestId = requestIdOf(request);
   const started = Date.now();
   let body: { query?: string; lei?: string } = {};

@@ -1,3 +1,4 @@
+import { observeConfirmedSession } from "@/lib/noro-data/behavior-request";
 import { launchContracts } from "@/lib/noro-data/billing-repository";
 import { billingOriginAllowed } from "@/lib/noro-data/billing-origin";
 import { NextRequest, NextResponse } from "next/server";
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
   const sessionId = String(body.sessionId ?? "").trim();
   if (!sessionId) return NextResponse.json({ ok: false, code: "missing_session" }, { status: 400 });
   const result = await confirmCheckoutSession(sessionId, accountId);
+  if (result.ok) await observeConfirmedSession(sessionId, accountId, request);
   const snap = await consoleSnapshot(accountId);
   return NextResponse.json({ ...result, ...(snap ?? {}) }, { status: result.ok ? 200 : 400 });
 }

@@ -1,3 +1,5 @@
+import { observeBehavior } from "./behavior-request";
+import type { NextRequest } from "next/server";
 import { parseBearer, resolveRequestId } from "./http";
 import {
   bootstrapEcbHistory,
@@ -657,6 +659,9 @@ export async function serveIntel(
     input,
     clientRequestId: request.headers.get("x-request-id"),
   });
+  if (result.status < 400 && result.body.ok !== false) {
+    await observeBehavior(request as NextRequest, resource === "leads" ? "leads_run" : "intelligence_run", resource === "leads" ? "leads" : "intelligence");
+  }
   const ridHeader = String(result.body.requestId ?? result.body.request_id ?? "");
   return NextResponse.json(result.body, {
     status: result.status,

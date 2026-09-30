@@ -1,3 +1,4 @@
+import { observeBehavior } from "@/lib/noro-data/behavior-request";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
@@ -44,7 +45,20 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    return await postConsole(request);
+    const input = await request.clone().json().catch(() => ({})) as Record<string, unknown>;
+    const action = String(input.action || "");
+    const product = ["verify", "api", "intelligence", "leads"].includes(String(input.product)) ? String(input.product) : action === "playground" ? "api" : action === "intel" && input.resource === "leads" ? "leads" : action === "ask" || action === "intel" ? "intelligence" : undefined;
+    if (action === "signin") await observeBehavior(request, "sign_in_attempt", product, "signin");
+    if (action === "gtm_send" || action === "gtm_schedule") await observeBehavior(request, "cold_email_attempt", "leads", action);
+    const response = await postConsole(request);
+    if (response.ok && (action === "ask" || action === "intel" || action === "playground")) {
+      const data = await response.clone().json().catch(() => ({}));
+      if (data.ok && (action !== "playground" || (data.result?.status < 400 && data.result?.body?.ok !== false))) {
+        if (product === "leads" || product === "intelligence") await observeBehavior(request, product === "leads" ? "leads_run" : "intelligence_run", product, action);
+        await observeBehavior(request, "activation", product, action);
+      }
+    }
+    return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (/Can't reach database|session_secret_missing|P1001|P1017/i.test(message)) {

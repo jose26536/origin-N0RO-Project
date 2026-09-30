@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { observeBehavior } from "@/lib/noro-data/behavior-request";
+import { NextRequest, NextResponse } from "next/server";
 import {
   launchDashboard,
   recordFeedback,
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   return NextResponse.json(await launchDashboard());
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
       product: String(body.product ?? "unknown"),
       accountRef: typeof body.accountRef === "string" ? body.accountRef : null,
     });
+    await observeBehavior(req, "feedback_submit", String(body.product || ""), "feedback");
     return NextResponse.json({ ok: true, id: row.id });
   }
 

@@ -1,3 +1,4 @@
+import { BehaviorBeacon } from "@/components/noro-data/BehaviorBeacon";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
@@ -56,7 +57,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <body className="min-h-dvh bg-[#0A0E1F] text-[#F8F9FB]">
-        <SessionProvider>
+        <SessionProvider><BehaviorBeacon />
           <AskAiProvider>
             <LaunchBeacon />
             {children}

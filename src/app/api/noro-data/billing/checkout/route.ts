@@ -1,3 +1,4 @@
+import { observeBehavior } from "@/lib/noro-data/behavior-request";
 import { isRealLaunchAccount } from "@/lib/noro-data/launch-traffic";
 import { isLaunchProduct, LIVE_LAUNCH_CATALOG } from "@/lib/noro-data/launch-catalog";
 import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
     try { result = await createLaunchCheckout({ accountId, origin: request.nextUrl.origin, product: body.product }); }
     catch (error) { const code = error instanceof Error && ["trial_already_used", "billing_subscription_exists"].includes(error.message) ? error.message : "checkout_unavailable"; return NextResponse.json({ ok: false, code }, { status: 409 }); }
     if (result.ok && billingStatus().mode === "live") await countLaunchEvent("TRIAL_CHECKOUT_STARTS", request.headers.get("x-noro-proof") === "1" || !isRealLaunchAccount((await store.getAccount(accountId))!));
+    if (result.ok && billingStatus().mode === "live") await observeBehavior(request, "checkout_start", body.product, "trial", accountId);
     return NextResponse.json(result, { status: result.ok ? 200 : 503 });
   }
   if (body.product || body.planId) return NextResponse.json({ ok: false, code: "unknown_product" }, { status: 400 });

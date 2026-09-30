@@ -1,3 +1,4 @@
+import { observeBehavior } from "./behavior-request";
 import { NextRequest, NextResponse } from "next/server";
 import { handleV1Post, NORO_DATA_MAX_BODY_BYTES } from "./http";
 
@@ -41,6 +42,9 @@ export async function handleUnifiedV1(
     idempotencyKey: request.headers.get("idempotency-key") ?? undefined,
     clientRequestId: request.headers.get("x-request-id"),
   });
+  if (category === "leads" && result.status < 400 && result.body.ok !== false) {
+    await observeBehavior(request, "leads_run", "leads");
+  }
   const rid = String(result.body.requestId ?? result.body.request_id ?? "");
   return NextResponse.json(result.body, {
     status: result.status,
