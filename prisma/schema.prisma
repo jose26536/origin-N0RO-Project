@@ -1126,6 +1126,35 @@ model NoroDataWebhookEvent {
   @@index([createdAt])
 }
 
+/// Immutable checkout binding plus serialized subscription state. Updates lock the account.
+model NoroDataBillingCustomer {
+  id         String @id
+  accountId  String
+  mode       String
+  customerId String
+
+  @@unique([mode, customerId])
+}
+
+model NoroDataBillingContract {
+  id        String   @id
+  accountId String
+  mode      String
+  product   String
+  details   String
+  createdAt DateTime @default(now())
+
+  @@index([accountId])
+}
+
+/// Receipt and entitlement commit in the same transaction; failed deliveries remain retryable.
+model NoroDataBillingReceipt {
+  id         String   @id
+  contractId String
+  outcome    String
+  createdAt  DateTime @default(now())
+}
+
 model NoroDataHold {
   id              String   @id
   accountId       String

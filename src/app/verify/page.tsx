@@ -200,7 +200,7 @@ export default function VerifyLandingPage() {
                 Soft preview allowance of {VERIFY_FREE_LIMIT} checks may still be available in-product
                 before checkout; the subscription trial requires a card.
               </p>
-              <a href="#verify-box" className="noro-btn noro-btn-primary mt-5">
+              <a href="/data/billing?product=verify#verify" className="noro-btn noro-btn-primary mt-5">
                 Start Free Trial
               </a>
             </div>

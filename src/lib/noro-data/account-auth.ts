@@ -57,7 +57,6 @@ export function issueDataSession(accountId: string) {
 export function parseDataSession(token: string | null | undefined): string | null {
   if (!token) return null;
   const value = token.trim();
-  if (value.startsWith("acct_")) return value;
   if (!value.startsWith(TOKEN_PREFIX)) return null;
   const body = value.slice(TOKEN_PREFIX.length);
   const cut = body.lastIndexOf(".");

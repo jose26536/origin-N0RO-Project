@@ -112,6 +112,9 @@ export async function handleIntelligence(opts: {
       body: { ...authed.body, requestId, request_id: requestId },
     };
   }
+  const { activeLaunchContract } = await import("./billing-repository");
+  const accessProduct = opts.resource === "leads" ? "leads" : opts.resource === "ask" && (opts.input.product === "api" || opts.input.product === "leads") ? opts.input.product : "intelligence";
+  if (!await activeLaunchContract(authed.accountId, accessProduct)) return fail(402, "trial_required", "Start the selected product trial or manage billing.");
   const knowledge = getKnowledgeStore();
   const resource = opts.resource;
 
@@ -506,17 +509,12 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "ask") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "ask", requestId);
-    if (billed !== true) return billed;
     const text = String(opts.input.q ?? opts.input.query ?? opts.input.text ?? "").trim();
     if (!text) return fail(400, "invalid_query", "q is required");
-    const { askNoro } = await import("./owned-network/agents/ask");
-    const asked = await askNoro({
-      sessionId: authed.accountId,
-      text,
-      product: opts.input.product === "api" || opts.input.product === "leads" || opts.input.product === "intelligence" ? opts.input.product : "intelligence",
-      refine: Boolean(opts.input.refine),
-    });
+    const { launchAsk } = await import("./launch-ask");
+    const product = opts.input.product === "api" || opts.input.product === "leads" ? opts.input.product : "intelligence";
+    const asked = await launchAsk(opts.store, authed.accountId, text, product, Boolean(opts.input.refine));
+    if (!asked) return fail(402, "plan_limit", "Product trial or paid allowance unavailable or exhausted.");
     if (asked.pendingActions.includes("CREATE_WATCHLIST") && asked.results.length) {
       const list = knowledge.createWatchlist(authed.accountId, "Ask NORO");
       for (const hit of asked.results.slice(0, 25)) {
@@ -552,7 +550,7 @@ export async function handleIntelligence(opts: {
           people: asked.people ?? null,
           pendingActions: asked.pendingActions,
         },
-        creditsUsed: 1,
+        creditsUsed: 0,
         creditsRemaining: account?.creditBalance ?? 0,
         method: "ask_noro",
         algorithmVersion: asked.interpreted.version,

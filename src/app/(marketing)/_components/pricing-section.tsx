@@ -46,7 +46,7 @@ export default function PricingSection() {
                   {trialThenPriceLine(product.monthlyUsd)}
                 </p>
               </div>
-              <Link href={product.href} className="noro-btn noro-btn-primary mt-7 w-full">
+              <Link href={`/data/billing?product=${product.id}#${product.id}`} className="noro-btn noro-btn-primary mt-7 w-full">
                 {NORO_TRIAL.cta}
               </Link>
               <ul className="mt-7 space-y-2.5 text-sm text-[#D4D7E3]">

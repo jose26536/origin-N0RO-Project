@@ -14,6 +14,8 @@ export type ConsoleSnap = {
     preferredProduct?: NoroProductId | null;
     intelligencePlan?: IntelligencePlanId;
   };
+  subscriptions?: Record<NoroProductId, { status: string; trialEnds: string | null; nextCharge: string | null; price: number; used: number; limit: number; remaining: number; canManage: boolean; trialUsed: boolean; period: string }>;
+  launchUsage?: Record<NoroProductId, { used: number; limit: number; remaining: number; period: string; unit: string }>;
   keys: Array<{
     id: string;
     name: string;

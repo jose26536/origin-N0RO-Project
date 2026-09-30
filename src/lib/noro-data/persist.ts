@@ -261,6 +261,21 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
       return rows.map((row) => toKey(row, plaintextOnce.get(row.id)));
     },
 
+    async quotaUsed(bucket) {
+      const row = await client.noroDataRateWindow.findUnique({ where: { bucket_window: { bucket, window: 0 } } });
+      return row?.count ?? 0;
+    },
+    async adjustQuota(bucket, amount, limit) {
+      if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(limit) || limit < 0 || amount > limit) return false;
+      // Existing durable counters; one atomic conditional update, no schema or billing change.
+      await client.noroDataRateWindow.upsert({ where: { bucket_window: { bucket, window: 0 } },
+        create: { id: id("quota"), bucket, window: 0, count: 0 }, update: {} });
+      const changed = await client.noroDataRateWindow.updateMany({
+        where: { bucket, window: 0, count: { gte: Math.max(0, -amount), lte: limit - amount } },
+        data: { count: { increment: amount } },
+      });
+      return changed.count === 1;
+    },
     async listUsage(accountId, limit = 50) {
       const rows = await client.noroDataUsage.findMany({
         where: { accountId },
@@ -952,37 +967,31 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
     },
 
     async setVerifyEntitlement(accountId, entitlement) {
-      try {
-        await client.noroDataAccount.update({
-          where: { id: accountId },
-          data: {
-            verifyPaid: entitlement.paid,
-            verifyChecksRemaining: entitlement.checksRemaining,
-            verifyPeriodEnd: entitlement.periodEnd ? new Date(entitlement.periodEnd) : null,
-          },
-        });
-      } catch {
-        /* columns may be missing until migration — free cookie path still works */
-      }
+      await client.noroDataAccount.update({
+        where: { id: accountId },
+        data: {
+          verifyPaid: entitlement.paid,
+          verifyChecksRemaining: entitlement.checksRemaining,
+          verifyPeriodEnd: entitlement.periodEnd ? new Date(entitlement.periodEnd) : null,
+        },
+      });
     },
 
     async consumeVerifyCheck(accountId) {
-      const account = await this.getAccount(accountId);
-      if (!account?.verifyPaid) return { ok: false as const, code: "not_paid" };
-      if (account.verifyPeriodEnd && Date.parse(account.verifyPeriodEnd) < Date.now()) {
-        return { ok: false as const, code: "period_expired" };
-      }
-      if (account.verifyChecksRemaining <= 0) return { ok: false as const, code: "quota_exhausted" };
-      const remaining = account.verifyChecksRemaining - 1;
-      try {
-        await client.noroDataAccount.update({
-          where: { id: accountId },
-          data: { verifyChecksRemaining: remaining },
-        });
-      } catch {
-        return { ok: false as const, code: "persist_failed" };
-      }
-      return { ok: true as const, remaining };
+      return client.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<Array<{ verifyChecksRemaining: number }>>`
+          UPDATE "NoroDataAccount"
+          SET "verifyChecksRemaining" = "verifyChecksRemaining" - 1, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = ${accountId} AND "verifyPaid" = true AND "verifyChecksRemaining" > 0
+            AND "verifyPeriodEnd" > CURRENT_TIMESTAMP
+          RETURNING "verifyChecksRemaining"
+        `;
+        if (!rows.length) return { ok: false as const, code: "quota_unavailable" };
+        await tx.noroDataLedger.create({ data: {
+          id: id("led"), accountId, delta: 0, reason: "verify_check_consumed", endpoint: "verify",
+        } });
+        return { ok: true as const, remaining: rows[0].verifyChecksRemaining };
+      });
     },
 
     data,

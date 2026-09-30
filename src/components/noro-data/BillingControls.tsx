@@ -1,0 +1,48 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { LaunchProduct } from "@/lib/noro-data/launch-catalog";
+import type { NoroProductId } from "@/lib/noro-data/types";
+import { useNoroSession } from "./session";
+
+export function BillingConfirmation() {
+  const { refresh } = useNoroSession();
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    if (!sessionId && params.get("billing") !== "managed") return;
+    let alive = true;
+    void fetch("/api/noro-data/billing/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sessionId ? { sessionId } : { sync: true }) })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error("pending");
+        await refresh();
+        if (alive) setMessage("Subscription confirmed. Your billing dates and allowance are shown below.");
+      }).catch(() => { if (alive) setMessage("Subscription confirmation is pending. Refresh shortly; do not start another checkout."); });
+    return () => { alive = false; };
+  }, [refresh]);
+  return message ? <p className="mt-3 text-sm" role="status">{message}</p> : null;
+}
+
+export function BillingControls({ product }: { product: LaunchProduct }) {
+  const { snap } = useNoroSession();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const state = snap?.subscriptions?.[product as NoroProductId];
+  const enabled = snap?.billing?.mode === "live" && snap.billing.configured;
+  async function start() {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(`/api/noro-data/billing/${state?.canManage ? "portal" : "checkout"}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product }) });
+      const result = await response.json();
+      if (response.ok && result.url) window.location.assign(result.url);
+      else setMessage(result.code === "trial_already_used" ? "This product trial has already been used. Manage your subscription." : result.code === "billing_subscription_exists" ? "A checkout already exists for this product. Complete it before starting another." : "Billing is temporarily unavailable. Please try again shortly.");
+    } catch { setMessage("Billing is temporarily unavailable. Please try again shortly."); }
+    finally { setBusy(false); }
+  }
+  return <div className="mt-4">
+    {state ? <p className="text-xs text-[#A8AABC]">{state.status} · {state.remaining}/{state.limit} remaining{state.trialEnds ? ` · Trial ends ${new Date(state.trialEnds).toLocaleString()}` : ""}{state.nextCharge ? ` · Next charge ${new Date(state.nextCharge).toLocaleString()}` : ""}</p> : null}
+    <button disabled={!enabled || busy || Boolean(!state?.canManage && state?.trialUsed)} onClick={() => void start()} className="noro-btn noro-btn-primary mt-3 w-full">{busy ? "Opening billing…" : state?.canManage ? "Cancel / Manage billing" : "Start Free Trial"}</button>
+    {message ? <p className="mt-2 text-xs" role="status">{message}</p> : null}
+  </div>;
+}

@@ -49,6 +49,8 @@ export type NoroDataStore = {
   findAccountByEmail(email: string): Promise<AccountRecord | undefined>;
   listKeys(accountId: string): Promise<ApiKeyRecord[]>;
   listUsage(accountId: string, limit?: number): Promise<UsageEvent[]>;
+  quotaUsed(bucket: string): Promise<number>;
+  adjustQuota(bucket: string, amount: number, limit: number): Promise<boolean>;
   listTickets(accountId: string): Promise<SupportTicket[]>;
   listLedger(accountId: string, limit?: number): Promise<LedgerEntry[]>;
   listAccounts(): Promise<AccountRecord[]>;
@@ -130,6 +132,7 @@ export function hashSecret(value: string): string {
 }
 
 export function createMemoryStore(): NoroDataStore {
+  const quotas = new Map<string, number>();
   const accounts = new Map<string, AccountRecord>();
   const keys = new Map<string, ApiKeyRecord>();
   const ledger: LedgerEntry[] = [];
@@ -227,6 +230,13 @@ export function createMemoryStore(): NoroDataStore {
       return [...keys.values()].filter((k) => k.accountId === accountId);
     },
 
+    async quotaUsed(bucket) { return quotas.get(bucket) ?? 0; },
+    async adjustQuota(bucket, amount, limit) {
+      const next = (quotas.get(bucket) ?? 0) + amount;
+      if (!Number.isSafeInteger(amount) || next < 0 || next > limit) return false;
+      quotas.set(bucket, next);
+      return true;
+    },
     async listUsage(accountId: string, limit = 50) {
       return usage.filter((e) => e.accountId === accountId).slice(-limit).reverse();
     },
@@ -519,7 +529,7 @@ export function createMemoryStore(): NoroDataStore {
 
     async setVerifyEntitlement(accountId, entitlement) {
       const account = accounts.get(accountId);
-      if (!account) return;
+      if (!account) throw new Error("billing_account_missing");
       account.verifyPaid = entitlement.paid;
       account.verifyChecksRemaining = entitlement.checksRemaining;
       account.verifyPeriodEnd = entitlement.periodEnd;
@@ -528,7 +538,7 @@ export function createMemoryStore(): NoroDataStore {
     async consumeVerifyCheck(accountId) {
       const account = accounts.get(accountId);
       if (!account?.verifyPaid) return { ok: false as const, code: "not_paid" };
-      if (account.verifyPeriodEnd && Date.parse(account.verifyPeriodEnd) < Date.now()) {
+      if (!account.verifyPeriodEnd || Date.parse(account.verifyPeriodEnd) <= Date.now()) {
         return { ok: false as const, code: "period_expired" };
       }
       if (account.verifyChecksRemaining <= 0) return { ok: false as const, code: "quota_exhausted" };

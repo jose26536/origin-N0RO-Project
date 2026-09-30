@@ -341,28 +341,13 @@ async function postConsole(request: NextRequest) {
   if (action === "ask") {
     const text = String(body.q ?? body.query ?? body.text ?? "").trim();
     if (!text) return jsonError("q is required");
-    const { askNoro } = await import("@/lib/noro-data/owned-network/agents/ask");
-    const { groundedAiSummary } = await import("@/lib/noro-data/architecture");
-    const product = isNoroProductId(body.product) ? body.product : "leads";
-    const asked = await askNoro({
-      sessionId: accountId,
-      text,
-      product,
-      refine: Boolean(body.refine),
-    });
-    const summary = groundedAiSummary({
-      product,
-      query: text,
-      matched: asked.coverage.matched,
-      searched: asked.coverage.searched,
-      names: asked.results.map((h) => h.name),
-      inventedRows: asked.inventedRows,
-    });
-    return NextResponse.json({
-      ok: true,
-      result: { ...asked, summary },
-      ...(await consoleSnapshot(accountId)),
-    });
+    const account = await store.getAccount(accountId);
+    if (account?.killSwitch) return jsonError("Account paused", 423, "kill_switch");
+    const { launchAsk } = await import("@/lib/noro-data/launch-ask");
+    const product = isNoroProductId(body.product) ? body.product : "intelligence";
+    const result = await launchAsk(store, accountId, text, product, Boolean(body.refine));
+    if (!result) return jsonError("Trial or paid allowance unavailable/exhausted, or requests too frequent. Start a product trial or manage billing.", 402, "plan_limit");
+    return NextResponse.json({ ok: true, result, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "gtm_list") {

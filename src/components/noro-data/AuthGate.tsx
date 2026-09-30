@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { customerReturnPath } from "@/lib/noro-data/oauth-return";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
 import { NoroLogoMark } from "@/app/(marketing)/_components/noro-logo";
@@ -18,6 +19,9 @@ export function AuthGate({
 }) {
   const { snap, post, loading } = useNoroSession();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const returnTo = customerReturnPath(searchParams.get("returnTo") ?? searchParams.get("next") ?? `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`, product ? PRODUCT_ROUTE_MAP[product].href : "/dashboard");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,7 +59,7 @@ export function AuthGate({
       }),
     }).catch(() => undefined);
     router.refresh();
-    if (product) router.push(PRODUCT_ROUTE_MAP[product].href);
+    router.push(returnTo);
   }
 
   return (
@@ -94,6 +98,8 @@ export function AuthGate({
         without an account.
       </p>
 
+      <a href={`/auth/google?next=${encodeURIComponent(returnTo)}`} className="noro-btn noro-btn-secondary mt-6 w-full">Continue with Google</a>
+      <p className="mt-3 text-center text-sm text-[#6E7281]">or use email and password</p>
       <form
         className="noro-card mt-6 p-5 sm:p-6"
         onSubmit={(e) => {

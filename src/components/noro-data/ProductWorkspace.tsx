@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BillingConfirmation, BillingControls } from "./BillingControls";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { NoroProductId } from "@/lib/noro-data/types";
@@ -157,6 +158,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
         subtitle={spec.subtitle}
         accent={spec.accent}
       />
+      {snap?.launchUsage?.[product]?.limit === 0 ? <p className="mb-4 text-sm text-[#A8AABC]">Start a card-required 2-day trial: $0 today, then monthly unless canceled. <Link href={`/data/billing?product=${product}#${product}`} className="text-[#7C5CFF] underline">Start Free Trial</Link></p> : null}
       {error ? <p className="mb-4 text-[13px] text-[#ff5c7a]">{error}</p> : null}
 
       {product === "api" && tab === "overview" ? (
@@ -848,6 +850,7 @@ export function BillingBoard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-[1.8rem] font-black text-white">Plan and usage</h1>
+        <BillingConfirmation />
         <p className="mt-2 text-[14px] text-[#9b98a8]">
           Live Stripe subscription prices. {NORO_TRIAL.disclosure}.
           {billing?.notice ? ` ${billing.notice}` : ""}
@@ -871,12 +874,13 @@ export function BillingBoard() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {NORO_SUBSCRIPTIONS.map((product) => (
           <DataPanel key={product.id} title={`NORO ${product.name}`} kicker={`$${product.monthlyUsd}/month`}>
+            <BillingControls product={product.id} />
             <p className="text-[12px] leading-relaxed text-[#c4c2d0]">
               {trialThenPriceLine(product.monthlyUsd)}
             </p>
             <p className="mt-3 text-[12px] text-[#6b7280]">{product.tagline}</p>
             <Link href={product.href} className="noro-btn noro-btn-secondary mt-4 !min-h-10 w-full text-[12px]">
-              {NORO_TRIAL.cta}
+              Open workspace
             </Link>
           </DataPanel>
         ))}

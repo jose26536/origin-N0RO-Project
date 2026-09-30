@@ -137,6 +137,28 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
+      const { consumeLaunchQuota } = await import("./launch-quota");
+      if (!(await consumeLaunchQuota(deps.store, account.id, "api"))) {
+        return { ok: false, requestId: id, code: "insufficient_credits", message: "API allowance exhausted.", fabricated: false };
+      }
+
+      // The launch API includes stored company search; acquisition remains separately funded.
+      if (spec.id === "companies.search" && !opts.input.confirmPaid && !opts.input.confirm && !opts.input.premium) {
+        const { runB2b } = await import("./b2b");
+        const started = Date.now();
+        const routed = await runB2b({ spec, input: { ...opts.input, storeOnly: true }, router: deps.router, data: deps.store.data });
+        if (!routed.result.ok) return { ok: false, requestId: id, code: routed.result.code, message: routed.result.message, fabricated: false };
+        const flat = flattenNormalized(routed.result);
+        const empty = Array.isArray(flat.data.companies) && flat.data.companies.length === 0;
+        await deps.store.recordUsage({ accountId: account.id, keyId: key.id, endpoint: spec.id, provider: routed.providerId, credits: 0, cogsUsd: 0, latencyMs: Date.now() - started, cacheHit: true, status: "ok", origin: routed.origin, errorCode: empty ? "empty_result" : undefined });
+        const { countTrialUsage } = await import("./launch-funnel");
+        await countTrialUsage(account.id, "api", 1);
+        await deps.store.touchKey(key.id);
+        const body: GatewayResponse = { ok: true, requestId: id, capability: spec.id, data: flat.data, fieldProvenance: flat.fieldProvenance, meta: { provider: routed.providerId, cached: true, creditsCharged: 0, creditBalance: account.creditBalance, freshnessSlaSeconds: spec.freshnessSlaSeconds, commerciallyRedistributable: spec.commerciallyRedistributable, origin: routed.origin, source: routed.source } };
+        if (opts.idempotencyKey) await deps.store.putIdempotentResponse(account.id, opts.idempotencyKey, body as unknown as Record<string, unknown>);
+        return body;
+      }
+
       const peekable = !["content.search", "search.multi", "social.search", "sim.paid"].includes(
         spec.id,
       );

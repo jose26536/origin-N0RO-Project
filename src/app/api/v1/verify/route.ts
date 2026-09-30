@@ -1,3 +1,4 @@
+import { launchUsage, consumeLaunchQuota } from "@/lib/noro-data/launch-quota";
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { logRequest } from "@/lib/obs/log";
@@ -50,7 +51,8 @@ export async function GET(request: NextRequest) {
   const quota = quotaStateFromCookie(readCookie(request));
   const accountId = await readAccountId();
   const account = accountId ? await getStore().getAccount(accountId) : undefined;
-  const paid =
+  const launch = accountId ? await launchUsage(getStore(), accountId, "verify") : null;
+  const paid = (launch?.remaining ?? 0) > 0 ||
     account?.verifyPaid === true &&
     account.verifyChecksRemaining > 0 &&
     (!account.verifyPeriodEnd || Date.parse(account.verifyPeriodEnd) >= Date.now());
@@ -64,7 +66,7 @@ export async function GET(request: NextRequest) {
     entitlement: paid
       ? {
           kind: "paid",
-          remaining: account!.verifyChecksRemaining,
+          remaining: launch && launch.limit > 0 ? launch.remaining : account!.verifyChecksRemaining,
           periodEnd: account!.verifyPeriodEnd,
         }
       : {
@@ -104,7 +106,8 @@ export async function POST(request: NextRequest) {
   const accountId = await readAccountId();
   const store = getStore();
   const account = accountId ? await store.getAccount(accountId) : undefined;
-  const paidEligible =
+  const launch = accountId ? await launchUsage(store, accountId, "verify") : null;
+  const paidEligible = (launch?.remaining ?? 0) > 0 ||
     account?.verifyPaid === true &&
     (!account.verifyPeriodEnd || Date.parse(account.verifyPeriodEnd) >= Date.now()) &&
     account.verifyChecksRemaining > 0;
@@ -157,7 +160,8 @@ export async function POST(request: NextRequest) {
   let after = before;
 
   if (result.ok && paidEligible && accountId) {
-    const consumed = await store.consumeVerifyCheck(accountId);
+    const admitted = launch && launch.limit > 0 ? await consumeLaunchQuota(store, accountId, "verify") : null;
+    const consumed = admitted === null ? await store.consumeVerifyCheck(accountId) : admitted ? { ok: true as const, remaining: (await launchUsage(store, accountId, "verify")).remaining } : { ok: false as const, code: "quota_exhausted" };
     if (!consumed.ok) {
       logVerify({ requestId, action: `verify.paid_${consumed.code}`, durationMs: Date.now() - started });
       return withRequestId(

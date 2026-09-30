@@ -23,6 +23,10 @@ export type B2bCompany = {
   };
   signals: Array<{ kind: string; value: number | null; evidence: Record<string, unknown> }>;
   origin: StoreOrigin;
+  confidence?: number | null;
+  lastChecked?: string | null;
+  evidence?: Array<{ sourceId: string; externalId: string; observedAt: string; contentHash: string }>;
+  uncertainty?: string[];
 };
 
 function success(fields: Record<string, unknown>, costUsd = 0, quotaUnits = 0): Extract<ProviderFetchResult, { ok: true }> {
@@ -452,7 +456,7 @@ export async function runB2b(opts: {
         availability.push({ source: "coresignal", status: searched.code, reason: searched.message });
       }
     }
-    if (apollo && confirmPaid) {
+    if (apollo && confirmPaid && opts.input.storeOnly !== true && opts.input.storeOnly !== "true") {
       const ap = await apollo.fetch({ ...opts.input, action: "people.search" });
       if (!ap.ok) {
         availability.push({ source: "apollo", status: ap.code, reason: ap.message });
@@ -488,7 +492,7 @@ export async function runB2b(opts: {
   let ids: string[] = [];
   let origin: StoreOrigin = companies.length ? "STORE_HIT" : "SEARCH";
   let quotaUnits = 0;
-  const storeSatisfies = companies.length > 0 && !opts.input.refresh && !confirmPaid;
+  const storeSatisfies = opts.input.storeOnly === true || opts.input.storeOnly === "true" || (companies.length > 0 && !opts.input.refresh && !confirmPaid);
   if (storeSatisfies) {
     knowledge.recordStoreHit();
   } else if (cs) {
@@ -505,7 +509,7 @@ export async function runB2b(opts: {
   } else {
     availability.push({ source: "coresignal", status: "provider_unconfigured", reason: "Coresignal provider is not registered." });
   }
-  if (apollo && confirmPaid && !storeSatisfies) {
+  if (apollo && confirmPaid && opts.input.storeOnly !== true && opts.input.storeOnly !== "true") {
     const ap = await apollo.fetch({ ...opts.input, action: "companies.search" });
     if (!ap.ok) {
       availability.push({ source: "apollo", status: ap.code, reason: ap.message });
@@ -564,7 +568,12 @@ export async function runB2b(opts: {
     }
   }
 
-  const merged = rankCompanies(mergeCompaniesByDomain(companies));
+  const requestedLimit = Math.max(1, Math.min(20, Number(opts.input.limit) || 20));
+  const merged = rankCompanies(mergeCompaniesByDomain(companies)).slice(0, requestedLimit).map(row => {
+    const canonical = ownedCorpus.getCompany(row.entityId);
+    return { ...row, confidence: canonical?.confidence ?? null, lastChecked: canonical?.lastVerifiedAt ?? null,
+      evidence: canonical?.sourceProvenance ?? [], uncertainty: canonical?.quality?.issues ?? ["Quality review unavailable"] };
+  });
   const canonicalKey = canonicalKeyFor(opts.spec.id, opts.input);
   void canonicalKey;
   return {
