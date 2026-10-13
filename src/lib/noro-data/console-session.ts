@@ -1,8 +1,9 @@
+import { launchUsage } from "./launch-quota";
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { CREDIT_PACKS, PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
-import { billingStatus } from "@/lib/noro-data/billing";
+import { billingStatus, launchBillingSnapshot } from "@/lib/noro-data/billing";
 import { intelligencePlanById, INTELLIGENCE_PLANS, NORO_PRODUCTS } from "@/lib/noro-data/products";
 import { parseDataSession, SESSION_COOKIE } from "@/lib/noro-data/account-auth";
 
@@ -53,6 +54,7 @@ export async function consoleSnapshot(accountId: string) {
       plaintextOnce: k.plaintextOnce ?? null,
     })),
     usage,
+    launchUsage: Object.fromEntries(await Promise.all((["api", "intelligence", "leads"] as const).map(async (product) => [product, await launchUsage(store, accountId, product)]))),
     tickets,
     ledger,
     nearCeiling,
@@ -75,6 +77,7 @@ export async function consoleSnapshot(accountId: string) {
     packs: CREDIT_PACKS,
     policy: PORTFOLIO_POLICY,
     billing: billingStatus(),
+    subscriptions: await launchBillingSnapshot(accountId),
     lists,
     intelligence: {
       planId: intelPlan.id,
