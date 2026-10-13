@@ -161,11 +161,11 @@ export function createOwnedCorpus(knowledge: KnowledgeStore = getKnowledgeStore(
       value: hashMetric(`${company.name}|${company.domain ?? ""}|${company.description ?? ""}`),
       observedAt: company.lastSeenAt,
       source: entity.source,
-      provenance: "canonical_profile",
+      provenance: company.sourceProvenance.map((p) => `${p.sourceId}:${p.externalId}`).join(","),
       confidence: company.confidence,
     });
     if (knowledge.history(entity.id, "source_count").length >= 2) {
-      knowledge.computeSignal(entity.id);
+      knowledge.computeSignal(entity.id, "source_count");
     }
     return entity.id;
   }

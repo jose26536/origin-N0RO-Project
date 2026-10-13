@@ -27,7 +27,17 @@ export type SourceLicense = {
   legal: "CLEARED" | "CLEARED WITH CONDITIONS" | "LEGAL_TERMS_UNVERIFIED" | "NOT CLEARED";
   storagePolicy: StoragePolicy;
   redistributionPolicy: RedistributionPolicy;
+  /** Results may be cached only in the buying account's own state, within permittedTtlSeconds, never shared. */
+  accountScopedOnly?: boolean;
+  /** N0RO's own maximum retention for contact data from this source. A policy ceiling, not a vendor grant. */
+  retentionMaxSeconds?: number;
 };
+
+/** Effective cache period: the shorter of the vendor's permitted period (when stated) and N0RO's own ceiling. */
+export function contactRetentionSeconds(l: SourceLicense): number {
+  const caps = [l.permittedTtlSeconds, l.retentionMaxSeconds ?? 0].filter(n => Number.isFinite(n) && n > 0);
+  return caps.length ? Math.min(...caps) : 0;
+}
 
 export const SOURCE_LICENSES: Record<string, SourceLicense> = {
   "frankfurter-ecb": {
@@ -361,6 +371,29 @@ export const SOURCE_LICENSES: Record<string, SourceLicense> = {
     legal: "CLEARED",
     storagePolicy: "do_not_store",
     redistributionPolicy: "forbidden",
+  },
+  hunter: {
+    source: "Hunter.io",
+    acquisitionMethod: "Official API v2: email-finder/found (published addresses only) + email-verifier; X-API-KEY header",
+    // Blocked: Hunter's public terms state no cache period (customer is an independent controller), and ToS §8
+    // (no "similar or competitive service" without written consent) is unresolved for N0RO. Owner asked Hunter
+    // for written clarification on 2026-10-13. Downloading the terms is not approval.
+    storagePermitted: false,
+    redistributionPermitted: false,
+    cachingPermitted: false,
+    permittedTtlSeconds: 0,
+    retentionMaxSeconds: 90 * 86_400,
+    derivativeNormalizedPermitted: false,
+    customerFacingResalePermitted: false,
+    attributionRequirement: "Source: Hunter.io (per-account lookup).",
+    deletionRequirement: "N0RO policy: remove addresses from leads, drafts, approvals and receipts at 90 days at the latest; honour 451 claimed_email; opt-out suppressions are kept separately.",
+    refreshPolicy: "Per-account on-demand lookup; never shared across accounts.",
+    costModel: "Hunter pricing page (2026-10-13): 1 credit per address found (none when not found), 0.5 credit per verification (none when unknown). Capped by NORO_HUNTER_LOOKUP_CAP requests and NORO_HUNTER_CREDIT_CAP credits.",
+    classification: "YELLOW",
+    legal: "LEGAL_TERMS_UNVERIFIED",
+    storagePolicy: "ttl_cache_noro_owned",
+    redistributionPolicy: "forbidden",
+    accountScopedOnly: true,
   },
 };
 

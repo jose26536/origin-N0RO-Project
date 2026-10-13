@@ -79,7 +79,7 @@ export function canonicalKeyFor(
     const industry = String(input.industry ?? "").trim().toLowerCase();
     const min = String(input.employeeMin ?? input.employees_count_gte ?? "");
     const max = String(input.employeeMax ?? input.employees_count_lte ?? "");
-    return `${capabilityId}:${q}:${country}:${industry}:${min}:${max}`;
+    return `${capabilityId}:${q}:${country}:${industry}:${min}:${max}${input.storeOnly === true || input.storeOnly === "true" ? ":store-only-v1" : ""}:${String(input.limit ?? "")}`;
   }
   if (capabilityId === "companies.profile") {
     return `company.profile:${String(input.domain ?? input.q ?? "").trim().toLowerCase()}`;

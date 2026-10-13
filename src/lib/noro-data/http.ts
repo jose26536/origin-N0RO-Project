@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getRuntime } from "./runtime";
+import { withNoroCoreResponse } from "./response";
 
 export const NORO_DATA_MAX_BODY_BYTES = 32_768;
 
@@ -71,7 +72,12 @@ export function parseJsonObject(
   }
 }
 
-export async function handleV1Post(opts: {
+export async function handleV1Post(opts: Parameters<typeof handleLegacyV1Post>[0]): Promise<V1HttpResult> {
+  const result = await handleLegacyV1Post(opts);
+  return { ...result, body: withNoroCoreResponse(result.body) };
+}
+
+async function handleLegacyV1Post(opts: {
   authorization?: string | null;
   category: string;
   action: string;

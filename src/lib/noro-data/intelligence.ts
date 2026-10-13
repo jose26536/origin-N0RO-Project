@@ -294,7 +294,7 @@ export function createKnowledgeStore() {
       return { snapshot: existing, created: false, change: null };
     }
     const prev = snapshots
-      .filter((s) => s.entityId === input.entityId && s.metric === input.metric)
+      .filter((s) => s.entityId === input.entityId && s.metric === input.metric && s.observedAt < input.observedAt && (s.source === input.source || input.metric === "source_count" || input.metric === "profile_hash"))
       .sort((a, b) => a.observedAt.localeCompare(b.observedAt))
       .at(-1);
     const snapshot: IntelSnapshot = { ...input, id: nid("snap"), createdAt: nowIso() };

@@ -298,7 +298,7 @@ export function buildSourceRegistry(env: NodeJS.ProcessEnv = process.env): Sourc
       commercialUseStatus: "not_cleared",
       customerBYOKSupported: false,
       normalizerVersion: NORMALIZER,
-      notes: "APP_REVIEW_REQUIRED. No Meta app credentials on this deployment.",
+      notes: metaApp ? "App ID present; no verified user/Page permissions or product adapter. APP_REVIEW_REQUIRED for applicable access." : "No Meta app ID configured; user/Page permissions and adapter also required.",
     },
     {
       source: "meta_instagram",
@@ -743,16 +743,19 @@ export type MetaCapabilityStatus =
   | "CREDENTIAL_BLOCKED"
   | "LEGAL_REVIEW";
 
-export function metaStatus(): {
+export function metaStatus(env: NodeJS.ProcessEnv = process.env): {
   facebook: MetaCapabilityStatus;
   instagram: MetaCapabilityStatus;
   threads: MetaCapabilityStatus;
   detail: string;
 } {
+  const appPresent = Boolean((env.META_APP_ID || env.FACEBOOK_APP_ID)?.trim() && (env.META_APP_SECRET || env.FACEBOOK_APP_SECRET)?.trim());
   return {
-    facebook: "CREDENTIAL_BLOCKED",
+    facebook: appPresent ? "PERMISSION_REQUIRED" : "CREDENTIAL_BLOCKED",
     instagram: "CREDENTIAL_BLOCKED",
     threads: "CREDENTIAL_BLOCKED",
-    detail: "No Meta app id, secret, or user token on Fly. APP_REVIEW_REQUIRED before any Graph call.",
+    detail: appPresent
+      ? "Meta app ID/secret present; validity and user/Page permissions unverified. No Facebook/Instagram/Threads product adapter is registered."
+      : "Meta app ID/secret missing in this environment. No verified user/Page permissions or Facebook/Instagram/Threads product adapter.",
   };
 }

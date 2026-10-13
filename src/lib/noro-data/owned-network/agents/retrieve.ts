@@ -15,6 +15,9 @@ export type AskHit = {
   whyMatched: string[];
   signals: Array<{ kind: string; value: number | null }>;
   qualityScore: number;
+  evidence: CanonicalCompany["sourceProvenance"];
+  verificationStatus: string;
+  uncertainty: string[];
 };
 
 function countryOk(company: CanonicalCompany, plan: QueryPlan): boolean {
@@ -143,6 +146,9 @@ export function executePlan(companies: CanonicalCompany[], plan: QueryPlan): Ask
         { kind: "quality", value: qualityScore },
       ],
       qualityScore,
+      evidence: company.sourceProvenance,
+      verificationStatus: company.sourceCount > 1 ? "MULTIPLE_SOURCES_RECORDED" : company.sourceCount === 1 ? "SINGLE_SOURCE" : "UNVERIFIED",
+      uncertainty: company.quality?.issues ?? ["Quality review unavailable"],
     });
   }
   const rank = (a: AskHit, b: AskHit) => {

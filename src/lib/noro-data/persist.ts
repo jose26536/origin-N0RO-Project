@@ -173,37 +173,50 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
   const store: NoroDataStore = {
     async createAccount(email, opts) {
       const normalized = email.trim().toLowerCase();
-      const existing = await client.noroDataAccount.findUnique({
-        where: { email: normalized },
+      return client.$transaction(async tx => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('noro-account-email'), hashtext(${normalized}))`;
+        const existing = await tx.noroDataAccount.findUnique({ where: { email: normalized } });
+        if (existing) {
+          if (opts?.rejectExisting) throw new Error("account_exists");
+          return toAccount(existing);
+        }
+        const account = await tx.noroDataAccount.create({ data: {
+          id: id("acct"), email: normalized, passwordHash: opts?.passwordHash ?? null,
+          plan: "sandbox", creditBalance: PORTFOLIO_POLICY.freeTierCredits, external: opts?.external ?? true,
+        } });
+        await tx.noroDataLedger.create({ data: {
+          id: id("led"), accountId: account.id, delta: account.creditBalance, reason: "free_tier_grant",
+        } });
+        return toAccount(account);
       });
-      if (existing) return toAccount(existing);
-      const base = {
-        id: id("acct"),
-        email: normalized,
-        plan: "sandbox",
-        creditBalance: PORTFOLIO_POLICY.freeTierCredits,
-        killSwitch: false,
-        expansionFlag: null,
-        paidCentsLifetime: 0,
-        external: opts?.external ?? true,
-      };
-      let account;
-      try {
-        account = await client.noroDataAccount.create({
-          data: { ...base, preferredProduct: null, intelligencePlan: "trial" },
-        });
-      } catch {
-        account = await client.noroDataAccount.create({ data: base });
-      }
-      await client.noroDataLedger.create({
-        data: {
-          id: id("led"),
-          accountId: account.id,
-          delta: account.creditBalance,
-          reason: "free_tier_grant",
-        },
+    },
+
+    async linkVerifiedIdentity(subject, email) {
+      const normalized = email.trim().toLowerCase();
+      const bindingId = `auth:supabase:v1:${subject}`;
+      return client.$transaction(async tx => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('noro-supabase-subject'), hashtext(${subject}))`;
+        const binding = await tx.noroDataIdempotency.findUnique({ where: { id: bindingId } });
+        if (binding) {
+          const account = await tx.noroDataAccount.findUnique({ where: { id: binding.accountId } });
+          if (!account) throw new Error("identity_account_missing");
+          return { account: toAccount(account), created: false };
+        }
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('noro-account-email'), hashtext(${normalized}))`;
+        let account = await tx.noroDataAccount.findUnique({ where: { email: normalized } });
+        const created = !account;
+        if (!account) {
+          account = await tx.noroDataAccount.create({ data: {
+            id: id("acct"), email: normalized, external: true, creditBalance: PORTFOLIO_POLICY.freeTierCredits,
+          } });
+          await tx.noroDataLedger.create({ data: {
+            id: id("led"), accountId: account.id, delta: account.creditBalance, reason: "free_tier_grant",
+          } });
+        }
+        // Reserved namespace in the existing durable store; no new schema or tokens.
+        await tx.noroDataIdempotency.create({ data: { id: bindingId, accountId: account.id, body: '{"kind":"supabase_identity_v1"}' } });
+        return { account: toAccount(account), created };
       });
-      return toAccount(account);
     },
 
     async issueKey(accountId, name, scopes) {
@@ -261,6 +274,21 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
       return rows.map((row) => toKey(row, plaintextOnce.get(row.id)));
     },
 
+    async quotaUsed(bucket) {
+      const row = await client.noroDataRateWindow.findUnique({ where: { bucket_window: { bucket, window: 0 } } });
+      return row?.count ?? 0;
+    },
+    async adjustQuota(bucket, amount, limit) {
+      if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(limit) || limit < 0 || amount > limit) return false;
+      // Existing durable counters; one atomic conditional update, no schema or billing change.
+      await client.noroDataRateWindow.upsert({ where: { bucket_window: { bucket, window: 0 } },
+        create: { id: id("quota"), bucket, window: 0, count: 0 }, update: {} });
+      const changed = await client.noroDataRateWindow.updateMany({
+        where: { bucket, window: 0, count: { gte: Math.max(0, -amount), lte: limit - amount } },
+        data: { count: { increment: amount } },
+      });
+      return changed.count === 1;
+    },
     async listUsage(accountId, limit = 50) {
       const rows = await client.noroDataUsage.findMany({
         where: { accountId },
@@ -952,37 +980,31 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
     },
 
     async setVerifyEntitlement(accountId, entitlement) {
-      try {
-        await client.noroDataAccount.update({
-          where: { id: accountId },
-          data: {
-            verifyPaid: entitlement.paid,
-            verifyChecksRemaining: entitlement.checksRemaining,
-            verifyPeriodEnd: entitlement.periodEnd ? new Date(entitlement.periodEnd) : null,
-          },
-        });
-      } catch {
-        /* columns may be missing until migration — free cookie path still works */
-      }
+      await client.noroDataAccount.update({
+        where: { id: accountId },
+        data: {
+          verifyPaid: entitlement.paid,
+          verifyChecksRemaining: entitlement.checksRemaining,
+          verifyPeriodEnd: entitlement.periodEnd ? new Date(entitlement.periodEnd) : null,
+        },
+      });
     },
 
     async consumeVerifyCheck(accountId) {
-      const account = await this.getAccount(accountId);
-      if (!account?.verifyPaid) return { ok: false as const, code: "not_paid" };
-      if (account.verifyPeriodEnd && Date.parse(account.verifyPeriodEnd) < Date.now()) {
-        return { ok: false as const, code: "period_expired" };
-      }
-      if (account.verifyChecksRemaining <= 0) return { ok: false as const, code: "quota_exhausted" };
-      const remaining = account.verifyChecksRemaining - 1;
-      try {
-        await client.noroDataAccount.update({
-          where: { id: accountId },
-          data: { verifyChecksRemaining: remaining },
-        });
-      } catch {
-        return { ok: false as const, code: "persist_failed" };
-      }
-      return { ok: true as const, remaining };
+      return client.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<Array<{ verifyChecksRemaining: number }>>`
+          UPDATE "NoroDataAccount"
+          SET "verifyChecksRemaining" = "verifyChecksRemaining" - 1, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = ${accountId} AND "verifyPaid" = true AND "verifyChecksRemaining" > 0
+            AND "verifyPeriodEnd" > CURRENT_TIMESTAMP
+          RETURNING "verifyChecksRemaining"
+        `;
+        if (!rows.length) return { ok: false as const, code: "quota_unavailable" };
+        await tx.noroDataLedger.create({ data: {
+          id: id("led"), accountId, delta: 0, reason: "verify_check_consumed", endpoint: "verify",
+        } });
+        return { ok: true as const, remaining: rows[0].verifyChecksRemaining };
+      });
     },
 
     data,

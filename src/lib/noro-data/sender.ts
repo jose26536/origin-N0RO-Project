@@ -180,6 +180,7 @@ export type SendAttempt = {
   to: string;
   subject: string;
   body: string;
+  outreachControl?: { accountId: string; campaignId: string; messageId: string; idempotencyKey: string; unsubscribeUrl: string; replyTo?: string; readiness: import("./outreach/types").OutreachReadiness };
 };
 
 export async function sendWithConfiguredProvider(
@@ -187,8 +188,13 @@ export async function sendWithConfiguredProvider(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<
   | { ok: true; provider: SenderProviderId; messageId: string }
-  | { ok: false; code: typeof SENDER_CONFIGURATION_REQUIRED; error: string }
+  | { ok: false; code: typeof SENDER_CONFIGURATION_REQUIRED; error: string; retryable?: boolean; accepted?: false | "UNKNOWN" }
 > {
+  const control = attempt.outreachControl;
+  const readiness = control?.readiness;
+  if (env.NODE_TEST_CONTEXT || env.NODE_ENV === "test" || env.NORO_OUTREACH_SEND_ENABLED !== "true" || !control || !readiness?.enabled || !readiness.providerUseAllowed || readiness.blockers.length || !readiness.senderVerified || !readiness.spf || !readiness.dkim || !readiness.dmarc || !readiness.postalAddress || !readiness.unsubscribeReady || !readiness.suppressionReady || !readiness.durable || !Number.isFinite(Date.parse(readiness.checkedAt)) || Date.now()-Date.parse(readiness.checkedAt)>3600000 || Date.parse(readiness.checkedAt)>Date.now()) {
+    return { ok: false, code: SENDER_CONFIGURATION_REQUIRED, error: "Controlled outreach authorization and verified sender/compliance are required. Sending stays disabled." };
+  }
   const verified = await verifySender(env);
   if (!verified.ok) {
     return {
@@ -214,12 +220,17 @@ export async function sendWithConfiguredProvider(
       to: attempt.to,
       subject: attempt.subject,
       text: attempt.body,
-    });
+      replyTo: control.replyTo,
+      headers: { "List-Unsubscribe": `<${control.unsubscribeUrl}>`, "Message-ID": `<${control.messageId}@n0ro.com>` },
+      tags: [{ name: "outreach_id", value: control.messageId }],
+    }, { idempotencyKey: control.idempotencyKey });
     if (sent.error || !sent.data?.id) {
       return {
         ok: false,
         code: SENDER_CONFIGURATION_REQUIRED,
         error: sent.error?.message ?? "Resend did not return a message id.",
+        retryable: sent.error?.statusCode === 429,
+        accepted: sent.error?.statusCode === 429 ? false : "UNKNOWN",
       };
     }
     return { ok: true, provider: "resend", messageId: sent.data.id };

@@ -1,0 +1,12 @@
+CREATE TABLE "NoroDataCommerceStore" ("id" TEXT PRIMARY KEY, "accountId" TEXT NOT NULL, "domain" TEXT NOT NULL, "name" TEXT NOT NULL, "sourceUrl" TEXT NOT NULL, "current" JSONB NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL);
+CREATE UNIQUE INDEX "NoroDataCommerceStore_accountId_domain_key" ON "NoroDataCommerceStore"("accountId", "domain");
+CREATE INDEX "NoroDataCommerceStore_accountId_name_idx" ON "NoroDataCommerceStore"("accountId", "name");
+CREATE TABLE "NoroDataCommerceProduct" ("id" TEXT PRIMARY KEY, "accountId" TEXT NOT NULL, "storeId" TEXT NOT NULL REFERENCES "NoroDataCommerceStore"("id"), "sourceId" TEXT NOT NULL, "title" TEXT NOT NULL, "category" TEXT NOT NULL, "currency" TEXT NOT NULL, "price" DECIMAL(24,8) NOT NULL, "active" BOOLEAN NOT NULL DEFAULT true, "current" JSONB NOT NULL);
+CREATE UNIQUE INDEX "NoroDataCommerceProduct_accountId_storeId_sourceId_key" ON "NoroDataCommerceProduct"("accountId", "storeId", "sourceId");
+CREATE INDEX "NoroDataCommerceProduct_accountId_storeId_active_idx" ON "NoroDataCommerceProduct"("accountId", "storeId", "active");
+CREATE INDEX "NoroDataCommerceProduct_accountId_category_currency_price_idx" ON "NoroDataCommerceProduct"("accountId", "category", "currency", "price");
+CREATE TABLE "NoroDataCommerceSnapshot" ("id" TEXT PRIMARY KEY, "accountId" TEXT NOT NULL, "storeId" TEXT NOT NULL REFERENCES "NoroDataCommerceStore"("id"), "observedAt" TIMESTAMP(3) NOT NULL, "complete" BOOLEAN NOT NULL, "catalog" JSONB NOT NULL, "changes" JSONB NOT NULL);
+CREATE UNIQUE INDEX "NoroDataCommerceSnapshot_accountId_storeId_observedAt_key" ON "NoroDataCommerceSnapshot"("accountId", "storeId", "observedAt");
+CREATE INDEX "NoroDataCommerceSnapshot_accountId_storeId_observedAt_idx" ON "NoroDataCommerceSnapshot"("accountId", "storeId", "observedAt");
+CREATE TABLE "NoroDataCommerceEvidence" ("id" TEXT PRIMARY KEY, "accountId" TEXT NOT NULL, "storeId" TEXT NOT NULL REFERENCES "NoroDataCommerceStore"("id"), "snapshotId" TEXT NOT NULL REFERENCES "NoroDataCommerceSnapshot"("id"), "sourceUrl" TEXT NOT NULL, "fetchedAt" TIMESTAMP(3) NOT NULL, "contentHash" TEXT NOT NULL, "contentType" TEXT NOT NULL, "body" TEXT NOT NULL);
+CREATE INDEX "NoroDataCommerceEvidence_accountId_snapshotId_idx" ON "NoroDataCommerceEvidence"("accountId", "snapshotId");
