@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 /**
  * CONTACT_DATA_PRODUCTION_READINESS — mainline commercial contact path.
  * No paid provider calls. No Apollo/Coresignal network. No email send.
@@ -57,6 +58,7 @@ describe("CONTACT_DATA_PRODUCTION_READINESS (mainline, no paid calls)", () => {
     const counter = { n: 0 };
     const store = createMemoryStore();
     const account = await store.createAccount("contact-ready@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const issued = await store.issueKey(account.id, "contact", ["*"]);
     const gw = createGateway({
       store,

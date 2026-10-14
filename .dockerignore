@@ -18,3 +18,12 @@ coverage
 *.db-journal
 npm-debug.log*
 .DS_Store
+
+# Release verification artifacts and local Commerce corpus never enter the image.
+docs
+**/*.test.ts
+**/*.test.tsx
+.noro-data
+*.zip
+*.jsonl
+*.jsonl.gz

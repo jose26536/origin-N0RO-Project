@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createGateway } from "./gateway";
@@ -50,7 +51,9 @@ describe("NORO Data Store reuse", () => {
   it("serves customer B from the store after customer A acquired FX", async () => {
     const store = createMemoryStore();
     const a = await store.createAccount("a-store@example.com");
+    await entitleTestAccount(store, a.id, "api");
     const b = await store.createAccount("b-store@example.com");
+    await entitleTestAccount(store, b.id, "api");
     const keyA = await store.issueKey(a.id, "a", ["*"]);
     const keyB = await store.issueKey(b.id, "b", ["*"]);
     const counter = { n: 0 };
@@ -92,6 +95,7 @@ describe("NORO Data Store reuse", () => {
     const secrets = await Promise.all(
       Array.from({ length: 100 }, async (_, i) => {
         const account = await store.createAccount(`race-${i}@example.com`);
+        await entitleTestAccount(store, account.id, "api");
         const key = await store.issueKey(account.id, "k", ["*"]);
         return key.plaintextOnce!;
       }),
@@ -116,6 +120,7 @@ describe("NORO Data Store reuse", () => {
   it("content.search does not claim social sources", async () => {
     const store = createMemoryStore();
     const account = await store.createAccount("search@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "k", ["*"]);
     const gw = createGateway({
       store,

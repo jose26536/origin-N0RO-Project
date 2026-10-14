@@ -1,3 +1,10 @@
+import { observedResponse, accountEventId } from "@/lib/noro-data/observability-flow";
+import { verifiedSupabaseAccount } from "@/lib/noro-data/oauth-account";
+import { postAuthenticationPath } from "@/lib/noro-data/trial-onboarding";
+import { activeLaunchContract } from "@/lib/noro-data/billing-repository";
+import { customerReturnPath } from "@/lib/noro-data/oauth-return";
+import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
+import { observeBehavior } from "@/lib/noro-data/behavior-request";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/noro-data/store";
@@ -34,8 +41,39 @@ function jsonSession(accountId: string, body: Record<string, unknown>) {
   return res;
 }
 
-export async function GET() {
-  const id = await readAccountId();
+async function authenticatedResponse(accountId: string, input: Record<string, unknown>) {
+  const fallback = isNoroProductId(input.product) ? LAUNCH_OFFERS[input.product].href : "/dashboard";
+  const next = customerReturnPath(typeof input.returnTo === "string" ? input.returnTo : null, fallback);
+  let redirectTo = "/data/billing";
+  try { redirectTo = await postAuthenticationPath(accountId, next, activeLaunchContract); } catch { /* Auth remains established; billing can retry. */ }
+  return jsonSession(accountId, { ...(await consoleSnapshot(accountId)), redirectTo });
+}
+
+export async function GET(request: NextRequest) {
+  let id = await readAccountId();
+  if (id && !await getStore().getAccount(id)) id = null;
+  // Repair only the current server-verified identity, never bulk historical users.
+  if (!id && request.cookies.getAll().some(c => /^sb-.*-auth-token/.test(c.name))) {
+    let reason = "ACCOUNT_LINK_FAILED";
+    try {
+      const { createClient } = await import("@/lib/supabase/server");
+      const { data, error } = await (await createClient()).auth.getUser();
+      if (!error && data.user) {
+        const result = await verifiedSupabaseAccount(getStore(), data.user, async () => { reason = "ACCOUNT_CREATE_FAILED"; await observeBehavior(request, "SIGNUP_STARTED"); });
+        id = result.account.id;
+        await observeBehavior(request, result.created ? "PRODUCT_ACCOUNT_CREATED" : "PRODUCT_ACCOUNT_LINKED", undefined, undefined, id, result.created ? { eventId: accountEventId("PRODUCT_ACCOUNT_CREATED", id) } : {});
+        reason = "SESSION_CREATE_FAILED";
+        await setSession(id);
+        await observeBehavior(request, "SESSION_CREATED", undefined, undefined, id);
+        if (result.created) await observeBehavior(request, "SIGNUP_SUCCEEDED", undefined, undefined, id, { eventId: accountEventId("SIGNUP_SUCCEEDED", id) });
+        await observeBehavior(request, "LOGIN_SUCCEEDED", undefined, undefined, id);
+      } else await observeBehavior(request, "LOGIN_FAILED", undefined, undefined, undefined, { reason: "UNKNOWN_AUTH_FAILURE" });
+    } catch {
+      await observeBehavior(request, "LOGIN_FAILED", undefined, undefined, undefined, { reason });
+      if (reason === "ACCOUNT_CREATE_FAILED") await observeBehavior(request, "SIGNUP_FAILED", undefined, undefined, undefined, { reason });
+      id = null;
+    }
+  }
   if (!id) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
   const snap = await consoleSnapshot(id);
   if (!snap) return NextResponse.json({ ok: false, code: "no_session" }, { status: 401 });
@@ -44,7 +82,24 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    return await postConsole(request);
+    const input = await request.clone().json().catch(() => ({})) as Record<string, unknown>;
+    const action = String(input.action || "");
+    const product = ["verify", "api", "intelligence", "leads"].includes(String(input.product)) ? String(input.product) : action === "playground" ? "api" : action === "intel" && ["leads", "leads/icps", "leads/discover"].includes(String(input.resource)) ? "leads" : action === "ask" || action === "intel" ? "intelligence" : undefined;
+    if (action === "signin") await observeBehavior(request, "sign_in_attempt", product, "signin");
+    if (action === "gtm_send" || action === "gtm_schedule") await observeBehavior(request, "cold_email_attempt", "leads", action);
+    const kind = action === "signup" ? "signup" : action === "signin" ? "login" : ["ask", "intel", "playground"].includes(action) ? "product" : null;
+    const response = kind ? await observedResponse(kind, () => postConsole(request),
+      (event, id, metadata) => observeBehavior(request, event, product, action, id, metadata),
+      data => action !== "playground" || (Number((data.result as { status?: number })?.status) < 400 && ((data.result as { body?: { ok?: boolean } })?.body?.ok !== false)),
+    ) : await postConsole(request);
+    if (response.ok && input.resource !== "leads/icps" && (action === "ask" || action === "intel" || action === "playground")) {
+      const data = await response.clone().json().catch(() => ({}));
+      if (data.ok && (action !== "playground" || (data.result?.status < 400 && data.result?.body?.ok !== false))) {
+        if (product === "leads" || product === "intelligence") await observeBehavior(request, product === "leads" ? "leads_run" : "intelligence_run", product, action);
+        await observeBehavior(request, "activation", product, action);
+      }
+    }
+    return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (/Can't reach database|session_secret_missing|P1001|P1017/i.test(message)) {
@@ -71,8 +126,16 @@ async function postConsole(request: NextRequest) {
     if (passwordError) return jsonError(passwordError);
     const existing = await store.findAccountByEmail(email);
     if (existing) return jsonError("An account with that email already exists. Sign in.", 409, "exists");
-    const account = await store.createAccount(email, { external: true });
-    await store.setPasswordHash(account.id, await hashPassword(password));
+    const passwordHash = await hashPassword(password);
+    let account;
+    try {
+      account = await store.createAccount(email, { external: request.headers.get("x-noro-proof") !== "1", passwordHash, rejectExisting: true });
+    } catch (error) {
+      if (error instanceof Error && error.message === "account_exists") return jsonError("An account with that email already exists. Sign in.", 409, "exists");
+      throw error;
+    }
+    await observeBehavior(request, "PRODUCT_ACCOUNT_CREATED", String(body.product || ""), "signup", account.id, { eventId: accountEventId("PRODUCT_ACCOUNT_CREATED", account.id) });
+    if (body.product === "api") await store.recordUsage({ accountId: account.id, keyId: "launch", endpoint: "API_SIGNUPS", provider: "noro", credits: 0, cogsUsd: 0, latencyMs: 0, cacheHit: true, status: "ok" });
     const keys = await store.listKeys(account.id);
     if (!keys.some((k) => !k.revokedAt)) {
       await store.issueKey(account.id, "default", ["*"]);
@@ -81,7 +144,7 @@ async function postConsole(request: NextRequest) {
     if (isNoroProductId(body.product)) {
       await store.setPreferredProduct(account.id, body.product);
     }
-    return jsonSession(account.id, await consoleSnapshot(account.id) as Record<string, unknown>);
+    return authenticatedResponse(account.id, body);
   }
 
   if (action === "signin") {
@@ -103,7 +166,7 @@ async function postConsole(request: NextRequest) {
       await store.issueKey(account.id, "default", ["*"]);
     }
     await setSession(account.id);
-    return jsonSession(account.id, await consoleSnapshot(account.id) as Record<string, unknown>);
+    return authenticatedResponse(account.id, body);
   }
 
   const accountId = await readAccountId();
@@ -341,28 +404,13 @@ async function postConsole(request: NextRequest) {
   if (action === "ask") {
     const text = String(body.q ?? body.query ?? body.text ?? "").trim();
     if (!text) return jsonError("q is required");
-    const { askNoro } = await import("@/lib/noro-data/owned-network/agents/ask");
-    const { groundedAiSummary } = await import("@/lib/noro-data/architecture");
-    const product = isNoroProductId(body.product) ? body.product : "leads";
-    const asked = await askNoro({
-      sessionId: accountId,
-      text,
-      product,
-      refine: Boolean(body.refine),
-    });
-    const summary = groundedAiSummary({
-      product,
-      query: text,
-      matched: asked.coverage.matched,
-      searched: asked.coverage.searched,
-      names: asked.results.map((h) => h.name),
-      inventedRows: asked.inventedRows,
-    });
-    return NextResponse.json({
-      ok: true,
-      result: { ...asked, summary },
-      ...(await consoleSnapshot(accountId)),
-    });
+    const account = await store.getAccount(accountId);
+    if (account?.killSwitch) return jsonError("Account paused", 423, "kill_switch");
+    const { launchAsk } = await import("@/lib/noro-data/launch-ask");
+    const product = isNoroProductId(body.product) ? body.product : "intelligence";
+    const result = await launchAsk(store, accountId, text, product);
+    if (!result) return jsonError("Trial or paid allowance unavailable/exhausted, or requests too frequent. Start a product trial or manage billing.", 402, "plan_limit");
+    return NextResponse.json({ ok: true, result, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "gtm_list") {
@@ -414,43 +462,8 @@ async function postConsole(request: NextRequest) {
     return NextResponse.json({ ok: true, result: { campaign }, ...(await consoleSnapshot(accountId)) });
   }
 
-  if (action === "gtm_schedule") {
-    const { scheduleCampaign } = await import("@/lib/noro-data/gtm");
-    const result = await scheduleCampaign(store, accountId, String(body.campaignId ?? ""));
-    return NextResponse.json({
-      ok: result.ok,
-      result,
-      code: result.ok ? undefined : result.code,
-      error: result.ok ? undefined : result.error,
-      ...(await consoleSnapshot(accountId)),
-    });
-  }
-
-  if (action === "gtm_send") {
-    const { sendCampaign } = await import("@/lib/noro-data/gtm");
-    const to = String(body.to ?? "").trim();
-    if (to && !to.includes("@")) return jsonError("Recipient must be a real address. NORO does not invent emails.");
-    const result = await sendCampaign(store, accountId, String(body.campaignId ?? ""), {
-      to,
-      subject: body.subject ? String(body.subject) : undefined,
-      body: body.body ? String(body.body) : undefined,
-    });
-    if (!result.ok && !to) {
-      return NextResponse.json({
-        ok: false,
-        result,
-        code: result.code,
-        error: result.error,
-        ...(await consoleSnapshot(accountId)),
-      });
-    }
-    return NextResponse.json({
-      ok: result.ok,
-      result,
-      code: result.ok ? undefined : result.code,
-      error: result.ok ? undefined : result.error,
-      ...(await consoleSnapshot(accountId)),
-    });
+  if (action === "gtm_send" || action === "gtm_schedule") {
+    return jsonError("Outreach is off for this launch.", 403, "outreach_disabled");
   }
 
   if (action === "premium_enrich") {

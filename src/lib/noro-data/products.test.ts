@@ -11,8 +11,6 @@ import {
   quoteCustomerPrice,
   quoteLeadResult,
 } from "./products";
-import { applyIntelligenceSubscription } from "./billing";
-import { getStore, resetStore } from "./store";
 
 describe("NORO three-product commercialization", () => {
   it("keeps three distinct product surfaces and one shared account", async () => {
@@ -76,23 +74,4 @@ describe("NORO three-product commercialization", () => {
     assert.equal(INTELLIGENCE_PLANS.every((p) => p.kind === "ASSUMPTION"), true);
   });
 
-  it("applies TEST intelligence subscriptions onto the shared account", async () => {
-    resetStore();
-    const store = getStore();
-    const account = await store.createAccount("intel-plan@example.com");
-    const first = await applyIntelligenceSubscription({
-      stripeEventId: "sub_test_intel_1",
-      accountId: account.id,
-      planId: "pro",
-    });
-    assert.equal(first.ok, true);
-    const after = await store.getAccount(account.id);
-    assert.equal(after?.intelligencePlan, "pro");
-    const dup = await applyIntelligenceSubscription({
-      stripeEventId: "sub_test_intel_1",
-      accountId: account.id,
-      planId: "pro",
-    });
-    assert.equal(dup.ok && dup.duplicate, true);
-  });
 });

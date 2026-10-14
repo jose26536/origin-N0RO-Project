@@ -2,6 +2,7 @@
  * Cold-email sender abstraction for NORO Leads.
  * Credentials never leave the server. Missing config is not treated as a send.
  */
+import { COLD_EMAIL_DISPATCH_FROZEN } from "./outreach/freeze";
 
 export const SENDER_CONFIGURATION_REQUIRED = "SENDER_CONFIGURATION_REQUIRED" as const;
 
@@ -190,6 +191,9 @@ export async function sendWithConfiguredProvider(
   | { ok: true; provider: SenderProviderId; messageId: string }
   | { ok: false; code: typeof SENDER_CONFIGURATION_REQUIRED; error: string; retryable?: boolean; accepted?: false | "UNKNOWN" }
 > {
+  if (COLD_EMAIL_DISPATCH_FROZEN) {
+    return { ok: false, code: SENDER_CONFIGURATION_REQUIRED, error: "Cold email dispatch is frozen. Nothing was sent.", retryable: false, accepted: false };
+  }
   const control = attempt.outreachControl;
   const readiness = control?.readiness;
   if (env.NODE_TEST_CONTEXT || env.NODE_ENV === "test" || env.NORO_OUTREACH_SEND_ENABLED !== "true" || !control || !readiness?.enabled || !readiness.providerUseAllowed || readiness.blockers.length || !readiness.senderVerified || !readiness.spf || !readiness.dkim || !readiness.dmarc || !readiness.postalAddress || !readiness.unsubscribeReady || !readiness.suppressionReady || !readiness.durable || !Number.isFinite(Date.parse(readiness.checkedAt)) || Date.now()-Date.parse(readiness.checkedAt)>3600000 || Date.parse(readiness.checkedAt)>Date.now()) {

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { API_ENTRY, DATA_ENTRY, NAV_LINKS } from "@/lib/marketing/pipeline-data";
-import { NoroWordmark } from "./noro-logo";
+import { API_ENTRY, DATA_ENTRY } from "@/lib/marketing/pipeline-data";
+import { AskAiTrigger } from "@/components/noro-data/AskAiAssistant";
+import { ProductNavLinks } from "@/components/noro-data/ProductNavLinks";
 import { useNoroSessionOptional } from "@/components/noro-data/session";
+import { NoroWordmark } from "./noro-logo";
 
 export default function NavBar() {
   const [scrolled, setScrolled] = useState(false);
@@ -31,48 +33,46 @@ export default function NavBar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-white/[0.08] backdrop-blur-xl transition-colors ${
-        scrolled ? "bg-[#05060a]/85" : "bg-[#05060a]/55"
+      className={`sticky top-0 z-50 border-b backdrop-blur-xl transition-[background,box-shadow] duration-300 ${
+        scrolled
+          ? "bg-[#050609]/94 shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+          : "bg-[#0A0E1F]/78"
       }`}
+      style={{ borderColor: "rgba(124,92,255,0.12)" }}
     >
-      <div className="mx-auto flex h-[68px] max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="shrink-0 rounded-lg">
-          <NoroWordmark size={34} priority />
+      <div className="mx-auto flex h-[4.25rem] max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+        <Link href="/" className="shrink-0">
+          <NoroWordmark size={30} className="[&>span:last-child]:text-[18px]" />
         </Link>
 
-        <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex"
-          aria-label="Primary"
-        >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href + link.label}
-              href={link.href}
-              className="text-[13px] font-medium text-[#c4c2d0] transition-colors hover:text-white"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+        <div className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
+          <ProductNavLinks includePricing />
+        </div>
 
-        <div className="hidden items-center gap-4 md:flex">
+        <div className="hidden items-center gap-3 md:flex">
+          <AskAiTrigger className="hidden lg:inline-flex" />
           <Link
-            href={authed ? (session?.snap?.account.preferredProduct === "leads" ? "/data/leads" : session?.snap?.account.preferredProduct === "intelligence" ? "/data/intelligence" : "/data") : DATA_ENTRY}
-            className="text-[13px] font-medium text-[#c4c2d0] transition-colors hover:text-white"
+            href={
+              authed
+                ? session?.snap?.account.preferredProduct === "leads"
+                  ? "/data/leads"
+                  : session?.snap?.account.preferredProduct === "intelligence"
+                    ? "/data/intelligence"
+                    : "/data"
+                : DATA_ENTRY
+            }
+            className="text-[13px] font-medium text-[#A8AABC] transition-colors hover:text-white"
           >
-            {authed ? session?.snap?.account.email ?? "Workspace" : "Sign in"}
+            {authed ? (session?.snap?.account.email ?? "Workspace") : "Sign in"}
           </Link>
-          <Link
-            href={authed ? "/data" : API_ENTRY}
-            className="mkt-grad-btn rounded-full px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_22px_rgba(168,85,247,0.4)] transition-transform hover:-translate-y-0.5"
-          >
-            {authed ? "Open NORO" : "Start free"}
+          <Link href={authed ? "/data" : API_ENTRY} className="noro-btn noro-btn-primary !min-h-10 px-4 text-[13px]">
+            {authed ? "Open NORO" : "Start Free Trial"}
           </Link>
         </div>
 
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-lg border border-white/[0.08] p-2 text-white lg:hidden"
+          className="inline-flex items-center justify-center rounded-[12px] border border-[rgba(124,92,255,0.2)] p-2 text-[#F8F9FB] lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -84,38 +84,33 @@ export default function NavBar() {
 
       <div
         id="mobile-nav"
-        className={`overflow-hidden border-t border-white/[0.08] bg-[#05060a]/95 transition-[max-height,opacity] duration-300 lg:hidden ${
-          open ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
+        className={`overflow-hidden border-t border-[rgba(124,92,255,0.1)] bg-[#050609]/98 transition-[max-height,opacity] duration-300 lg:hidden ${
+          open ? "max-h-[40rem] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
-        <nav className="flex flex-col gap-1 px-5 py-3" aria-label="Mobile">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href + link.label}
-              href={link.href}
-              className="rounded-lg px-3 py-2.5 text-sm text-[#9b98a8] hover:bg-[#0e1118] hover:text-white"
-              onClick={() => setOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
-          <div className="mt-2 flex flex-col gap-2 border-t border-white/[0.08] pt-3">
+        <div className="px-5 py-4">
+          <div className="mb-3 flex items-center gap-2">
+            <NoroWordmark size={26} />
+          </div>
+          <ProductNavLinks variant="mobile" includePricing onNavigate={() => setOpen(false)} />
+          <div className="mt-3 flex flex-col gap-2 border-t border-[rgba(124,92,255,0.1)] pt-3">
+            <AskAiTrigger className="justify-start px-3 py-2.5" />
             <Link
               href={authed ? "/data" : DATA_ENTRY}
-              className="rounded-lg px-3 py-2.5 text-sm text-[#9b98a8]"
+              className="rounded-[12px] px-3 py-2.5 text-sm font-medium text-[#A8AABC]"
               onClick={() => setOpen(false)}
             >
               {authed ? "Open workspace" : "Sign in"}
             </Link>
             <Link
-              href={authed ? "/data" : API_ENTRY}
-              className="mkt-grad-btn rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white"
+              href={authed ? "/data" : "/verify"}
+              className="noro-btn noro-btn-primary w-full"
               onClick={() => setOpen(false)}
             >
-              {authed ? "Continue" : "Start free"}
+              {authed ? "Continue" : "Start Free Trial"}
             </Link>
           </div>
-        </nav>
+        </div>
       </div>
     </header>
   );

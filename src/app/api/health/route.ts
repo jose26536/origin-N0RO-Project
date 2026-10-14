@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   try {
-    await prisma.$queryRawUnsafe("SELECT 1");
+    await prisma.$queryRawUnsafe('SELECT "verifyPaid", "verifyChecksRemaining", "verifyPeriodEnd" FROM "NoroDataAccount" LIMIT 0');
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: false }, { status: 503 });

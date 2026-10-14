@@ -11,7 +11,7 @@ import {
 type Quota = { used: number; remaining: number; paywall: boolean; kind?: string };
 
 type Entitlement =
-  | { kind: "free"; used: number; remaining: number; paywall: boolean }
+  | { kind: "free" | "trial" | "locked"; used: number; remaining: number; paywall: boolean }
   | { kind: "paid"; remaining: number; periodEnd?: string | null };
 
 type ApiOk =
@@ -113,7 +113,7 @@ function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
           <StatusBadge status={field.status} />
           <span className="font-medium text-stone-300">{field.source}</span>
           <span aria-hidden>·</span>
-          <time dateTime={field.retrievedAt}>{new Date(field.retrievedAt).toLocaleString()}</time>
+          <time dateTime={field.retrievedAt}>{new Date(field.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
           {field.sourceUrl ? (
             <>
               <span aria-hidden>·</span>
@@ -153,14 +153,14 @@ function ProfileCard({
           <StatusBadge status={profile.verificationStatus} large />
           <span className="text-xs text-stone-500">matched by {profile.matchedBy}</span>
         </div>
-        <h2 className="font-[family-name:var(--font-instrument)] text-3xl leading-tight text-stone-50 sm:text-4xl">
+        <h2 className="font-[family-name:var(--font-outfit)] text-3xl leading-tight text-stone-50 sm:text-4xl">
           {profile.fields.legalName.value ?? profile.query}
         </h2>
         <p className="text-sm text-stone-400">
           Sources checked:{" "}
           <span className="text-stone-200">{profile.sourcesUsed.join(" · ")}</span>
           <span className="mx-2 text-stone-600">·</span>
-          <time dateTime={profile.retrievedAt}>{new Date(profile.retrievedAt).toLocaleString()}</time>
+          <time dateTime={profile.retrievedAt}>{new Date(profile.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
           {cacheHit ? (
             <>
               <span className="mx-2 text-stone-600">·</span>
@@ -187,6 +187,15 @@ function ProfileCard({
       </div>
       <footer className="space-y-1 border-t border-white/8 px-5 py-4 text-sm text-stone-400 sm:px-6">
         <p>{profile.disclaimer}</p>
+        <p>
+          <a
+            href={`/data/intelligence?q=${encodeURIComponent(`What evidence do you have about ${profile.fields.legalName.value ?? profile.query}?`)}`}
+            className="text-violet-300 hover:text-violet-200"
+          >
+            Analyze with NORO AI in Intelligence →
+          </a>
+          <span className="ml-2 text-xs text-stone-500">Uses your Intelligence allowance. Answers cite stored evidence only.</span>
+        </p>
         {requestId ? <p className="font-mono text-[11px] text-stone-600">request-id {requestId}</p> : null}
       </footer>
     </article>
@@ -225,16 +234,26 @@ export default function VerifyDemo({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const exampleQuery = params.get("company");
+    if (exampleQuery) setQuery(exampleQuery.slice(0, 200));
     const billing = params.get("billing");
     if (billing === "success") {
-      setNotice("Checkout completed — if you signed in, paid checks refresh on the next verify.");
-      void fetch("/api/v1/verify")
+      setNotice("Confirming checkout…");
+      const sessionId = params.get("session_id");
+      void fetch("/api/noro-data/billing/confirm", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId }),
+      }).then(async (response) => {
+        const result = await response.json() as { ok?: boolean };
+        if (!response.ok || !result.ok) throw new Error("confirmation_failed");
+        setNotice("Checkout confirmed.");
+        return fetch("/api/v1/verify");
+      })
         .then((r) => r.json())
         .then((data: { quota?: Quota; entitlement?: Entitlement }) => {
           if (data.quota) setQuota(data.quota);
           if (data.entitlement) setEntitlement(data.entitlement);
         })
-        .catch(() => undefined);
+        .catch(() => setError("Checkout confirmation is pending. Sign in and retry; your allowance will update after Stripe verifies your card and subscription."));
     } else if (billing === "cancel") {
       setNotice("Checkout canceled — you can upgrade anytime from pricing.");
     }
@@ -319,7 +338,7 @@ export default function VerifyDemo({
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-stone-400">
         <span>
-          Free: {VERIFY_FREE_LIMIT} checks · Paid: ${VERIFY_PAID_MONTHLY_USD}/mo for {VERIFY_PAID_CHECKS}
+          $0 today · 2-day trial: {VERIFY_FREE_LIMIT} checks · Card required · Then ${VERIFY_PAID_MONTHLY_USD} every month automatically unless canceled before trial end
         </span>
         {paid ? (
           <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2.5 py-1 font-mono text-xs text-sky-100">
@@ -327,7 +346,7 @@ export default function VerifyDemo({
           </span>
         ) : quota ? (
           <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-stone-300">
-            {quota.remaining} free left
+            {quota.remaining} checks left
           </span>
         ) : null}
       </div>
@@ -365,43 +384,12 @@ export default function VerifyDemo({
 
       {paywall ? (
         <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-4 text-sm text-amber-50">
-          <p className="font-medium">You&apos;ve used your {VERIFY_FREE_LIMIT} free checks.</p>
+          <p className="font-medium">A Verify trial or active subscription with remaining allowance is required.</p>
           <p className="mt-1 text-amber-100/80">
             NORO Verify is ${VERIFY_PAID_MONTHLY_USD}/month for {VERIFY_PAID_CHECKS} checks per billing period.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="inline-flex rounded-lg bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-950"
-              onClick={() => {
-                void fetch("/api/noro-data/billing/checkout", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ product: "verify" }),
-                })
-                  .then(async (r) => {
-                    const data = (await r.json()) as {
-                      ok?: boolean;
-                      url?: string;
-                      message?: string;
-                      code?: string;
-                    };
-                    if (data.ok && data.url) {
-                      window.location.href = data.url;
-                      return;
-                    }
-                    setError(
-                      data.message ||
-                        (data.code === "no_session"
-                          ? "Sign in at /data first, then return here to upgrade."
-                          : "Checkout unavailable right now."),
-                    );
-                  })
-                  .catch(() => setError("Checkout unavailable right now."));
-              }}
-            >
-              Upgrade — ${VERIFY_PAID_MONTHLY_USD}/mo
-            </button>
+            <a href="/data/billing?product=verify#verify" className="inline-flex rounded-lg bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-950">Start free trial / Manage billing</a>
             <a href="#pricing" className="inline-flex rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-amber-50">
               See pricing
             </a>
@@ -479,7 +467,7 @@ export default function VerifyDemo({
 
       {!pending && !hasSearched && !showExample ? (
         <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-5 py-8 text-center">
-          <p className="font-[family-name:var(--font-instrument)] text-2xl text-stone-200">
+          <p className="font-[family-name:var(--font-outfit)] text-2xl text-stone-200">
             Enter a company name to verify
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">

@@ -1,0 +1,11 @@
+import type {PrismaClient} from '@prisma/client';
+import {signalStatus,whyNow} from './signals';
+import {fromRow} from './repository';
+// Read-only bridge. No people/contact/outreach modules or providers are imported.
+export async function companyLeadsContext(db:PrismaClient,accountId:string,companyId:string){
+ const rows=await db.noroDataCommerceAssessment.findMany({where:{accountId,kind:'COMPANY_RESOLUTION'},orderBy:{observedAt:'desc'}});const latest=new Map<string,Record<string,unknown>>();for(const r of rows)if(!latest.has(r.storeId))latest.set(r.storeId,r.payload as Record<string,unknown>);const records=[...latest.values()].filter(r=>r.status==='RESOLVED'&&r.companyId===companyId);if(!records.length)return null;
+ const storeIds=records.map(r=>String(r.storeId));const stores=await db.noroDataCommerceStore.findMany({where:{accountId,id:{in:storeIds}},select:{id:true,canonicalDomain:true,domain:true,lastObservedAt:true}});const signals=(await db.noroDataCommerceSignal.findMany({where:{accountId,companyId,storeId:{in:storeIds},status:'ACTIVE'}})).map(s=>fromRow(s as unknown as Record<string,unknown>)).filter(s=>signalStatus(s,new Date().toISOString())==='ACTIVE');
+ const company=await db.noroDataEntity.findUnique({where:{id:companyId}});if(!company||company.type!=='company'||company.storagePolicy!=='reusable_attributed'||JSON.parse(company.attributes).accountId)return null;
+ const operatingNames=[...new Set(records.map(r=>r.operatingName))];const countryValues=[...new Set(records.flatMap(r=>Array.isArray(r.facts)?r.facts.filter((f:{field:string})=>f.field==='country').map((f:{value:string})=>f.value):[]))];
+ return {companyId,legalName:company.displayName,operatingName:operatingNames.length===1?operatingNames[0]:null,operatingNames,domains:[...new Set(stores.map(s=>s.canonicalDomain??s.domain))],stores:stores.map(s=>s.id),industry:null,country:countryValues.length===1?countryValues[0]:null,activeSignals:signals.map(s=>s.signalId),latestObservedAt:stores.map(s=>s.lastObservedAt?.toISOString()).filter((s):s is string=>!!s).sort().at(-1)??null,evidenceIds:[...new Set(records.flatMap(r=>r.evidenceIds as string[]))],whyNow:signals.map(whyNow),scope:'STORE_SIGNAL_REFERENCES_ONLY',identityVerification:'SEE_RESOLUTION_EVIDENCE; NO_IMPLICIT_REGISTRY_CLAIM'};
+}

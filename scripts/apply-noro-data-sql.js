@@ -7,7 +7,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require("fs");
 const path = require("path");
-const { PrismaClient } = require("@prisma/client");
+const { PrismaClient, Prisma } = require("@prisma/client");
 
 function splitSql(sql) {
   const statements = [];
@@ -33,14 +33,30 @@ function splitSql(sql) {
   return statements;
 }
 
+function migrationFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => ({ name: d.name, file: path.join(dir, d.name, "migration.sql") }))
+    .filter(({ name, file }) => {
+      if (!fs.existsSync(file)) {
+        if (/^\d+_noro_/.test(name)) throw new Error(`missing_migration:${name}`);
+        return false;
+      }
+      // Select by affected schema, not a filename substring. Verify alters NoroDataAccount.
+      const applies = /(?:CREATE TABLE(?: IF NOT EXISTS)?|ALTER TABLE)\s+"Noro(?:Data|Owned)/i.test(fs.readFileSync(file, "utf8"));
+      if (/^\d+_noro_/.test(name) && !applies) throw new Error(`unclassified_noro_migration:${name}`);
+      return applies;
+    })
+    .map(({ file }) => file).sort();
+}
+
+function migrationsForStartup(files, args) {
+  return args.includes("--check-only") ? [] : files;
+}
+
 async function main() {
   const dir = path.join(__dirname, "..", "prisma/migrations");
-  const files = fs
-    .readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && (d.name.includes("noro_data") || d.name.includes("noro_owned")))
-    .map((d) => path.join(dir, d.name, "migration.sql"))
-    .filter((f) => fs.existsSync(f))
-    .sort();
+  const files = migrationFiles(dir);
   if (files.length === 0) {
     console.error("[noro-data-sql] migration file missing");
     process.exit(1);
@@ -51,12 +67,28 @@ async function main() {
     console.error("[noro-data-sql] DATABASE_URL unset");
     process.exit(1);
   }
-  const prisma = new PrismaClient();
+  // Use the app's pooler settings so transaction pooling cannot lose prepared statements.
+  const { normalizePrismaDatabaseUrl } = require("../src/lib/noro-data/database-url.ts");
+  const prisma = new PrismaClient({ datasources: { db: {
+    url: normalizePrismaDatabaseUrl(process.env.DATABASE_URL),
+  } } });
   try {
-    for (const file of files) {
+    // Release boots may validate existing schema without executing any DDL.
+    for (const file of migrationsForStartup(files, process.argv)) {
       const sql = fs.readFileSync(file, "utf8");
-      for (const stmt of splitSql(sql)) {
-        await prisma.$executeRawUnsafe(stmt);
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '5s'");
+        for (const stmt of splitSql(sql)) await tx.$executeRawUnsafe(stmt);
+      }, { timeout: 60000 });
+      console.log("[noro-data-sql] applied", path.basename(path.dirname(file)));
+    }
+    const columns = await prisma.$queryRawUnsafe("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'");
+    const present = new Set(columns.map((c) => `${c.table_name}.${c.column_name}`));
+    for (const model of Prisma.dmmf.datamodel.models.filter((m) => /^Noro(Data|Owned)/.test(m.name))) {
+      for (const field of model.fields.filter((f) => f.kind !== "object")) {
+        if (!present.has(`${model.dbName || model.name}.${field.dbName || field.name}`)) {
+          throw new Error(`required_schema_missing:${model.name}.${field.name}`);
+        }
       }
     }
     const tables = await prisma.$queryRawUnsafe(
@@ -71,7 +103,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error("[noro-data-sql] fail", err.name, String(err.message || err).slice(0, 180));
+module.exports = { splitSql, migrationFiles, migrationsForStartup };
+if (require.main === module) main().catch((err) => {
+  // Prisma messages may contain connection details. Emit a code, never the raw message.
+  console.error("[noro-data-sql] fail", err.code || err.name);
   process.exit(1);
 });

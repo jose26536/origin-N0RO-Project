@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { operatorAlerts } from "./alerts";
@@ -50,6 +51,7 @@ function mockFx(): DataProvider {
 async function seeded(email = "commercial@example.com") {
   const store = createMemoryStore();
   const account = await store.createAccount(email);
+  await entitleTestAccount(store, account.id, "api");
   const key = await store.issueKey(account.id, "test", ["*"]);
   return { store, account, secret: key.plaintextOnce! };
 }

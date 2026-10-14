@@ -1,4 +1,7 @@
-import { parseBearer, resolveRequestId } from "./http";
+import { observedResponse } from "./observability-flow";
+import { observeBehavior } from "./behavior-request";
+import type { NextRequest } from "next/server";
+import { parseBearer, resolveRequestId, parseJsonObject, NORO_DATA_MAX_BODY_BYTES } from "./http";
 import {
   bootstrapEcbHistory,
   companyEntityId,
@@ -13,6 +16,7 @@ import {
 import { getRuntime } from "./runtime";
 import type { NoroDataStore } from "./store";
 import { intelligencePlanById } from "./products";
+import { withNoroCoreResponse } from "./response";
 
 export type IntelHttpResult = { status: number; body: Record<string, unknown> };
 
@@ -63,7 +67,7 @@ async function auth(
   return { ok: true, accountId: account.id, keyId: key.id, credits: account.creditBalance };
 }
 
-async function charge(
+export async function chargeIntelligence(
   store: NoroDataStore,
   accountId: string,
   credits: number,
@@ -80,6 +84,8 @@ async function charge(
   if (!debited.ok) {
     return fail(402, "insufficient_credits", "Prepaid balance cannot cover this intelligence operation. Upstream was not called.");
   }
+  await store.recordUsage({ accountId, keyId: "intelligence", endpoint, provider: "noro-owned",
+    credits, cogsUsd: 0, latencyMs: 0, cacheHit: true, status: "ok", origin: "STORE_HIT" });
   return true;
 }
 
@@ -94,7 +100,12 @@ async function persistGraph() {
   }
 }
 
-export async function handleIntelligence(opts: {
+export async function handleIntelligence(opts: Parameters<typeof handleLegacyIntelligence>[0]): Promise<IntelHttpResult> {
+  const result = await handleLegacyIntelligence(opts);
+  return { ...result, body: withNoroCoreResponse(result.body) };
+}
+
+async function handleLegacyIntelligence(opts: {
   store: NoroDataStore;
   authorization?: string | null;
   sessionAccountId?: string;
@@ -112,11 +123,80 @@ export async function handleIntelligence(opts: {
       body: { ...authed.body, requestId, request_id: requestId },
     };
   }
+  const { activeLaunchContract } = await import("./billing-repository");
+  const leadsWorkflow = opts.resource === "leads/icps" || opts.resource === "leads/discover";
+  const accessProduct = opts.resource === "leads" || leadsWorkflow ? "leads" : opts.resource === "ask" && (opts.input.product === "api" || opts.input.product === "leads") ? opts.input.product : "intelligence";
+  if (!await activeLaunchContract(authed.accountId, accessProduct)) return fail(402, "trial_required", "Start the selected product trial or manage billing.");
   const knowledge = getKnowledgeStore();
   const resource = opts.resource;
 
+  if (resource === "enrichment") {
+    if (opts.method !== "POST") return fail(405, "method_not_allowed", "Enrichment requires an explicit POST action.");
+    const action = opts.input.action;
+    if (action !== "people.enrich" && action !== "contacts.enrich" && action !== "companies.profile") return fail(400, "invalid_query", "Supported enrichment action required.");
+    const { requestBrainEnrichment } = await import("./owned-network/agents/ask");
+    const result = await requestBrainEnrichment({ store: opts.store, router: getRuntime().router, accountId: authed.accountId,
+      keyId: opts.sessionAccountId ? "brain" : authed.keyId, requestId, product: "intelligence", action,
+      input: opts.input, confirmPaid: opts.input.confirmPaid === true });
+    return { status: 200, body: { ok: result.ok, requestId, data: result,
+      provider: "provider" in result ? result.provider : null, availability: "availability" in result ? result.availability : { STATUS: "BLOCKED", PROVIDER_REQUIRED: "YES" },
+      provenance: result.entities.map(e => e.provenance), errors: result.ok ? [] : [{ code: result.code ?? "enrichment_blocked" }] } };
+  }
+
+  if (resource === "continuous" || resource === "social") {
+    if (opts.method !== "GET") return fail(405, "method_not_allowed", "Continuous Intelligence is a read-only stored-data view.");
+    if (await opts.store.isKilled("global") || await opts.store.isKilled("intelligence")) return fail(423, "kill_switch", "Intelligence is paused.");
+    if (await opts.store.hitRateLimit(`continuous:${authed.accountId}`, 20)) return fail(429, "rate_limited", "Intelligence rate limit exceeded.");
+    const { continuousEntity, continuousWatchlist } = await import("./continuous");
+    const { intelligenceAlerts } = await import("./alerts");
+    if (resource === "social" && !opts.sessionAccountId) {
+      const key = (await opts.store.listKeys(authed.accountId)).find(k => k.id === authed.keyId);
+      if (!key || (key.scopes.length && !key.scopes.includes("*") && !key.scopes.includes("intelligence") && !key.scopes.includes("intelligence.history"))) return fail(403, "forbidden", "Key scope does not permit intelligence history.");
+    }
+    const entityId = String(opts.input.entityId ?? "");
+    if (entityId) {
+      const entity = knowledge.getEntity(entityId);
+      if (!entity || entity.attributes.accountId) return fail(404, "not_found", "Public supported entity not found.");
+    }
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "continuous", requestId);
+    if (billed !== true) return billed;
+    const entities = entityId ? [{ entityId, ...continuousEntity(entityId) }] : continuousWatchlist(authed.accountId);
+    const alerts = intelligenceAlerts(authed.accountId).filter(a => !entityId || a.entityId === entityId);
+    const hasObservations = entities.some(e => resource === "social" ? e.social.observations.length > 0 : e.history.length > 0);
+    const data = { entities, alerts, ...(resource === "social" ? { social: entities.map(e => ({ entityId: e.entityId, ...e.social })), registry: (await import("./social")).socialRegistry() } : {}), availability: { STATUS: hasObservations ? "AVAILABLE" : "BLOCKED", PROVIDER_REQUIRED: hasObservations ? "NO" : "YES" }, externalNotifications: false };
+    const account = await opts.store.getAccount(authed.accountId);
+    return { status: 200, body: { ...intelligenceEnvelope({ requestId, origin: "DERIVED", data, creditsUsed: 1, creditsRemaining: account?.creditBalance ?? 0 }),
+      provider: "noro-store", provenance: entities.flatMap(e => e.normalizedChanges.map(c => ({ entityId: e.entityId, evidence: c.evidence }))), availability: data.availability } };
+  }
+
+  if (leadsWorkflow) {
+    if (!opts.sessionAccountId) {
+      const key = (await opts.store.listKeys(authed.accountId)).find(k => k.id === authed.keyId);
+      if (!key || (key.scopes.length && !key.scopes.includes("*") && !key.scopes.includes("leads.search"))) return fail(403, "forbidden", "Key scope does not permit Leads workflows.");
+    }
+    if (await opts.store.isKilled("global") || await opts.store.isKilled("leads.search")) return fail(423, "kill_switch", "Leads is paused.");
+    if (await opts.store.hitRateLimit(`leads-workflow:${authed.accountId}`, 20)) return fail(429, "rate_limited", "Leads workflow rate limit exceeded.");
+    try {
+      if (resource === "leads/icps") {
+        const { saveIcp, listIcps } = await import("./leads/icp");
+        if (opts.method === "GET") return { status: 200, body: { ok: true, requestId, data: { icps: await listIcps(opts.store, authed.accountId) } } };
+        if (opts.method === "POST") return { status: 200, body: { ok: true, requestId, data: { icp: await saveIcp(opts.store, authed.accountId, opts.input) } } };
+      } else if (opts.method === "POST") {
+        const { discoverLeads } = await import("./leads/discover");
+        const result = await discoverLeads({ store: opts.store, accountId: authed.accountId, requestId, input: opts.input });
+        return { ...result, body: { ...result.body, requestId } };
+      }
+      return fail(405, "method_not_allowed", "Unsupported Leads workflow method.");
+    } catch (error) {
+      const { ZodError } = await import("zod");
+      if (error instanceof ZodError) return fail(400, "invalid_query", "Invalid ICP or discovery fields.", { errors: error.issues });
+      if (error instanceof Error && error.message === "ICP limit reached") return fail(400, "plan_limit", error.message);
+      return fail(503, "workflow_unavailable", "Leads workflow could not complete. No success was inferred.");
+    }
+  }
+
   if (resource === "trends" || resource === "rankings") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", resource, requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", resource, requestId);
     if (billed !== true) return billed;
     const topic = String(opts.input.topic ?? opts.input.category ?? "fx_pair");
     const category = topic === "fx" || topic === "foreign-exchange" ? "fx_pair" : topic;
@@ -179,7 +259,7 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "changes") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "changes", requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "changes", requestId);
     if (billed !== true) return billed;
     const entityId = opts.id ? String(opts.id) : String(opts.input.entityId ?? "");
     const rows = knowledge.changes
@@ -203,7 +283,7 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "entities") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "entities", requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "entities", requestId);
     if (billed !== true) return billed;
     if (opts.id) {
       const payload = entityPayload(knowledge, decodeURIComponent(opts.id));
@@ -275,7 +355,7 @@ export async function handleIntelligence(opts: {
       knowledge.search(domain, 5).find((e) => e.type === "company");
     const payload = entity ? entityPayload(knowledge, entity.id) : null;
     if (payload) {
-      const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "companies", requestId);
+      const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "companies", requestId);
       if (billed !== true) return billed;
       const account = await opts.store.getAccount(authed.accountId);
       knowledge.recordStoreHit();
@@ -320,7 +400,7 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "signals") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "signals", requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "signals", requestId);
     if (billed !== true) return billed;
     const entityId = opts.id ? decodeURIComponent(opts.id) : String(opts.input.entityId ?? "");
     const rows = knowledge.signals.filter((s) => !entityId || s.entityId === entityId).slice(-100);
@@ -341,7 +421,7 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "topics") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "topics", requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "topics", requestId);
     if (billed !== true) return billed;
     const topic = decodeURIComponent(opts.id ?? String(opts.input.topic ?? "foreign-exchange"));
     const entity = knowledge.getEntity(topicEntityId(topic)) ?? knowledge.search(topic, 1)[0];
@@ -390,7 +470,7 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "mentions") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "mentions", requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "mentions", requestId);
     if (billed !== true) return billed;
     const mentions = knowledge.relationships.filter((r) => r.kind === "TOPIC" || r.kind === "QUOTE" || r.kind === "BASE");
     const account = await opts.store.getAccount(authed.accountId);
@@ -409,7 +489,7 @@ export async function handleIntelligence(opts: {
 
   if (resource === "watchlists") {
     if (opts.method === "GET" && !opts.id) {
-      const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
+      const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
       if (billed !== true) return billed;
       const account = await opts.store.getAccount(authed.accountId);
       return {
@@ -424,7 +504,7 @@ export async function handleIntelligence(opts: {
       };
     }
     if (opts.method === "GET" && opts.id) {
-      const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
+      const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
       if (billed !== true) return billed;
       const wl = knowledge.listWatchlists(authed.accountId).find((w) => w.id === opts.id);
       if (!wl) return fail(404, "not_found", "Watchlist not found for this account.");
@@ -441,7 +521,7 @@ export async function handleIntelligence(opts: {
       };
     }
     if (opts.id && opts.method === "POST") {
-      const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
+      const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
       if (billed !== true) return billed;
       const key = String(opts.input.targetKey ?? opts.input.target ?? "");
       const type = String(opts.input.targetType ?? "fx_pair");
@@ -472,7 +552,7 @@ export async function handleIntelligence(opts: {
           `Watchlist limit reached for the ${plan.name} plan (${plan.watchlists}). Upgrade in Billing. ASSUMPTION list prices.`,
         );
       }
-      const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
+      const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "watchlists", requestId);
       if (billed !== true) return billed;
       const name = String(opts.input.name ?? "default").slice(0, 80);
       const wl = knowledge.createWatchlist(authed.accountId, name);
@@ -506,63 +586,18 @@ export async function handleIntelligence(opts: {
   }
 
   if (resource === "ask") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "ask", requestId);
-    if (billed !== true) return billed;
-    const text = String(opts.input.q ?? opts.input.query ?? opts.input.text ?? "").trim();
+    const text = String(opts.input.q ?? opts.input.query ?? "").trim();
     if (!text) return fail(400, "invalid_query", "q is required");
-    const { askNoro } = await import("./owned-network/agents/ask");
-    const asked = await askNoro({
-      sessionId: authed.accountId,
-      text,
-      product: opts.input.product === "api" || opts.input.product === "leads" || opts.input.product === "intelligence" ? opts.input.product : "intelligence",
-      refine: Boolean(opts.input.refine),
-    });
-    if (asked.pendingActions.includes("CREATE_WATCHLIST") && asked.results.length) {
-      const list = knowledge.createWatchlist(authed.accountId, "Ask NORO");
-      for (const hit of asked.results.slice(0, 25)) {
-        knowledge.addWatchItem(list.id, authed.accountId, hit.id, "company");
-      }
-      void persistGraph();
-    }
-    if (asked.pendingActions.includes("SAVE_LIST") && asked.results.length) {
-      const list = await opts.store.createSavedList(authed.accountId, "Ask NORO", asked.product);
-      for (const hit of asked.results.slice(0, 25)) {
-        await opts.store.addSavedListItem(authed.accountId, list.id, {
-          kind: "company",
-          entityId: hit.id,
-          payload: hit as unknown as Record<string, unknown>,
-        });
-      }
-    }
-    knowledge.recordStoreHit();
-    const account = await opts.store.getAccount(authed.accountId);
-    return {
-      status: 200,
-      body: intelligenceEnvelope({
-        requestId,
-        origin: "STORE_HIT",
-        data: {
-          interpreted: asked.interpreted,
-          filters: asked.filters,
-          results: asked.results,
-          coverage: asked.coverage,
-          inventedRows: false,
-          storeFirst: true,
-          note: "Ask NORO plans retrieval. Rows come from the NORO store only.",
-          people: asked.people ?? null,
-          pendingActions: asked.pendingActions,
-        },
-        creditsUsed: 1,
-        creditsRemaining: account?.creditBalance ?? 0,
-        method: "ask_noro",
-        algorithmVersion: asked.interpreted.version,
-        evidence: asked.interpreted.evidence,
-      }),
-    };
+    const { launchAsk } = await import("./launch-ask");
+    const product = opts.input.product === "leads" || opts.input.product === "api" ? opts.input.product : "intelligence";
+    const result = await launchAsk(opts.store, authed.accountId, text, product, requestId);
+    if (!result) return fail(402, "plan_limit", "Trial or paid allowance unavailable/exhausted, or requests too frequent. Start a product trial or manage billing.");
+    return { status: 200, body: { ok: true, requestId, data: result, provider: result.brain.provider,
+      provenance: result.brain.provenance, availability: result.brain.availability, errors: result.brain.errors } };
   }
 
   if (resource === "search") {
-    const billed = await charge(opts.store, authed.accountId, 1, "intelligence", "search", requestId);
+    const billed = await chargeIntelligence(opts.store, authed.accountId, 1, "intelligence", "search", requestId);
     if (billed !== true) return billed;
     const query = String(opts.input.query ?? opts.input.q ?? "").trim();
     const storeHits = knowledge.search(query, 20).map((e) => ({
@@ -630,8 +665,8 @@ async function refreshWatchTargets(store: KnowledgeStore, keys: string[]) {
   }
 }
 
-export async function serveIntel(
-  request: { method: string; headers: { get(name: string): string | null }; json: () => Promise<unknown>; nextUrl?: { searchParams: URLSearchParams } },
+async function serveIntelResponse(
+  request: { method: string; headers: { get(name: string): string | null }; json: () => Promise<unknown>; text?: () => Promise<string>; nextUrl?: { searchParams: URLSearchParams } },
   resource: string,
   id?: string,
 ) {
@@ -647,6 +682,11 @@ export async function serveIntel(
     request.nextUrl?.searchParams.forEach((value, key) => {
       input[key] = value;
     });
+  } else if ((resource === "leads/icps" || resource === "leads/discover" || resource === "enrichment") && request.text) {
+    const declared = Number(request.headers.get("content-length") ?? "0");
+    const parsed = parseJsonObject(Number.isFinite(declared) && declared > NORO_DATA_MAX_BODY_BYTES ? "x".repeat(NORO_DATA_MAX_BODY_BYTES + 1) : await request.text());
+    if (!parsed.ok) return NextResponse.json(withNoroCoreResponse(parsed.body), { status: parsed.status });
+    input = parsed.value;
   } else {
     input = ((await request.json().catch(() => ({}))) as Record<string, unknown>) ?? {};
   }
@@ -659,9 +699,21 @@ export async function serveIntel(
     input,
     clientRequestId: request.headers.get("x-request-id"),
   });
+  if (resource !== "leads/icps" && result.status < 400 && result.body.ok !== false) {
+    const leads = resource === "leads" || resource === "leads/discover";
+    await observeBehavior(request as NextRequest, leads ? "leads_run" : "intelligence_run", leads ? "leads" : "intelligence");
+  }
   const ridHeader = String(result.body.requestId ?? result.body.request_id ?? "");
   return NextResponse.json(result.body, {
     status: result.status,
     headers: ridHeader ? { "x-request-id": ridHeader } : undefined,
   });
+}
+
+export async function serveIntel(request: Parameters<typeof serveIntelResponse>[0], resource: string, id?: string) {
+  // Configuration/list reads are not executions; authenticated GET searches/detail queries are.
+  if (request.method === "GET" && (resource === "leads/icps" || resource === "watchlists")) return serveIntelResponse(request, resource, id);
+  const product = resource === "leads" || resource === "leads/discover" ? "leads" : "intelligence";
+  return observedResponse("product", () => serveIntelResponse(request, resource, id),
+    (event, accountId, metadata) => observeBehavior(request as NextRequest, event, product, undefined, accountId, metadata));
 }

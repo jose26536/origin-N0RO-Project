@@ -1,78 +1,149 @@
 "use client";
 
-import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-const NODES = [
-  { id: "api", label: "API", href: "/data/api", x: "4%", y: "16%" },
-  { id: "data", label: "DATA", href: "/data", x: "42%", y: "1%" },
-  { id: "intel", label: "INTELLIGENCE", href: "/data/intelligence", x: "72%", y: "14%" },
-  { id: "leads", label: "LEADS", href: "/data/leads", x: "0%", y: "50%" },
-  { id: "signals", label: "SIGNALS", href: "/data/intelligence?tab=signals", x: "80%", y: "52%" },
-  { id: "pay", label: "PAY", href: "#noro-pay", x: "2%", y: "88%" },
+const PRODUCT_WORDS = [
+  { label: "Data", angle: 0 },
+  { label: "API", angle: 60 },
+  { label: "Intelligence", angle: 120 },
+  { label: "Leads", angle: 180 },
+  { label: "Verified", angle: 240 },
+  { label: "Evidence", angle: 300 },
 ] as const;
 
-/** Decorative network nodes around the existing 3D N. Does not modify the N. */
+const RADIUS = 168;
+
+/** Orbital system — logo stays fixed; rings, labels, and signals move. */
 export default function HeroOrbit() {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
+  const wordRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const [active, setActive] = useState<"inner" | "mid" | "outer" | null>(null);
+
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 28 }, (_, i) => ({
+        id: i,
+        angle: (i / 28) * 360,
+        size: 1.5 + (i % 3),
+        delay: (i % 8) * 0.35,
+        ring: i % 3,
+      })),
+    [],
+  );
+
+  useEffect(() => {
+    if (reduce) return;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const midDeg = (((now - start) / 60000) * 360) % 360;
+      PRODUCT_WORDS.forEach((word, i) => {
+        const el = wordRefs.current[i];
+        if (!el) return;
+        const deg = word.angle + midDeg;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const x = Math.cos(rad) * RADIUS;
+        const y = Math.sin(rad) * RADIUS;
+        el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+      });
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [reduce]);
+
+  if (reduce) {
+    return (
+      <div className="pointer-events-none absolute inset-0 z-20" aria-hidden>
+        <div className="absolute inset-[10%] rounded-full border border-[rgba(124,92,255,0.25)]" />
+        <div className="absolute inset-[22%] rounded-full border border-[rgba(0,217,255,0.2)]" />
+        {PRODUCT_WORDS.filter((_, i) => i % 2 === 0).map((word) => {
+          const rad = ((word.angle - 90) * Math.PI) / 180;
+          const x = Math.cos(rad) * 150;
+          const y = Math.sin(rad) * 150;
+          return (
+            <span
+              key={word.label}
+              className="absolute left-1/2 top-1/2 text-[11px] font-light text-[#D4D7E3]"
+              style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
+            >
+              {word.label}
+            </span>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20" aria-hidden={false}>
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="noro-orbit-line" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(110,168,255,0.0)" />
-            <stop offset="50%" stopColor="rgba(168,85,247,0.45)" />
-            <stop offset="100%" stopColor="rgba(110,168,255,0.0)" />
-          </linearGradient>
-        </defs>
-        {NODES.map((node) => (
-          <line
-            key={node.id}
-            x1="50"
-            y1="48"
-            x2={parseFloat(node.x) + 8}
-            y2={parseFloat(node.y) + 4}
-            stroke="url(#noro-orbit-line)"
-            strokeWidth="0.35"
+    <div className="absolute inset-0 z-20" aria-hidden>
+      <div
+        className={`noro-orbit-inner absolute inset-[24%] rounded-full border border-[rgba(0,217,255,0.22)] transition-opacity duration-300 ${
+          active && active !== "inner" ? "opacity-55" : "opacity-100"
+        }`}
+        onMouseEnter={() => setActive("inner")}
+        onMouseLeave={() => setActive(null)}
+      >
+        <span className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 rounded-full bg-[#00D9FF] shadow-[0_0_12px_#00D9FF]" />
+        <span className="absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#A855F7]/80" />
+        <span className="absolute right-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-[#2E7FFF]" />
+      </div>
+
+      <div
+        className={`absolute inset-[6%] rounded-full border border-[rgba(168,85,247,0.28)] transition-[opacity,box-shadow] duration-300 ${
+          active === "mid" ? "shadow-[0_0_60px_rgba(168,85,247,0.28)]" : ""
+        } ${active && active !== "mid" ? "opacity-55" : "opacity-100"}`}
+        onMouseEnter={() => setActive("mid")}
+        onMouseLeave={() => setActive(null)}
+      />
+
+      {PRODUCT_WORDS.map((word, i) => {
+        const rad = ((word.angle - 90) * Math.PI) / 180;
+        const x = Math.cos(rad) * RADIUS;
+        const y = Math.sin(rad) * RADIUS;
+        return (
+          <span
+            key={word.label}
+            ref={(el) => {
+              wordRefs.current[i] = el;
+            }}
+            className={`absolute left-1/2 top-1/2 whitespace-nowrap text-[11px] font-light tracking-[0.08em] text-[#D4D7E3] sm:text-[13px] ${
+              active === "mid" ? "text-[#F8F9FB]" : ""
+            }`}
+            style={{ transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }}
+          >
+            {word.label}
+          </span>
+        );
+      })}
+
+      <div
+        className={`noro-orbit-outer absolute inset-0 rounded-full border border-[rgba(46,127,255,0.16)] transition-opacity duration-300 ${
+          active && active !== "outer" ? "opacity-55" : "opacity-100"
+        }`}
+        onMouseEnter={() => setActive("outer")}
+        onMouseLeave={() => setActive(null)}
+      >
+        {particles.map((p) => (
+          <span
+            key={`o-${p.id}`}
+            className="noro-twinkle absolute left-1/2 top-1/2 rounded-full"
+            style={{
+              width: p.size,
+              height: p.size,
+              background: p.ring === 1 ? "#A855F7" : p.ring === 2 ? "#2E7FFF" : "#00D9FF",
+              transform: `rotate(${p.angle}deg) translateY(-198px)`,
+              boxShadow:
+                p.ring === 1
+                  ? "0 0 6px rgba(168,85,247,0.55)"
+                  : "0 0 6px rgba(0,217,255,0.45)",
+              animationDelay: `${p.delay}s`,
+              opacity: 0.45,
+            }}
           />
         ))}
-      </svg>
-
-      {!reduce ? (
-        <motion.div
-          className="absolute inset-[10%] rounded-full border border-[rgba(110,168,255,0.12)]"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-        >
-          <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#6ea8ff] shadow-[0_0_10px_#6ea8ff]" />
-          <span className="absolute bottom-[18%] right-0 h-1 w-1 rounded-full bg-[#a855f7] shadow-[0_0_8px_#a855f7]" />
-        </motion.div>
-      ) : null}
-
-      {NODES.map((node, i) => (
-        <motion.div
-          key={node.id}
-          className="pointer-events-auto absolute"
-          style={{ left: node.x, top: node.y }}
-          animate={reduce ? undefined : { y: [0, i % 2 === 0 ? -6 : 6, 0] }}
-          transition={
-            reduce
-              ? undefined
-              : { duration: 4.4 + i * 0.35, repeat: Infinity, ease: "easeInOut", delay: i * 0.2 }
-          }
-        >
-          <Link
-            href={node.href}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0e1118]/88 px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] text-white backdrop-blur-md hover:border-violet-400/50"
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${node.id === "pay" ? "bg-[#6ea8ff]" : "bg-[#a855f7]"} shadow-[0_0_8px_currentColor]`}
-            />
-            {node.label}
-          </Link>
-        </motion.div>
-      ))}
+      </div>
     </div>
   );
 }

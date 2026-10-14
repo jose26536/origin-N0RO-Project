@@ -3,6 +3,16 @@ import { youtubeCredentialPresent } from "./secrets";
 import { buildSourceRegistry, metaStatus } from "./source-registry";
 import type { EconomicsSnapshot } from "./economics";
 import type { UsageEvent } from "./types";
+import { continuousWatchlist } from "./continuous";
+
+/** Account-scoped in-app alert feed only. Re-reading never sends a notification. */
+export function intelligenceAlerts(accountId: string, now = Date.now()) {
+  return continuousWatchlist(accountId, now).flatMap(entity => entity.verifiedSignals
+    .filter(signal => signal.freshness.ageSeconds <= 7 * 86400)
+    .map(signal => ({ id: `alert:${signal.id}`, entityId: entity.entityId, kind: signal.kind,
+      channel: "in_app", deliveredExternally: false, signal, message: signal.explanation.whatHappened,
+      action: signal.action })));
+}
 
 export type OperatorAlert = {
   kind:

@@ -1,3 +1,4 @@
+import { LaunchOffer } from "@/components/noro-data/LaunchOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import VerifyDemo from "./verify-demo";
@@ -8,17 +9,22 @@ import {
   VERIFY_PAID_CHECKS,
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
+import { VERIFY_PRODUCT } from "@/lib/noro-data/architecture";
+import { AskAiTrigger } from "@/components/noro-data/AskAiAssistant";
+import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
+import { ProductNavLinks } from "@/components/noro-data/ProductNavLinks";
+import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
 
 const exampleProfile = exampleProfileJson as VerifiedProfile;
 
 export const metadata: Metadata = {
   title: "NORO Verify — evidence-backed company identity",
   description:
-    "Give NORO a company name. Get a verified profile with source and confidence on every field. Free: 3 checks. Paid: $39/mo for 50.",
+    "Give NORO a company name. Get a verified profile with source and confidence on every field. $39/mo · 2-day trial · card required.",
   openGraph: {
     title: "NORO Verify — evidence-backed company identity",
     description:
-      "Company identity checks with GLEIF + SEC EDGAR evidence. Free 3 checks · $39/mo for 50.",
+      "Company identity checks with GLEIF + SEC EDGAR evidence. $39/mo · 2-day trial · card required.",
     url: "https://n0ro.com/verify",
     siteName: "NORO",
     type: "website",
@@ -26,7 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "NORO Verify",
-    description: "Evidence-backed company identity. Free 3 · $39/mo for 50.",
+    description: "Evidence-backed company identity. $39/mo · 2-day trial · card required.",
   },
 };
 
@@ -50,193 +56,204 @@ const SOURCES = [
 
 export default function VerifyLandingPage() {
   return (
-    <div className="verify-root min-h-dvh text-stone-50">
+    <div className="marketing-root min-h-dvh text-white">
       <div
         aria-hidden
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(ellipse 70% 45% at 50% -10%, rgba(56,189,248,0.16), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 20%, rgba(52,211,153,0.08), transparent 50%), linear-gradient(180deg, #07090d 0%, #0b1018 45%, #05070b 100%)",
+            "radial-gradient(ellipse 70% 45% at 50% -10%, rgba(124,92,255,0.18), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 20%, rgba(0,217,255,0.08), transparent 50%), linear-gradient(180deg, #0A0E1F 0%, #050609 55%, #0A0E1F 100%)",
         }}
       />
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
-        <Link href="/" className="font-[family-name:var(--font-instrument)] text-2xl tracking-tight">
-          NORO
-        </Link>
-        <nav className="flex items-center gap-4 text-sm text-stone-400">
-          <a href="#pricing" className="hover:text-stone-200">
-            Pricing
-          </a>
-          <a href="#sources" className="hover:text-stone-200">
-            Sources
-          </a>
-          <a
-            href="#verify-box"
-            className="rounded-lg bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-950 hover:bg-white"
-          >
-            Verify a company
-          </a>
-        </nav>
+      <header
+        className="sticky top-0 z-40 border-b bg-[#050609]/88 backdrop-blur-xl"
+        style={{ borderColor: "rgba(124,92,255,0.1)" }}
+      >
+        <div className="mx-auto flex h-[4.25rem] w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
+          <Link href="/" className="shrink-0">
+            <NoroWordmark size={30} className="[&>span:last-child]:text-[18px]" />
+          </Link>
+          <div className="hidden lg:block">
+            <ProductNavLinks />
+          </div>
+          <nav className="flex items-center gap-2 text-sm sm:gap-3">
+            <AskAiTrigger className="hidden sm:inline-flex" />
+            <AiNativeBadge size="sm" className="hidden xl:inline-flex" />
+            <a href="#sources" className="hidden text-[13px] font-medium text-[#A8AABC] hover:text-white md:inline">
+              Sources
+            </a>
+            <a href="#verify-box" className="noro-btn noro-btn-primary !min-h-10 text-[13px]">
+              Verify a Company
+            </a>
+          </nav>
+        </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-8">
-        <section className="pt-8 sm:pt-12">
-          <p className="font-[family-name:var(--font-instrument)] text-5xl leading-[0.95] tracking-tight text-stone-50 sm:text-7xl">
-            NORO Verify
-          </p>
-          <h1 className="mt-5 max-w-3xl text-xl leading-relaxed text-stone-300 sm:text-2xl">
-            Give NORO a company name. Get back a verified profile with evidence — not a guess, not a scrape.
+      <main className="mx-auto w-full max-w-[1200px] px-6 pb-24 sm:px-8">
+        <section className="pt-12 sm:pt-16">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="noro-caption" style={{ color: VERIFY_PRODUCT.accent }}>
+              {VERIFY_PRODUCT.name}
+            </p>
+            <AiNativeBadge size="sm" />
+          </div>
+          <h1 className="noro-type-h1 mt-4 max-w-3xl">
+            {VERIFY_PRODUCT.title}
+            <span className="mt-2 block bg-[linear-gradient(90deg,#F8F9FB,#00C853,#00D9FF)] bg-clip-text text-transparent">
+              {VERIFY_PRODUCT.subtitle}
+            </span>
           </h1>
+          <p className="noro-type-body-l mt-5 max-w-2xl">
+            Give NORO a company name. Get a verified profile with evidence — not a guess, not a scrape.
+          </p>
           <p className="mt-4 flex flex-wrap gap-2 text-sm">
-            <span className="rounded-full border border-white/12 bg-white/[0.03] px-3 py-1 text-stone-300">
-              Free · {VERIFY_FREE_LIMIT} checks · no card
+            <span className="noro-chip noro-chip-inactive">
+              $0 today · 2-day trial · card required
             </span>
-            <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-sky-100">
-              ${VERIFY_PAID_MONTHLY_USD}/mo · {VERIFY_PAID_CHECKS} checks
+            <span className="noro-chip noro-chip-official">
+              Then ${VERIFY_PAID_MONTHLY_USD}/mo · {VERIFY_PAID_CHECKS} checks
             </span>
           </p>
-          <div id="verify-box" className="mt-8 scroll-mt-24">
+          <div id="verify-box" className="mx-auto mt-10 max-w-[700px] scroll-mt-24">
+            <LaunchOffer product="verify" />
             <VerifyDemo exampleProfile={exampleProfile} />
           </div>
         </section>
 
-        <section className="mt-20 grid gap-10 border-t border-white/8 pt-12 lg:grid-cols-2">
+        <section className="mt-20 grid gap-10 border-t border-[rgba(124,92,255,0.1)] pt-12 lg:grid-cols-2">
           <div>
-            <h2 className="font-[family-name:var(--font-instrument)] text-3xl">How it works</h2>
-            <ol className="mt-5 space-y-4 text-stone-300">
+            <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">How it works</h2>
+            <ol className="mt-5 space-y-4 text-[#A8AABC]">
               <li>
-                <span className="font-mono text-xs text-sky-300">01</span> — You give a name.
+                <span className="font-mono text-xs text-[#00D9FF]">01</span> — You give a name.
               </li>
               <li>
-                <span className="font-mono text-xs text-sky-300">02</span> — NORO checks official registries
-                and resolves the entity.
+                <span className="font-mono text-xs text-[#00D9FF]">02</span> — NORO checks official
+                registries and resolves the entity.
               </li>
               <li>
-                <span className="font-mono text-xs text-sky-300">03</span> — You get facts with status, source,
-                and retrieval date on every field.
+                <span className="font-mono text-xs text-[#00D9FF]">03</span> — You get facts with
+                status, source, and retrieval date on every field.
               </li>
             </ol>
           </div>
           <div>
-            <h2 className="font-[family-name:var(--font-instrument)] text-3xl">Why trust it</h2>
-            <p className="mt-5 text-stone-300">
-              Verification status is the headline, not a footnote. When a parent is missing, NORO marks it{" "}
-              <span className="font-mono text-xs text-orange-200">REPORTED_NOT_PROVEN</span>. When several
-              legal-name matches collide, you see{" "}
-              <span className="font-mono text-xs text-amber-200">AMBIGUOUS</span> and pick the entity — NORO
-              will not invent a merge.
+            <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Why trust it</h2>
+            <p className="mt-5 text-[#A8AABC]">
+              Verification status is the headline, not a footnote. When a parent is missing, NORO
+              marks it{" "}
+              <span className="noro-chip noro-chip-ambiguous align-middle">Ambiguous</span>. When
+              several legal-name matches collide, you pick the entity — NORO will not invent a merge.
             </p>
           </div>
         </section>
 
-        <section id="sources" className="mt-16 border-t border-white/8 pt-12">
-          <h2 className="font-[family-name:var(--font-instrument)] text-3xl">Sources in this product</h2>
-          <p className="mt-3 max-w-3xl text-stone-400">
-            Verify queries these registries directly. Other NORO Data sources (Companies House, Wikidata,
-            OpenAlex) exist in the broader platform but are not claimed here until this path uses them.
+        <section id="sources" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
+          <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Sources in this product</h2>
+          <p className="mt-3 max-w-3xl text-[#A8AABC]">
+            Verify queries these registries directly. Other NORO Data sources exist in the broader
+            platform but are not claimed here until this path uses them.
           </p>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {SOURCES.map((s) => (
-              <li key={s.name} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4">
-                <p className="font-medium text-stone-100">{s.name}</p>
-                <p className="mt-1 text-sm text-stone-400">{s.role}</p>
+              <li key={s.name} className="noro-card p-5">
+                <p className="font-semibold text-white">{s.name}</p>
+                <p className="mt-2 text-sm text-[#A8AABC]">{s.role}</p>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="mt-16 border-t border-white/8 pt-12">
-          <h2 className="font-[family-name:var(--font-instrument)] text-3xl">Who it is for</h2>
+        <section className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
+          <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Who it is for</h2>
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {SEGMENTS.map((line) => (
-              <li
-                key={line}
-                className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm text-stone-300"
-              >
+              <li key={line} className="noro-glass rounded-xl px-4 py-3 text-sm text-[#A8AABC]">
                 {line}
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="pricing" className="mt-16 border-t border-white/8 pt-12">
-          <h2 className="font-[family-name:var(--font-instrument)] text-3xl">Pricing</h2>
-          <p className="mt-2 text-stone-400">Two options. Nothing else.</p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-black/25 p-6">
-              <p className="text-xs uppercase tracking-[0.16em] text-stone-500">Free</p>
-              <p className="mt-2 font-[family-name:var(--font-instrument)] text-4xl">$0</p>
-              <p className="mt-3 text-sm text-stone-300">
-                {VERIFY_FREE_LIMIT} company checks total. No card. Lifetime soft limit (browser cookie — clearing
-                cookies can reset it; this is an accepted free-tier soft limit, not a security boundary).
-              </p>
-            </div>
-            <div className="rounded-2xl border border-sky-400/25 bg-sky-400/5 p-6">
-              <p className="text-xs uppercase tracking-[0.16em] text-sky-300/80">NORO Verify</p>
-              <p className="mt-2 font-[family-name:var(--font-instrument)] text-4xl">
+        <section id="pricing" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
+          <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">Pricing</h2>
+          <p className="mt-2 text-[#A8AABC]">
+            Live Stripe price. $0 today · 2-day free trial · Card required · Then monthly unless
+            canceled.
+          </p>
+          <div className="mt-6 grid max-w-md gap-4">
+            <div
+              className="noro-card p-6"
+              style={{
+                borderColor: "rgba(124,92,255,0.45)",
+                boxShadow: "0 0 24px rgba(124,92,255,0.2)",
+              }}
+            >
+              <p className="noro-caption text-[#00D9FF]">NORO Verify</p>
+              <p className="mt-2 text-[2.5rem] font-bold text-white">
                 ${VERIFY_PAID_MONTHLY_USD}
-                <span className="text-lg text-stone-400">/mo</span>
+                <span className="text-lg font-normal text-[#6E7281]">/mo</span>
               </p>
-              <p className="mt-3 text-sm text-stone-300">
-                {VERIFY_PAID_CHECKS} checks per billing month. Same evidence-backed profile as free — higher
-                volume. Saved profiles, CSV export, and watchlists are on the roadmap and not claimed live
-                yet.
+              <p className="mt-3 text-sm text-[#A8AABC]">
+                {VERIFY_PAID_CHECKS} checks per billing month after trial. Evidence-backed profile with
+                source and confidence on every field.
               </p>
-              <a
-                href="#verify-box"
-                className="mt-5 inline-flex rounded-lg bg-stone-50 px-4 py-2 text-xs font-semibold text-stone-950"
-              >
-                Verify a company
+              <p className="mt-2 text-xs text-[#6E7281]">
+                Soft preview allowance of {VERIFY_FREE_LIMIT} checks may still be available in-product
+                before checkout; the subscription trial requires a card.
+              </p>
+              <a href="/data/billing?product=verify#verify" className="noro-btn noro-btn-primary mt-5">
+                Start Free Trial
               </a>
             </div>
           </div>
         </section>
 
-        <section id="faq" className="mt-16 border-t border-white/8 pt-12">
-          <h2 className="font-[family-name:var(--font-instrument)] text-3xl">FAQ</h2>
-          <dl className="mt-6 space-y-6 text-stone-300">
+        <section id="faq" className="mt-16 border-t border-[rgba(124,92,255,0.1)] pt-12">
+          <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">FAQ</h2>
+          <dl className="mt-6 space-y-6 text-[#A8AABC]">
             <div>
-              <dt className="font-medium text-stone-100">Is this scraped?</dt>
-              <dd className="mt-1 text-sm text-stone-400">
-                No — official registries only for this product path (GLEIF and SEC EDGAR today). Not LinkedIn,
-                TikTok, or other scrape-first products.
+              <dt className="font-medium text-white">Is this scraped?</dt>
+              <dd className="mt-1 text-sm">
+                No — official registries only for this product path (GLEIF and SEC EDGAR today).
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-stone-100">How fresh is the data?</dt>
-              <dd className="mt-1 text-sm text-stone-400">
-                Per field. Each result shows the source and the retrieval timestamp inline — not hidden in a
-                tooltip.
+              <dt className="font-medium text-white">How fresh is the data?</dt>
+              <dd className="mt-1 text-sm">
+                Per field. Each result shows the source and the retrieval timestamp inline.
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-stone-100">Can I check any company?</dt>
-              <dd className="mt-1 text-sm text-stone-400">
-                Legal-entity identity and registration facts in scope. Funding rounds, hiring signals, and
-                personal contacts are out of scope for this offer.
+              <dt className="font-medium text-white">Can I check any company?</dt>
+              <dd className="mt-1 text-sm">
+                Legal-entity identity and registration facts in scope. Funding rounds, hiring signals,
+                and personal contacts are out of scope for this offer.
               </dd>
             </div>
           </dl>
         </section>
 
-        <section className="mt-16 rounded-2xl border border-sky-400/20 bg-sky-400/5 px-6 py-10 text-center">
-          <p className="font-[family-name:var(--font-instrument)] text-3xl text-stone-50">
-            Verify a company in under a minute
+        <section
+          className="mt-16 rounded-2xl px-6 py-10 text-center"
+          style={{
+            border: "1px solid rgba(124,92,255,0.25)",
+            background:
+              "linear-gradient(135deg, rgba(124,92,255,0.14), rgba(17,22,41,0.9) 55%, rgba(0,217,255,0.08))",
+          }}
+        >
+          <p className="text-[2rem] font-semibold text-white">Verify a company in under a minute</p>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-[#A8AABC]">
+            $0 today · 2-day trial · Card required · Then ${VERIFY_PAID_MONTHLY_USD}/mo for{" "}
+            {VERIFY_PAID_CHECKS} checks unless canceled.
           </p>
-          <p className="mx-auto mt-2 max-w-lg text-sm text-stone-400">
-            Free {VERIFY_FREE_LIMIT} checks · ${VERIFY_PAID_MONTHLY_USD}/mo for {VERIFY_PAID_CHECKS}. No signup
-            wall for the first result.
-          </p>
-          <a
-            href="#verify-box"
-            className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-stone-50 px-6 text-sm font-semibold text-stone-950"
-          >
-            Verify a company
+          <a href="#verify-box" className="noro-btn noro-btn-primary mt-6">
+            Verify a Company
           </a>
         </section>
       </main>
 
-      <footer className="border-t border-white/8 py-8 text-center text-xs text-stone-500">
+      <footer className="border-t border-[rgba(124,92,255,0.1)] py-8 text-center text-xs text-[#6E7281]">
         NORO Verify · evidence over volume · <Link href="/">n0ro.com</Link>
       </footer>
     </div>

@@ -17,11 +17,20 @@ type Hit = {
   freshness?: string;
   sources: string[];
   whyMatched: string[];
+  evidence?: Array<{ sourceId: string; externalId: string; observedAt: string }>;
+  verificationStatus?: string;
+  uncertainty?: string[];
   signals?: Array<{ kind: string; value: number | null }>;
 };
 
 export type AiResult = {
+  brain?: {
+    STATUS: string; objective: string;
+    executions: Array<{ stage: string; status: string; errors: string[] }>;
+    errors: Array<{ code: string }>;
+  };
   summary?: string;
+  uncertainty?: string;
   results?: Hit[];
   coverage?: { searched?: number; matched: number };
   inventedRows?: boolean;
@@ -30,6 +39,7 @@ export type AiResult = {
 
 export function NoroAi({
   product,
+  initialQuery,
   busy,
   onAsk,
   onOpen,
@@ -40,6 +50,7 @@ export function NoroAi({
   onApi,
 }: {
   product: NoroProductId;
+  initialQuery?: string;
   busy?: boolean;
   onAsk: (q: string) => Promise<AiResult | null>;
   onOpen?: (hit: Hit) => void;
@@ -50,7 +61,7 @@ export function NoroAi({
   onApi?: (hit: Hit) => void;
 }) {
   const spec = PRODUCT_ROUTE_MAP[product];
-  const [q, setQ] = useState<string>(spec.homePrompt);
+  const [q, setQ] = useState<string>(initialQuery?.trim().slice(0, 2000) || spec.homePrompt);
   const [stream, setStream] = useState("");
   const [result, setResult] = useState<AiResult | null>(null);
 
@@ -79,7 +90,7 @@ export function NoroAi({
         <span className="noro-ai-orb" aria-hidden />
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO AI</p>
-          <p className="text-[13px] text-[#9b98a8]">{spec.name} · grounded in the owned graph</p>
+          <p className="text-[13px] text-[#9b98a8]">{spec.name} · answers with evidence</p>
         </div>
       </div>
       <form
@@ -106,6 +117,16 @@ export function NoroAi({
       {stream || result ? (
         <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/30 p-4">
           <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[#e5e4ff]">{stream || result?.summary}</p>
+          {result?.uncertainty ? <p className="mt-3 text-sm text-amber-100/80">{result.uncertainty}</p> : null}
+          {result?.brain ? (
+            <details className="mt-3 text-sm text-[#c4b5fd]">
+              <summary>Research: {result.brain.STATUS} · {result.brain.objective}</summary>
+              <ol className="mt-2 space-y-1">
+                {result.brain.executions.map((step, i) => <li key={`${step.stage}-${i}`}>{step.stage}: {step.status}{step.errors.length ? ` · ${step.errors.join(", ")}` : ""}</li>)}
+              </ol>
+              {result.brain.errors.length ? <p className="mt-2 text-amber-100/80">Evidence gaps: {result.brain.errors.map(e => e.code).join(" · ")}</p> : null}
+            </details>
+          ) : null}
           {result?.inventedRows ? (
             <p className="mt-3 text-[13px] text-rose-200">NORO AI will not invent rows.</p>
           ) : null}
@@ -132,6 +153,9 @@ export function NoroAi({
                   freshness={hit.freshness}
                 />
                 <p className="mt-2 text-[12px] text-[#9b98a8]">{hit.whyMatched.join(" · ")}</p>
+                <p className="mt-2 text-xs text-stone-400">Verification: {hit.verificationStatus ?? "Unknown"} · Last checked: {hit.freshness ?? "Unknown"} · Confidence: {Math.round(hit.confidence * 100)}%</p>
+                <p className="mt-2 text-xs text-amber-100/80">Uncertainty / conflicts: {hit.uncertainty?.length ? hit.uncertainty.join(" · ") : "No issues recorded; absence of a recorded conflict does not prove agreement."}</p>
+                <ul className="mt-2 space-y-1 text-xs text-stone-400">{(hit.evidence ?? []).map((e,i)=><li key={i}>Source: {e.sourceId} · Record: {e.externalId} · Observed: {e.observedAt}</li>)}</ul>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {onOpen ? (
                     <NdButton variant="secondary" onClick={() => onOpen(hit)}>

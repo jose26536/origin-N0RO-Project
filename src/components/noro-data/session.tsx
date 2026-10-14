@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { loadSessionSnapshot } from "@/lib/noro-data/session-bootstrap";
 import type { IntelligencePlanId, NoroProductId } from "@/lib/noro-data/types";
 
 export type ConsoleSnap = {
@@ -14,6 +15,8 @@ export type ConsoleSnap = {
     preferredProduct?: NoroProductId | null;
     intelligencePlan?: IntelligencePlanId;
   };
+  subscriptions?: Record<NoroProductId | "verify", { status: string; trialEnds: string | null; nextCharge: string | null; price: number; used: number; limit: number; remaining: number; canManage: boolean; trialUsed: boolean; period: string }>;
+  launchUsage?: Record<NoroProductId, { used: number; limit: number; remaining: number; period: string; unit: string }>;
   keys: Array<{
     id: string;
     name: string;
@@ -56,6 +59,7 @@ export type ConsoleSnap = {
 type SessionState = {
   snap: ConsoleSnap | null;
   loading: boolean;
+  sessionUnavailable: boolean;
   refresh: () => Promise<ConsoleSnap | null>;
   post: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   signOut: () => Promise<void>;
@@ -63,10 +67,11 @@ type SessionState = {
 
 const SessionContext = createContext<SessionState | null>(null);
 
-export async function noroConsole(body?: Record<string, unknown>): Promise<Record<string, unknown> & { ok: boolean; status: number; error?: string; code?: string }> {
+export async function noroConsole(body?: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> & { ok: boolean; status: number; error?: string; code?: string }> {
   const res = await fetch("/api/noro-data/console", {
     method: body ? "POST" : "GET",
     credentials: "include",
+    signal,
     headers: body ? { "content-type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -90,24 +95,31 @@ export function SessionProvider({
 }) {
   const [snap, setSnap] = useState<ConsoleSnap | null>(initial ?? null);
   const [loading, setLoading] = useState(!initial);
+  const [sessionUnavailable, setSessionUnavailable] = useState(false);
+  const refreshVersion = useRef(0);
 
   const refresh = useCallback(async () => {
-    const json = await noroConsole();
-    const next = json.ok && "account" in json && json.account ? (json as unknown as ConsoleSnap) : null;
-    setSnap(next);
+    const version = ++refreshVersion.current;
+    const result = await loadSessionSnapshot<ConsoleSnap>(signal => noroConsole(undefined, signal));
+    if (version !== refreshVersion.current) return null;
+    setSessionUnavailable(result.kind === "unavailable");
+    if (result.kind !== "unavailable") setSnap(result.kind === "authenticated" ? result.snapshot : null);
     setLoading(false);
-    return next;
+    return result.kind === "authenticated" ? result.snapshot : null;
   }, []);
 
   const post = useCallback(async (body: Record<string, unknown>) => {
     const json = await noroConsole(body);
-    if (json.ok && "account" in json && json.account) setSnap(json as unknown as ConsoleSnap);
-    if (body.action === "signout") setSnap(null);
+    if (json.ok && "account" in json && json.account) {
+      ++refreshVersion.current; setSessionUnavailable(false); setLoading(false); setSnap(json as unknown as ConsoleSnap);
+    }
+    if (body.action === "signout") { ++refreshVersion.current; setSessionUnavailable(false); setLoading(false); setSnap(null); }
     return json;
   }, []);
 
   const signOut = useCallback(async () => {
     await noroConsole({ action: "signout" });
+    ++refreshVersion.current; setSessionUnavailable(false); setLoading(false);
     setSnap(null);
   }, []);
 
@@ -120,7 +132,7 @@ export function SessionProvider({
   }, [initial, refresh]);
 
   return (
-    <SessionContext.Provider value={{ snap, loading, refresh, post, signOut }}>
+    <SessionContext.Provider value={{ snap, loading, sessionUnavailable, refresh, post, signOut }}>
       {children}
     </SessionContext.Provider>
   );

@@ -428,13 +428,11 @@ describe("hydrated corpus report", () => {
 });
 
 describe("product UI launch positioning", () => {
-  it("positions the public landing on NORO Data", () => {
-    assert.equal(HERO.primaryCta, "Try interactive demo");
-    assert.equal(HERO.secondaryCta, "Start free");
-    assert.match(HERO.headlineBefore, /AI-native data and fintech infrastructure/i);
-    assert.match(HERO.subtext, /NORO Pay/);
-    assert.match(HERO.subtext, /NORO Card/);
-    assert.ok(NAV_LINKS.some((link) => link.href === "/demo"));
+  it("public landing directs customers to supported product journeys", () => {
+    assert.equal(HERO.primaryHref, "/verify");
+    assert.equal(HERO.secondaryHref, "#products");
+    assert.ok(HERO.primaryCta.length > 0 && HERO.secondaryCta.length > 0);
+    assert.doesNotMatch(HERO.subtext, /NORO Pay|NORO Card/);
     assert.ok(NAV_LINKS.some((link) => link.href === "/data/api"));
     assert.ok(!NAV_LINKS.some((link) => /idea|start building|ask noro/i.test(link.label)));
   });

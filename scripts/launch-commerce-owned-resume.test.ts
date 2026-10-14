@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {runOwnedPublication,type ResumeGates} from './launch-commerce-owned-resume';
+async function setup(){const dir=await mkdtemp(join(tmpdir(),'owned-resume-fixture-'));const raw=JSON.stringify({complete:true,scope:'EVIDENCE_CHAIN_ONLY',sourceStoreCount:1000,records:Array.from({length:1000},(_,i)=>({sourceStoreId:String(i),file:String(i)+'.json.gz',domain:String(i)+'.fixture.invalid',counts:{signal:i===0?205:0}}))});await writeFile(join(dir,'manifest.json'),raw);let writes=0;const gates:ResumeGates={accountId:'acct_fixture',proofReference:'FIXTURE_ONLY',schemaChecksum:'reviewed',backupReference:'local',manifestSha256:createHash('sha256').update(raw).digest('hex'),capacityReference:'fixture',measuredDatabaseGrowthBytes:10,verifyAuthenticatedDestination:async()=>true,verifySchemaAndBackup:async()=>true,verifyCapacity:async()=>true,ensurePublicGraph:async()=>{writes++;},auditPersistedBundle:async()=>true};return {dir,gates,writeCount:()=>writes};}
+test('TEST_ONLY: absent real destination proof stops before any package or graph write',async()=>{const x=await setup();x.gates.verifyAuthenticatedDestination=async()=>false;await assert.rejects(runOwnedPublication({} as any,x.dir,join(x.dir,'state.json'),x.gates),/Authenticated destination/);assert.equal(x.writeCount(),0);});
+test('TEST_ONLY: unverified capacity cannot use compressed transport as database quota',async()=>{const x=await setup();x.gates.verifyCapacity=async()=>false;await assert.rejects(runOwnedPublication({} as any,x.dir,join(x.dir,'state.json'),x.gates),/capacity required/);assert.equal(x.writeCount(),0);});
+test('TEST_ONLY: checkpoint from another account is refused without graph writes',async()=>{const x=await setup();await writeFile(join(x.dir,'state.json'),JSON.stringify({accountId:'acct_other',manifestSha256:x.gates.manifestSha256}));await assert.rejects(runOwnedPublication({} as any,x.dir,join(x.dir,'state.json'),x.gates),/Checkpoint destination/);assert.equal(x.writeCount(),0);});
+test('TEST_ONLY: altered manifest is refused before authentication or writes',async()=>{const x=await setup();x.gates.manifestSha256='wrong';await assert.rejects(runOwnedPublication({} as any,x.dir,join(x.dir,'state.json'),x.gates),/reviewed source manifest/);assert.equal(x.writeCount(),0);});

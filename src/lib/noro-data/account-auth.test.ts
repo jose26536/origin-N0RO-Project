@@ -18,7 +18,7 @@ describe("NORO Data account auth", () => {
     assert.equal(token.startsWith("nds1."), true);
     assert.equal(parseDataSession(token), "acct_abc");
     assert.equal(parseDataSession("nds1.tampered.sig"), null);
-    assert.equal(parseDataSession("acct_legacy"), "acct_legacy");
+    assert.equal(parseDataSession("acct_legacy"), null);
     const hash = await hashPassword("correct-horse");
     assert.equal(await passwordsMatch("correct-horse", hash), true);
     assert.equal(await passwordsMatch("wrong-password", hash), false);

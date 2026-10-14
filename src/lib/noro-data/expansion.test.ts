@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createGateway } from "./gateway";
@@ -17,7 +18,9 @@ describe("Wikidata + World Bank store-first", () => {
   it("reuses a Wikidata entity for a second customer", async () => {
     const store = createMemoryStore();
     const a = await store.createAccount("wd-a@example.com");
+    await entitleTestAccount(store, a.id, "api");
     const b = await store.createAccount("wd-b@example.com");
+    await entitleTestAccount(store, b.id, "api");
     const keyA = await store.issueKey(a.id, "a", ["*"]);
     const keyB = await store.issueKey(b.id, "b", ["*"]);
     const calls = { n: 0 };
@@ -78,7 +81,9 @@ describe("Wikidata + World Bank store-first", () => {
   it("reuses a World Bank indicator for a second customer", async () => {
     const store = createMemoryStore();
     const a = await store.createAccount("wb-a@example.com");
+    await entitleTestAccount(store, a.id, "api");
     const b = await store.createAccount("wb-b@example.com");
+    await entitleTestAccount(store, b.id, "api");
     const keyA = await store.issueKey(a.id, "a", ["*"]);
     const keyB = await store.issueKey(b.id, "b", ["*"]);
     const calls = { n: 0 };
