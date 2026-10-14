@@ -1,0 +1,43 @@
+✔ TEST ONLY licensing pre-flight: committed Hunter entry is BLOCKED for missing terms, and unsafe entries FAIL (8.374783ms)
+✔ TEST ONLY config pre-flight reports presence only, never the key, and enforces the approved cap (45.388124ms)
+✔ TEST ONLY account pre-flight returns plan and remaining requests without the holder identity; key only in header (50.475095ms)
+✔ TEST ONLY company gates: company side can PASS on local data while Hunter stays BLOCKED and contact steps stay NOT_CHECKED (13.181598ms)
+✔ TEST ONLY company gates fail closed on each missing company-side prerequisite (14.286256ms)
+✔ TEST ONLY retention audit: finds expired lead and draft copies without printing addresses; the purge clears both and keeps the suppression (5.24687ms)
+✔ TEST ONLY retention audit flags account-scoped contacts with no expiry and copies leaked into events (0.628119ms)
+✔ TEST ONLY Hunter stays off unless enabled, keyed, capped, rooted and its terms are recorded (84.683735ms)
+✔ TEST ONLY Hunter discovery returns only published same-domain addresses and keeps the key out of URLs (156.106074ms)
+✔ TEST ONLY Hunter verification maps statuses strictly and polls bounded on 202 (28.284512ms)
+✔ TEST ONLY Hunter budget: persistent request and credit caps, account check required, duplicate requests refused (185.787576ms)
+✔ TEST ONLY account-scoped contact rights: bounded cache only, never shared, never a person source (3.096229ms)
+✔ TEST ONLY expired account-scoped contacts are deleted from saved leads (5.90813ms)
+✔ initialize negotiates a supported protocol version and rejects bad credentials (175.348432ms)
+✔ tools/list exposes real tools with schemas and marks blocked tools (2.654538ms)
+✔ tools/call maps to the backend action, refuses tenant selection and reports errors as tool errors (32.280443ms)
+✔ transport rules: notifications get 202, bad JSON and batches are rejected, cross-origin and GET refused (13.507212ms)
+✔ boundary: nothing changes 1 ms before expiry; at expiry every contact copy goes, history and suppression stay (38.630896ms)
+✔ idempotent: a second pass changes nothing and adds no log entry (2.543946ms)
+✔ a ttl contact without an expiry is treated as expired; an address still lawfully held elsewhere is not scrubbed there (3.516424ms)
+✔ repository enforces on read without waiting for a sweep, and persists on the next transaction (76.262021ms)
+✔ approval and sending are blocked after expiry through the real service (220.349309ms)
+✔ sweep: purges every account, survives a busy lease and an unreadable file, and records failures without addresses (131.028851ms)
+✔ periodic sweeper starts once, never under tests, and is disabled by 0 (13.342672ms)
+✔ refuses to prepare until the owner-configured recipient, operator, sender and postal address exist (35.997318ms)
+✔ preview shows truthful identity and postal address; approval is explicit and bound to the exact digest (45.655323ms)
+✔ sends exactly once with a durable idempotency key; a second send or a new message is refused (82.663462ms)
+✔ provider accepted, provider delivered and inbox receipt stay distinct states (105.474973ms)
+✔ ambiguous provider outcomes are recorded and never retried (223.471953ms)
+✔ a definitive provider rejection is recorded and still uses the single allowance (110.290711ms)
+✔ a crash after the SENDING checkpoint becomes AMBIGUOUS after restart without calling the provider (94.492244ms)
+✔ refuses before any provider call: suppressed, researched contact, changed config, unverified or stale sender (354.145106ms)
+✔ another account cannot read, approve or send the operator's test (36.907116ms)
+✔ HTTP: session account must be the configured operator; kill switch pauses it (20.290196ms)
+✔ sender check: verified domain via API, DNS-only fallback for sending-only keys, missing DMARC blocks (36.689654ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3249.23643

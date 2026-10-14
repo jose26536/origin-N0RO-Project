@@ -1,0 +1,310 @@
+▲ Next.js 16.2.12 (Turbopack)
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+Turbopack build encountered 6 warnings:
+./src/lib/ai-native/ledger.ts:97:39
+The file pattern (<dynamic> '/' <dynamic> | <dynamic> | <dynamic> '/cases.jsonl' | <dynamic> 'cases.jsonl') matches 36760 files in [project]/
+  [90m 95 |[0m ...name=names.at(-[35m1[0m)??segmentName([35m0[0m),fresh=names.length===[35m0[0m;
+  [90m 96 |[0m ...otate){name=segmentName(names.length);fresh=[36mtrue[0m;}
+[31m[1m>[0m [90m 97 |[0m ...fresh&&bytes){[36mconst[0m tail=[36mawait[0m open(join(dir,name),[32m'r'[0m);[36mtry[0m{[36mconst[0m end=[33mBuffer[0m.alloc([35m1[0m);[36m...[0m
+  [90m    |[0m                                   [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m 98 |[0m ...[36mt[0m f=[36mawait[0m open(join(dir,name),fresh?[32m'wx'[0m:[32m'a'[0m,[35m0o600[0m);[36mtry[0m{[36mawait[0m f.writeFile(line);[36mawait[0m ...
+  [90m 99 |[0m ...resh){[36mconst[0m directory=[36mawait[0m open(dir,[32m'r'[0m);[36mtry[0m{[36mawait[0m directory.sync();}[36mfinally[0m{[36mawait[0m di...
+  [90m100 |[0m ...[36mrn[0m structuredClone(value);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/app/api/ai-native/route.ts
+
+  Server Component:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/lib/brain/llm.ts
+    ./src/lib/brain/agents/index.ts
+    ./src/lib/brain/pipeline.ts
+    ./src/lib/actions/brain.ts
+
+
+./src/lib/ai-native/ledger.ts:98:18
+The file pattern (<dynamic> '/' <dynamic> | <dynamic> | <dynamic> '/cases.jsonl' | <dynamic> 'cases.jsonl') matches 36760 files in [project]/
+  [90m 96 |[0m    [36mif[0m(rotate){name=segmentName(names.length);fresh=[36mtrue[0m;}
+  [90m 97 |[0m    [36mif[0m(!fresh&&bytes){[36mconst[0m tail=[36mawait[0m open(join(dir,name),[32m'r'[0m);[36mtry[0m{[36mconst[0m end=[33mBuffer[0m.alloc.[35m.[0m.
+[31m[1m>[0m [90m 98 |[0m    [36mconst[0m f=[36mawait[0m open(join(dir,name),fresh?[32m'wx'[0m:[32m'a'[0m,[35m0o600[0m);[36mtry[0m{[36mawait[0m f.writeFile(line);[36maw...[0m
+  [90m    |[0m                  [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m 99 |[0m    [36mif[0m(fresh){[36mconst[0m directory=[36mawait[0m open(dir,[32m'r'[0m);[36mtry[0m{[36mawait[0m directory.sync();}[36mfinally[0m{[36mawai.[0m..
+  [90m100 |[0m    [36mreturn[0m structuredClone(value);
+  [90m101 |[0m   });
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/app/api/ai-native/route.ts
+
+  Server Component:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/lib/brain/llm.ts
+    ./src/lib/brain/agents/index.ts
+    ./src/lib/brain/pipeline.ts
+    ./src/lib/actions/brain.ts
+
+
+./src/lib/ai-native/ledger.ts:97:44
+The file pattern (<dynamic> '/' <dynamic> | <dynamic> | <dynamic> '/cases.jsonl' | <dynamic> 'cases.jsonl') matches 73506 files in [project]/
+  [90m 95 |[0m ...name=names.at(-[35m1[0m)??segmentName([35m0[0m),fresh=names.length===[35m0[0m;
+  [90m 96 |[0m ...otate){name=segmentName(names.length);fresh=[36mtrue[0m;}
+[31m[1m>[0m [90m 97 |[0m ...fresh&&bytes){[36mconst[0m tail=[36mawait[0m open(join(dir,name),[32m'r'[0m);[36mtry[0m{[36mconst[0m end=[33mBuffer[0m.alloc([35m1[0m);[36m...[0m
+  [90m    |[0m                                        [31m[1m^^^^^^^^^^^^^^[0m
+  [90m 98 |[0m ...[36mt[0m f=[36mawait[0m open(join(dir,name),fresh?[32m'wx'[0m:[32m'a'[0m,[35m0o600[0m);[36mtry[0m{[36mawait[0m f.writeFile(line);[36mawait[0m ...
+  [90m 99 |[0m ...resh){[36mconst[0m directory=[36mawait[0m open(dir,[32m'r'[0m);[36mtry[0m{[36mawait[0m directory.sync();}[36mfinally[0m{[36mawait[0m di...
+  [90m100 |[0m ...[36mrn[0m structuredClone(value);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/app/api/ai-native/route.ts
+
+  Server Component:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/lib/brain/llm.ts
+    ./src/lib/brain/agents/index.ts
+    ./src/lib/brain/pipeline.ts
+    ./src/lib/actions/brain.ts
+
+
+./src/lib/ai-native/ledger.ts:98:23
+The file pattern (<dynamic> '/' <dynamic> | <dynamic> | <dynamic> '/cases.jsonl' | <dynamic> 'cases.jsonl') matches 73506 files in [project]/
+  [90m 96 |[0m    [36mif[0m(rotate){name=segmentName(names.length);fresh=[36mtrue[0m;}
+  [90m 97 |[0m    [36mif[0m(!fresh&&bytes){[36mconst[0m tail=[36mawait[0m open(join(dir,name),[32m'r'[0m);[36mtry[0m{[36mconst[0m end=[33mBuffer[0m.alloc.[35m.[0m.
+[31m[1m>[0m [90m 98 |[0m    [36mconst[0m f=[36mawait[0m open(join(dir,name),fresh?[32m'wx'[0m:[32m'a'[0m,[35m0o600[0m);[36mtry[0m{[36mawait[0m f.writeFile(line);[36maw...[0m
+  [90m    |[0m                       [31m[1m^^^^^^^^^^^^^^[0m
+  [90m 99 |[0m    [36mif[0m(fresh){[36mconst[0m directory=[36mawait[0m open(dir,[32m'r'[0m);[36mtry[0m{[36mawait[0m directory.sync();}[36mfinally[0m{[36mawai.[0m..
+  [90m100 |[0m    [36mreturn[0m structuredClone(value);
+  [90m101 |[0m   });
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/app/api/ai-native/route.ts
+
+  Server Component:
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/lib/brain/llm.ts
+    ./src/lib/brain/agents/index.ts
+    ./src/lib/brain/pipeline.ts
+    ./src/lib/actions/brain.ts
+
+
+./next.config.ts
+Encountered unexpected file in NFT list
+A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+- filesystem operations (like path.join, path.resolve or fs.readFile), or
+- very dynamic requires (like require('./' + foo)).
+To resolve this, you can
+- remove them if possible, or
+- only use them in development, or
+- make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+- add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+
+Import traces:
+  App Route:
+    ./next.config.ts
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/app/api/ai-native/route.ts
+
+  Server Component:
+    ./next.config.ts
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/lib/brain/llm.ts
+    ./src/lib/brain/agents/index.ts
+    ./src/lib/brain/pipeline.ts
+    ./src/lib/actions/brain.ts
+
+
+./next.config.ts
+Encountered unexpected file in NFT list
+A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+- filesystem operations (like path.join, path.resolve or fs.readFile), or
+- very dynamic requires (like require('./' + foo)).
+To resolve this, you can
+- remove them if possible, or
+- only use them in development, or
+- make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+- add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+
+Output asset trace:
+  [output]/.next/server/app/start/page.js
+  [output]/.next/server/chunks/ssr/[root-of-the-server]__1gg0lqy._.js
+
+Import traces:
+  App Route:
+    ./next.config.ts
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/app/api/ai-native/route.ts
+
+  Server Component:
+    ./next.config.ts
+    ./src/lib/ai-native/ledger.ts
+    ./src/lib/ai-native/runtime.ts
+    ./src/lib/brain/llm.ts
+    ./src/lib/brain/agents/index.ts
+    ./src/lib/brain/pipeline.ts
+    ./src/lib/actions/brain.ts
+
+
+✓ Compiled successfully in 54s
+  Running TypeScript ...
+  Finished TypeScript in 94s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/91) ...
+  Generating static pages using 7 workers (22/91) 
+  Generating static pages using 7 workers (45/91) 
+  Generating static pages using 7 workers (68/91) 
+✓ Generating static pages using 7 workers (91/91) in 1509ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api
+├ ƒ /api/ai-native
+├ ƒ /api/health
+├ ƒ /api/noro-data/behavior
+├ ƒ /api/noro-data/behavior/report
+├ ƒ /api/noro-data/billing/checkout
+├ ƒ /api/noro-data/billing/confirm
+├ ƒ /api/noro-data/billing/portal
+├ ƒ /api/noro-data/billing/webhook
+├ ƒ /api/noro-data/console
+├ ƒ /api/noro-data/customer-readiness
+├ ƒ /api/noro-data/launch
+├ ƒ /api/noro-data/leads/shopify
+├ ƒ /api/noro-data/operator
+├ ƒ /api/noro-data/public-metrics
+├ ƒ /api/noro-data/visit
+├ ƒ /api/payments/stripe-webhook
+├ ƒ /api/v1/catalog
+├ ƒ /api/v1/content/search
+├ ƒ /api/v1/entity/profile
+├ ƒ /api/v1/fx/[action]
+├ ƒ /api/v1/noro-data/[category]/[action]
+├ ƒ /api/v1/noro-data/ask
+├ ƒ /api/v1/noro-data/changes
+├ ƒ /api/v1/noro-data/channels/[id]
+├ ƒ /api/v1/noro-data/commerce/[...path]
+├ ƒ /api/v1/noro-data/commerce/discovery
+├ ƒ /api/v1/noro-data/commerce/monitoring
+├ ƒ /api/v1/noro-data/companies/[domain]
+├ ƒ /api/v1/noro-data/companies/search
+├ ƒ /api/v1/noro-data/content/[id]
+├ ƒ /api/v1/noro-data/continuous
+├ ƒ /api/v1/noro-data/enrichment
+├ ƒ /api/v1/noro-data/entities
+├ ƒ /api/v1/noro-data/entities/[id]
+├ ƒ /api/v1/noro-data/health
+├ ƒ /api/v1/noro-data/leads/discover
+├ ƒ /api/v1/noro-data/leads/icps
+├ ƒ /api/v1/noro-data/leads/mcp
+├ ƒ /api/v1/noro-data/leads/pipeline
+├ ƒ /api/v1/noro-data/leads/search
+├ ƒ /api/v1/noro-data/mentions
+├ ƒ /api/v1/noro-data/outreach
+├ ƒ /api/v1/noro-data/outreach/test-delivery
+├ ƒ /api/v1/noro-data/people/search
+├ ƒ /api/v1/noro-data/rankings
+├ ƒ /api/v1/noro-data/search
+├ ƒ /api/v1/noro-data/signals
+├ ƒ /api/v1/noro-data/sim/paid
+├ ƒ /api/v1/noro-data/social
+├ ƒ /api/v1/noro-data/topics/[topic]
+├ ƒ /api/v1/noro-data/trends
+├ ƒ /api/v1/noro-data/videos/[id]
+├ ƒ /api/v1/noro-data/watchlists
+├ ƒ /api/v1/noro-data/watchlists/[id]
+├ ƒ /api/v1/search
+├ ƒ /api/v1/social/search
+├ ƒ /api/v1/verify
+├ ƒ /api/v1/web/[action]
+├ ƒ /api/v1/youtube/[action]
+├ ƒ /api/webhooks/resend
+├ ƒ /api/webhooks/smartlead
+├ ƒ /api/webhooks/stripe
+├ ƒ /auth
+├ ƒ /auth/callback
+├ ƒ /auth/google
+├ ○ /commerce
+├ ○ /commerce/products
+├ ƒ /commerce/products/[id]
+├ ○ /commerce/signals
+├ ƒ /commerce/signals/[id]
+├ ○ /commerce/stores
+├ ƒ /commerce/stores/[id]
+├ ○ /companies
+├ ○ /companies/nvidia
+├ ○ /dashboard
+├ ○ /data
+├ ○ /data/account
+├ ƒ /data/api
+├ ○ /data/billing
+├ ○ /data/companies
+├ ƒ /data/console
+├ ○ /data/docs
+├ ● /data/docs/[endpoint]
+│ ├ /data/docs/fx.latest
+│ ├ /data/docs/fx.convert
+│ ├ /data/docs/web.extract
+│ └ [+9 more paths]
+├ ○ /data/docs/intelligence
+├ ƒ /data/intelligence
+├ ƒ /data/leads
+├ ○ /data/leads/shopify
+├ ○ /data/missions
+├ ƒ /data/outreach/test-delivery
+├ ƒ /data/playground
+├ ○ /data/products
+├ ƒ /data/products/[id]
+├ ƒ /data/sources
+├ ○ /data/stores
+├ ƒ /data/stores/[id]
+├ ○ /demo
+├ ○ /docs
+├ ○ /intelligence
+├ ƒ /internal/data
+├ ƒ /internal/launch
+├ ƒ /internal/proposals
+├ ƒ /p/[token]
+├ ƒ /p/[token]/pdf
+├ ○ /resources
+├ ○ /robots.txt
+├ ○ /sitemap.xml
+├ ○ /start
+├ ƒ /unsubscribe
+└ ○ /verify
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+build_exit=0
