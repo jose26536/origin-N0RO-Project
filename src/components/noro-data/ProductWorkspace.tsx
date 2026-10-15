@@ -21,7 +21,7 @@ import { PlaygroundPanel } from "./PlaygroundPanel";
 import { useNoroSession } from "./session";
 import { DataPanel, EmptyState } from "./ds";
 import { DashboardHero } from "./DashboardHero";
-import { AiNativeWorkflow } from "./AiNativeWorkflow";
+import { OperatingBrief } from "./OperatingBrief";
 import { NdButton, NdCode, NdInput } from "./ui";
 
 function tabOf(product: NoroProductId, raw: string | null) {
@@ -47,7 +47,7 @@ export function ProductWorkspace({ product }: { product: NoroProductId }) {
   return (
     <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
       <DashboardHero product={spec.name} title={spec.title} subtitle={spec.subtitle} accent={spec.accent} />
-      <AiNativeWorkflow product={product} />
+      <OperatingBrief product={product} />
       <AuthGate product={product}>
         <WorkspaceInner product={product} />
       </AuthGate>

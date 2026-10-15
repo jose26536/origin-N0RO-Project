@@ -73,8 +73,8 @@ function contextFromPath(pathname: string) {
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
-        "How does Mission Control orchestration work?",
         "What requires owner approval?",
+        "How do missions stay evidence-backed?",
         "Explain my current usage",
       ],
     };
@@ -126,7 +126,7 @@ function contextFromPath(pathname: string) {
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
-        "How does NORO AI-Native work?",
+        "What should I do next in N0RO?",
         "How does Verify work?",
         "Show me how Intelligence works",
       ],
@@ -138,7 +138,7 @@ function contextFromPath(pathname: string) {
     accent: "#7C5CFF",
     prompts: [
       "What can I do here?",
-      "How does NORO AI-Native work?",
+      "What should I do next in N0RO?",
       "How does Verify work?",
       "How do I use the API?",
       "Show me how Intelligence works",
@@ -170,15 +170,15 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
     ].join("\n");
   }
 
-  if (/ai-?native|frigade|audun|bernard|grounded ai|ai analysis|commerce ai|verify\s*→?\s*ai|orchestration/.test(q)) {
+  if (/ai-?native|grounded ai|ai analysis|commerce ai|verify\s*→?\s*ai|orchestration|operating brief|readiness/.test(q)) {
     return [
-      "NORO AI-Native has three product pillars:",
-      "• Product workflows (Frigade) — activation checklists on Intelligence, API, Leads, Verify, Commerce",
-      "• Agent orchestration (Audun) — Mission Control with owner-approved plans and no silent external actions",
-      "• Evidence provenance (Bernard) — grounded AI that cites only returned facts and fails closed",
+      "N0RO AI-native means intelligence inside real product work — not a chatbot bolted on:",
+      "• Product readiness — what matters now, what N0RO knows, and the best next action on each workspace",
+      "• Mission Control — owner-approved plans; no silent external actions",
+      "• Grounded analysis — optional AI that cites only returned facts, labels itself, and fails closed",
       "",
       "AI analysis is optional, labelled, and metered as Intelligence asks. It never invents rows.",
-      "Operator enablement: NORO_AI_ANALYSIS_ENABLED=1 with a priced model. Caps apply per account and globally.",
+      "If evidence is missing, N0RO says so. Caps apply per account and globally when AI is enabled.",
     ].join("\n");
   }
 
@@ -198,15 +198,15 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
       "NORO Commerce surfaces verified storefront changes from stored observations.",
       "Deterministic explanations always stay; AI analysis is optional behind x-noro-ai-analysis and uses Intelligence asks.",
       "First observations establish a baseline — they do not prove launches, revenue, or buying intent.",
-      "Open /commerce/signals and follow the AI Native workflow checklist.",
+      "Open /commerce/signals — start from verified observations, then optionally add grounded AI.",
     ].join("\n");
   }
 
   if (/mission|orchestr/.test(q)) {
     return [
-      "Mission Control (Audun) orchestrates outcome contracts with owner approval.",
+      "Mission Control orchestrates outcome contracts with owner approval.",
       "Requires a Leads plan. Agents propose; owners decide. No external actions or model calls without approval.",
-      "Open /data/missions when Missions are enabled in the environment.",
+      "Open /data/missions when Missions are enabled in this environment.",
     ].join("\n");
   }
 
@@ -251,15 +251,15 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
       "• Mission Control — owner-approved agent orchestration",
       "• Docs — authentication, endpoints, and quick start",
       "",
-      "Follow the AI Native workflow checklist on each product surface.",
+      "Use the operating brief on each product surface for what matters now and the best next action.",
     ].join("\n");
   }
 
   return [
-    "I can help with NORO products, AI-Native workflows, onboarding, usage, and how to perform common tasks.",
+    "I can help with N0RO products, operating briefs, onboarding, usage, and how to perform common tasks.",
     "I will not invent customers, metrics, billing numbers, or capabilities that are not in the product.",
     "",
-    "Try a suggested prompt, or ask about AI-Native, Verify, API, Intelligence, Leads, Commerce, Missions, Docs, trial, or usage.",
+    "Try a suggested prompt, or ask about AI-native readiness, Verify, API, Intelligence, Leads, Commerce, Missions, Docs, trial, or usage.",
   ].join("\n");
 }
 

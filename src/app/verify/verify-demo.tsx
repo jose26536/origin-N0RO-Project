@@ -8,7 +8,7 @@ import {
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
 import { AiAnalysisPanel, type AiResult } from "@/components/noro-data/NoroAi";
-import { AiNativeWorkflow } from "@/components/noro-data/AiNativeWorkflow";
+import { OperatingBrief } from "@/components/noro-data/OperatingBrief";
 import { noroConsole } from "@/components/noro-data/session";
 
 type Quota = { used: number; remaining: number; paywall: boolean; kind?: string };
@@ -373,7 +373,7 @@ export default function VerifyDemo({
 
   return (
     <div className="space-y-6">
-      <AiNativeWorkflow product="verify" />
+      <OperatingBrief product="verify" />
       <form
         className="flex flex-col gap-3 sm:flex-row"
         onSubmit={(e) => {

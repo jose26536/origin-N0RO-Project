@@ -6,11 +6,11 @@ export type AiNativeRuntimeStatus = {
   provider: string | null;
   model: string | null;
   pricedModels: string[];
-  /** Pillar map: Frigade = product workflows, Audun = agent orchestration, Bernard = evidence provenance. */
-  pillars: {
-    frigade: "product_workflows";
-    audun: "agent_orchestration";
-    bernard: "evidence_provenance";
+  /** N0RO capability modes — product-facing names only. */
+  modes: {
+    activation: "product_readiness";
+    orchestration: "mission_control";
+    evidence: "grounded_analysis";
   };
 };
 
@@ -26,7 +26,7 @@ export function aiNativeRuntimeStatus(env: NodeJS.ProcessEnv = process.env): AiN
     provider: model?.provider ?? null,
     model: model?.model ?? null,
     pricedModels: Object.keys(MODEL_PRICES),
-    pillars: { frigade: "product_workflows", audun: "agent_orchestration", bernard: "evidence_provenance" },
+    modes: { activation: "product_readiness", orchestration: "mission_control", evidence: "grounded_analysis" },
   };
   cached = { key, value };
   return value;

@@ -59,7 +59,7 @@ export type ConsoleSnap = {
     provider: string | null;
     model: string | null;
     pricedModels: string[];
-    pillars: { frigade: "product_workflows"; audun: "agent_orchestration"; bernard: "evidence_provenance" };
+    modes: { activation: "product_readiness"; orchestration: "mission_control"; evidence: "grounded_analysis" };
   };
 };
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AuthGate } from './AuthGate';
 import { AiAnalysisPanel, type AiAnalysisView } from './NoroAi';
-import { AiNativeWorkflow } from './AiNativeWorkflow';
+import { OperatingBrief } from './OperatingBrief';
 import type { Signal, WhyNow } from '@/lib/noro-data/commerce/intelligence/types';
 import type { Explanation } from '@/lib/noro-data/commerce/intelligence/ai';
 import type { AiAnalysis } from '@/lib/noro-data/ai/analyst';
@@ -35,7 +35,7 @@ export function CommerceSignalIntelligence({ storeId, embedded = false, signalId
   if (embedded) return <Content storeId={storeId} />;
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-5 py-10">
-      {!signalId ? <AiNativeWorkflow product="commerce" /> : null}
+      {!signalId ? <OperatingBrief product="commerce" /> : null}
       <AuthGate>
         <Content storeId={storeId} signalId={signalId} gated />
       </AuthGate>
@@ -106,7 +106,7 @@ function Content({ storeId, signalId, gated = false }: { storeId?: string; signa
       <nav className="flex flex-wrap gap-5 text-sm"><Link href="/commerce">Commerce</Link><Link href="/commerce/stores">Stores</Link><Link href="/commerce/products">Products</Link><Link href="/commerce/signals">Signals</Link></nav>
       <h1 className="text-3xl font-semibold">Evidence-backed intelligence</h1>
       <p className="text-sm text-[#aaa6b8]">Verified changes from stored observations. First observations establish a baseline; they do not prove product launches. Revenue, sales, demand and buying intent remain unknown. Severity and lifecycle calibration are limited; ACTIVE is a lifecycle status, not proof of current performance.</p>
-      {!gated && !signalId ? <AiNativeWorkflow product="commerce" /> : null}
+      {!gated && !signalId ? <OperatingBrief product="commerce" /> : null}
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Loading…</p>}
       {!signalId && (
