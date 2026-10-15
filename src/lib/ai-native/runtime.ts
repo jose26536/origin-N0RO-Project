@@ -15,6 +15,31 @@ export function assertLocalRuntime(env:NodeJS.ProcessEnv=process.env){
  const root=resolve(/*turbopackIgnore: true*/ env.NORO_AI_NATIVE_ROOT??'');if(!root.startsWith('/private/tmp/noro-ai-native/'))throw new MissionError('local_ledger_required',503);
  return root;
 }
+export const PRODUCTION_LEDGER_ROOT='/data/ai-native';
+/** Production caps keep 100+ tenants well inside the shared /data volume. */
+export const PRODUCTION_LEDGER_CAPS={segmentBytes:8_000_000,totalBytes:32_000_000,minimumFreeBytes:1_000_000_000};
+export type MissionMode='LOCAL'|'PRODUCTION';
+/** Production requires an explicit flag, a Fly deployment and the durable /data volume; anything else stays disabled. */
+export function missionMode(env:NodeJS.ProcessEnv=process.env):MissionMode|null{
+ if(env.NORO_AI_NATIVE_LOCAL==='1')return env.FLY_APP_NAME||env.FLY_MACHINE_ID?null:'LOCAL';
+ if(env.NORO_MISSIONS_ENABLED==='1'&&env.FLY_APP_NAME&&env.NORO_DATA_ROOT==='/data')return 'PRODUCTION';
+ return null;
+}
+export function assertMissionRuntime(env:NodeJS.ProcessEnv=process.env):{mode:MissionMode;root:string}{
+ const mode=missionMode(env);
+ if(mode==='LOCAL')return {mode,root:assertLocalRuntime(env)};
+ if(mode==='PRODUCTION')return {mode,root:PRODUCTION_LEDGER_ROOT};
+ throw new MissionError('missions_disabled',503);
+}
+/** Same-origin browser writes only: a session cookie alone never authorizes a mission command. */
+export function originAllowed(mode:MissionMode,headers:Headers){
+ const host=headers.get('host'),origin=headers.get('origin');if(!host||!origin)return false;
+ if(mode==='LOCAL')return ['127.0.0.1:3252','localhost:3252'].includes(host)&&origin===`http://${host}`;
+ const site=headers.get('sec-fetch-site');return origin===`https://${host}`&&(!site||site==='same-origin');
+}
+export async function assertStorageHeadroom(root:string,minimum=PRODUCTION_LEDGER_CAPS.minimumFreeBytes,read=async(path:string)=>{const {statfs}=await import('node:fs/promises');return statfs(path);}){
+ const s=await read(root.split('/').slice(0,2).join('/')||'/');if(s.bavail*s.bsize<minimum)throw new MissionError('storage_low',503);
+}
 type ListStore=Pick<import('../noro-data/store').NoroDataStore,'listSavedLists'|'createSavedList'|'addSavedListItem'>;
 /** Saves an approved shortlist as storefront research records. Contacts are never created here, so nothing becomes sendable. */
 export function createLeadsShortlistSink(store:ListStore,owner:string,entitled:(tenantId:string)=>Promise<boolean>,serialize:<T>(tenantId:string,fn:()=>Promise<T>)=>Promise<T>):ShortlistSink{
@@ -81,13 +106,14 @@ export function createIdentityLinker(store:ListStore,owner:string,entitled:(tena
  };
 }
 export async function runtime(){
- const root=assertLocalRuntime();
+ const {mode,root}=assertMissionRuntime();
  const [{prisma},{getStore},{requireAccount},{launchQuotaContext,withLaunchQuota},{readShopifyDiscovery},{companyLeadsContext}]=await Promise.all([
   import('../db'),import('../noro-data/store'),import('../noro-data/console-session'),import('../noro-data/launch-quota'),import('../noro-data/commerce/lead-discovery'),import('../noro-data/commerce/intelligence/leads-context'),
  ]);
  const account=await requireAccount();if(!account)throw new MissionError('authentication_required',401);if(account.killSwitch)throw new MissionError('account_disabled',403);
  // Existing N0RO account sessions represent account owners; team/seat delegation is not invented.
- const actor:Actor={tenantId:account.id,role:'OWNER'},store=getStore(),ledger=new CaseLedger(root);
+ const actor:Actor={tenantId:account.id,role:'OWNER'},store=getStore(),ledger=mode==='PRODUCTION'?new CaseLedger(root,PRODUCTION_LEDGER_CAPS.segmentBytes,{maximumTotalBytes:PRODUCTION_LEDGER_CAPS.totalBytes}):new CaseLedger(root);
+ if(mode==='PRODUCTION'&&(await launchQuotaContext(actor.tenantId,'leads')).limit===0)throw new MissionError('leads_plan_required',402);
  const runner=createSkillRunner(async(tenantId,signal)=>{
   if(tenantId!==actor.tenantId)throw new MissionError('tenant_denied',403);signal.throwIfAborted();
   const quota=await launchQuotaContext(tenantId,'leads');if(quota.limit===0)throw new MissionError('leads_entitlement_required',402);
@@ -129,5 +155,5 @@ export async function runtime(){
   return {eligibility:r.eligibility,peopleProvider:r.peopleProvider,emailProvider:r.emailProvider,verificationProvider:r.verificationProvider,leads:r.leads.filter(l=>l.reality==='REAL').map(l=>({leadId:l.leadId,status:l.status,blockers:l.blockers}))};
  });
  const director=new MissionDirector(ledger,runner,createLeadsShortlistSink(store,actor.tenantId,entitled,serializeLeadWrite),linker);const entitlement=await launchQuotaContext(actor.tenantId,'leads');
- return {actor,ledger,director,cognitive:new CognitiveEngine(ledger,director,entitlement.limit>0),store};
+ return {mode,root,actor,ledger,director,cognitive:new CognitiveEngine(ledger,director,entitlement.limit>0),store};
 }

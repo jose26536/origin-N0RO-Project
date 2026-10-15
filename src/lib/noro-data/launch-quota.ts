@@ -40,3 +40,19 @@ export async function launchQuotaContext(accountId: string, product: LaunchProdu
     ? { bucket: `launch-paid:${product}:${accountId}:${contract.id}:${contract.periodStart}`, limit: LAUNCH_OFFERS[product].limit, period: "month" }
     : { bucket: quotaBucket(accountId, product), limit: 0, period: "locked" };
 }
+
+/** Charge each company id once per period. Concurrent re-runs of the same ids do not double-bill. */
+export async function chargeCompaniesOnce(store: NoroDataStore, context: { bucket: string; limit: number }, companyIds: string[]) {
+  if (context.limit <= 0) return null;
+  const marker = (id: string) => `${context.bucket}:company:${id}`, fresh: string[] = [];
+  for (const id of new Set(companyIds)) if (await store.adjustQuota(marker(id), 1, 1)) fresh.push(id);
+  const unmark = async () => { for (const id of fresh) await store.adjustQuota(marker(id), -1, 1); };
+  if (fresh.length && !await store.adjustQuota(context.bucket, fresh.length, context.limit)) { await unmark(); return null; }
+  return {
+    charged: fresh.length,
+    async refund() {
+      if (fresh.length && !await store.adjustQuota(context.bucket, -fresh.length, context.limit)) throw new Error("quota_refund_failed");
+      await unmark();
+    },
+  };
+}

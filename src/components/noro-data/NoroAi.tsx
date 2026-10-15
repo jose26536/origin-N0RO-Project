@@ -23,6 +23,10 @@ type Hit = {
   signals?: Array<{ kind: string; value: number | null }>;
 };
 
+export type AiAnalysisView =
+  | { status: "GENERATED"; label: string; model: string; summary: string; claims: { text: string; evidenceIds: string[] }[]; questions: string[]; limitations: string[] }
+  | { status: "UNAVAILABLE"; label: string; reason: string };
+
 export type AiResult = {
   brain?: {
     STATUS: string; objective: string;
@@ -30,12 +34,50 @@ export type AiResult = {
     errors: Array<{ code: string }>;
   };
   summary?: string;
+  summaryKind?: string;
   uncertainty?: string;
   results?: Hit[];
   coverage?: { searched?: number; matched: number };
   inventedRows?: boolean;
   people?: { note: string; premiumRequired?: boolean };
+  analysis?: AiAnalysisView;
+  evidenceFacts?: Array<{ id: string; kind: string; text: string; source: string }>;
 };
+
+const UNAVAILABLE_COPY: Record<string, string> = {
+  ai_not_enabled: "AI analysis is not enabled for this workspace yet. The summary above is generated deterministically from stored records, not by an AI model.",
+  no_evidence: "No stored evidence was found, so no AI analysis was attempted.",
+  ai_daily_limit: "The daily AI analysis limit was reached. The evidence summary above is still accurate.",
+  ai_provider_error: "The AI provider failed. The evidence summary above is still accurate; nothing was invented.",
+  intelligence_plan_required: "AI analysis uses your NORO Intelligence allowance. Start the Intelligence trial or upgrade to add it. Nothing was charged.",
+  ai_output_rejected: "The AI response could not be grounded in the cited evidence, so it was discarded.",
+};
+
+export function AiAnalysisPanel({ analysis, facts }: { analysis: AiAnalysisView; facts?: AiResult["evidenceFacts"] }) {
+  if (analysis.status === "UNAVAILABLE") {
+    return <p className="mt-4 rounded-lg border border-white/10 p-3 text-[13px] text-[#9b98a8]">{UNAVAILABLE_COPY[analysis.reason] ?? "AI analysis is unavailable."}</p>;
+  }
+  return (
+    <div className="mt-4 rounded-xl border border-violet-400/25 bg-violet-500/[0.06] p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c4b5fd]">AI-generated analysis · {analysis.model}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#e5e4ff]">{analysis.summary}</p>
+      {analysis.claims.length ? (
+        <ul className="mt-3 space-y-2 text-[13px] text-[#d4d7e3]">
+          {analysis.claims.map((c, i) => (
+            <li key={i}>
+              {c.text}
+              <span className="ml-2 text-[11px] text-[#8b8a99]">Evidence: {c.evidenceIds.join(", ")}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {analysis.questions.length ? <p className="mt-3 text-[12px] text-[#9b98a8]">Open questions: {analysis.questions.join(" · ")}</p> : null}
+      {analysis.limitations.length ? <p className="mt-2 text-[12px] text-amber-100/80">Limitations: {analysis.limitations.join(" · ")}</p> : null}
+      {facts?.length ? <p className="mt-2 text-[11px] text-[#6b7280]">{facts.length} cited fact{facts.length === 1 ? "" : "s"} from NORO evidence.</p> : null}
+      <p className="mt-3 text-[11px] text-[#6b7280]">This analysis cites only the NORO evidence above. Verify against sources before decisions.</p>
+    </div>
+  );
+}
 
 export function NoroAi({
   product,
@@ -90,7 +132,7 @@ export function NoroAi({
         <span className="noro-ai-orb" aria-hidden />
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO AI</p>
-          <p className="text-[13px] text-[#9b98a8]">{spec.name} · answers with evidence</p>
+          <p className="text-[13px] text-[#9b98a8]">{spec.name} · evidence search with AI analysis when enabled</p>
         </div>
       </div>
       <form
@@ -116,7 +158,9 @@ export function NoroAi({
       </form>
       {stream || result ? (
         <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/30 p-4">
-          <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[#e5e4ff]">{stream || result?.summary}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8b8a99]">Evidence summary · from stored records, not AI-written</p>
+          <p className="mt-1 whitespace-pre-wrap text-[14px] leading-relaxed text-[#e5e4ff]">{stream || result?.summary}</p>
+          {result?.analysis ? <AiAnalysisPanel analysis={result.analysis} facts={result.evidenceFacts} /> : null}
           {result?.uncertainty ? <p className="mt-3 text-sm text-amber-100/80">{result.uncertainty}</p> : null}
           {result?.brain ? (
             <details className="mt-3 text-sm text-[#c4b5fd]">

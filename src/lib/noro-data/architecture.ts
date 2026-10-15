@@ -43,11 +43,8 @@ export const PRODUCT_ROUTE_MAP = {
     nav: [
       { href: "/data/leads", label: "Discover", tab: "discover" },
       { href: "/data/leads/shopify", label: "Shopify storefronts" },
-      { href: "/data/leads?tab=people", label: "People", tab: "people" },
       { href: "/data/leads?tab=companies", label: "Companies", tab: "companies" },
       { href: "/data/leads?tab=lists", label: "Lists", tab: "lists" },
-      { href: "/data/leads?tab=campaigns", label: "Campaigns", tab: "campaigns" },
-      { href: "/data/leads?tab=inbox", label: "Inbox", tab: "inbox" },
       { href: "/data/leads?tab=pipeline", label: "Pipeline", tab: "pipeline" },
       { href: "/data/sources", label: "Sources" },
     ] satisfies ProductNavItem[],

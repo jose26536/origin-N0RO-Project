@@ -7,6 +7,8 @@ import {
   VERIFY_PAID_CHECKS,
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
+import { AiAnalysisPanel, type AiResult } from "@/components/noro-data/NoroAi";
+import { noroConsole } from "@/components/noro-data/session";
 
 type Quota = { used: number; remaining: number; paywall: boolean; kind?: string };
 
@@ -134,6 +136,76 @@ function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
   );
 }
 
+function VerifyAnalysis({ profile }: { profile: VerifiedProfile }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const [ask, setAsk] = useState<AiResult | null>(null);
+  const lei = profile.fields.lei.value ? String(profile.fields.lei.value) : undefined;
+  const intelligenceHref = `/data/intelligence?q=${encodeURIComponent(`What evidence do you have about ${profile.fields.legalName.value ?? profile.query}?`)}`;
+
+  async function analyze() {
+    setBusy(true);
+    setError(null);
+    const json = await noroConsole({
+      action: "verify_analysis",
+      ...(lei ? { lei } : { query: profile.query }),
+    });
+    setBusy(false);
+    if (!json.ok) {
+      setError({ message: String(json.error ?? "Analysis unavailable"), code: json.code });
+      return;
+    }
+    const payload = json.result as { ask?: AiResult } | undefined;
+    setAsk(payload?.ask ?? null);
+  }
+
+  return (
+    <div className="mt-4 space-y-3 border-t border-white/8 pt-4">
+      <p className="text-sm text-stone-400">
+        Registry facts above are deterministic from official sources. NORO AI analysis is optional and cites only stored evidence — not a rewrite of the registry check.
+      </p>
+      <p className="text-xs text-stone-500">Uses 1 Intelligence ask, charged only when an AI analysis is produced.</p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void analyze()}
+        className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-2 text-sm font-medium text-violet-100 transition enabled:hover:bg-violet-500/25 disabled:opacity-50"
+      >
+        {busy ? "Analyzing…" : "Analyze with NORO AI"}
+      </button>
+      {error ? (
+        <p className="text-sm text-rose-200" role="alert">
+          {error.message}
+          {error.code === "no_session" || error.code === "unauthorized" ? (
+            <>
+              {" "}
+              <a href="/auth?next=/verify" className="text-sky-300 underline-offset-2 hover:underline">Sign in</a>
+            </>
+          ) : null}
+          {error.code === "intelligence_plan_required" ? (
+            <>
+              {" "}
+              <a href="/data/billing?product=intelligence#intelligence" className="text-violet-300 underline-offset-2 hover:underline">
+                Start Intelligence trial or manage billing
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {ask?.summary ? (
+        <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Evidence summary · not AI-written</p>
+          <p className="mt-2 text-sm leading-relaxed text-stone-200">{ask.summary}</p>
+        </div>
+      ) : null}
+      {ask?.analysis ? <AiAnalysisPanel analysis={ask.analysis} facts={ask.evidenceFacts} /> : null}
+      <p>
+        <a href={intelligenceHref} className="text-violet-300 hover:text-violet-200">Open in Intelligence →</a>
+      </p>
+    </div>
+  );
+}
+
 function ProfileCard({
   profile,
   caption,
@@ -187,15 +259,7 @@ function ProfileCard({
       </div>
       <footer className="space-y-1 border-t border-white/8 px-5 py-4 text-sm text-stone-400 sm:px-6">
         <p>{profile.disclaimer}</p>
-        <p>
-          <a
-            href={`/data/intelligence?q=${encodeURIComponent(`What evidence do you have about ${profile.fields.legalName.value ?? profile.query}?`)}`}
-            className="text-violet-300 hover:text-violet-200"
-          >
-            Analyze with NORO AI in Intelligence →
-          </a>
-          <span className="ml-2 text-xs text-stone-500">Uses your Intelligence allowance. Answers cite stored evidence only.</span>
-        </p>
+        <VerifyAnalysis profile={profile} />
         {requestId ? <p className="font-mono text-[11px] text-stone-600">request-id {requestId}</p> : null}
       </footer>
     </article>

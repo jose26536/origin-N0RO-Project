@@ -10,7 +10,7 @@ export function IcpBuilder() {
   const [icps, setIcps] = useState<SavedIcp[]>([]);
   const [selected, setSelected] = useState("");
   const [name, setName] = useState("My ICP"), [country, setCountry] = useState(""), [industry, setIndustry] = useState(""), [role, setRole] = useState("");
-  const [domainRequired, setDomainRequired] = useState(false), [multiSource, setMultiSource] = useState(false), [confirmPaid, setConfirmPaid] = useState(false);
+  const [domainRequired, setDomainRequired] = useState(false), [multiSource, setMultiSource] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   async function call(resource: string, input: Record<string, unknown>, method = "POST") {
     const response = await post({ action: "intel", resource, method, input });
@@ -50,19 +50,17 @@ export function IcpBuilder() {
       <button disabled={busy || !selected} className={inputClass} onClick={() => void perform(() => discover())}>Discover companies</button>
       <button disabled={busy || !selected || !companies.length} className={inputClass} onClick={() => void perform(() => discover({ save: true }))}>Save qualified companies</button>
     </div>
-    <label className="block text-sm"><input type="checkbox" checked={confirmPaid} onChange={e => setConfirmPaid(e.target.checked)} /> Allow customer-funded provider calls for the selected company/person. Balance and access checks still apply.</label>
     <p role="status" className="text-sm text-stone-400">{message}</p>
     {companies.map(company => <article key={company.id} className="space-y-2 border-t border-stone-800 pt-3">
       <h3 className="text-white">#{company.rank} {company.name}</h3>
       <p className="text-sm">Confidence score: {company.score}. {company.reasons.join("; ")}</p>
       <p className="text-sm text-stone-400">Sources: {company.sources.join(", ") || "Unknown"}. Observed: {company.freshness || "Unknown"}. {company.uncertainty.join("; ")}</p>
-      <button disabled={busy} className={inputClass} onClick={() => void perform(() => discover({ companyId: company.id, includePeople: true, confirmPaid }))}>Find people</button>
+      <button disabled={busy} className={inputClass} onClick={() => void perform(() => discover({ companyId: company.id, includePeople: true }))}>Show stored people</button>
       <p className="text-sm">People: {company.peopleDiscovery.STATUS} — {company.peopleDiscovery.reason}. Enrichment: {company.enrichment.STATUS} {company.enrichment.reason}. Registry verification: {company.verification.STATUS}.</p>
       <a className="text-sm text-violet-300" href="/verify">Open NORO Verify for a fresh registry check</a>
       {company.people.map(person => <div key={person.id} className="space-y-2 pl-3 text-sm">
         <p>{person.name} — {person.title ?? "Role unknown"}. Email: {person.email ?? "Unknown"}. Phone: {person.phone ?? "Unknown"}. Contact deliverability: {person.contactVerification.deliverability}.</p>
-        <button disabled={busy || !confirmPaid} className={inputClass} onClick={() => void perform(() => discover({ companyId: company.id, includePeople: true, enrich: true, personId: person.id, confirmPaid }))}>Enrich this person</button>
-        <button disabled={busy} className={inputClass} onClick={() => void perform(() => discover({ companyId: company.id, includePeople: true, save: true, confirmPaid }))}>Save company and people</button>
+        <button disabled={busy} className={inputClass} onClick={() => void perform(() => discover({ companyId: company.id, includePeople: true, save: true }))}>Save company and people</button>
       </div>)}
     </article>)}
   </section>;

@@ -590,8 +590,9 @@ async function handleLegacyIntelligence(opts: {
     if (!text) return fail(400, "invalid_query", "q is required");
     const { launchAsk } = await import("./launch-ask");
     const product = opts.input.product === "leads" || opts.input.product === "api" ? opts.input.product : "intelligence";
-    const result = await launchAsk(opts.store, authed.accountId, text, product, requestId);
-    if (!result) return fail(402, "plan_limit", "Trial or paid allowance unavailable/exhausted, or requests too frequent. Start a product trial or manage billing.");
+    const blocked: { code?: "account_paused" | "rate_limited" | "plan_limit" } = {};
+    const result = await launchAsk(opts.store, authed.accountId, text, product, requestId, { blocked });
+    if (!result) return blocked.code === "rate_limited" ? fail(429, "rate_limited", "Too many asks. Wait a minute and try again.") : fail(402, "plan_limit", "Trial or paid allowance unavailable/exhausted, or requests too frequent. Start a product trial or manage billing.");
     return { status: 200, body: { ok: true, requestId, data: result, provider: result.brain.provider,
       provenance: result.brain.provenance, availability: result.brain.availability, errors: result.brain.errors } };
   }

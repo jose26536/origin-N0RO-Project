@@ -6,6 +6,17 @@ import { permission } from './policy';
 export const digest=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export const CASE_LEDGER_SEGMENT_BYTES=32_000_000;
 export const CASE_LEDGER_TOTAL_BYTES=512_000_000;
+const CASE_LEDGER_ROOTS=['/private/tmp/noro-ai-native/','/data/ai-native/'];
+const BOOT_ID=randomUUID();
+function processAlive(pid:number){try{process.kill(pid,0);return true;}catch(e){return (e as NodeJS.ErrnoException).code==='EPERM';}}
+/** True when a lock file belongs to a dead process or a prior boot of this pid. Unparseable content is never abandoned. */
+export function lockAbandoned(content:string,self:{pid:number;boot:string}={pid:process.pid,boot:BOOT_ID},alive:(pid:number)=>boolean=processAlive){
+ const [pidText,boot]=content.trim().split(':'),pid=Number(pidText);
+ if(!Number.isSafeInteger(pid)||pid<=0)return false;
+ if(pid===self.pid)return boot!==self.boot;
+ return !alive(pid);
+}
+let lockRecovery:Promise<void>=Promise.resolve();
 export function ledgerAppendPlan(input:{segmentBytes:number;totalBytes:number;recordBytes:number;maximumSegmentBytes?:number;maximumTotalBytes?:number}){
  const segmentLimit=input.maximumSegmentBytes??CASE_LEDGER_SEGMENT_BYTES,totalLimit=input.maximumTotalBytes??CASE_LEDGER_TOTAL_BYTES;
  if(input.recordBytes>segmentLimit||input.totalBytes+input.recordBytes>totalLimit)throw new MissionError('ledger_capacity',503);
@@ -24,7 +35,8 @@ export class CaseLedger {
  constructor(readonly root:string,private maximumBytes=CASE_LEDGER_SEGMENT_BYTES,options:{maximumTotalBytes?:number}={}){
   this.maximumTotalBytes=options.maximumTotalBytes??(maximumBytes===CASE_LEDGER_SEGMENT_BYTES?CASE_LEDGER_TOTAL_BYTES:maximumBytes);
   if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1000||maximumBytes>CASE_LEDGER_SEGMENT_BYTES||!Number.isSafeInteger(this.maximumTotalBytes)||this.maximumTotalBytes<maximumBytes||this.maximumTotalBytes>CASE_LEDGER_TOTAL_BYTES)throw new MissionError('invalid_ledger_capacity');
-  if(!resolve(/*turbopackIgnore: true*/ root).startsWith('/private/tmp/noro-ai-native/'))throw new MissionError('local_ledger_required',503);
+  const resolved=resolve(/*turbopackIgnore: true*/ root)+'/';
+  if(!CASE_LEDGER_ROOTS.some(prefix=>resolved.startsWith(prefix)))throw new MissionError('local_ledger_required',503);
  }
  private dir(actor:Actor){permission(actor,'read');return join(this.root,digest(actor.tenantId));}
  private async init(actor:Actor){const dir=this.dir(actor);await mkdir(dir,{recursive:true,mode:0o700});return dir;}
@@ -36,9 +48,11 @@ export class CaseLedger {
  private async lock<T>(actor:Actor,run:()=>Promise<T>):Promise<T>{
   const dir=await this.init(actor),path=join(dir,'mutation.lock');let file;
   for(let i=0;i<80;i++){
-   try{file=await open(path,'wx',0o600);await file.writeFile(String(process.pid));await file.sync();break;}
+   try{file=await open(path,'wx',0o600);await file.writeFile(`${process.pid}:${BOOT_ID}`);await file.sync();break;}
    catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;
-    // Never steal abandoned locks: operator recovery must prove process exit.
+    // Serialize reclaim so concurrent waiters cannot both unlink a live foreign lock.
+    lockRecovery=lockRecovery.then(async()=>{try{const owner=await readFile(path,'utf8');if(lockAbandoned(owner))await unlink(path);}catch{/* busy or already gone */}});
+    await lockRecovery;
     await new Promise(r=>setTimeout(r,25));
    }
   }

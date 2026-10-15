@@ -25,8 +25,9 @@ describe("NORO AI-native product architecture", () => {
       NORO_PRODUCTS.some((p) => p.nav.some((n) => /ask noro/i.test(n.label))),
       false,
     );
-    assert.ok(PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Campaigns"));
-    assert.ok(PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Inbox"));
+    assert.ok(!PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Campaigns"));
+    assert.ok(!PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Inbox"));
+    assert.ok(!PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "People"));
     assert.ok(PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.href === "/data/leads/shopify"));
     assert.ok(PRODUCT_ROUTE_MAP.api.nav.some((n) => n.label === "Playground"));
   });

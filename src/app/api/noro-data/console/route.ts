@@ -408,9 +408,24 @@ async function postConsole(request: NextRequest) {
     if (account?.killSwitch) return jsonError("Account paused", 423, "kill_switch");
     const { launchAsk } = await import("@/lib/noro-data/launch-ask");
     const product = isNoroProductId(body.product) ? body.product : "intelligence";
-    const result = await launchAsk(store, accountId, text, product);
-    if (!result) return jsonError("Trial or paid allowance unavailable/exhausted, or requests too frequent. Start a product trial or manage billing.", 402, "plan_limit");
+    const blocked: { code?: "account_paused" | "rate_limited" | "plan_limit" } = {};
+    const result = await launchAsk(store, accountId, text, product, undefined, { blocked });
+    if (!result) {
+      if (blocked.code === "rate_limited") return jsonError("Too many asks. Wait a minute and try again.", 429, "rate_limited");
+      if (blocked.code === "account_paused") return jsonError("Account paused", 423, "kill_switch");
+      const { LAUNCH_OFFERS } = await import("@/lib/noro-data/launch-offers");
+      return jsonError(`${LAUNCH_OFFERS[product as keyof typeof LAUNCH_OFFERS]?.name ?? "This product"} allowance is unavailable or exhausted. Start a trial or manage billing.`, 402, "plan_limit");
+    }
     return NextResponse.json({ ok: true, result, ...(await consoleSnapshot(accountId)) });
+  }
+
+  if (action === "verify_analysis") {
+    const account = await store.getAccount(accountId);
+    if (account?.killSwitch) return jsonError("Account paused", 423, "kill_switch");
+    const { verifyAnalysis } = await import("@/lib/noro-data/verify/analysis");
+    const result = await verifyAnalysis(store, accountId, { lei: typeof body.lei === "string" ? body.lei : undefined, query: typeof body.query === "string" ? body.query : undefined });
+    if (!result.ok) return jsonError(result.code === "intelligence_plan_required" ? "AI analysis uses your NORO Intelligence allowance. Start an Intelligence trial or manage billing." : result.code === "rate_limited" ? "Too many analysis requests. Wait a minute and try again." : result.code === "kill_switch" ? "Account paused" : "Verification could not be re-read for analysis.", result.status, result.code);
+    return NextResponse.json({ ok: true, result: { verified: result.verified, ask: result.ask }, ...(await consoleSnapshot(accountId)) });
   }
 
   if (action === "gtm_list") {
@@ -467,46 +482,7 @@ async function postConsole(request: NextRequest) {
   }
 
   if (action === "premium_enrich") {
-    const confirmPaid = Boolean(body.confirmPaid);
-    const endpoint = String(body.endpoint ?? "people.enrich");
-    const { runPremiumEnrichment } = await import("@/lib/noro-data/premium");
-    const { createApolloProvider } = await import("@/lib/noro-data/providers/apollo");
-    const key = await store.findActiveKey(accountId);
-    if (!key) return jsonError("Issue an API key first");
-    const result = await runPremiumEnrichment({
-      store,
-      accountId,
-      keyId: key.id,
-      requestId: `enrich_${Date.now()}`,
-      endpoint,
-      provider: createApolloProvider(),
-      input: {
-        action: endpoint,
-        name: body.name,
-        domain: body.domain,
-        company: body.company,
-        title: body.title,
-      },
-      catalogCredits: 28,
-      confirmPaid,
-    });
-    if (result.ok && confirmPaid) {
-      const { upsertPipelineCard } = await import("@/lib/noro-data/gtm");
-      const companyId = String(body.companyId ?? body.entityId ?? body.domain ?? "").trim();
-      if (companyId) {
-        await upsertPipelineCard(store, accountId, {
-          id: companyId,
-          companyId,
-          name: String(body.name ?? companyId).slice(0, 120),
-          column: "enriched",
-        });
-      }
-    }
-    return NextResponse.json({
-      ok: result.ok,
-      result,
-      ...(await consoleSnapshot(accountId)),
-    });
+    return jsonError("Contact enrichment is not included in current NORO plans. Nothing was charged.", 403, "contacts_not_included");
   }
 
   if (action === "pipeline_upsert") {

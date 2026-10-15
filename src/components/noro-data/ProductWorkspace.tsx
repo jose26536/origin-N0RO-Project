@@ -67,7 +67,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
     provider: string | null;
   } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
 
   useEffect(() => {
     if (product !== "leads") return;
@@ -101,7 +101,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
     const json = await post({ action: "ask", q, product, refine: false });
     setBusy(false);
     if (!json.ok) {
-      setError(String(json.error ?? "Ask failed"));
+      setError({ message: String(json.error ?? "Ask failed"), code: typeof json.code === "string" ? json.code : undefined });
       return null;
     }
     return (json.result as AiResult) ?? null;
@@ -143,7 +143,19 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       <DashboardHero product={spec.name} title={spec.title} subtitle={spec.subtitle} accent={spec.accent} />
       {snap?.launchUsage?.[product] ? <div className="mb-6 rounded-xl border border-white/10 px-4 py-3 text-sm text-stone-300">{snap.launchUsage[product].period === "month" ? "Monthly" : snap.launchUsage[product].period === "trial" ? "Trial" : "Locked"} {snap.launchUsage[product].unit}: USED {snap.launchUsage[product].used} / LIMIT {snap.launchUsage[product].limit} / REMAINING {snap.launchUsage[product].remaining}<span className="ml-3 text-stone-500">{snap.launchUsage[product].period === "month" ? "Paid billing period" : "Card-required trial"}</span></div> : null}
       {snap?.launchUsage?.[product]?.limit === 0 ? <div className="mb-6 rounded-xl border border-violet-400/30 p-5"><p>Start a card-required 2-day trial for this product. $0 today, then ${LAUNCH_OFFERS[product].monthlyUsd} every month automatically unless you cancel before trial end.</p><Link className="mt-3 inline-block text-violet-300" href={`/data/billing?product=${product}#${product}`}>Start free trial / Manage billing →</Link></div> : null}
-      {error ? <p className="mb-4 text-[13px] text-rose-300">{error}</p> : null}
+      {error ? (
+        <p className="mb-4 text-[13px] text-rose-300" role="alert">
+          {error.message}
+          {error.code === "plan_limit" ? (
+            <>
+              {" "}
+              <Link className="text-violet-300 underline-offset-2 hover:underline" href={`/data/billing?product=${product}#${product}`}>
+                Start the trial or manage billing
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       {product === "api" && tab === "overview" ? (
         <ApiQuickstart sample={sample} onAsk={ask} busy={busy} onApi={(hit) => router.push(`/data/api?tab=playground&q=${encodeURIComponent(hit.domain ?? hit.name)}`)} />
@@ -193,21 +205,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       {product === "leads" && tab === "people" ? (
-        <PeoplePanel
-          companyId={searchParams.get("company")}
-          onEnrich={async (confirmPaid) => {
-            const company = searchParams.get("company");
-            return post({
-              action: "premium_enrich",
-              endpoint: "people.enrich",
-              confirmPaid,
-              companyId: company,
-              entityId: company,
-              name: profile?.name,
-              domain: profile?.domain,
-            });
-          }}
-        />
+        <EmptyState title="Contacts are not included" body="NORO Leads qualifies companies from stored evidence. People and paid enrichment are not part of this workspace." />
       ) : null}
 
       {product === "leads" && tab === "companies" ? (
@@ -437,60 +435,6 @@ function ListsPanel() {
           </DataPanel>
         ))
       )}
-    </div>
-  );
-}
-
-function PeoplePanel({
-  companyId,
-  onEnrich,
-}: {
-  companyId: string | null;
-  onEnrich: (confirmPaid: boolean) => Promise<{ ok?: boolean; result?: unknown; error?: unknown }>;
-}) {
-  const [estimate, setEstimate] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="space-y-4">
-      <EmptyState
-        title="People are on demand"
-        body="NORO does not guess emails or phone numbers. When a contact is unavailable, that is shown honestly. Paid enrichment is an explicit, customer-funded action."
-      />
-      <DataPanel title="Enrich" kicker={companyId ? `Company ${companyId}` : "No company selected"}>
-        <p className="text-[13px] text-[#9b98a8]">
-          Open a company from Discover, then preview cost before any provider call. Confirming spends prepaid credits.
-        </p>
-      {error ? <p className="mt-2 text-[13px] text-rose-300">{error}</p> : null}
-        {estimate ? (
-          <pre className="mt-3 max-h-56 overflow-auto rounded-lg bg-black/40 p-3 font-mono text-[11px] text-[#c4c2d0]">
-            {estimate}
-          </pre>
-        ) : null}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <NdButton
-            variant="secondary"
-            disabled={!companyId}
-            onClick={async () => {
-              setError(null);
-              const json = await onEnrich(false);
-              setEstimate(JSON.stringify(json.result ?? json, null, 2).slice(0, 4000));
-            }}
-          >
-            Preview enrichment cost
-          </NdButton>
-          <NdButton
-            disabled={!companyId}
-            onClick={async () => {
-              setError(null);
-              const json = await onEnrich(true);
-              if (!json.ok) setError(String(json.error ?? "Enrichment did not run. No contacts were invented."));
-              setEstimate(JSON.stringify(json.result ?? json, null, 2).slice(0, 4000));
-            }}
-          >
-            Confirm paid enrich
-          </NdButton>
-        </div>
-      </DataPanel>
     </div>
   );
 }
@@ -799,10 +743,65 @@ export function BillingBoard() {
     finally { setBusy(false); }
   }
   const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString() : "—";
-  return <section><h2 className="text-2xl font-semibold">Your subscriptions</h2><p className="mt-2 text-stone-400">Card required. $0 today for a 2-day free trial, then the selected monthly price is charged automatically every month unless you cancel before the trial ends. Each subscription includes only its own product. Your first charge date appears after Stripe creates the trial.</p><div className="mt-6 grid gap-4 sm:grid-cols-2">{Object.entries(LAUNCH_OFFERS).map(([product, offer]) => {
-    const state = snap?.subscriptions?.[product as NoroProductId];
-    return <article key={product} id={product} className="rounded-xl border border-white/10 p-5"><h3 className="text-lg font-semibold">{offer.name}</h3><p className="mt-3">{offer.free} {offer.unit} during the 2-day trial; then {offer.limit.toLocaleString()} per billing month.</p><p className="mt-2">PRICE: ${offer.monthlyUsd} every month after trial · $0 today</p><dl className="mt-4 grid grid-cols-2 gap-2 text-sm"><dt>STATUS</dt><dd>{state?.status ?? "NOT_STARTED"}</dd><dt>TRIAL ENDS</dt><dd>{date(state?.trialEnds)}</dd><dt>NEXT CHARGE</dt><dd>{date(state?.nextCharge)}</dd><dt>USED</dt><dd>{state?.used ?? 0}</dd><dt>LIMIT</dt><dd>{state?.limit ?? 0}</dd><dt>REMAINING</dt><dd>{state?.remaining ?? 0}</dd></dl>{state?.canManage ? <button disabled={busy} onClick={() => void billingAction()} className="mt-4 rounded-lg border border-white/20 px-4 py-2">Cancel / Manage billing</button> : <button disabled={!enabled || busy || state?.trialUsed} onClick={() => void billingAction(product)} className="mt-4 rounded-lg bg-violet-500 px-4 py-2 disabled:opacity-50">Start free trial — $0 today</button>}<p className="mt-3 text-xs text-stone-400">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p><Link href={offer.href} className="mt-3 inline-block text-violet-300">Open {offer.name}</Link></article>;
-  })}</div>{message ? <p className="mt-4" role="status">{message}</p> : null}</section>;
+  return (
+    <section>
+      <h2 className="text-2xl font-semibold">Your subscriptions</h2>
+      <p className="mt-2 text-stone-400">
+        Card required. $0 today for a 2-day free trial, then the selected monthly price is charged automatically every month unless you cancel before the trial ends. Each subscription includes only its own product. Your first charge date appears after Stripe creates the trial.
+      </p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {Object.entries(LAUNCH_OFFERS).map(([product, offer]) => {
+          const state = snap?.subscriptions?.[product as NoroProductId];
+          const trialUsed = Boolean(state?.trialUsed);
+          const subscribeLabel = trialUsed
+            ? `Subscribe — $${offer.monthlyUsd}/month, charged today`
+            : "Start free trial — $0 today";
+          return (
+            <article key={product} id={product} className="rounded-xl border border-white/10 p-5">
+              <h3 className="text-lg font-semibold">{offer.name}</h3>
+              <p className="mt-3">
+                {offer.free} {offer.unit} during the 2-day trial; then {offer.limit.toLocaleString()} per billing month.
+              </p>
+              <p className="mt-2">PRICE: ${offer.monthlyUsd} every month after trial · $0 today</p>
+              <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                <dt>STATUS</dt>
+                <dd>{state?.status ?? "NOT_STARTED"}</dd>
+                <dt>TRIAL ENDS</dt>
+                <dd>{date(state?.trialEnds)}</dd>
+                <dt>NEXT CHARGE</dt>
+                <dd>{date(state?.nextCharge)}</dd>
+                <dt>USED</dt>
+                <dd>{state?.used ?? 0}</dd>
+                <dt>LIMIT</dt>
+                <dd>{state?.limit ?? 0}</dd>
+                <dt>REMAINING</dt>
+                <dd>{state?.remaining ?? 0}</dd>
+              </dl>
+              {state?.canManage ? (
+                <button disabled={busy} onClick={() => void billingAction()} className="mt-4 rounded-lg border border-white/20 px-4 py-2">
+                  Cancel / Manage billing
+                </button>
+              ) : (
+                <button
+                  disabled={!enabled || busy}
+                  onClick={() => void billingAction(product)}
+                  className="mt-4 rounded-lg bg-violet-500 px-4 py-2 disabled:opacity-50"
+                >
+                  {subscribeLabel}
+                </button>
+              )}
+              {trialUsed && !state?.canManage ? (
+                <p className="mt-2 text-xs text-stone-400">You already used the free trial for this product. Subscribing starts billing today.</p>
+              ) : null}
+              <p className="mt-3 text-xs text-stone-400">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>
+              <Link href={offer.href} className="mt-3 inline-block text-violet-300">Open {offer.name}</Link>
+            </article>
+          );
+        })}
+      </div>
+      {message ? <p className="mt-4" role="status">{message}</p> : null}
+    </section>
+  );
 }
 
 export function ProductSelector() {

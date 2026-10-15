@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { runtime as missionRuntime, assertLocalRuntime } from '@/lib/ai-native/runtime';
+import { runtime as missionRuntime, assertLocalRuntime, assertMissionRuntime, assertStorageHeadroom, originAllowed } from '@/lib/ai-native/runtime';
 import { MissionError, twinSchema, contractSchema, planEditSchema } from '@/lib/ai-native/contracts';
 import { skills, skillSchemas, productCapabilities } from '@/lib/ai-native/registry';
 import { capabilityGraph } from '@/lib/ai-native/product-intelligence';
@@ -8,9 +8,11 @@ import { evaluateCase } from '@/lib/ai-native/evaluation';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
-function localRequest(req:Request){assertLocalRuntime();const url=new URL(req.url);if(!['127.0.0.1','localhost'].includes(url.hostname))throw new MissionError('local_milestone_only',503);}
+function missionRequest(req:Request){const {mode}=assertMissionRuntime();if(mode==='LOCAL'){assertLocalRuntime();const url=new URL(req.url);if(!['127.0.0.1','localhost'].includes(url.hostname))throw new MissionError('local_milestone_only',503);}return mode;}
 function failure(e:unknown){return reply({error:e instanceof MissionError?e.code:e instanceof z.ZodError?'invalid_input':'mission_unavailable'},e instanceof MissionError?e.status:e instanceof z.ZodError?400:503);}
-export async function GET(req:Request){try{localRequest(req);const r=await missionRuntime();const state=await r.ledger.read(r.actor);return reply({twin:await r.ledger.twin(r.actor),cases:state.cases,events:state.events,skills,skillSchemas,capabilities:productCapabilities,capabilityGraph,evaluations:state.cases.map(evaluateCase),mode:'LOCAL_ONLY_NO_EXTERNAL_ACTIONS',guidance:await Promise.all(state.cases.filter(c=>c.cognitive?.guidance).map(async c=>({id:c.id,...await r.cognitive.context(r.actor,c.id)})))});}catch(e){return failure(e);}}
+export async function GET(req:Request){try{const mode=missionRequest(req);const r=await missionRuntime();const state=await r.ledger.read(r.actor);
+ const internal=mode==='LOCAL'?{skills,skillSchemas,capabilityGraph}:{};
+ return reply({twin:await r.ledger.twin(r.actor),cases:state.cases,events:state.events,...internal,capabilities:productCapabilities,evaluations:state.cases.map(evaluateCase),mode:mode==='LOCAL'?'LOCAL_ONLY_NO_EXTERNAL_ACTIONS':'STORED_EVIDENCE_NO_EXTERNAL_ACTIONS',guidance:await Promise.all(state.cases.filter(c=>c.cognitive?.guidance).map(async c=>({id:c.id,...await r.cognitive.context(r.actor,c.id)})))});}catch(e){return failure(e);}}
 const base={id:z.string().uuid(),revision:z.number().int().positive()};
 const commands=z.discriminatedUnion('command',[
  z.object({command:z.literal('guide'),...base,request:z.string().trim().min(1).max(2000)}).strict(),
@@ -30,12 +32,13 @@ const commands=z.discriminatedUnion('command',[
  z.object({command:z.literal('value'),...base,amountCents:z.number().int().min(0).max(100000000),basis:z.string().trim().min(1).max(1000)}).strict(),
 ]);
 export async function POST(req:Request){try{
- localRequest(req);const host=req.headers.get('host');if(!host||!['127.0.0.1:3252','localhost:3252'].includes(host)||req.headers.get('origin')!==`http://${host}`)throw new MissionError('origin_denied',403);
+ const mode=missionRequest(req);if(!originAllowed(mode,req.headers))throw new MissionError('origin_denied',403);
  if(!req.headers.get('content-type')?.startsWith('application/json'))throw new MissionError('json_required',415);
  const body=await req.text();if(Buffer.byteLength(body)>128000)throw new MissionError('request_too_large',413);
  let raw:unknown;try{raw=JSON.parse(body);}catch{throw new MissionError('invalid_json',400);}const cmd=commands.parse(raw),r=await missionRuntime();
  if((cmd.command==='create'||cmd.command==='replan')&&cmd.input.icpId){const {listIcps}=await import('@/lib/noro-data/leads/icp');if(!(await listIcps(r.store,r.actor.tenantId)).some(icp=>icp.id===cmd.input.icpId))throw new MissionError('icp_not_found',404);}
  if(await r.store.hitRateLimit(`ai-native:${r.actor.tenantId}`,30))throw new MissionError('rate_limited',429);
+ if(r.mode==='PRODUCTION')await assertStorageHeadroom(r.root);
  let result:unknown;
  if(cmd.command==='guide')result=await r.cognitive.guide(r.actor,cmd.id,cmd.revision,cmd.request);
  else if(cmd.command==='guide_next')result=await r.cognitive.advance(r.actor,cmd.id,cmd.revision);

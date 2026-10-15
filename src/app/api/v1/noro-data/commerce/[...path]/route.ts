@@ -11,9 +11,21 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 async function handle(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
+  const aiRequested = request.headers.get('x-noro-ai-analysis') === '1';
   return commerceHttp(request, path, {
     provider,
-    async intelligenceQuery(account,path,params) { const {prisma}=await import("@/lib/db"); const {IntelligenceRepository}=await import("@/lib/noro-data/commerce/intelligence/repository"); return new IntelligenceRepository(prisma).query(account,path,params); },
+    async intelligenceQuery(account, path, params) {
+      const { prisma } = await import("@/lib/db");
+      const { IntelligenceRepository } = await import("@/lib/noro-data/commerce/intelligence/repository");
+      const data = await new IntelligenceRepository(prisma).query(account, path, params);
+      // Custom header cannot be set by a simple link/image; only intentional clients spend Intelligence allowance.
+      if (aiRequested && path[0] === 'signals' && path[2] === 'explanation' && data && typeof data === 'object' && 'summary' in data) {
+        const { explanationWithAnalysis } = await import("@/lib/noro-data/commerce/intelligence/ai-analysis");
+        const { getStore } = await import("@/lib/noro-data/store");
+        return explanationWithAnalysis(getStore(), account, data as import("@/lib/noro-data/commerce/intelligence/ai").Explanation);
+      }
+      return data;
+    },
     async authenticate(req) {
       const authorization = req.headers.get('authorization');
       if (authorization) {

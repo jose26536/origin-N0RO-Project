@@ -9,7 +9,7 @@ import type { NoroDataStore } from "../store";
 import { getCachedVerify, verifyCacheKey } from "../verify/cache";
 import { icpPlan, listIcps, serializeLeadWrite, type IcpDefinition } from "./icp";
 import type { CanonicalCompany } from "../owned-network/types";
-import { consumeLaunchQuota } from "../launch-quota";
+import { chargeCompaniesOnce, launchQuotaContext } from "../launch-quota";
 import { capabilityByPath } from "../catalog";
 import { getCostEngine } from "../cost-engine";
 import { leadSignalFactors } from "../continuous";
@@ -87,7 +87,7 @@ export async function discoverLeads(opts: { store: NoroDataStore; accountId: str
   if (input.rankBySignals) hits.sort((a,b) => leadSignalFactors(b.id).evidenceSupportedSignalCount - leadSignalFactors(a.id).evidenceSupportedSignalCount);
   const selected = input.companyId ? hits.filter(h => h.id === input.companyId) : hits;
   if (input.companyId && !selected.length) return { status: 400, body: { ok: false, code: "not_qualified", message: "Company is not in this ICP's qualified results." } };
-  if (selected.length && !await consumeLaunchQuota(opts.store, opts.accountId, "leads", selected.length)) return { status: 402, body: { ok: false, code: "plan_limit", message: "Leads allowance unavailable or exhausted." } };
+  if (selected.length && !await chargeCompaniesOnce(opts.store, await launchQuotaContext(opts.accountId, "leads"), selected.map(h => h.id))) return { status: 402, body: { ok: false, code: "plan_limit", message: "Leads allowance unavailable or exhausted." } };
   const results = selected.map(hit => {
     const company = companies.find(c => c.id === hit.id)!;
     const cached = company.identifiers.lei ? getCachedVerify(verifyCacheKey({ lei: company.identifiers.lei })) : null;

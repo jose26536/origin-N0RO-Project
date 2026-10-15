@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
 import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
 import { NORO_TRIAL } from "@/lib/noro-data/commercial-catalog";
+import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
 import { HERO } from "@/lib/marketing/pipeline-data";
 import HeroPlatform from "./hero-platform";
 import HeroOrbit from "./hero-orbit";
@@ -83,7 +84,12 @@ export default function HeroSection() {
             {HERO.subtext}
           </motion.p>
           <motion.p variants={item} className="noro-type-body-s mt-3 max-w-[32rem]">
-            AI-powered insights grounded in official sources. Evidence on every field.
+            Registry facts and stored graph evidence first — AI analysis cites that evidence when you ask for it.
+          </motion.p>
+          <motion.p variants={item} className="mt-3 text-[12px] text-[#6E7281]">
+            Trials from ${LAUNCH_OFFERS.verify.monthlyUsd}/mo Verify · ${LAUNCH_OFFERS.api.monthlyUsd}/mo API · $
+            {LAUNCH_OFFERS.intelligence.monthlyUsd}/mo Intelligence · ${LAUNCH_OFFERS.leads.monthlyUsd}/mo Leads — card
+            required, $0 today for 2 days.
           </motion.p>
           <motion.div variants={item} className="mt-10 flex flex-wrap items-center gap-4">
             <Link href={HERO.primaryHref} className="noro-btn noro-btn-primary min-w-[180px]">
