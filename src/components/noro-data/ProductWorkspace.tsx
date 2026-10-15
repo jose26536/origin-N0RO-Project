@@ -43,10 +43,15 @@ function tabOf(product: NoroProductId, raw: string | null) {
 }
 
 export function ProductWorkspace({ product }: { product: NoroProductId }) {
+  const spec = PRODUCT_ROUTE_MAP[product];
   return (
-    <AuthGate product={product}>
-      <WorkspaceInner product={product} />
-    </AuthGate>
+    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
+      <DashboardHero product={spec.name} title={spec.title} subtitle={spec.subtitle} accent={spec.accent} />
+      <AiNativeWorkflow product={product} />
+      <AuthGate product={product}>
+        <WorkspaceInner product={product} />
+      </AuthGate>
+    </main>
   );
 }
 
@@ -140,9 +145,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
-      <DashboardHero product={spec.name} title={spec.title} subtitle={spec.subtitle} accent={spec.accent} />
-      <AiNativeWorkflow product={product} />
+    <>
       {snap?.launchUsage?.[product] ? <div className="mb-6 rounded-xl border border-white/10 px-4 py-3 text-sm text-stone-300">{snap.launchUsage[product].period === "month" ? "Monthly" : snap.launchUsage[product].period === "trial" ? "Trial" : "Locked"} {snap.launchUsage[product].unit}: USED {snap.launchUsage[product].used} / LIMIT {snap.launchUsage[product].limit} / REMAINING {snap.launchUsage[product].remaining}<span className="ml-3 text-stone-500">{snap.launchUsage[product].period === "month" ? "Paid billing period" : "Card-required trial"}</span></div> : null}
       {snap?.launchUsage?.[product]?.limit === 0 ? <div className="mb-6 rounded-xl border border-violet-400/30 p-5"><p>Start a card-required 2-day trial for this product. $0 today, then ${LAUNCH_OFFERS[product].monthlyUsd} every month automatically unless you cancel before trial end.</p><Link className="mt-3 inline-block text-violet-300" href={`/data/billing?product=${product}#${product}`}>Start free trial / Manage billing →</Link></div> : null}
       {error ? (
@@ -323,7 +326,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       <p className="mt-10 text-[12px] text-[#6b7280]">{spec.value}</p>
-    </main>
+    </>
   );
 }
 

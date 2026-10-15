@@ -32,10 +32,18 @@ function toAnalysisView(analysis: ExplanationPayload['analysis']): AiAnalysisVie
 }
 
 export function CommerceSignalIntelligence({ storeId, embedded = false, signalId }: { storeId?: string; embedded?: boolean; signalId?: string }) {
-  return embedded ? <Content storeId={storeId} /> : <AuthGate><Content storeId={storeId} signalId={signalId} /></AuthGate>;
+  if (embedded) return <Content storeId={storeId} />;
+  return (
+    <section className="mx-auto max-w-6xl space-y-6 px-5 py-10">
+      {!signalId ? <AiNativeWorkflow product="commerce" /> : null}
+      <AuthGate>
+        <Content storeId={storeId} signalId={signalId} gated />
+      </AuthGate>
+    </section>
+  );
 }
 
-function Content({ storeId, signalId }: { storeId?: string; signalId?: string }) {
+function Content({ storeId, signalId, gated = false }: { storeId?: string; signalId?: string; gated?: boolean }) {
   const [rows, setRows] = useState<(Signal & { storeLabel?: string; storeDomain?: string })[]>([]);
   const [detail, setDetail] = useState<{ signal: Signal; whyNow: WhyNow; events: unknown[]; history: Signal[] } | null>(null);
   const [explanation, setExplanation] = useState<ExplanationPayload | null>(null);
@@ -93,12 +101,12 @@ function Content({ storeId, signalId }: { storeId?: string; signalId?: string })
 
   const analysisView = toAnalysisView(explanation?.analysis);
 
-  return (
-    <section className="mx-auto max-w-6xl space-y-6 px-5 py-10">
+  const body = (
+    <>
       <nav className="flex flex-wrap gap-5 text-sm"><Link href="/commerce">Commerce</Link><Link href="/commerce/stores">Stores</Link><Link href="/commerce/products">Products</Link><Link href="/commerce/signals">Signals</Link></nav>
       <h1 className="text-3xl font-semibold">Evidence-backed intelligence</h1>
       <p className="text-sm text-[#aaa6b8]">Verified changes from stored observations. First observations establish a baseline; they do not prove product launches. Revenue, sales, demand and buying intent remain unknown. Severity and lifecycle calibration are limited; ACTIVE is a lifecycle status, not proof of current performance.</p>
-      {!signalId ? <AiNativeWorkflow product="commerce" /> : null}
+      {!gated && !signalId ? <AiNativeWorkflow product="commerce" /> : null}
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Loading…</p>}
       {!signalId && (
@@ -168,6 +176,9 @@ function Content({ storeId, signalId }: { storeId?: string; signalId?: string })
           {detail.history.map((s) => <p key={s.signalId}>{s.status} · {s.createdAt} · {s.ruleVersion}</p>)}
         </article>
       )}
-    </section>
+    </>
   );
+
+  if (gated) return <div className="space-y-6">{body}</div>;
+  return <section className="mx-auto max-w-6xl space-y-6 px-5 py-10">{body}</section>;
 }
