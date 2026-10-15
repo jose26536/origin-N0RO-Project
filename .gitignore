@@ -52,3 +52,6 @@ next-env.d.ts
 *.db
 *.db-journal
 /prisma/dev.db
+
+# local NORO runtime data
+.noro-data/
