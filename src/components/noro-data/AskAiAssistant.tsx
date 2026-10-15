@@ -47,8 +47,34 @@ function contextFromPath(pathname: string) {
       accent: VERIFY_PRODUCT.accent,
       prompts: [
         "What can I do here?",
-        "How does Verify work?",
+        "How does Verify → AI work?",
         "What sources does Verify use?",
+        "Explain my current usage",
+      ],
+    };
+  }
+  if (pathname.startsWith("/commerce")) {
+    return {
+      id: "commerce" as const,
+      title: "NORO Commerce",
+      accent: "#7C5CFF",
+      prompts: [
+        "What can I do here?",
+        "How does Commerce AI work?",
+        "What do signals prove?",
+        "Explain my current usage",
+      ],
+    };
+  }
+  if (pathname.startsWith("/data/missions")) {
+    return {
+      id: "missions" as const,
+      title: "Mission Control",
+      accent: "#7C5CFF",
+      prompts: [
+        "What can I do here?",
+        "How does Mission Control orchestration work?",
+        "What requires owner approval?",
         "Explain my current usage",
       ],
     };
@@ -62,7 +88,7 @@ function contextFromPath(pathname: string) {
         "What can I do here?",
         "How are leads qualified?",
         "How do I start a discovery search?",
-        "Explain my current usage",
+        "How do I use AI on leads?",
       ],
     };
   }
@@ -73,7 +99,7 @@ function contextFromPath(pathname: string) {
       accent: PRODUCT_ROUTE_MAP.intelligence.accent,
       prompts: [
         "What can I do here?",
-        "Show me how Intelligence works",
+        "How does grounded AI analysis work?",
         "How do watchlists work?",
         "Explain my current usage",
       ],
@@ -89,7 +115,7 @@ function contextFromPath(pathname: string) {
         "What can I do here?",
         "How do I use the API?",
         "Where do I find my API key?",
-        "Explain my current usage",
+        "How does AI analysis attach to API asks?",
       ],
     };
   }
@@ -100,8 +126,8 @@ function contextFromPath(pathname: string) {
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
+        "How does NORO AI-Native work?",
         "How does Verify work?",
-        "How do I use the API?",
         "Show me how Intelligence works",
       ],
     };
@@ -112,9 +138,9 @@ function contextFromPath(pathname: string) {
     accent: "#7C5CFF",
     prompts: [
       "What can I do here?",
+      "How does NORO AI-Native work?",
       "How does Verify work?",
       "How do I use the API?",
-      "How are leads qualified?",
       "Show me how Intelligence works",
     ],
   };
@@ -144,13 +170,43 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
     ].join("\n");
   }
 
+  if (/ai-?native|frigade|audun|bernard|grounded ai|ai analysis|commerce ai|verify\s*→?\s*ai|orchestration/.test(q)) {
+    return [
+      "NORO AI-Native has three product pillars:",
+      "• Product workflows (Frigade) — activation checklists on Intelligence, API, Leads, Verify, Commerce",
+      "• Agent orchestration (Audun) — Mission Control with owner-approved plans and no silent external actions",
+      "• Evidence provenance (Bernard) — grounded AI that cites only returned facts and fails closed",
+      "",
+      "AI analysis is optional, labelled, and metered as Intelligence asks. It never invents rows.",
+      "Operator enablement: NORO_AI_ANALYSIS_ENABLED=1 with a priced model. Caps apply per account and globally.",
+    ].join("\n");
+  }
+
   if (/verify/.test(q)) {
     return [
       "NORO Verify confirms company legal identity against official registries.",
       "You enter a company name; NORO returns a verified profile with source and confidence on every field.",
       "Primary sources in product today include GLEIF and SEC EDGAR when a match exists.",
+      "Verify → AI re-reads the registry profile server-side and charges an Intelligence ask only when AI is produced.",
       `Plan: $${subscriptionLine("verify")}.`,
       "Empty or conflicting evidence stays empty or flagged — Verify does not invent identity.",
+    ].join("\n");
+  }
+
+  if (/commerce|signal/.test(q) && !/watchlist/.test(q)) {
+    return [
+      "NORO Commerce surfaces verified storefront changes from stored observations.",
+      "Deterministic explanations always stay; AI analysis is optional behind x-noro-ai-analysis and uses Intelligence asks.",
+      "First observations establish a baseline — they do not prove launches, revenue, or buying intent.",
+      "Open /commerce/signals and follow the AI Native workflow checklist.",
+    ].join("\n");
+  }
+
+  if (/mission|orchestr/.test(q)) {
+    return [
+      "Mission Control (Audun) orchestrates outcome contracts with owner approval.",
+      "Requires a Leads plan. Agents propose; owners decide. No external actions or model calls without approval.",
+      "Open /data/missions when Missions are enabled in the environment.",
     ].join("\n");
   }
 
@@ -158,7 +214,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
     return [
       "NORO API is the developer intelligence surface.",
       "Use your workspace to create a key, open the playground, and call documented endpoints.",
-      "Responses carry provenance — sources stay attached to the data.",
+      "Responses carry provenance — sources stay attached to the data. Grounded AI attaches when enabled.",
       `Plan: $${subscriptionLine("api")}.`,
       "Open Docs from the workspace for authentication, endpoints, and examples.",
     ].join("\n");
@@ -168,15 +224,16 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
     return [
       "NORO Leads finds qualified B2B prospects with evidence — not spam lists.",
       "Discovery → enrich → verify → list → outreach only when the match is defensible.",
-      "Each match should explain why it qualified.",
+      "Each match should explain why it qualified. Optional Intelligence AI is available for grounded analysis.",
       `Plan: $${subscriptionLine("leads")}.`,
     ].join("\n");
   }
 
-  if (/intel|research|watchlist|signal|graph/.test(q)) {
+  if (/intel|research|watchlist|graph/.test(q)) {
     return [
       "NORO Intelligence is the AI research command over the company graph.",
       "Ask grounded questions; answers cite stored evidence. Empty stays empty.",
+      "Optional grounded AI analysis labels itself and cites only returned facts.",
       "Use watchlists, signals, changes, and trends for ongoing research.",
       `Plan: $${subscriptionLine("intelligence")}.`,
     ].join("\n");
@@ -186,21 +243,23 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
     return [
       `You are on ${ctx.title}.`,
       "Across NORO you can:",
-      "• Verify — confirm company identity with evidence",
+      "• Verify — confirm company identity with evidence (+ optional AI)",
       "• API — call production endpoints with provenance",
       "• Intelligence — ask the graph with grounded answers",
       "• Leads — qualify B2B prospects before outreach",
+      "• Commerce — evidence-backed storefront signals (+ optional AI)",
+      "• Mission Control — owner-approved agent orchestration",
       "• Docs — authentication, endpoints, and quick start",
       "",
-      "Ask a product-specific question, or use a suggested prompt below.",
+      "Follow the AI Native workflow checklist on each product surface.",
     ].join("\n");
   }
 
   return [
-    "I can help with NORO products, onboarding, usage, and how to perform common tasks.",
+    "I can help with NORO products, AI-Native workflows, onboarding, usage, and how to perform common tasks.",
     "I will not invent customers, metrics, billing numbers, or capabilities that are not in the product.",
     "",
-    "Try a suggested prompt, or ask about Verify, API, Intelligence, Leads, Docs, trial, or usage.",
+    "Try a suggested prompt, or ask about AI-Native, Verify, API, Intelligence, Leads, Commerce, Missions, Docs, trial, or usage.",
   ].join("\n");
 }
 

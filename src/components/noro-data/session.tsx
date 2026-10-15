@@ -54,6 +54,13 @@ export type ConsoleSnap = {
   packs?: ReadonlyArray<{ id: string; credits: number; priceUsd: number }>;
   billing?: { mode: string; configured: boolean; notice: string; blocked: string | null };
   intelligence?: { planId: IntelligencePlanId };
+  aiNative?: {
+    analysisEnabled: boolean;
+    provider: string | null;
+    model: string | null;
+    pricedModels: string[];
+    pillars: { frigade: "product_workflows"; audun: "agent_orchestration"; bernard: "evidence_provenance" };
+  };
 };
 
 type SessionState = {

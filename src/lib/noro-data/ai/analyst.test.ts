@@ -64,6 +64,26 @@ test("per-account and global daily caps stop calls before the provider is reache
   assert.equal(model.calls, AI_LIMITS.accountDailyCalls);
 });
 
+test("evidenceOnly launchAsk skips graph retrieval and still meters AI-only charges", async () => {
+  const store = createMemoryStore(), account = await store.createAccount("evidence-only@example.com");
+  await entitleTestAccount(store, account.id, "intelligence");
+  const disabled = await launchAsk(store, account.id, "registry facts only", "intelligence", undefined, {
+    model: null, chargeOnlyWithAnalysis: true, evidenceOnly: true, extraFacts: facts,
+  });
+  assert.equal(disabled?.charged, false);
+  assert.equal(disabled?.analysis.status === "UNAVAILABLE" && disabled.analysis.reason, "ai_not_enabled");
+  assert.equal((await launchUsage(store, account.id, "intelligence")).used, 0);
+  assert.ok(disabled?.evidenceFacts.every(f => f.id.startsWith("verify:") || f.id.startsWith("change:")));
+  const answer = JSON.stringify({ summary: "Fixture Robotics is registry-verified and its catalogue grew from 12 to 18 products.", claims: [{ text: "The legal entity is confirmed by the official registry.", evidenceIds: ["verify:legalName"] }, { text: "Products increased from 12 to 18.", evidenceIds: ["change:c1:0"] }], questions: [], limitations: [] });
+  const paid = await launchAsk(store, account.id, "registry facts only", "intelligence", undefined, {
+    model: fakeModel(answer), chargeOnlyWithAnalysis: true, evidenceOnly: true, extraFacts: facts,
+  });
+  assert.equal(paid?.charged, true);
+  assert.equal(paid?.analysis.status, "GENERATED");
+  assert.equal(paid?.results.length, 0, "evidence-only path does not run owned-graph retrieval");
+  assert.equal((await launchUsage(store, account.id, "intelligence")).used, 1);
+});
+
 test("launchAsk keeps the deterministic summary, attaches labelled analysis, meters one ask and records AI cost", async () => {
   const corpus = resetOwnedCorpus();
   corpus.loadCanonical({ id: "ai-fixture-1", name: "Fixture Robotics", legalName: null, domain: "fixture-robotics.example", website: null, country: "GB", region: null, industry: "software", description: "software company", companyClass: "private_company", identifiers: {}, publicProfiles: [], products: [], locations: [], sourceProvenance: [{ sourceId: "test-fixture", externalId: "1", observedAt: "2026-09-28T00:00:00Z", contentHash: "fixture" }], firstSeenAt: "2026-09-28T00:00:00Z", lastSeenAt: "2026-09-28T00:00:00Z", lastVerifiedAt: "2026-09-28T00:00:00Z", confidence: 0.8, completeness: 0.8, sourceCount: 1, classification: null, quality: null, topics: [] });

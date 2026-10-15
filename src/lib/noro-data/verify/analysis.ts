@@ -30,7 +30,7 @@ export async function verifyAnalysis(store: NoroDataStore, accountId: string, in
   if (verified.kind !== "profile") return { ok: false as const, status: 409, code: "ambiguous" };
   const profile = verified.profile, name = profile.fields.legalName.value ?? profile.query;
   const blocked: { code?: "account_paused" | "rate_limited" | "plan_limit" } = {};
-  const ask = await (deps.ask ?? launchAsk)(store, accountId, `What evidence do you have about ${name}?`, "intelligence", undefined, { extraFacts: verifiedFacts(profile), blocked, chargeOnlyWithAnalysis: true });
+  const ask = await (deps.ask ?? launchAsk)(store, accountId, `What evidence do you have about ${name}?`, "intelligence", undefined, { extraFacts: verifiedFacts(profile), blocked, chargeOnlyWithAnalysis: true, evidenceOnly: true });
   if (!ask) return blocked.code === "rate_limited" ? { ok: false as const, status: 429, code: "rate_limited" } : blocked.code === "account_paused" ? { ok: false as const, status: 423, code: "kill_switch" } : { ok: false as const, status: 402, code: "intelligence_plan_required" };
   return { ok: true as const, verified: profile, ask };
 }
