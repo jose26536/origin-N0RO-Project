@@ -43,7 +43,12 @@ function migrationFiles(dir) {
         return false;
       }
       // Select by affected schema, not a filename substring. Verify alters NoroDataAccount.
-      const applies = /(?:CREATE TABLE(?: IF NOT EXISTS)?|ALTER TABLE)\s+"Noro(?:Data|Owned)/i.test(fs.readFileSync(file, "utf8"));
+      const sql = fs.readFileSync(file, "utf8");
+      // Local/scratch registry corpus (NoroRegistry*) must never block production boot or alter prod DB.
+      if (/"NoroRegistry/i.test(sql) && !/(?:CREATE TABLE(?: IF NOT EXISTS)?|ALTER TABLE)\s+"Noro(?:Data|Owned)/i.test(sql)) {
+        return false;
+      }
+      const applies = /(?:CREATE TABLE(?: IF NOT EXISTS)?|ALTER TABLE)\s+"Noro(?:Data|Owned)/i.test(sql);
       if (/^\d+_noro_/.test(name) && !applies) throw new Error(`unclassified_noro_migration:${name}`);
       return applies;
     })
