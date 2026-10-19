@@ -1758,3 +1758,133 @@ model NoroRegistryContact {
   @@unique([companyId, contactType, value])
 }
 
+/// Data Marketplace — seller/buyer profiles (NoroData* for Fly SQL apply gate).
+model NoroDataMarketplaceProfile {
+  id                   String   @id @default(cuid())
+  accountId            String   @unique
+  role                 String
+  displayName          String
+  organization         String
+  country              String
+  businessContact      String
+  website              String?
+  businessType         String
+  verificationStatus   String   @default("UNVERIFIED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  datasets NoroDataMarketplaceDataset[]
+
+  @@index([role])
+}
+
+model NoroDataMarketplaceDataset {
+  id                          String    @id @default(cuid())
+  ownerAccountId              String
+  owner                       NoroDataMarketplaceProfile @relation(fields: [ownerAccountId], references: [accountId], onDelete: Cascade)
+  title                       String
+  description                 String
+  status                      String
+  qualityStatus               String    @default("PENDING")
+  legalStatus                 String    @default("PENDING")
+  proposedPriceCents          Int?
+  currency                    String    @default("USD")
+  commissionBps               Int       @default(2000)
+  schemaJson                  String    @default("[]")
+  coverageSummary             String    @default("")
+  limitations                 String    @default("")
+  attributionNotice           String    @default("")
+  independentlyVerifiedFields Boolean   @default(false)
+  rightsJson                  String?
+  rowCount                    Int?
+  publishedAt                 DateTime?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
+
+  imports  NoroDataMarketplaceImport[]
+  evidence NoroDataMarketplaceEvidence[]
+  audits   NoroDataMarketplaceAudit[]
+
+  @@index([ownerAccountId, status])
+  @@index([status])
+}
+
+model NoroDataMarketplaceImport {
+  id               String   @id @default(cuid())
+  datasetId        String
+  dataset          NoroDataMarketplaceDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  ownerAccountId   String
+  status           String
+  originalFilename String
+  mimeType         String
+  byteSize         Int
+  storageKey       String
+  estimatedRows    Int?
+  processedRows    Int      @default(0)
+  errorMessage     String?
+  fieldMappingJson String   @default("{}")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([datasetId])
+  @@index([ownerAccountId])
+}
+
+model NoroDataMarketplaceScanReport {
+  id          String   @id @default(cuid())
+  datasetId   String
+  kind        String
+  reportJson  String
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([datasetId, kind])
+  @@index([datasetId, kind])
+}
+
+model NoroDataMarketplaceEvidence {
+  id               String   @id @default(cuid())
+  datasetId        String
+  dataset          NoroDataMarketplaceDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  ownerAccountId   String
+  label            String
+  originalFilename String
+  mimeType         String
+  byteSize         Int
+  storageKey       String
+  createdAt        DateTime @default(now())
+
+  @@index([datasetId])
+  @@index([ownerAccountId])
+}
+
+model NoroDataMarketplaceAudit {
+  id             String   @id @default(cuid())
+  /// Dataset id when applicable; may be null for profile-level audit rows.
+  datasetId      String?
+  dataset        NoroDataMarketplaceDataset? @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  actorAccountId String
+  action         String
+  reason         String
+  fromStatus     String?
+  toStatus       String?
+  createdAt      DateTime @default(now())
+
+  @@index([datasetId, createdAt])
+  @@index([actorAccountId])
+}
+
+model NoroDataMarketplacePurchaseIntent {
+  id               String   @id @default(cuid())
+  datasetId        String
+  buyerAccountId   String
+  status           String
+  termsAcceptedAt  DateTime?
+  amountCents      Int?
+  createdAt        DateTime @default(now())
+
+  @@index([buyerAccountId])
+  @@index([datasetId])
+}
+
