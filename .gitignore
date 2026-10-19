@@ -55,3 +55,8 @@ next-env.d.ts
 
 # local NORO runtime data
 .noro-data/
+
+# Local registry dump / Mac restore scratch (may contain connection notes — never commit)
+.registry-scratch-backup/
+*.dump
+noro_registry_test*.zip
