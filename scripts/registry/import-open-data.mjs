@@ -84,25 +84,35 @@ const PROFILES = {
     sourceUrl: "https://data.ct.gov/Business/Connecticut-Business-Registry-Business-Master/n7gp-d28j",
     tags: ["connecticut_open_data", "public_domain"],
     map(row) {
-      const id = String(row.business_id ?? row.businessid ?? row.id ?? "").trim();
+      // Current SODA columns (2026-10): id, name, status, accountnumber, date_registration, mailing_address, …
+      const id = String(row.accountnumber ?? row.business_id ?? row.businessid ?? row.id ?? "").trim();
       const name = String(row.name ?? row.business_name ?? row.businessname ?? "").trim();
       if (!id || !name) return null;
-      const email = String(row.email ?? row.business_email ?? "").trim() || null;
+      const email = String(row.email ?? row.business_email ?? row.business_email_address ?? "").trim() || null;
+      const mailing = String(row.mailing_address || "");
+      // mailing_address often comma-joined; keep raw in facts
       return {
         companyNumber: id,
         legalName: name,
         status: String(row.status ?? row.account_status ?? "Unknown"),
         companyType: String(row.business_type ?? row.type ?? ""),
-        incorporationDate: row.registration_date ? String(row.registration_date).slice(0, 10) : null,
+        incorporationDate: (row.date_registration || row.registration_date)
+          ? String(row.date_registration || row.registration_date).slice(0, 10)
+          : null,
         address: {
-          line1: row.address_1 || row.billing_street || "",
+          line1: row.address_1 || row.billing_street || mailing.split(",")[0] || "",
           postTown: row.city || row.billing_city || "",
           region: row.state || "CT",
           postcode: row.zip || row.billing_zip || "",
           country: "US",
         },
         email,
-        facts: { rawKeys: Object.keys(row).slice(0, 20) },
+        facts: {
+          mailingAddress: mailing || null,
+          womanOwned: row.woman_owned_organization || null,
+          veteranOwned: row.veteran_owned_organization || null,
+          minorityOwned: row.minority_owned_organization || null,
+        },
       };
     },
   },
