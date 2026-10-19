@@ -42,7 +42,7 @@ export type RegistrySearchQuery = {
   jurisdiction?: string;
   country?: string;
   sourceCode?: string;
-  /** Product dataset id/slug (e.g. nyc_active_home_improvement_contractor). */
+  /** Product dataset id/slug (e.g. noro_contractor_intelligence). */
   dataset?: string;
   status?: string;
   companyType?: string;

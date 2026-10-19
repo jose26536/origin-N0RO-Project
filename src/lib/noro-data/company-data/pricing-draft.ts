@@ -5,7 +5,7 @@
 export const COMPANY_DATA_PRICING_DRAFT = {
   headline: "How much are you currently spending on contact data?",
   supporting:
-    "Compare your current contact-data spend with a company-data API built for registry search and niche commercial datasets. Enterprise API access starts at $599/month. Niche products such as NYC Active Home Improvement Contractors are listed separately.",
+    "Compare your current contact-data spend with a company-data API built for registry search and curated niche products. Enterprise API access starts at $599/month. N0RO Contractor Intelligence is listed separately.",
   spendOptionsUsd: [250, 500, 1500] as const,
   enterprise: {
     fromMonthlyUsd: 599,
@@ -38,28 +38,28 @@ export const COMPANY_DATA_PRICING_DRAFT = {
   ],
   inclusions: [
     "US legal-entity registry search in the local Company Data corpus",
-    "Niche dataset: NYC Active Home Improvement Contractors (listing + API search)",
-    "Source URL, attribution, and snapshot metadata on every row",
+    "N0RO Contractor Intelligence (listing + API search)",
+    "Provenance metadata on API rows where applicable",
     "Revocable API keys via the existing N0RO console",
   ],
   exclusions: [
-    "Live checkout is off until operator approval",
-    "Organization phones are not publicly distributed; paid delivery enables after launch approval",
-    "No SMTP/deliverability verification",
+    "Purchase and live checkout stay off until source terms / redistribution are confirmed and you approve launch",
+    "Business phones are not publicly redistributed",
+    "N0RO does not independently verify every niche record",
     "No unlimited full-database download",
   ],
   /** Global live Stripe for Company Data — false until operator approval. */
   livePayments: false,
   nicheListings: [
     {
-      datasetId: "nyc_active_home_improvement_contractor",
-      title: "NYC Active Home Improvement Contractors",
-      status: "ready_for_launch_checkout_disabled" as const,
+      datasetId: "noro_contractor_intelligence",
+      title: "N0RO Contractor Intelligence",
+      status: "listing_ready_purchase_disabled" as const,
       purchaseAvailable: false,
       monthlyUsd: 299,
       currency: "USD" as const,
       offer:
-        "$299/month for Active NYC HIC niche API access (~13.4k records; org phones after paid delivery enablement).",
+        "$299/month for curated active home improvement contractor directory API access. Purchase disabled until source terms are confirmed.",
       contactEmail: "contact@n0ro.com",
     },
   ],

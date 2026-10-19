@@ -1,6 +1,7 @@
 /**
- * Public Company Data product catalog (customer-facing metadata only).
- * Internal acquisition / cleaning tooling is not part of this module.
+ * Company Data product catalog.
+ * Customer-facing brand/copy stays under N0RO; full provenance is internal-only
+ * except legally required attribution/disclaimers on public projections.
  */
 
 export type DatasetFieldAvailability =
@@ -9,31 +10,32 @@ export type DatasetFieldAvailability =
   | "not_in_source"
   | "paid_access_only";
 
+/** Full provenance retained for internal use and legal attribution. Not marketing copy. */
+export type DatasetInternalProvenance = {
+  publisher: string;
+  datasetName: string;
+  datasetId: string;
+  sourceUrl: string;
+  sourceCode: string;
+  licenceId: string;
+  snapshotDate: string;
+  updateFrequency: string;
+  /** Exact attribution string for republishing / incorporation requirements. */
+  requiredAttribution: string;
+  termsSummary: string;
+  termsReferences: { title: string; url: string }[];
+};
+
 export type CompanyDataDataset = {
   id: string;
+  /** Stable aliases (including legacy ids) accepted by API lookup. */
+  aliases: string[];
   slug: string;
   title: string;
   shortDescription: string;
   description: string;
   niche: string;
-  source: {
-    publisher: string;
-    datasetName: string;
-    datasetId: string;
-    sourceUrl: string;
-    updateFrequency: string;
-    attribution: string;
-  };
-  sourceTerms: {
-    /** Published Open Data / Local Law review — not a substitute for operator launch approval. */
-    commercialUsePermitted: boolean;
-    status: "permitted_with_attribution";
-    summary: string;
-    attributionRequired: boolean;
-    warranty: string;
-    reviewedAt: string;
-    references: { title: string; url: string }[];
-  };
+  /** Customer-safe geographic framing (no acquisition/source portal branding). */
   coverage: {
     asOf: string;
     geography: string;
@@ -49,6 +51,7 @@ export type CompanyDataDataset = {
     notes: string;
   }[];
   limitations: string[];
+  /** Internal query filters — not customer marketing. */
   filters: {
     sourceCode: string;
     status: string;
@@ -67,42 +70,118 @@ export type CompanyDataDataset = {
     paidAccessEnabled: boolean;
     publicDistributionEnabled: boolean;
     liveCheckoutEnabled: boolean;
+    /** False until source terms / redistribution requirements are confirmed. */
     redistributionRightsConfirmed: boolean;
     purchaseContactEmail: string;
     offerSummary: string;
     blockedReason: string;
   };
+  /** Internal-only provenance (not copied wholesale into public marketing fields). */
+  internalProvenance: DatasetInternalProvenance;
+  /** Short public legal notice (attribution + non-ownership / non-verification). */
+  publicLegalNotice: string;
 };
 
-export const NYC_ACTIVE_HIC_DATASET_ID = "nyc_active_home_improvement_contractor" as const;
+export const NORO_CONTRACTOR_INTELLIGENCE_ID = "noro_contractor_intelligence" as const;
 
-export const NYC_ACTIVE_HIC_DATASET: CompanyDataDataset = {
-  id: NYC_ACTIVE_HIC_DATASET_ID,
-  slug: "nyc-active-home-improvement-contractors",
-  title: "NYC Active Home Improvement Contractors",
+/** @deprecated Prefer NORO_CONTRACTOR_INTELLIGENCE_ID — kept for import compatibility. */
+export const NYC_ACTIVE_HIC_DATASET_ID = NORO_CONTRACTOR_INTELLIGENCE_ID;
+
+export const NORO_CONTRACTOR_INTELLIGENCE: CompanyDataDataset = {
+  id: NORO_CONTRACTOR_INTELLIGENCE_ID,
+  aliases: [
+    "noro_contractor_intelligence",
+    "noro-contractor-intelligence",
+    // Legacy API ids (still resolve; not used in customer-facing labels)
+    "nyc_active_home_improvement_contractor",
+    "nyc-active-home-improvement-contractors",
+  ],
+  slug: "noro-contractor-intelligence",
+  title: "N0RO Contractor Intelligence",
   shortDescription:
-    "Active NYC-licensed Home Improvement Contractors with organization phone numbers as published by NYC DCWP — searchable via the N0RO Company Data API.",
+    "A curated directory of active home improvement contractors, with business identity, address, and available business phone data.",
   description:
-    "A cleaned commercial niche product: Active Home Improvement Contractor licenses from NYC Department of Consumer and Worker Protection (DCWP) Legally Operating Businesses. Each record includes license identity, address, and organization phone when present in the official public dataset. Phones are source-confirmed only — not independently verified and not TCPA consent.",
-  niche: NYC_ACTIVE_HIC_DATASET_ID,
-  source: {
+    "A curated directory of active home improvement contractors, with business identity, address, and available business phone data. Records are packaged for search and API access. Phone values, when available, are source-attributed only — N0RO does not independently verify every record and does not claim ownership of the underlying source data.",
+  niche: NORO_CONTRACTOR_INTELLIGENCE_ID,
+  coverage: {
+    asOf: "2026-10-19",
+    geography: "Licensed home improvement contractors (curated active directory)",
+    activeRecords: 13_385,
+    withOrganizationPhone: 12_983,
+    uniquePhones: 12_845,
+    withEmail: 0,
+    withWebsite: 0,
+  },
+  fields: [
+    { name: "companyNumber", availability: "included", notes: "Stable business / license identifier" },
+    { name: "legalName", availability: "included", notes: "Business name" },
+    { name: "status", availability: "included", notes: "Active records in this product" },
+    { name: "companyType", availability: "included", notes: "Home improvement contractor" },
+    { name: "registeredAddress", availability: "included", notes: "Business address when available" },
+    {
+      name: "business_phone",
+      availability: "paid_access_only",
+      notes: "Available business phone when present; not independently verified by N0RO.",
+    },
+    { name: "email", availability: "not_in_source", notes: "Not available in this product" },
+    { name: "website", availability: "not_in_source", notes: "Not available in this product" },
+  ],
+  limitations: [
+    "N0RO does not independently verify every record.",
+    "N0RO does not own the underlying source data; this product is a curated packaging layer.",
+    "Business phones, when available, are source-attributed only — not dial-verified or TCPA consent.",
+    "No email, website, or named decision-maker fields in this product.",
+    "Buyer remains responsible for outreach compliance and suppression lists.",
+  ],
+  filters: {
+    sourceCode: "us_nyc_lob",
+    status: "Active",
+    companyType: "Home Improvement Contractor",
+  },
+  pricing: {
+    currency: "USD",
+    model: "monthly_subscription",
+    monthlyUsd: 299,
+    includedRecords: "Full curated active directory (~13.4k identity records; ~13.0k with business phone)",
+    includes: [
+      "API search and record retrieval",
+      "Periodic refresh of the curated directory",
+      "Provenance metadata on API rows where applicable",
+      "Business phone delivery once paid access is enabled",
+    ],
+    excludes: [
+      "Independent verification of every record",
+      "Email / website enrichment",
+      "Unlimited bulk dump outside API fair-use limits",
+      "TCPA / consent warranties",
+    ],
+  },
+  commercial: {
+    listingReady: true,
+    paidAccessEnabled: false,
+    publicDistributionEnabled: false,
+    liveCheckoutEnabled: false,
+    redistributionRightsConfirmed: false,
+    purchaseContactEmail: "contact@n0ro.com",
+    offerSummary:
+      "N0RO Contractor Intelligence — $299/month list price. Purchase disabled until source terms and redistribution requirements are confirmed.",
+    blockedReason:
+      "Purchase is disabled until applicable source terms and redistribution requirements are confirmed. Live payments remain off.",
+  },
+  internalProvenance: {
     publisher: "NYC Department of Consumer and Worker Protection (DCWP)",
     datasetName: "Legally Operating Businesses",
     datasetId: "w7w3-xahh",
     sourceUrl: "https://data.cityofnewyork.us/Business/Legally-Operating-Businesses/w7w3-xahh",
+    sourceCode: "us_nyc_lob",
+    licenceId: "us-nyc-open-data-tou",
+    snapshotDate: "2026-10-19",
     updateFrequency: "Weekly (portal metadata)",
-    attribution:
-      "Data: NYC DCWP Legally Operating Businesses (w7w3-xahh), via NYC Open Data. N0RO provides filtering, packaging, and API access.",
-  },
-  sourceTerms: {
-    commercialUsePermitted: true,
-    status: "permitted_with_attribution",
-    summary:
-      "NYC Local Law 11 of 2012 (§ 23-502 d) and the NYC Open Data Technical Standards Manual require public datasets to be available without registration, license, or usage restrictions. Third parties may be required to identify source, version, and modifications when republishing or incorporating the data into an application. City data is provided AS IS without warranty.",
-    attributionRequired: true,
-    warranty: "AS IS / AS AVAILABLE — City does not warrant completeness, accuracy, or fitness for a particular purpose.",
-    reviewedAt: "2026-10-19",
-    references: [
+    requiredAttribution:
+      "Includes data from NYC Department of Consumer and Worker Protection — Legally Operating Businesses (dataset w7w3-xahh). N0RO curates and packages this directory; underlying source data remains with the publishing agency.",
+    termsSummary:
+      "Published portal terms and Local Law 11 materials indicate public datasets are available without registration, license, or usage restrictions, and may require identification of source, version, and modifications when republished. Commercial redistribution for paid product use remains gated until requirements are confirmed. Data is provided AS IS without warranty by the City.",
+    termsReferences: [
       {
         title: "NYC Open Data Technical Standards Manual — Public Policies",
         url: "https://cityofnewyork.github.io/opendatatsm/publicpolicies.html",
@@ -117,73 +196,11 @@ export const NYC_ACTIVE_HIC_DATASET: CompanyDataDataset = {
       },
     ],
   },
-  coverage: {
-    asOf: "2026-10-19",
-    geography: "NYC licensees (some addresses Outside NYC)",
-    activeRecords: 13_385,
-    withOrganizationPhone: 12_983,
-    uniquePhones: 12_845,
-    withEmail: 0,
-    withWebsite: 0,
-  },
-  fields: [
-    { name: "companyNumber", availability: "included", notes: "NYC license id (N0RO-prefixed)" },
-    { name: "legalName", availability: "included", notes: "Business name on license" },
-    { name: "status", availability: "included", notes: "Active for this product" },
-    { name: "companyType", availability: "included", notes: "Home Improvement Contractor" },
-    { name: "registeredAddress", availability: "included", notes: "Street, city, postcode, borough when present" },
-    {
-      name: "business_phone",
-      availability: "paid_access_only",
-      notes: "Organization phone from the public dataset; delivered only after paid access is enabled by operator.",
-    },
-    { name: "email", availability: "not_in_source", notes: "Not available in this niche" },
-    { name: "website", availability: "not_in_source", notes: "Not available in this niche" },
-  ],
-  limitations: [
-    "Organization phones are source-confirmed from the public dataset only — not dial-verified or TCPA consent.",
-    "No email, website, or named decision-maker fields.",
-    "Coverage is Active NYC Home Improvement Contractor licenses — not unlicensed operators or national contractors.",
-    "Buyer remains responsible for calling/SMS compliance and suppression lists.",
-  ],
-  filters: {
-    sourceCode: "us_nyc_lob",
-    status: "Active",
-    companyType: "Home Improvement Contractor",
-  },
-  pricing: {
-    currency: "USD",
-    model: "monthly_subscription",
-    monthlyUsd: 299,
-    includedRecords: "Full Active HIC niche (~13.4k identity records; ~13.0k with organization phone)",
-    includes: [
-      "API search and record retrieval for this niche",
-      "Monthly refresh from the official public source",
-      "Source attribution and snapshot metadata on every row",
-      "Organization phone delivery once paid access is enabled",
-    ],
-    excludes: [
-      "Independent phone verification",
-      "Email / website enrichment",
-      "Unlimited bulk dump outside API fair-use limits",
-      "TCPA / consent warranties",
-    ],
-  },
-  commercial: {
-    listingReady: true,
-    paidAccessEnabled: true,
-    publicDistributionEnabled: false,
-    liveCheckoutEnabled: false,
-    redistributionRightsConfirmed: true,
-    purchaseContactEmail: "contact@n0ro.com",
-    offerSummary:
-      "NYC Active Home Improvement Contractors — $299/month draft list price. Live checkout remains off until operator approval.",
-    blockedReason:
-      "Product is launch-ready. Live Stripe checkout is disabled until explicit operator approval (livePayments + liveCheckout).",
-  },
+  publicLegalNotice:
+    "N0RO Contractor Intelligence is a curated directory. N0RO does not independently verify every record and does not own the underlying source data. Snapshot 2026-10-19. Required attribution: includes data from NYC Department of Consumer and Worker Protection — Legally Operating Businesses (w7w3-xahh).",
 };
 
-export const COMPANY_DATA_DATASETS: readonly CompanyDataDataset[] = [NYC_ACTIVE_HIC_DATASET];
+export const COMPANY_DATA_DATASETS: readonly CompanyDataDataset[] = [NORO_CONTRACTOR_INTELLIGENCE];
 
 export function listCompanyDataDatasets(): CompanyDataDataset[] {
   return COMPANY_DATA_DATASETS.map((d) => ({ ...d }));
@@ -193,7 +210,11 @@ export function getCompanyDataDataset(idOrSlug: string): CompanyDataDataset | nu
   const key = idOrSlug.trim().toLowerCase();
   if (!key) return null;
   const hit = COMPANY_DATA_DATASETS.find(
-    (d) => d.id.toLowerCase() === key || d.slug.toLowerCase() === key || d.niche.toLowerCase() === key,
+    (d) =>
+      d.id.toLowerCase() === key ||
+      d.slug.toLowerCase() === key ||
+      d.niche.toLowerCase() === key ||
+      d.aliases.some((a) => a.toLowerCase() === key),
   );
   return hit ? { ...hit } : null;
 }
@@ -216,7 +237,10 @@ export function datasetPurchaseAllowed(dataset: CompanyDataDataset, livePayments
   );
 }
 
-/** Public-safe catalog projection (no phone values, no credentials, no internal process notes). */
+/**
+ * Public catalog projection for API/UI.
+ * Omits internal acquisition fields; keeps snapshot date + required attribution/disclaimer.
+ */
 export function publicDatasetCatalogEntry(
   dataset: CompanyDataDataset,
   livePaymentsGlobal = false,
@@ -229,21 +253,25 @@ export function publicDatasetCatalogEntry(
     shortDescription: dataset.shortDescription,
     description: dataset.description,
     niche: dataset.niche,
-    source: dataset.source,
-    sourceTerms: {
-      commercialUsePermitted: dataset.sourceTerms.commercialUsePermitted,
-      status: dataset.sourceTerms.status,
-      summary: dataset.sourceTerms.summary,
-      attributionRequired: dataset.sourceTerms.attributionRequired,
-      warranty: dataset.sourceTerms.warranty,
-      reviewedAt: dataset.sourceTerms.reviewedAt,
-      references: dataset.sourceTerms.references,
+    coverage: {
+      asOf: dataset.coverage.asOf,
+      geography: dataset.coverage.geography,
+      activeRecords: dataset.coverage.activeRecords,
+      withOrganizationPhone: dataset.coverage.withOrganizationPhone,
+      uniquePhones: dataset.coverage.uniquePhones,
+      withEmail: dataset.coverage.withEmail,
+      withWebsite: dataset.coverage.withWebsite,
     },
-    coverage: dataset.coverage,
     fields: dataset.fields,
     limitations: dataset.limitations,
-    filters: dataset.filters,
     pricing: dataset.pricing,
+    legal: {
+      snapshotDate: dataset.internalProvenance.snapshotDate,
+      notice: dataset.publicLegalNotice,
+      attribution: dataset.internalProvenance.requiredAttribution,
+      independentlyVerified: false,
+      ownsUnderlyingSourceData: false,
+    },
     commercial: {
       listingReady: dataset.commercial.listingReady,
       paidAccessEnabled: dataset.commercial.paidAccessEnabled,
@@ -257,4 +285,9 @@ export function publicDatasetCatalogEntry(
       livePaymentsGlobal,
     },
   };
+}
+
+/** Internal helper — full provenance for operators; not used in marketing UI. */
+export function internalDatasetProvenance(dataset: CompanyDataDataset): DatasetInternalProvenance {
+  return { ...dataset.internalProvenance };
 }

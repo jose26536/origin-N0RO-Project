@@ -15,8 +15,9 @@ import { assertNotFabricatedMailbox, isContactStatus } from "./contact-status";
 import {
   datasetPurchaseAllowed,
   getCompanyDataDataset,
+  internalDatasetProvenance,
   listCompanyDataDatasets,
-  NYC_ACTIVE_HIC_DATASET_ID,
+  NORO_CONTRACTOR_INTELLIGENCE_ID,
   publicDatasetCatalogEntry,
 } from "./datasets";
 import {
@@ -168,29 +169,38 @@ describe("company-data pricing draft", () => {
   });
 });
 
-describe("NYC Active HIC dataset catalog", () => {
-  it("lists NYC Active Home Improvement Contractors as a commercial product", () => {
+describe("N0RO Contractor Intelligence catalog", () => {
+  it("lists N0RO Contractor Intelligence as the customer-facing product brand", () => {
     const listed = listCompanyDataDatasets();
-    assert.ok(listed.some((d) => d.id === NYC_ACTIVE_HIC_DATASET_ID));
-    const ds = getCompanyDataDataset("nyc-active-home-improvement-contractors");
+    assert.ok(listed.some((d) => d.id === NORO_CONTRACTOR_INTELLIGENCE_ID));
+    const ds = getCompanyDataDataset("noro-contractor-intelligence");
     assert.ok(ds);
-    assert.equal(ds.title, "NYC Active Home Improvement Contractors");
+    assert.equal(ds.title, "N0RO Contractor Intelligence");
+    assert.match(ds.shortDescription, /curated directory of active home improvement contractors/i);
     assert.equal(ds.coverage.activeRecords, 13_385);
     assert.equal(ds.coverage.withOrganizationPhone, 12_983);
-    assert.equal(ds.coverage.withEmail, 0);
-    assert.equal(ds.source.datasetId, "w7w3-xahh");
     assert.equal(ds.coverage.asOf, "2026-10-19");
     assert.equal(ds.pricing.monthlyUsd, 299);
-    assert.equal(ds.sourceTerms.commercialUsePermitted, true);
-    assert.equal(ds.sourceTerms.attributionRequired, true);
     assert.equal(ds.commercial.listingReady, true);
-    assert.equal(ds.commercial.paidAccessEnabled, true);
-    assert.equal(ds.commercial.redistributionRightsConfirmed, true);
-    assert.equal(ds.commercial.publicDistributionEnabled, false);
+    assert.equal(ds.commercial.paidAccessEnabled, false);
+    assert.equal(ds.commercial.redistributionRightsConfirmed, false);
     assert.equal(ds.commercial.liveCheckoutEnabled, false);
     assert.equal(datasetPurchaseAllowed(ds, false), false);
+    // Legacy id still resolves; brand label does not use NYC Open Data wording
+    assert.equal(getCompanyDataDataset("nyc_active_home_improvement_contractor")?.title, "N0RO Contractor Intelligence");
     const pub = publicDatasetCatalogEntry(ds, false);
     assert.equal(pub.commercial.purchaseAvailable, false);
+    assert.equal(pub.title, "N0RO Contractor Intelligence");
+    assert.equal(pub.legal.independentlyVerified, false);
+    assert.equal(pub.legal.ownsUnderlyingSourceData, false);
+    assert.ok(pub.legal.attribution.length > 0);
+    assert.equal(pub.legal.snapshotDate, "2026-10-19");
+    // Public projection must not expose internal acquisition portal branding fields
+    assert.equal("source" in pub, false);
+    assert.equal("internalProvenance" in pub, false);
+    assert.ok(!JSON.stringify(pub).includes("NYC Open Data"));
+    const internal = internalDatasetProvenance(ds);
+    assert.equal(internal.datasetId, "w7w3-xahh");
     assert.ok(ds.fields.some((f) => f.name === "business_phone" && f.availability === "paid_access_only"));
   });
 
@@ -202,21 +212,23 @@ describe("NYC Active HIC dataset catalog", () => {
     const listBody = await list.json();
     assert.equal(listBody.ok, true);
     assert.ok(listBody.datasets.length >= 1);
+    assert.equal(listBody.datasets[0].title, "N0RO Contractor Intelligence");
     assert.equal(listBody.datasets[0].commercial.purchaseAvailable, false);
+    assert.ok(!JSON.stringify(listBody.datasets[0]).includes("NYC Open Data"));
 
     const one = await handleCompanyDataDatasetGet(
-      new NextRequest("http://localhost/api/v1/company-data/datasets/nyc_active_home_improvement_contractor"),
-      NYC_ACTIVE_HIC_DATASET_ID,
+      new NextRequest("http://localhost/api/v1/company-data/datasets/noro_contractor_intelligence"),
+      NORO_CONTRACTOR_INTELLIGENCE_ID,
     );
     assert.equal(one.status, 200);
     const oneBody = await one.json();
-    assert.equal(oneBody.dataset.title, "NYC Active Home Improvement Contractors");
+    assert.equal(oneBody.dataset.title, "N0RO Contractor Intelligence");
 
     const buy = await handleCompanyDataDatasetPurchase(
-      new NextRequest("http://localhost/api/v1/company-data/datasets/nyc_active_home_improvement_contractor/purchase", {
+      new NextRequest("http://localhost/api/v1/company-data/datasets/noro_contractor_intelligence/purchase", {
         method: "POST",
       }),
-      NYC_ACTIVE_HIC_DATASET_ID,
+      NORO_CONTRACTOR_INTELLIGENCE_ID,
     );
     assert.equal(buy.status, 403);
     const buyBody = await buy.json();
@@ -228,13 +240,13 @@ describe("NYC Active HIC dataset catalog", () => {
     resetBillingMemory();
     const store = getStore();
     setStore(store);
-    const account = await store.createAccount("nyc-hic-dataset@example.com");
+    const account = await store.createAccount("contractor-intel@example.com");
     await entitleTestAccount(store, account.id, "api");
-    const key = await store.issueKey(account.id, "cd-nyc", ["*"]);
+    const key = await store.issueKey(account.id, "cd-ci", ["*"]);
     const repo = createMemoryRegistryRepository(fixtureCompanies());
     const res = await handleCompanyDataSearch(
       new NextRequest(
-        "http://localhost/api/v1/company-data/companies?dataset=nyc_active_home_improvement_contractor&q=example",
+        "http://localhost/api/v1/company-data/companies?dataset=noro_contractor_intelligence&q=example",
         { headers: { authorization: `Bearer ${key.plaintextOnce}` } },
       ),
       { store, repo },
@@ -242,11 +254,11 @@ describe("NYC Active HIC dataset catalog", () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
-    assert.equal(body.dataset.id, NYC_ACTIVE_HIC_DATASET_ID);
+    assert.equal(body.dataset.id, NORO_CONTRACTOR_INTELLIGENCE_ID);
+    assert.equal(body.dataset.title, "N0RO Contractor Intelligence");
     assert.equal(body.dataset.phoneValuesIncluded, false);
     assert.ok(body.results.length >= 1);
     for (const row of body.results) {
-      assert.equal(row.source.sourceCode, "us_nyc_lob");
       assert.equal(row.companyType, "Home Improvement Contractor");
       assert.equal(row.contacts.length, 0);
     }

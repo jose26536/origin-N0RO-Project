@@ -8,15 +8,15 @@ Catalog endpoints are public (no auth).
 
 ### `GET /api/v1/company-data/datasets`
 
-List commercial niche products (coverage, source attribution, pricing, commercial gates). Does not return phone values.
+List commercial products (brand, coverage, pricing, commercial gates, legal notice). Does not return phone values. Does not expose internal acquisition tooling.
 
 ### `GET /api/v1/company-data/datasets/{id}`
 
-Fetch one dataset by id or slug (e.g. `nyc_active_home_improvement_contractor`).
+Fetch one product by id or slug (e.g. `noro_contractor_intelligence` / `noro-contractor-intelligence`).
 
 ### `POST /api/v1/company-data/datasets/{id}/purchase`
 
-Purchase intent. Returns `403 purchase_disabled` until operator enables live checkout / live payments. No Stripe session is created while gated.
+Purchase intent. Returns `403 purchase_disabled` until source terms / redistribution requirements are confirmed **and** operator enables live checkout. No Stripe session is created while gated.
 
 ## Search
 
@@ -26,18 +26,19 @@ Purchase intent. Returns `403 purchase_disabled` until operator enables live che
 |---|---|
 | `q` | Legal-name contains (≥3 chars) |
 | `companyNumber` | Exact match |
-| `dataset` | Niche id/slug; applies product filters. Still requires `q`, `companyNumber`, or `id`. |
+| `dataset` | Product id/slug; applies product filters. Still requires `q`, `companyNumber`, or `id`. |
 | `limit` / `offset` | 1–25 / 0–1000 |
 
-Organization phones are **not** included in public responses. Paid phone delivery is enabled only after operator approval.
+Business phones are **not** included in public responses. Paid phone delivery is enabled only after operator approval.
 
 ### `GET /api/v1/company-data/companies/{id}`
 
 Fetch one company by id.
 
-## Product: NYC Active Home Improvement Contractors
+## Product: N0RO Contractor Intelligence
 
-- Source: NYC DCWP Legally Operating Businesses (`w7w3-xahh`) via NYC Open Data
-- Scope: Active · Home Improvement Contractor
-- List price: **$299/month** (checkout disabled until approval)
-- Source terms: NYC Local Law 11 / Open Data policy — public datasets without usage restrictions; attribution may be required when republishing
+- **Brand:** N0RO Contractor Intelligence  
+- **Description:** A curated directory of active home improvement contractors, with business identity, address, and available business phone data.  
+- **List price:** $299/month (purchase disabled until source terms confirmed)  
+- **Claims:** N0RO does **not** independently verify every record and does **not** own the underlying source data.  
+- **Legal notice:** API/UI responses include a required attribution/disclaimer and snapshot date under `legal`.

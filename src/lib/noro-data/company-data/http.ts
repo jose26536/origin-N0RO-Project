@@ -120,7 +120,7 @@ export async function handleCompanyDataSearch(request: NextRequest, deps: Compan
                   id: datasetMeta.id,
                   title: datasetMeta.title,
                   phoneValuesIncluded: false,
-                  note: "Phone values are withheld until commercial redistribution rights are confirmed.",
+                  note: "Business phone values are paid-access-only and are not included until purchase is enabled.",
                 },
               }
             : {}),
@@ -183,7 +183,7 @@ export async function handleCompanyDataDatasets(_request: NextRequest, deps: Com
     corpus: CORPUS_META,
     commercial: {
       livePayments: live,
-      note: "Niche listings and pricing are public. Live checkout and public phone distribution stay off until operator approval.",
+      note: "Product listings and pricing are public under N0RO branding. Purchase stays disabled until source terms and redistribution requirements are confirmed; live payments remain off.",
     },
     returned: datasets.length,
     datasets,
