@@ -58,6 +58,12 @@ export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_D
       if (query.sourceCode) {
         clauses.push(Prisma.sql`"sourceCode" = ${query.sourceCode}`);
       }
+      if (query.status) {
+        clauses.push(Prisma.sql`LOWER(status) = LOWER(${query.status})`);
+      }
+      if (query.companyType) {
+        clauses.push(Prisma.sql`LOWER("companyType") = LOWER(${query.companyType})`);
+      }
       const where = Prisma.join(clauses, " AND ");
       const rows = await db.$queryRaw<Parameters<typeof mapRegistryRow>[0][]>(
         Prisma.sql`

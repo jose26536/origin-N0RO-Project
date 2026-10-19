@@ -42,6 +42,10 @@ export type RegistrySearchQuery = {
   jurisdiction?: string;
   country?: string;
   sourceCode?: string;
+  /** Product dataset id/slug (e.g. nyc_active_home_improvement_contractor). */
+  dataset?: string;
+  status?: string;
+  companyType?: string;
   limit: number;
   offset: number;
 };

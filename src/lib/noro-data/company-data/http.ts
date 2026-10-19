@@ -4,6 +4,13 @@ import { getStore } from "../store";
 import { activeLaunchContract } from "../billing-repository";
 import { withLaunchQuota, launchQuotaContext } from "../launch-quota";
 import { createPrismaRegistryRepository } from "./prisma-repository";
+import {
+  datasetPurchaseAllowed,
+  getCompanyDataDataset,
+  listCompanyDataDatasets,
+  publicDatasetCatalogEntry,
+} from "./datasets";
+import { COMPANY_DATA_PRICING_DRAFT } from "./pricing-draft";
 import { CORPUS_META, getCompany, parseSearchInput, searchCompanies } from "./service";
 import type { RegistryRepository } from "./types";
 import { assertLoopbackRegistryUrl, registryUrlRedactedSummary } from "./registry-url";
@@ -97,6 +104,9 @@ export async function handleCompanyDataSearch(request: NextRequest, deps: Compan
         origin: "STORE_HIT",
         errorCode: page.returned ? undefined : "empty_result",
       });
+      const datasetMeta = parsed.query.dataset
+        ? getCompanyDataDataset(parsed.query.dataset)
+        : null;
       return {
         ok: true as const,
         body: {
@@ -104,6 +114,16 @@ export async function handleCompanyDataSearch(request: NextRequest, deps: Compan
           requestId,
           product: "company-data",
           corpus: CORPUS_META,
+          ...(datasetMeta
+            ? {
+                dataset: {
+                  id: datasetMeta.id,
+                  title: datasetMeta.title,
+                  phoneValuesIncluded: false,
+                  note: "Phone values are withheld until commercial redistribution rights are confirmed.",
+                },
+              }
+            : {}),
           pagination: {
             limit: page.limit,
             offset: page.offset,
@@ -149,6 +169,102 @@ export async function handleCompanyDataSearch(request: NextRequest, deps: Compan
     return json(outcome.status, outcome.body);
   }
   return json(200, outcome.body);
+}
+
+export async function handleCompanyDataDatasets(_request: NextRequest, deps: CompanyDataHttpDeps = {}) {
+  void deps;
+  const requestId = resolveRequestId(_request.headers.get("x-request-id"));
+  const datasets = listCompanyDataDatasets().map(publicDatasetCatalogEntry);
+  return json(200, {
+    ok: true,
+    requestId,
+    product: "company-data",
+    corpus: CORPUS_META,
+    commercial: {
+      livePayments: COMPANY_DATA_PRICING_DRAFT.livePayments,
+      note: "Dataset listings are discoverable; paid niche access and phone redistribution stay disabled until redistribution rights are confirmed.",
+    },
+    returned: datasets.length,
+    datasets,
+  });
+}
+
+export async function handleCompanyDataDatasetGet(
+  request: NextRequest,
+  idOrSlug: string,
+  deps: CompanyDataHttpDeps = {},
+) {
+  void deps;
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const dataset = getCompanyDataDataset(idOrSlug);
+  if (!dataset) {
+    return json(404, { ok: false, requestId, code: "not_found", message: "Dataset not found." });
+  }
+  return json(200, {
+    ok: true,
+    requestId,
+    product: "company-data",
+    corpus: CORPUS_META,
+    dataset: publicDatasetCatalogEntry(dataset),
+  });
+}
+
+/**
+ * Purchase / checkout intent for a commercial niche dataset.
+ * Always refuses until redistribution rights + paidAccess + liveCheckout + global livePayments are enabled.
+ */
+export async function handleCompanyDataDatasetPurchase(
+  request: NextRequest,
+  idOrSlug: string,
+  deps: CompanyDataHttpDeps = {},
+) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const dataset = getCompanyDataDataset(idOrSlug);
+  if (!dataset) {
+    return json(404, { ok: false, requestId, code: "not_found", message: "Dataset not found." });
+  }
+
+  // Auth optional for the refuse path so the commercial gate is visible; still accept keys when present.
+  const secret = parseBearer(request.headers.get("authorization"));
+  if (secret) {
+    const store = deps.store ?? getStore();
+    const key = await store.findKey(secret);
+    if (!key || key.revokedAt) {
+      return json(401, {
+        ok: false,
+        requestId,
+        code: "unauthorized",
+        message: "Invalid or revoked API key.",
+      });
+    }
+  }
+
+  if (!datasetPurchaseAllowed(dataset, COMPANY_DATA_PRICING_DRAFT.livePayments)) {
+    return json(403, {
+      ok: false,
+      requestId,
+      code: "purchase_disabled",
+      message: dataset.commercial.blockedReason,
+      datasetId: dataset.id,
+      commercial: {
+        listingReady: dataset.commercial.listingReady,
+        paidAccessEnabled: dataset.commercial.paidAccessEnabled,
+        publicDistributionEnabled: dataset.commercial.publicDistributionEnabled,
+        liveCheckoutEnabled: dataset.commercial.liveCheckoutEnabled,
+        redistributionRightsConfirmed: dataset.commercial.redistributionRightsConfirmed,
+        livePaymentsGlobal: COMPANY_DATA_PRICING_DRAFT.livePayments,
+        purchaseContactEmail: dataset.commercial.purchaseContactEmail,
+      },
+    });
+  }
+
+  // Intentionally unreachable while gates remain false — no Stripe session creation here.
+  return json(501, {
+    ok: false,
+    requestId,
+    code: "checkout_not_implemented",
+    message: "Checkout wiring is reserved until operator approval after legal clearance.",
+  });
 }
 
 export async function handleCompanyDataGet(request: NextRequest, id: string, deps: CompanyDataHttpDeps = {}) {

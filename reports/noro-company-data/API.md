@@ -7,6 +7,18 @@ Registry: `NORO_REGISTRY_DATABASE_URL` (loopback only)
 
 ## Endpoints
 
+### `GET /api/v1/company-data/datasets`
+
+Public catalog of discoverable niche datasets (no auth). Returns coverage, source attribution, field availability, limitations, and commercial gates. Does **not** return phone values.
+
+### `GET /api/v1/company-data/datasets/{id}`
+
+Fetch one dataset by id or slug (e.g. `nyc_active_home_improvement_contractor` / `nyc-active-home-improvement-contractors`).
+
+### `POST /api/v1/company-data/datasets/{id}/purchase`
+
+Purchase intent for a niche dataset. Currently always `403 purchase_disabled` until redistribution rights are confirmed **and** live payments are explicitly approved. No Stripe session is created.
+
 ### `GET /api/v1/company-data/companies`
 
 Search registry companies.
@@ -17,7 +29,10 @@ Search registry companies.
 | `companyNumber` | string | Exact match |
 | `jurisdiction` | string | e.g. `NY`, `FL`, `US` |
 | `country` | string | Current corpus: `US` only |
-| `sourceCode` | string | `us_ny` \| `us_fl` \| `us_sec` |
+| `sourceCode` | string | e.g. `us_ny` \| `us_fl` \| `us_sec` \| `us_nyc_lob` |
+| `dataset` | string | Niche id/slug; applies filters (NYC Active HIC → Active + Home Improvement Contractor + `us_nyc_lob`). Still requires `q` / `companyNumber` / `id` — full niche dump not allowed. Phone values withheld. |
+| `status` | string | Optional exact status filter |
+| `companyType` | string | Optional exact company-type filter |
 | `limit` | int | 1–25 (default 10) |
 | `offset` | int | 0–1000 (default 0) |
 

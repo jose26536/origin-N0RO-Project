@@ -12,6 +12,8 @@ export function createMemoryRegistryRepository(seed: RegistryCompany[]): Registr
         if (query.jurisdiction && r.jurisdiction.toUpperCase() !== query.jurisdiction.toUpperCase()) return false;
         if (query.country && r.country.toUpperCase() !== query.country.toUpperCase()) return false;
         if (query.sourceCode && r.source.sourceCode !== query.sourceCode) return false;
+        if (query.status && r.status.toLowerCase() !== query.status.toLowerCase()) return false;
+        if (query.companyType && r.companyType.toLowerCase() !== query.companyType.toLowerCase()) return false;
         return true;
       });
       filtered = filtered.sort((a, b) => a.nameNormalised.localeCompare(b.nameNormalised));
@@ -87,6 +89,41 @@ export function fixtureCompanies(): RegistryCompany[] {
       fieldVerification: {
         legalName: "SOURCE_ATTRIBUTED",
         registeredAddress: "SOURCE_ATTRIBUTED",
+        contacts: "NOT_PRESENT",
+      },
+      contacts: [],
+    },
+    {
+      id: "fix-nyc-hic-1",
+      legalName: "EXAMPLE HOME IMPROVEMENT LLC",
+      nameNormalised: "EXAMPLE HOME IMPROVEMENT",
+      jurisdiction: "NY",
+      companyNumber: "NYC-LOB-9990001-DCA",
+      country: "US",
+      status: "Active",
+      companyType: "Home Improvement Contractor",
+      incorporationDate: null,
+      registeredAddress: {
+        line1: "100 EXAMPLE AVE",
+        postTown: "BROOKLYN",
+        postcode: "11201",
+        borough: "Brooklyn",
+      },
+      source: {
+        sourceCode: "us_nyc_lob",
+        sourceName: "NYC Legally Operating Businesses",
+        sourceUrl: "https://data.cityofnewyork.us/Business/Legally-Operating-Businesses/w7w3-xahh",
+        sourceRecordId: "9990001-DCA",
+        licenceId: "us-nyc-open-data-tou",
+        datasetTags: ["nyc_open_data", "business_license", "nyc_active_hic"],
+        snapshotDate: "2026-10-19",
+        updatedAt: "2026-10-19T00:00:00.000Z",
+        lastSeenAt: "2026-10-19T00:00:00.000Z",
+      },
+      fieldVerification: {
+        legalName: "SOURCE_ATTRIBUTED",
+        registeredAddress: "SOURCE_ATTRIBUTED",
+        // Phone exists in scratch for this niche but is withheld from public API responses.
         contacts: "NOT_PRESENT",
       },
       contacts: [],

@@ -1,3 +1,4 @@
+import { getCompanyDataDataset } from "./datasets";
 import type { RegistryRepository, RegistrySearchQuery, RegistrySearchResult, RegistryCompany } from "./types";
 
 export const COMPANY_DATA_MAX_LIMIT = 25;
@@ -17,7 +18,20 @@ export function parseSearchInput(input: Record<string, unknown>): {
   const id = typeof input.id === "string" ? input.id.trim() : "";
   const jurisdiction = typeof input.jurisdiction === "string" ? input.jurisdiction.trim() : "";
   const country = typeof input.country === "string" ? input.country.trim() : "";
-  const sourceCode = typeof input.sourceCode === "string" ? input.sourceCode.trim() : "";
+  let sourceCode = typeof input.sourceCode === "string" ? input.sourceCode.trim() : "";
+  const datasetRaw = typeof input.dataset === "string" ? input.dataset.trim() : "";
+  let status = typeof input.status === "string" ? input.status.trim() : "";
+  let companyType = typeof input.companyType === "string" ? input.companyType.trim() : "";
+
+  if (datasetRaw) {
+    const dataset = getCompanyDataDataset(datasetRaw);
+    if (!dataset) {
+      return { ok: false, code: "invalid_query", message: `Unknown dataset: ${datasetRaw}` };
+    }
+    sourceCode = dataset.filters.sourceCode;
+    status = dataset.filters.status;
+    companyType = dataset.filters.companyType;
+  }
 
   let limit = 10;
   if (input.limit != null) {
@@ -36,11 +50,20 @@ export function parseSearchInput(input: Record<string, unknown>): {
     offset = n;
   }
 
-  if (!q && !companyNumber && !id) {
+  // Dataset-scoped search may use companyNumber/id alone, or q; still forbid unscoped bulk dumps.
+  if (!q && !companyNumber && !id && !datasetRaw) {
     return {
       ok: false,
       code: "invalid_query",
-      message: "Provide q (≥3 chars), companyNumber, or id. Bulk listing is not allowed.",
+      message: "Provide q (≥3 chars), companyNumber, id, or dataset. Bulk listing is not allowed.",
+    };
+  }
+  if (!q && !companyNumber && !id && datasetRaw) {
+    // Allow dataset + identity lookup only — still require a selector to avoid full niche dump.
+    return {
+      ok: false,
+      code: "invalid_query",
+      message: "Dataset filter requires q (≥3 chars), companyNumber, or id. Full niche export is not enabled.",
     };
   }
   if (q && q.length < COMPANY_DATA_MIN_Q) {
@@ -55,6 +78,9 @@ export function parseSearchInput(input: Record<string, unknown>): {
       jurisdiction: jurisdiction || undefined,
       country: country || undefined,
       sourceCode: sourceCode || undefined,
+      dataset: datasetRaw || undefined,
+      status: status || undefined,
+      companyType: companyType || undefined,
       limit,
       offset,
     },
@@ -76,5 +102,6 @@ export async function getCompany(repo: RegistryRepository, id: string): Promise<
 export const CORPUS_META = {
   kind: "us_legal_entity_registry",
   contactFields: false,
-  note: "Measured corpus has no email, phone, website, domain, or named-contact fields. Do not treat SOURCE_ATTRIBUTED registry fields as mailbox-verified.",
+  note: "Primary registry corpus responses omit contact values. Niche datasets (e.g. NYC Active HIC) may measure SOURCE_CONFIRMED phones in scratch, but public API responses withhold phone values until commercial redistribution rights are confirmed.",
+  datasetsPath: "/api/v1/company-data/datasets",
 } as const;

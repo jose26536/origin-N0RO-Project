@@ -12,6 +12,18 @@ import { lookupRegistryForVerify } from "./verify-bridge";
 import { normaliseRegistryName } from "./normalize";
 import { COMPANY_DATA_PRICING_DRAFT } from "./pricing-draft";
 import { assertNotFabricatedMailbox, isContactStatus } from "./contact-status";
+import {
+  datasetPurchaseAllowed,
+  getCompanyDataDataset,
+  listCompanyDataDatasets,
+  NYC_ACTIVE_HIC_DATASET_ID,
+  publicDatasetCatalogEntry,
+} from "./datasets";
+import {
+  handleCompanyDataDatasetGet,
+  handleCompanyDataDatasetPurchase,
+  handleCompanyDataDatasets,
+} from "./http";
 
 describe("company-data registry URL gate", () => {
   it("accepts loopback postgres URLs and rejects remote hosts", () => {
@@ -151,6 +163,87 @@ describe("company-data pricing draft", () => {
     assert.equal(COMPANY_DATA_PRICING_DRAFT.enterprise.contactEmail, "contact@n0ro.com");
     assert.equal(COMPANY_DATA_PRICING_DRAFT.enterprise.fromMonthlyUsd, 599);
     assert.deepEqual([...COMPANY_DATA_PRICING_DRAFT.spendOptionsUsd], [250, 500, 1500]);
+    assert.equal(COMPANY_DATA_PRICING_DRAFT.nicheListings[0]?.purchaseAvailable, false);
+  });
+});
+
+describe("NYC Active HIC dataset catalog", () => {
+  it("lists NYC Active Home Improvement Contractors with accurate coverage metadata", () => {
+    const listed = listCompanyDataDatasets();
+    assert.ok(listed.some((d) => d.id === NYC_ACTIVE_HIC_DATASET_ID));
+    const ds = getCompanyDataDataset("nyc-active-home-improvement-contractors");
+    assert.ok(ds);
+    assert.equal(ds.title, "NYC Active Home Improvement Contractors");
+    assert.equal(ds.coverage.activeRecords, 13_385);
+    assert.equal(ds.coverage.withSourceConfirmedPhone, 12_983);
+    assert.equal(ds.coverage.withEmail, 0);
+    assert.equal(ds.source.datasetId, "w7w3-xahh");
+    assert.equal(ds.coverage.measuredAt, "2026-10-19");
+    assert.equal(ds.commercial.paidAccessEnabled, false);
+    assert.equal(ds.commercial.publicDistributionEnabled, false);
+    assert.equal(ds.commercial.redistributionRightsConfirmed, false);
+    assert.equal(datasetPurchaseAllowed(ds, false), false);
+    const pub = publicDatasetCatalogEntry(ds, false);
+    assert.equal(pub.commercial.purchaseAvailable, false);
+    assert.ok(ds.fields.some((f) => f.name === "business_phone" && f.availability === "withheld_until_rights_confirmed"));
+  });
+
+  it("exposes datasets over HTTP without auth and refuses purchase", async () => {
+    const list = await handleCompanyDataDatasets(
+      new NextRequest("http://localhost/api/v1/company-data/datasets"),
+    );
+    assert.equal(list.status, 200);
+    const listBody = await list.json();
+    assert.equal(listBody.ok, true);
+    assert.ok(listBody.datasets.length >= 1);
+    assert.equal(listBody.datasets[0].commercial.purchaseAvailable, false);
+
+    const one = await handleCompanyDataDatasetGet(
+      new NextRequest("http://localhost/api/v1/company-data/datasets/nyc_active_home_improvement_contractor"),
+      NYC_ACTIVE_HIC_DATASET_ID,
+    );
+    assert.equal(one.status, 200);
+    const oneBody = await one.json();
+    assert.equal(oneBody.dataset.title, "NYC Active Home Improvement Contractors");
+
+    const buy = await handleCompanyDataDatasetPurchase(
+      new NextRequest("http://localhost/api/v1/company-data/datasets/nyc_active_home_improvement_contractor/purchase", {
+        method: "POST",
+      }),
+      NYC_ACTIVE_HIC_DATASET_ID,
+    );
+    assert.equal(buy.status, 403);
+    const buyBody = await buy.json();
+    assert.equal(buyBody.code, "purchase_disabled");
+  });
+
+  it("filters search by dataset without returning phone values", async () => {
+    resetStore();
+    resetBillingMemory();
+    const store = getStore();
+    setStore(store);
+    const account = await store.createAccount("nyc-hic-dataset@example.com");
+    await entitleTestAccount(store, account.id, "api");
+    const key = await store.issueKey(account.id, "cd-nyc", ["*"]);
+    const repo = createMemoryRegistryRepository(fixtureCompanies());
+    const res = await handleCompanyDataSearch(
+      new NextRequest(
+        "http://localhost/api/v1/company-data/companies?dataset=nyc_active_home_improvement_contractor&q=example",
+        { headers: { authorization: `Bearer ${key.plaintextOnce}` } },
+      ),
+      { store, repo },
+    );
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.dataset.id, NYC_ACTIVE_HIC_DATASET_ID);
+    assert.equal(body.dataset.phoneValuesIncluded, false);
+    assert.ok(body.results.length >= 1);
+    for (const row of body.results) {
+      assert.equal(row.source.sourceCode, "us_nyc_lob");
+      assert.equal(row.companyType, "Home Improvement Contractor");
+      assert.equal(row.contacts.length, 0);
+    }
   });
 });
 
