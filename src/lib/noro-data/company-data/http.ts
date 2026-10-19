@@ -174,15 +174,16 @@ export async function handleCompanyDataSearch(request: NextRequest, deps: Compan
 export async function handleCompanyDataDatasets(_request: NextRequest, deps: CompanyDataHttpDeps = {}) {
   void deps;
   const requestId = resolveRequestId(_request.headers.get("x-request-id"));
-  const datasets = listCompanyDataDatasets().map(publicDatasetCatalogEntry);
+  const live = COMPANY_DATA_PRICING_DRAFT.livePayments;
+  const datasets = listCompanyDataDatasets().map((d) => publicDatasetCatalogEntry(d, live));
   return json(200, {
     ok: true,
     requestId,
     product: "company-data",
     corpus: CORPUS_META,
     commercial: {
-      livePayments: COMPANY_DATA_PRICING_DRAFT.livePayments,
-      note: "Dataset listings are discoverable; paid niche access and phone redistribution stay disabled until redistribution rights are confirmed.",
+      livePayments: live,
+      note: "Niche listings and pricing are public. Live checkout and public phone distribution stay off until operator approval.",
     },
     returned: datasets.length,
     datasets,
@@ -205,7 +206,7 @@ export async function handleCompanyDataDatasetGet(
     requestId,
     product: "company-data",
     corpus: CORPUS_META,
-    dataset: publicDatasetCatalogEntry(dataset),
+    dataset: publicDatasetCatalogEntry(dataset, COMPANY_DATA_PRICING_DRAFT.livePayments),
   });
 }
 
@@ -258,12 +259,12 @@ export async function handleCompanyDataDatasetPurchase(
     });
   }
 
-  // Intentionally unreachable while gates remain false — no Stripe session creation here.
+  // Intentionally unreachable while livePayments / liveCheckout remain false — no Stripe session here.
   return json(501, {
     ok: false,
     requestId,
     code: "checkout_not_implemented",
-    message: "Checkout wiring is reserved until operator approval after legal clearance.",
+    message: "Checkout session creation is reserved until operator enables live payments.",
   });
 }
 

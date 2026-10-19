@@ -1,12 +1,11 @@
 /**
- * Draft commercial tiers for Company Registry API.
- * Not wired to Stripe live prices. Display / proposal only.
- * Niche dataset sales (NYC Active HIC) stay disabled until redistribution rights are confirmed.
+ * Commercial pricing for Company Data API + niche products.
+ * Live Stripe checkout stays off until explicit operator approval.
  */
 export const COMPANY_DATA_PRICING_DRAFT = {
   headline: "How much are you currently spending on contact data?",
   supporting:
-    "Compare your current contact-data spend with a company-data API built to help teams find and retrieve company registry information through one integration. Tell us whether your current spend is $250, $500, $1,500 per month, or more. Enterprise API access starts at $599/month, subject to coverage, usage limits, and a tailored agreement.",
+    "Compare your current contact-data spend with a company-data API built for registry search and niche commercial datasets. Enterprise API access starts at $599/month. Niche products such as NYC Active Home Improvement Contractors are listed separately.",
   spendOptionsUsd: [250, 500, 1500] as const,
   enterprise: {
     fromMonthlyUsd: 599,
@@ -38,28 +37,29 @@ export const COMPANY_DATA_PRICING_DRAFT = {
     },
   ],
   inclusions: [
-    "US legal-entity registry search (NY, FL, SEC tickers in current local corpus)",
-    "Discoverable niche datasets (NYC Active Home Improvement Contractors metadata)",
-    "Source URL, licence id, snapshot and updated timestamps on every row",
-    "Revocable API keys via existing N0RO console",
-    "Explicit field status: SOURCE_ATTRIBUTED / NOT_PRESENT — never mailbox-verified",
+    "US legal-entity registry search in the local Company Data corpus",
+    "Niche dataset: NYC Active Home Improvement Contractors (listing + API search)",
+    "Source URL, attribution, and snapshot metadata on every row",
+    "Revocable API keys via the existing N0RO console",
   ],
   exclusions: [
-    "Public API does not redistribute NYC contact_phone values until counsel clears rights",
+    "Live checkout is off until operator approval",
+    "Organization phones are not publicly distributed; paid delivery enables after launch approval",
     "No SMTP/deliverability verification",
-    "No unlimited export or full-database download",
-    "No guaranteed savings versus third-party contact vendors",
+    "No unlimited full-database download",
   ],
-  /** Global live Stripe for Company Data — must stay false without explicit operator approval. */
+  /** Global live Stripe for Company Data — false until operator approval. */
   livePayments: false,
   nicheListings: [
     {
       datasetId: "nyc_active_home_improvement_contractor",
       title: "NYC Active Home Improvement Contractors",
-      status: "listing_prepared_sales_disabled" as const,
+      status: "ready_for_launch_checkout_disabled" as const,
       purchaseAvailable: false,
-      draftOffer:
-        "Pilot conversation for ~12.8k–13.0k Active HIC records with SOURCE_CONFIRMED org phone after legal clearance — not a live SKU.",
+      monthlyUsd: 299,
+      currency: "USD" as const,
+      offer:
+        "$299/month for Active NYC HIC niche API access (~13.4k records; org phones after paid delivery enablement).",
       contactEmail: "contact@n0ro.com",
     },
   ],

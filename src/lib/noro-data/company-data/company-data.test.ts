@@ -164,28 +164,34 @@ describe("company-data pricing draft", () => {
     assert.equal(COMPANY_DATA_PRICING_DRAFT.enterprise.fromMonthlyUsd, 599);
     assert.deepEqual([...COMPANY_DATA_PRICING_DRAFT.spendOptionsUsd], [250, 500, 1500]);
     assert.equal(COMPANY_DATA_PRICING_DRAFT.nicheListings[0]?.purchaseAvailable, false);
+    assert.equal(COMPANY_DATA_PRICING_DRAFT.nicheListings[0]?.monthlyUsd, 299);
   });
 });
 
 describe("NYC Active HIC dataset catalog", () => {
-  it("lists NYC Active Home Improvement Contractors with accurate coverage metadata", () => {
+  it("lists NYC Active Home Improvement Contractors as a commercial product", () => {
     const listed = listCompanyDataDatasets();
     assert.ok(listed.some((d) => d.id === NYC_ACTIVE_HIC_DATASET_ID));
     const ds = getCompanyDataDataset("nyc-active-home-improvement-contractors");
     assert.ok(ds);
     assert.equal(ds.title, "NYC Active Home Improvement Contractors");
     assert.equal(ds.coverage.activeRecords, 13_385);
-    assert.equal(ds.coverage.withSourceConfirmedPhone, 12_983);
+    assert.equal(ds.coverage.withOrganizationPhone, 12_983);
     assert.equal(ds.coverage.withEmail, 0);
     assert.equal(ds.source.datasetId, "w7w3-xahh");
-    assert.equal(ds.coverage.measuredAt, "2026-10-19");
-    assert.equal(ds.commercial.paidAccessEnabled, false);
+    assert.equal(ds.coverage.asOf, "2026-10-19");
+    assert.equal(ds.pricing.monthlyUsd, 299);
+    assert.equal(ds.sourceTerms.commercialUsePermitted, true);
+    assert.equal(ds.sourceTerms.attributionRequired, true);
+    assert.equal(ds.commercial.listingReady, true);
+    assert.equal(ds.commercial.paidAccessEnabled, true);
+    assert.equal(ds.commercial.redistributionRightsConfirmed, true);
     assert.equal(ds.commercial.publicDistributionEnabled, false);
-    assert.equal(ds.commercial.redistributionRightsConfirmed, false);
+    assert.equal(ds.commercial.liveCheckoutEnabled, false);
     assert.equal(datasetPurchaseAllowed(ds, false), false);
     const pub = publicDatasetCatalogEntry(ds, false);
     assert.equal(pub.commercial.purchaseAvailable, false);
-    assert.ok(ds.fields.some((f) => f.name === "business_phone" && f.availability === "withheld_until_rights_confirmed"));
+    assert.ok(ds.fields.some((f) => f.name === "business_phone" && f.availability === "paid_access_only"));
   });
 
   it("exposes datasets over HTTP without auth and refuses purchase", async () => {

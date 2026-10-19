@@ -102,6 +102,6 @@ export async function getCompany(repo: RegistryRepository, id: string): Promise<
 export const CORPUS_META = {
   kind: "us_legal_entity_registry",
   contactFields: false,
-  note: "Primary registry corpus responses omit contact values. Niche datasets (e.g. NYC Active HIC) may measure SOURCE_CONFIRMED phones in scratch, but public API responses withhold phone values until commercial redistribution rights are confirmed.",
+  note: "Registry search returns identity and provenance. Niche organization phones are paid-access-only and are not included in public API responses until operator enables paid delivery.",
   datasetsPath: "/api/v1/company-data/datasets",
 } as const;

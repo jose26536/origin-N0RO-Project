@@ -123,7 +123,7 @@ export function fixtureCompanies(): RegistryCompany[] {
       fieldVerification: {
         legalName: "SOURCE_ATTRIBUTED",
         registeredAddress: "SOURCE_ATTRIBUTED",
-        // Phone exists in scratch for this niche but is withheld from public API responses.
+        // Organization phones are paid-access-only; public/fixture responses omit values.
         contacts: "NOT_PRESENT",
       },
       contacts: [],

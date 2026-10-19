@@ -60,3 +60,8 @@ next-env.d.ts
 .registry-scratch-backup/
 *.dump
 noro_registry_test*.zip
+
+# Internal company-data research, raw extracts, and acquisition tooling (never publish)
+reports/noro-company-data/
+scripts/registry/
+.noro-registry-private/

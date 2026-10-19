@@ -8,21 +8,23 @@ import {
 import { COMPANY_DATA_PRICING_DRAFT } from "@/lib/noro-data/company-data/pricing-draft";
 
 export const metadata: Metadata = {
-  title: "N0RO Company Data API — how much are you spending on contact data?",
+  title: "N0RO Company Data — NYC Active Home Improvement Contractors",
   description:
-    "Company registry API with provenance plus discoverable niche datasets. Draft plans at $250, $500, $1,500/month. Enterprise from $599/month — contact@n0ro.com. Live payments and NYC phone redistribution not enabled.",
+    "Company Data API with commercial niche datasets. NYC Active Home Improvement Contractors from $299/month (listing). Live checkout off until approved.",
 };
 
 const corpusFacts = [
-  "8.1M+ US legal-entity records in the local registry corpus (NY, FL, SEC tickers)",
-  "Discoverable niche: NYC Active Home Improvement Contractors (metadata + identity search)",
-  "Every response carries source URL, licence id, and timestamps",
-  "API keys are revocable; niche phone redistribution and live checkout stay gated until approved",
+  "Company registry search with provenance on every row",
+  "Commercial niche: NYC Active Home Improvement Contractors (~13.4k Active licenses)",
+  "Organization phones are paid-access-only — not publicly redistributed",
+  "Live Stripe checkout stays off until you approve launch",
 ];
 
 export default function CompanyDataLandingPage() {
   const draft = COMPANY_DATA_PRICING_DRAFT;
-  const datasets = listCompanyDataDatasets().map(publicDatasetCatalogEntry);
+  const datasets = listCompanyDataDatasets().map((d) =>
+    publicDatasetCatalogEntry(d, draft.livePayments),
+  );
 
   return (
     <div className="marketing-root min-h-dvh text-white">
@@ -44,7 +46,7 @@ export default function CompanyDataLandingPage() {
       </header>
 
       <main className="mx-auto max-w-[1100px] px-6 pb-24 sm:px-10">
-        <p className="noro-caption">Company Data API · draft commercial</p>
+        <p className="noro-caption">Company Data · commercial niches</p>
         <h1 className="noro-type-h1 mt-4 max-w-3xl text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.05]">
           {draft.headline}
         </h1>
@@ -73,10 +75,10 @@ export default function CompanyDataLandingPage() {
         </div>
 
         <section className="mt-16" id="datasets">
-          <h2 className="noro-type-h2">Niche datasets</h2>
+          <h2 className="noro-type-h2">Products</h2>
           <p className="mt-3 max-w-2xl text-sm text-[#A8AABC]">
-            Discoverable product listings with measured coverage and source attribution. Paid access and
-            public phone distribution remain disabled until commercial redistribution rights are confirmed.
+            Commercial niche listings with coverage, source attribution, field availability, and pricing.
+            Purchase checkout is prepared but not live.
           </p>
           <div className="mt-8 space-y-6">
             {datasets.map((ds) => (
@@ -85,8 +87,19 @@ export default function CompanyDataLandingPage() {
                 className="rounded-xl border border-white/10 bg-[#12141C] p-6"
                 data-dataset-id={ds.id}
               >
-                <p className="text-xs uppercase tracking-[0.14em] text-[#7C5CFF]">Dataset listing</p>
-                <h3 className="mt-2 text-2xl font-semibold">{ds.title}</h3>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.14em] text-[#7C5CFF]">Niche dataset</p>
+                    <h3 className="mt-2 text-2xl font-semibold">{ds.title}</h3>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-3xl font-semibold">
+                      ${ds.pricing.monthlyUsd}
+                      <span className="text-sm font-normal text-[#6E7281]">/month</span>
+                    </p>
+                    <p className="mt-1 text-xs text-[#6E7281]">List price · checkout off</p>
+                  </div>
+                </div>
                 <p className="mt-3 max-w-3xl text-sm text-[#C8CBD8]">{ds.shortDescription}</p>
 
                 <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -95,17 +108,17 @@ export default function CompanyDataLandingPage() {
                     <dd className="mt-1 text-white">{ds.coverage.activeRecords.toLocaleString()}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#6E7281]">SOURCE_CONFIRMED phones (scratch)</dt>
+                    <dt className="text-[#6E7281]">With organization phone</dt>
                     <dd className="mt-1 text-white">
-                      {ds.coverage.withSourceConfirmedPhone.toLocaleString()}
+                      {ds.coverage.withOrganizationPhone.toLocaleString()}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#6E7281]">Snapshot</dt>
-                    <dd className="mt-1 text-white">{ds.coverage.measuredAt}</dd>
+                    <dt className="text-[#6E7281]">As of</dt>
+                    <dd className="mt-1 text-white">{ds.coverage.asOf}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#6E7281]">Source update</dt>
+                    <dt className="text-[#6E7281]">Source updates</dt>
                     <dd className="mt-1 text-white">{ds.source.updateFrequency}</dd>
                   </div>
                 </dl>
@@ -113,15 +126,18 @@ export default function CompanyDataLandingPage() {
                 <p className="mt-5 text-sm text-[#A8AABC]">
                   Source:{" "}
                   <a href={ds.source.sourceUrl} className="text-[#7C5CFF] hover:text-white" rel="noreferrer">
-                    {ds.source.publisher}
-                  </a>{" "}
-                  · dataset <code className="text-[#D4D7E3]">{ds.source.datasetId}</code> ·{" "}
-                  {ds.source.licenceNote}
+                    {ds.source.publisher} — {ds.source.datasetName}
+                  </a>
+                  . {ds.source.attribution}
+                </p>
+                <p className="mt-2 text-xs text-[#6E7281]">
+                  Source terms: commercial use permitted with attribution ({ds.sourceTerms.status}).{" "}
+                  {ds.sourceTerms.warranty}
                 </p>
 
                 <div className="mt-5 grid gap-6 lg:grid-cols-2">
                   <div>
-                    <h4 className="text-sm font-medium text-white">Field availability</h4>
+                    <h4 className="text-sm font-medium text-white">Included / field availability</h4>
                     <ul className="mt-3 space-y-2 text-sm text-[#A8AABC]">
                       {ds.fields.map((f) => (
                         <li key={f.name}>
@@ -133,7 +149,7 @@ export default function CompanyDataLandingPage() {
                   <div>
                     <h4 className="text-sm font-medium text-white">Limitations</h4>
                     <ul className="mt-3 space-y-2 text-sm text-[#A8AABC]">
-                      {ds.limitations.slice(0, 4).map((item) => (
+                      {ds.limitations.map((item) => (
                         <li key={item} className="flex gap-2">
                           <span aria-hidden>—</span>
                           <span>{item}</span>
@@ -151,11 +167,11 @@ export default function CompanyDataLandingPage() {
                     title={ds.commercial.blockedReason}
                     className="cursor-not-allowed rounded-md border border-white/10 bg-white/5 px-5 py-3 text-sm text-[#6E7281]"
                   >
-                    Purchase unavailable
+                    Buy ${ds.pricing.monthlyUsd}/mo — checkout disabled
                   </button>
                   <a
                     href={`mailto:${ds.commercial.purchaseContactEmail}?subject=${encodeURIComponent(
-                      `${ds.title} — pilot inquiry (sales gated)`,
+                      `${ds.title} — ${ds.pricing.monthlyUsd}/mo inquiry`,
                     )}`}
                     className="rounded-md border border-white/15 px-5 py-3 text-sm text-white hover:border-[#7C5CFF]/60"
                   >
@@ -171,10 +187,9 @@ export default function CompanyDataLandingPage() {
         </section>
 
         <section className="mt-16">
-          <h2 className="noro-type-h2">Proposed plans (not live checkout)</h2>
+          <h2 className="noro-type-h2">API plans (not live checkout)</h2>
           <p className="mt-3 max-w-2xl text-sm text-[#A8AABC]">
-            Live Stripe payments remain gated. These tiers are a commercial proposal based on measured
-            registry size and local query cost — not a promise of contact-provider coverage.
+            Platform tiers for registry search. Niche products are priced separately above.
           </p>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {draft.tiers.map((tier) => (
@@ -207,7 +222,7 @@ export default function CompanyDataLandingPage() {
 
         <section className="mt-16 grid gap-10 lg:grid-cols-2">
           <div>
-            <h2 className="noro-type-h2">What the measured corpus supports</h2>
+            <h2 className="noro-type-h2">What you get</h2>
             <ul className="mt-5 space-y-3 text-sm text-[#C8CBD8]">
               {corpusFacts.map((fact) => (
                 <li key={fact} className="flex gap-2">
@@ -233,21 +248,20 @@ export default function CompanyDataLandingPage() {
         </section>
 
         <section className="mt-16 rounded-xl border border-white/10 p-6">
-          <h2 className="noro-type-h3">Local API (development)</h2>
+          <h2 className="noro-type-h3">API access</h2>
           <p className="mt-3 text-sm text-[#A8AABC]">
-            Documented at <code className="text-[#D4D7E3]">reports/noro-company-data/API.md</code>. Example:
+            Public catalog needs no auth. Company search requires an API key.
           </p>
           <pre className="mt-4 overflow-x-auto rounded-lg bg-black/40 p-4 text-xs text-[#D4D7E3]">
 {`GET /api/v1/company-data/datasets
 GET /api/v1/company-data/companies?dataset=nyc_active_home_improvement_contractor&q=example
 Authorization: Bearer noro_…
 POST /api/v1/company-data/datasets/nyc_active_home_improvement_contractor/purchase
-→ 403 purchase_disabled until redistribution rights confirmed`}
+→ 403 purchase_disabled until live checkout is approved`}
           </pre>
           <p className="mt-4 text-sm text-[#A8AABC]">
             Pair with <Link href="/verify" className="text-[#7C5CFF] hover:text-white">N0RO Verify</Link> for
-            GLEIF/SEC identity checks. Registry matches attach as <code>registryCandidates</code> with{" "}
-            <code>SINGLE_SOURCE</code> status — never as mailbox-verified contacts.
+            identity checks. Registry matches are provenance-backed — never mailbox-verified contacts.
           </p>
         </section>
       </main>
