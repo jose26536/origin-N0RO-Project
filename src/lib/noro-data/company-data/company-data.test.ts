@@ -11,6 +11,7 @@ import { handleCompanyDataGet, handleCompanyDataSearch } from "./http";
 import { lookupRegistryForVerify } from "./verify-bridge";
 import { normaliseRegistryName } from "./normalize";
 import { COMPANY_DATA_PRICING_DRAFT } from "./pricing-draft";
+import { assertNotFabricatedMailbox, isContactStatus } from "./contact-status";
 
 describe("company-data registry URL gate", () => {
   it("accepts loopback postgres URLs and rejects remote hosts", () => {
@@ -150,5 +151,13 @@ describe("company-data pricing draft", () => {
     assert.equal(COMPANY_DATA_PRICING_DRAFT.enterprise.contactEmail, "contact@n0ro.com");
     assert.equal(COMPANY_DATA_PRICING_DRAFT.enterprise.fromMonthlyUsd, 599);
     assert.deepEqual([...COMPANY_DATA_PRICING_DRAFT.spendOptionsUsd], [250, 500, 1500]);
+  });
+});
+
+describe("contact status separation", () => {
+  it("rejects fabricated mailbox verification", () => {
+    assert.equal(isContactStatus("SOURCE_CONFIRMED"), true);
+    assert.throws(() => assertNotFabricatedMailbox("MAILBOX_VERIFIED", false));
+    assert.equal(assertNotFabricatedMailbox("MAILBOX_VERIFIED", true), "MAILBOX_VERIFIED");
   });
 });

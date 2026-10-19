@@ -1686,3 +1686,75 @@ model NoroDataCommerceSignal {
   @@index([accountId, storeId, status, windowEnd])
   @@index([accountId, companyId, status])
 }
+
+/// Scratch / registry-corpus company identity (not contact product).
+/// Applied on local registry DBs; do not migrate to production without approval.
+model NoroRegistryCompany {
+  id                String    @id
+  jurisdiction      String
+  companyNumber     String
+  legalName         String
+  nameNormalised    String
+  status            String
+  companyType       String
+  incorporationDate String?
+  registeredAddress String
+  facts             String    @default("{}")
+  flags             String    @default("{}")
+  inConservative    Boolean
+  source            String
+  sourceUrl         String
+  licenceId         String
+  snapshotDate      String
+  datasetTags       String[]  @default([])
+  country           String    @default("GB")
+  sourceCode        String    @default("uk_ch")
+  sourceRecordId    String?
+  lastSeenAt        DateTime?
+  recordStatus      String    @default("active")
+  updatedAt         DateTime  @default(now()) @updatedAt
+
+  @@unique([jurisdiction, companyNumber])
+  @@index([companyNumber])
+  @@index([nameNormalised])
+  @@index([nameNormalised(ops: raw("gin_trgm_ops"))], type: Gin, map: "NoroRegistryCompany_nameNormalised_trgm")
+  @@index([country, sourceCode])
+  @@index([sourceCode, sourceRecordId])
+  @@index([recordStatus])
+}
+
+model NoroRegistryPreviousName {
+  id             String  @id
+  companyId      String
+  seq            Int
+  changeDate     String?
+  name           String
+  nameNormalised String
+
+  @@index([companyId])
+  @@index([nameNormalised])
+  @@index([nameNormalised(ops: raw("gin_trgm_ops"))], type: Gin, map: "NoroRegistryPreviousName_nameNormalised_trgm")
+}
+
+/// Separate contact product layer — never implied by entity existence.
+/// Status values: DISCOVERED | SOURCE_CONFIRMED | SYNTAX_VALID | MAILBOX_VERIFIED | UNVERIFIED
+model NoroRegistryContact {
+  id                 String    @id
+  companyId          String
+  contactType        String
+  value              String
+  status             String    @default("UNVERIFIED")
+  verifiedAt         DateTime?
+  sourceCode         String
+  sourceUrl          String?
+  sourceRecordId     String?
+  licenceId          String
+  retrievedAt        DateTime
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([contactType, status])
+  @@unique([companyId, contactType, value])
+}
+
