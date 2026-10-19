@@ -210,6 +210,161 @@ const PROFILES = {
       };
     },
   },
+  ia: {
+    code: "us_ia",
+    jurisdiction: "IA",
+    country: "US",
+    licenceId: "us-ia-cc-by-4",
+    licenceClass: "APPROVED",
+    label: "Active Iowa Business Entities (data.iowa.gov / IDH 554)",
+    datasetId: "554",
+    api: "https://idh-be.iowa.gov/api/v1/datasets/554/rows.json",
+    sourceUrl: "https://data.iowa.gov/catalog/dataset/554",
+    tags: ["iowa_open_data", "cc_by_4"],
+    map(row) {
+      const id = String(row.corp_number ?? row.corporation_number ?? "").trim();
+      const name = String(row.legal_name ?? row.business_name ?? "").trim();
+      if (!id || !name) return null;
+      return {
+        companyNumber: id,
+        legalName: name,
+        status: "Active",
+        companyType: String(row.corporation_type || ""),
+        incorporationDate: row.effective_date ? String(row.effective_date).slice(0, 10) : null,
+        address: {
+          line1: row.ho_address_1 || row.ra_address_1 || "",
+          line2: row.ho_address_2 || "",
+          postTown: row.ho_city || row.ra_city || "",
+          region: row.ho_state || row.ra_state || "IA",
+          postcode: row.ho_zip || row.ra_zip || "",
+          country: "US",
+        },
+        email: null,
+        facts: {
+          registeredAgent: row.registered_agent || null,
+          raAddress1: row.ra_address_1 || null,
+        },
+      };
+    },
+  },
+  nyc_lob: {
+    code: "us_nyc_lob",
+    jurisdiction: "NY",
+    country: "US",
+    licenceId: "us-nyc-open-data-tou",
+    licenceClass: "APPROVED",
+    label: "NYC Legally Operating Businesses (data.cityofnewyork.us w7w3-xahh)",
+    datasetId: "w7w3-xahh",
+    api: "https://data.cityofnewyork.us/resource/w7w3-xahh.json",
+    sourceUrl: "https://data.cityofnewyork.us/Business/Legally-Operating-Businesses/w7w3-xahh",
+    tags: ["nyc_open_data", "business_license"],
+    map(row) {
+      const id = String(row.license_nbr ?? row.license_number ?? row.dcl_license_number ?? "").trim();
+      const name = String(row.business_name ?? row.business_name_2 ?? row.dba ?? "").trim();
+      if (!id || !name) return null;
+      // Prefix to avoid colliding with NY DOS Active Corporations entity numbers
+      const companyNumber = `NYC-LOB-${id}`;
+      const phone = String(row.contact_phone || "").trim() || null;
+      return {
+        companyNumber,
+        legalName: name,
+        status: String(row.license_status ?? row.status ?? "Unknown"),
+        companyType: String(row.business_category || row.license_type || "LicensedBusiness"),
+        incorporationDate: row.license_creation_date
+          ? String(row.license_creation_date).slice(0, 10)
+          : null,
+        address: {
+          line1: [row.address_building, row.address_street_name].filter(Boolean).join(" ") || row.address_city || "",
+          postTown: row.address_city || "NEW YORK",
+          region: "NY",
+          postcode: row.address_zip || "",
+          country: "US",
+        },
+        email: null,
+        phone,
+        facts: {
+          licenseCategory: row.business_category || null,
+          licenseType: row.license_type || null,
+          borough: row.address_borough || null,
+          businessUniqueId: row.business_unique_id || null,
+        },
+      };
+    },
+  },
+  la_biz: {
+    code: "us_la_biz",
+    jurisdiction: "CA",
+    country: "US",
+    licenceId: "us-la-cc0",
+    licenceClass: "APPROVED",
+    label: "City of Los Angeles Active Businesses (data.lacity.org 6rrh-rzua)",
+    datasetId: "6rrh-rzua",
+    api: "https://data.lacity.org/resource/6rrh-rzua.json",
+    sourceUrl: "https://data.lacity.org/Administration-Finance/Listing-of-Active-Businesses/6rrh-rzua",
+    tags: ["la_open_data", "cc0", "business_license"],
+    map(row) {
+      const id = String(row.location_account ?? "").trim();
+      const name = String(row.business_name ?? "").trim();
+      if (!id || !name) return null;
+      return {
+        companyNumber: `LA-BIZ-${id}`,
+        legalName: name,
+        status: "Active",
+        companyType: String(row.primary_naics_description || row.naics || "Business"),
+        incorporationDate: row.location_start_date ? String(row.location_start_date).slice(0, 10) : null,
+        address: {
+          line1: row.street_address || "",
+          postTown: row.city || "LOS ANGELES",
+          region: "CA",
+          postcode: row.zip_code || "",
+          country: "US",
+        },
+        email: null,
+        facts: {
+          naics: row.naics || null,
+          naicsDescription: row.primary_naics_description || null,
+          councilDistrict: row.council_district || null,
+        },
+      };
+    },
+  },
+  sf_biz: {
+    code: "us_sf_biz",
+    jurisdiction: "CA",
+    country: "US",
+    licenceId: "us-sf-pddl",
+    licenceClass: "APPROVED",
+    label: "San Francisco Registered Business Locations (data.sfgov.org g8m3-pdis)",
+    datasetId: "g8m3-pdis",
+    api: "https://data.sfgov.org/resource/g8m3-pdis.json",
+    sourceUrl: "https://data.sfgov.org/Economy-and-Community/Registered-Business-Locations-San-Francisco/g8m3-pdis",
+    tags: ["sf_open_data", "pddl", "business_license"],
+    map(row) {
+      const id = String(row.uniqueid ?? row.certificate_number ?? "").trim();
+      const name = String(row.dba_name || row.ownership_name || "").trim();
+      if (!id || !name) return null;
+      return {
+        companyNumber: `SF-BIZ-${id}`,
+        legalName: name,
+        status: "Registered",
+        companyType: String(row.self_reported_naics_code || "Business"),
+        incorporationDate: row.dba_start_date ? String(row.dba_start_date).slice(0, 10) : null,
+        address: {
+          line1: row.full_business_address || "",
+          postTown: row.city || "SAN FRANCISCO",
+          region: row.state || "CA",
+          postcode: row.business_zip || "",
+          country: "US",
+        },
+        email: null,
+        facts: {
+          certificateNumber: row.certificate_number || null,
+          ownershipName: row.ownership_name || null,
+          naics: row.self_reported_naics_code || null,
+        },
+      };
+    },
+  },
 };
 
 function dbUrl() {
@@ -243,6 +398,20 @@ async function fetchPage(profile, offset, want) {
     if (!res.ok) throw new Error(`dc_http_${res.status}`);
     const json = await res.json();
     return json.features || [];
+  }
+  if (source === "ia") {
+    // Iowa Data Hub: offset/limit query params (Socrata-like)
+    const url = new URL(profile.api);
+    url.searchParams.set("$limit", String(size));
+    url.searchParams.set("$offset", String(offset));
+    const res = await fetch(url, {
+      headers: { accept: "application/json", "user-agent": "NORORegistryImporter/1.0 (+https://n0ro.com)" },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) throw new Error(`ia_http_${res.status}`);
+    const json = await res.json();
+    if (Array.isArray(json)) return json;
+    return json.data || json.rows || json.results || [];
   }
   const url = new URL(profile.api);
   url.searchParams.set("$limit", String(size));
@@ -321,21 +490,42 @@ async function upsertBatch(client, profile, mapped) {
   await client.query(sql, params);
 }
 
-async function upsertContacts(client, profile, companyId, email) {
-  if (!email || profile.licenceClass !== "APPROVED") return;
-  const id = createHash("sha256").update(`${companyId}:email:${email.toLowerCase()}`).digest("hex").slice(0, 32);
-  await client.query(
-    `INSERT INTO "NoroRegistryContact" (
-      id, "companyId", "contactType", value, status, "verifiedAt", "sourceCode", "sourceUrl",
-      "sourceRecordId", "licenceId", "retrievedAt", "createdAt", "updatedAt"
-    ) VALUES ($1,$2,'business_email',$3,'SOURCE_CONFIRMED',NULL,$4,$5,$6,$7,$8,NOW(),NOW())
-    ON CONFLICT ("companyId", "contactType", value) DO UPDATE SET
-      status = EXCLUDED.status,
-      "sourceUrl" = EXCLUDED."sourceUrl",
-      "retrievedAt" = EXCLUDED."retrievedAt",
-      "updatedAt" = NOW()`,
-    [id, companyId, email.toLowerCase(), profile.code, profile.sourceUrl, companyId, profile.licenceId, new Date()],
-  );
+async function upsertContacts(client, profile, companyId, email, phone) {
+  if (profile.licenceClass !== "APPROVED") return 0;
+  let n = 0;
+  if (email) {
+    const id = createHash("sha256").update(`${companyId}:email:${email.toLowerCase()}`).digest("hex").slice(0, 32);
+    await client.query(
+      `INSERT INTO "NoroRegistryContact" (
+        id, "companyId", "contactType", value, status, "verifiedAt", "sourceCode", "sourceUrl",
+        "sourceRecordId", "licenceId", "retrievedAt", "createdAt", "updatedAt"
+      ) VALUES ($1,$2,'business_email',$3,'SOURCE_CONFIRMED',NULL,$4,$5,$6,$7,$8,NOW(),NOW())
+      ON CONFLICT ("companyId", "contactType", value) DO UPDATE SET
+        status = EXCLUDED.status,
+        "sourceUrl" = EXCLUDED."sourceUrl",
+        "retrievedAt" = EXCLUDED."retrievedAt",
+        "updatedAt" = NOW()`,
+      [id, companyId, email.toLowerCase(), profile.code, profile.sourceUrl, companyId, profile.licenceId, new Date()],
+    );
+    n++;
+  }
+  if (phone) {
+    const id = createHash("sha256").update(`${companyId}:phone:${phone}`).digest("hex").slice(0, 32);
+    await client.query(
+      `INSERT INTO "NoroRegistryContact" (
+        id, "companyId", "contactType", value, status, "verifiedAt", "sourceCode", "sourceUrl",
+        "sourceRecordId", "licenceId", "retrievedAt", "createdAt", "updatedAt"
+      ) VALUES ($1,$2,'business_phone',$3,'SOURCE_CONFIRMED',NULL,$4,$5,$6,$7,$8,NOW(),NOW())
+      ON CONFLICT ("companyId", "contactType", value) DO UPDATE SET
+        status = EXCLUDED.status,
+        "sourceUrl" = EXCLUDED."sourceUrl",
+        "retrievedAt" = EXCLUDED."retrievedAt",
+        "updatedAt" = NOW()`,
+      [id, companyId, phone, profile.code, profile.sourceUrl, companyId, profile.licenceId, new Date()],
+    );
+    n++;
+  }
+  return n;
 }
 
 async function main() {
@@ -409,10 +599,14 @@ async function main() {
       const batch = mapped.slice(i, i + batchSize);
       await upsertBatch(client, profile, batch);
       for (const m of batch) {
-        if (m.email) {
-          await upsertContacts(client, profile, rowId(profile, m.companyNumber), m.email);
-          metrics.contactsWritten++;
-        }
+        const written = await upsertContacts(
+          client,
+          profile,
+          rowId(profile, m.companyNumber),
+          m.email,
+          m.phone,
+        );
+        metrics.contactsWritten += written;
       }
       metrics.upserted += batch.length;
       console.log(JSON.stringify({ progress: "upsert", upserted: metrics.upserted }));
