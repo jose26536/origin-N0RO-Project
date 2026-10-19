@@ -26,6 +26,7 @@ const args = new Map(
 const source = String(args.get("source") || "").toLowerCase();
 const dry = args.has("dry-run");
 const limit = args.has("limit") ? Number(args.get("limit")) : 5000;
+const startOffset = Math.max(0, Number(args.get("offset") || 0));
 const pageSize = Math.min(1000, Math.max(1, Number(args.get("page-size") || 500)));
 const file = args.get("file");
 const checkpointDir = process.env.REGISTRY_CHECKPOINT_DIR || resolve("/tmp/noro-registry-checkpoints");
@@ -365,6 +366,46 @@ const PROFILES = {
       };
     },
   },
+  boston_lic: {
+    code: "us_boston_lic",
+    jurisdiction: "MA",
+    country: "US",
+    licenceId: "us-boston-pddl",
+    licenceClass: "APPROVED",
+    label: "Boston Licensing Board Licenses (data.boston.gov)",
+    datasetId: "licensing-board-licenses",
+    api: null,
+    sourceUrl: "https://data.boston.gov/dataset/licensing-board-licenses",
+    tags: ["boston_open_data", "pddl", "business_license"],
+    map(row) {
+      const id = String(row.license_num || row.license_number || row.licensenumber || row.objectid || "").trim();
+      const name = String(row.business_name || row.dba_name || row.dba || row.applicant || "").trim();
+      if (!id || !name) return null;
+      const phone = String(row.day_phone || row.evening_phone || row.phone || "").trim() || null;
+      return {
+        companyNumber: `BOS-LIC-${id}`,
+        legalName: name,
+        status: String(row.status || row.license_status || "Unknown"),
+        companyType: String(row.license_category || row.license_type || "LicensedBusiness"),
+        incorporationDate: row.issued ? String(row.issued).slice(0, 10) : null,
+        address: {
+          line1: row.address || row.street_address || "",
+          postTown: row.city || "BOSTON",
+          region: row.state || "MA",
+          postcode: row.zip || row.zipcode || "",
+          country: "US",
+        },
+        email: null,
+        phone,
+        facts: {
+          dbaName: row.dba_name || null,
+          licenseType: row.license_type || null,
+          licenseCategory: row.license_category || null,
+          manager: row.manager || null,
+        },
+      };
+    },
+  },
 };
 
 function dbUrl() {
@@ -427,6 +468,10 @@ async function fetchPage(profile, offset, want) {
 
 async function upsertBatch(client, profile, mapped) {
   if (!mapped.length) return;
+  // Collapse duplicate companyNumbers within the same batch (PA open data has multi-county rows)
+  const byKey = new Map();
+  for (const m of mapped) byKey.set(m.companyNumber, m);
+  mapped = [...byKey.values()];
   const values = [];
   const params = [];
   let i = 1;
@@ -543,6 +588,7 @@ async function main() {
     licenceId: profile.licenceId,
     licenceClass: profile.licenceClass,
     limit,
+    startOffset,
     dry,
     fetched: 0,
     upserted: 0,
@@ -555,8 +601,10 @@ async function main() {
   if (file) {
     rows = JSON.parse(readFileSync(file, "utf8"));
     if (!Array.isArray(rows)) rows = rows.features || rows.data || [];
+    if (startOffset > 0) rows = rows.slice(startOffset);
+    if (Number.isFinite(limit)) rows = rows.slice(0, limit);
   } else {
-    let offset = 0;
+    let offset = startOffset;
     while (rows.length < limit) {
       const want = limit - rows.length;
       const page = await fetchPage(profile, offset, want);
