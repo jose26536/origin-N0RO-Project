@@ -224,6 +224,23 @@ function MarketplaceInner() {
     if (res.status !== 403) setError("Unexpected download response");
   }
 
+  async function fileComplaint(id: string) {
+    setBusy(true);
+    setError(null);
+    const { res, json } = await api(`/api/noro-data/marketplace/datasets/${id}/complaint`, {
+      method: "POST",
+      body: JSON.stringify({
+        reason: "Buyer complaint: listing may lack redistribution rights (test)",
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError(String(json.message || json.code));
+      return;
+    }
+    setMessage("Complaint recorded for admin review (listing not auto-removed).");
+  }
+
   const role = String(profile?.role || form.role);
   const ds = detail?.dataset as Record<string, unknown> | undefined;
   const audit = (detail?.audit as Array<Record<string, unknown>>) || [];
@@ -463,6 +480,13 @@ function MarketplaceInner() {
                   >
                     Download (requires purchase)
                   </NdButton>
+                  <NdButton
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => void fileComplaint(String(l.id))}
+                  >
+                    File complaint
+                  </NdButton>
                 </div>
               </li>
             ))}
@@ -506,6 +530,7 @@ function MarketplaceInner() {
                       "reject",
                       "publish",
                       "suspend",
+                      "takedown",
                       "unpublish",
                     ] as const
                   ).map((a) => (

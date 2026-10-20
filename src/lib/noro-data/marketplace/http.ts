@@ -8,9 +8,11 @@ import {
   authorizeBuyerDatasetAccess,
   cancelImport,
   createDatasetDraft,
+  fileDatasetComplaint,
   importDatasetFile,
   publicListingView,
   submitRightsAttestation,
+  takedownDataset,
   uploadEvidence,
   upsertMarketplaceProfile,
   type MarketplaceDeps,
@@ -420,6 +422,32 @@ const ADMIN_ACTIONS: AdminReviewAction[] = [
   "unpublish",
 ];
 
+export async function handleMarketplaceComplaintPost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["buyer", "seller", "admin"], deps);
+  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  const body = (await request.json().catch(() => ({}))) as { reason?: string };
+  try {
+    const result = await fileDatasetComplaint(
+      gated.accountId,
+      datasetId,
+      String(body.reason || ""),
+      deps,
+    );
+    return json(201, { ok: true, requestId, ...result });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "not_found" ? 404 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
 export async function handleMarketplaceAdminReviewPost(request: NextRequest, datasetId: string) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const deps = resolveDeps(requestId);
@@ -430,7 +458,26 @@ export async function handleMarketplaceAdminReviewPost(request: NextRequest, dat
     action?: string;
     reason?: string;
   };
-  const action = body.action as AdminReviewAction | undefined;
+  const action = body.action as AdminReviewAction | "takedown" | undefined;
+  if (action === "takedown") {
+    try {
+      const result = await takedownDataset(
+        admin.accountId,
+        datasetId,
+        String(body.reason || ""),
+        deps,
+      );
+      return json(200, { ok: true, requestId, ...result });
+    } catch (e) {
+      const code = (e as { code?: string }).code || "error";
+      return json(code === "reason_required" ? 400 : 400, {
+        ok: false,
+        requestId,
+        code,
+        message: safeErrorMessage(e),
+      });
+    }
+  }
   if (!action || !ADMIN_ACTIONS.includes(action)) {
     return json(400, { ok: false, requestId, code: "invalid_action" });
   }

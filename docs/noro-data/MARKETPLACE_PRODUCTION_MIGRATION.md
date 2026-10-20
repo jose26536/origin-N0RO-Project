@@ -2,6 +2,17 @@
 
 **Status:** Document only. This PR does **not** apply marketplace DDL to production.
 
+## Boot safety before DDL is applied
+
+`scripts/noro-start.sh` runs `apply-noro-data-sql.js --check-only`. Marketplace models are in `schema.prisma` but tables may be absent until ops applies this migration.
+
+**Behavior:** `NoroDataMarketplace*` fields are **not** required at boot until either:
+
+- `NoroDataMarketplaceProfile` already exists in the database, or
+- `NORO_MARKETPLACE_SCHEMA_REQUIRED=1` is set
+
+This allows merging the feature without bricking production. After DDL is applied, set `NORO_MARKETPLACE_SCHEMA_REQUIRED=1` (recommended) or rely on table presence so checks stay fail-closed.
+
 ## Preconditions
 
 1. PR #66 reviewed and approved for merge when ready.

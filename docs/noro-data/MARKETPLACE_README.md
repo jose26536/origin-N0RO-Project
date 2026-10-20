@@ -95,7 +95,9 @@ Authorization is enforced server-side. Admin self-signup is blocked.
 - Seller: `GET/POST .../seller/datasets`, `GET .../datasets/{id}`, `POST .../import`, `POST .../import/{importId}/cancel`, `PUT .../rights`, `POST .../evidence`
 - Catalog: `GET .../catalog`
 - Buyer gates: `POST .../purchase` → `purchase_disabled`; `POST .../download` → `purchase_required`
+- Complaints: `POST .../datasets/{id}/complaint` `{ reason }` (append-only; does not auto-unpublish)
 - Admin: `GET .../admin/queue`, `POST .../admin/datasets/{id}/review` with `{ action, reason }`
+  (`takedown` aliases suspend with audited reason)
 
 ## Explicit non-goals / not production-ready
 

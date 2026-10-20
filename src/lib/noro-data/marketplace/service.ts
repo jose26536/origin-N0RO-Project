@@ -742,6 +742,49 @@ export async function attemptPurchase(
   return intent;
 }
 
+/**
+ * Buyer/authenticated complaint against a published listing.
+ * Append-only audit; does not auto-unpublish. Admin may suspend/unpublish afterward.
+ */
+export async function fileDatasetComplaint(
+  reporterAccountId: string,
+  datasetId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  const dataset = await repo.getDataset(datasetId);
+  if (!dataset || (dataset.status !== "PUBLISHED" && dataset.status !== "SUSPENDED")) {
+    throw Object.assign(new Error("not_found"), { code: "not_found" });
+  }
+  const auditedReason = requireAdminReason(reason); // same min length for complaints
+  const event = await repo.appendAudit({
+    datasetId,
+    actorAccountId: reporterAccountId,
+    action: "complaint_filed",
+    reason: auditedReason,
+    fromStatus: dataset.status,
+    toStatus: dataset.status,
+  });
+  // Surface for admin queue readers without changing publication automatically.
+  await repo.updateDataset(datasetId, {
+    statusReason: `Complaint filed: ${auditedReason.slice(0, 200)}`,
+  });
+  return { complaint: event, dataset: await repo.getDataset(datasetId) };
+}
+
+/**
+ * Admin takedown: suspend a published dataset with a documented reason (complaint-driven or proactive).
+ */
+export async function takedownDataset(
+  adminAccountId: string,
+  datasetId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  return adminReviewDataset(adminAccountId, datasetId, "suspend", reason, deps);
+}
+
 /** Buyer download/API access — always denied while purchases are disabled. */
 export async function authorizeBuyerDatasetAccess(
   buyerAccountId: string,

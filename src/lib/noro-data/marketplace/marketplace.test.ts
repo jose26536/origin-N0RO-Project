@@ -19,9 +19,11 @@ import {
   authorizeBuyerDatasetAccess,
   authorizePrivateDownload,
   createDatasetDraft,
+  fileDatasetComplaint,
   importDatasetFile,
   publicListingView,
   submitRightsAttestation,
+  takedownDataset,
   upsertMarketplaceProfile,
 } from "./service";
 import type { MarketplaceRepository } from "./types";
@@ -417,6 +419,77 @@ describe("marketplace vertical slice service", () => {
         adminReviewDataset("admin1", dataset.id, "accept_quality_warn", "cannot accept fail as warn", r),
       (err: Error & { code?: string }) => err.code === "quality_warn_required",
     );
+  });
+
+  it("records complaints and allows admin takedown without inventing purchase success", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Listed", description: "x", proposedPriceCents: 100 },
+      r,
+    );
+    await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "ok.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("company,city\nAcme,NYC\nBeta,LA\nGamma,SF\n"),
+      },
+      r,
+    );
+    await submitRightsAttestation(
+      "acc_seller",
+      dataset.id,
+      {
+        sourceName: "Internal",
+        ownershipAuthority: "Acme",
+        collectionMethod: "First-party",
+        licenceName: "Custom",
+        licenceUrl: null,
+        dateCollected: "2026-01-01",
+        updateFrequency: "Once",
+        intendedResaleRights: "API",
+        redistributionPermitted: true,
+        commercialUsePermitted: true,
+        attributionRequired: false,
+        derivativeWorksPermitted: true,
+        sublicensingPermitted: false,
+        containsPersonalData: false,
+        sellerAttestationAccepted: true,
+        notes: "",
+      },
+      r,
+    );
+    await adminReviewDataset("admin1", dataset.id, "approve", "legal cleared for complaint test", r);
+    // PASS quality path — publish
+    const pub = await adminReviewDataset("admin1", dataset.id, "publish", "publish for complaint test", r);
+    assert.equal(pub.dataset?.status, "PUBLISHED");
+
+    await assert.rejects(
+      () => fileDatasetComplaint("acc_buyer", dataset.id, "short", r),
+      (err: Error & { code?: string }) => err.code === "reason_required",
+    );
+
+    const complaint = await fileDatasetComplaint(
+      "acc_buyer",
+      dataset.id,
+      "Suspected missing redistribution rights for this listing",
+      r,
+    );
+    assert.equal(complaint.complaint.action, "complaint_filed");
+    assert.equal(complaint.dataset?.status, "PUBLISHED"); // not auto-removed
+
+    const down = await takedownDataset(
+      "admin1",
+      dataset.id,
+      "Takedown after verified complaint review",
+      r,
+    );
+    assert.equal(down.dataset?.status, "SUSPENDED");
+    const audit = await r.repo.listAudit(dataset.id);
+    assert.ok(audit.some((a) => a.action === "complaint_filed"));
+    assert.ok(audit.some((a) => a.action === "admin_suspend"));
   });
 
   it("enforces ownership on private download and has no audit mutation API", async () => {

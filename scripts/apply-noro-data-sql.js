@@ -59,6 +59,40 @@ function migrationsForStartup(files, args) {
   return args.includes("--check-only") ? [] : files;
 }
 
+/**
+ * Marketplace tables ship in schema.prisma before production DDL is applied.
+ * Do not fail Fly --check-only boot until the feature is rolled out:
+ * - require marketplace models if NoroDataMarketplaceProfile exists, or
+ * - NORO_MARKETPLACE_SCHEMA_REQUIRED=1 forces the check (post-migration).
+ */
+function shouldRequireMarketplaceSchema(presentColumns, env = process.env) {
+  if (env.NORO_MARKETPLACE_SCHEMA_REQUIRED === "1") return true;
+  return presentColumns.has("NoroDataMarketplaceProfile.id");
+}
+
+function modelsForSchemaCheck(presentColumns, env = process.env) {
+  const all = Prisma.dmmf.datamodel.models.filter((m) => /^Noro(Data|Owned)/.test(m.name));
+  const requireMarketplace = shouldRequireMarketplaceSchema(presentColumns, env);
+  return all.filter((m) => {
+    if (!/^NoroDataMarketplace/.test(m.name)) return true;
+    return requireMarketplace;
+  });
+}
+
+function assertRequiredSchema(presentColumns, env = process.env) {
+  const requireMarketplace = shouldRequireMarketplaceSchema(presentColumns, env);
+  if (!requireMarketplace) {
+    console.log("[noro-data-sql] marketplace schema optional (tables absent); skipping NoroDataMarketplace* checks");
+  }
+  for (const model of modelsForSchemaCheck(presentColumns, env)) {
+    for (const field of model.fields.filter((f) => f.kind !== "object")) {
+      if (!presentColumns.has(`${model.dbName || model.name}.${field.dbName || field.name}`)) {
+        throw new Error(`required_schema_missing:${model.name}.${field.name}`);
+      }
+    }
+  }
+}
+
 async function main() {
   const dir = path.join(__dirname, "..", "prisma/migrations");
   const files = migrationFiles(dir);
@@ -89,13 +123,7 @@ async function main() {
     }
     const columns = await prisma.$queryRawUnsafe("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'");
     const present = new Set(columns.map((c) => `${c.table_name}.${c.column_name}`));
-    for (const model of Prisma.dmmf.datamodel.models.filter((m) => /^Noro(Data|Owned)/.test(m.name))) {
-      for (const field of model.fields.filter((f) => f.kind !== "object")) {
-        if (!present.has(`${model.dbName || model.name}.${field.dbName || field.name}`)) {
-          throw new Error(`required_schema_missing:${model.name}.${field.name}`);
-        }
-      }
-    }
+    assertRequiredSchema(present);
     const tables = await prisma.$queryRawUnsafe(
       "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND (tablename LIKE 'NoroData%' OR tablename LIKE 'NoroOwned%') ORDER BY 1",
     );
@@ -108,7 +136,14 @@ async function main() {
   }
 }
 
-module.exports = { splitSql, migrationFiles, migrationsForStartup };
+module.exports = {
+  splitSql,
+  migrationFiles,
+  migrationsForStartup,
+  shouldRequireMarketplaceSchema,
+  modelsForSchemaCheck,
+  assertRequiredSchema,
+};
 if (require.main === module) main().catch((err) => {
   // Prisma messages may contain connection details. Emit a code, never the raw message.
   console.error("[noro-data-sql] fail", err.code || err.name);
