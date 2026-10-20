@@ -378,7 +378,8 @@ function MarketplaceInner() {
             <div className="space-y-4 rounded-xl border border-white/10 bg-[#12141C] p-6">
               <h2 className="text-xl font-semibold">Import & rights · {selectedId}</h2>
               <p className="text-sm text-[#A8AABC]">
-                Supported: CSV, JSON (XLSX → convert to CSV). Max 25MB. Private until published.
+                Supported formats: CSV and JSON only. XLSX is not supported in this release — convert
+                spreadsheets to CSV before upload. Max 25MB. Files stay private until published.
               </p>
               {ds?.statusReason ? (
                 <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">

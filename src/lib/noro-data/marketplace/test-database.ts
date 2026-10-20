@@ -34,14 +34,23 @@ export function createMarketplaceTestClient(): PrismaClient {
   });
 }
 
+/** Split SQL into statements, preserving DO $$ … END $$; blocks (same rules as apply-noro-data-sql.js). */
 function splitSql(sql: string): string[] {
   const statements: string[] = [];
   let buf = "";
+  let inDo = false;
   for (const line of sql.split("\n")) {
     const trimmed = line.trim();
-    if (trimmed === "" || trimmed.startsWith("--")) continue;
+    if (!inDo && (trimmed === "" || trimmed.startsWith("--"))) continue;
+    if (/^DO\s+\$\$/.test(trimmed)) inDo = true;
     buf += `${line}\n`;
-    if (trimmed.endsWith(";")) {
+    if (inDo && /END\s+\$\$;?\s*$/.test(trimmed)) {
+      statements.push(buf.trim());
+      buf = "";
+      inDo = false;
+      continue;
+    }
+    if (!inDo && trimmed.endsWith(";")) {
       statements.push(buf.trim());
       buf = "";
     }

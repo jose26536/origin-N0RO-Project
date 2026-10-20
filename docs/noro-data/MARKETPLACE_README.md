@@ -9,24 +9,38 @@ Authenticated seller / buyer / admin marketplace with CSV/JSON import, Trust Sca
 
 | Layer | Store |
 |---|---|
-| Profiles, datasets, imports metadata, scan reports, rights reports, evidence metadata, WARN acceptance, publication status, audits, purchase intents | **Prisma** `NoroDataMarketplace*` tables when `shouldUsePrismaMarketplace()` is true |
+| Profiles, datasets, imports metadata, scan reports, rights reports, evidence metadata, WARN acceptance, publication status, audits, purchase intents | **Prisma** `NoroDataMarketplace*` when durable mode is selected |
 | Raw upload / evidence **bytes** | Private disk under `$NORO_DATA_ROOT/marketplace/{accountId}/{datasetId}/` (never bulk-loaded into DB rows) |
-| Fallback | In-memory repository when `NORO_MARKETPLACE_STORE=memory` or no Prisma store (unit tests) |
+| Memory fallback | Unit tests / local only — **forbidden in production** unless `NORO_MARKETPLACE_ALLOW_MEMORY=1` |
 
-**Lost on restart (memory mode only):** all marketplace metadata Maps.
-**Survives restart (Prisma mode):** all metadata above. File blobs survive if `NORO_DATA_ROOT` is durable storage.
+### Production repository selection (actual)
+
+On Fly (`fly.toml`): `NODE_ENV=production`, `FLY_APP_NAME=n0ro`, `DATABASE_URL` set → `shouldUsePrismaMarketplace()` is **true** → Prisma repository.
+
+If `DATABASE_URL` is missing or `NORO_MARKETPLACE_STORE=memory` without break-glass, `getMarketplaceRepository()` **throws** (`marketplace_requires_durable_store` / `marketplace_memory_forbidden`) and HTTP returns **503**. There is no silent in-memory fallback in production.
+
+### Raw file storage
+
+| Environment | `NORO_DATA_ROOT` | Persistent? |
+|---|---|---|
+| Local default | `.noro-data` under cwd | Dev only |
+| Tests | temp dir | Ephemeral |
+| Production (Fly) | `/data` via volume `n0ro_data` (`fly.toml` mount) | **Yes** across restarts (single-machine volume) |
+
+Production refuses marketplace file writes if `NORO_DATA_ROOT` is unset (`marketplace_storage_unconfigured`). Multi-machine Fly scaling without shared volume remains a residual ops risk (volume attaches to one machine).
 
 Env:
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | App Prisma URL (required for durable mode in app runtime) |
-| `NORO_MARKETPLACE_STORE` | `memory` \| `prisma` (optional override) |
-| `NORO_DATA_ROOT` | Private file root (default `.noro-data`) |
-| `NORO_MARKETPLACE_TEST_DATABASE_URL` | Loopback Postgres URL for persistence tests (name must include `marketplace`) |
+| `DATABASE_URL` | Postgres URL (required in production) |
+| `NORO_MARKETPLACE_STORE` | `memory` \| `prisma` (optional; memory blocked in production) |
+| `NORO_MARKETPLACE_ALLOW_MEMORY` | `1` emergency only |
+| `NORO_DATA_ROOT` | Private file root (`/data` in production) |
+| `NORO_MARKETPLACE_TEST_DATABASE_URL` | Loopback Postgres for persistence tests |
 
 Migration: `prisma/migrations/20261019233000_noro_data_marketplace/` — additive `NoroData*` DDL for `apply-noro-data-sql.js`.
-**Do not apply to production** until an explicit ops decision. This PR does not deploy or run prod migrations.
+**Do not apply to production** until an explicit ops decision. See `MARKETPLACE_PRODUCTION_MIGRATION.md`.
 
 ## Local setup
 

@@ -17,12 +17,14 @@ import {
   adminReviewDataset,
   attemptPurchase,
   authorizeBuyerDatasetAccess,
+  authorizePrivateDownload,
   createDatasetDraft,
   importDatasetFile,
   publicListingView,
   submitRightsAttestation,
   upsertMarketplaceProfile,
 } from "./service";
+import type { MarketplaceRepository } from "./types";
 
 describe("marketplace decision engine", () => {
   it("keeps quality WARN blocked until explicit audited acceptance", () => {
@@ -415,6 +417,27 @@ describe("marketplace vertical slice service", () => {
         adminReviewDataset("admin1", dataset.id, "accept_quality_warn", "cannot accept fail as warn", r),
       (err: Error & { code?: string }) => err.code === "quality_warn_required",
     );
+  });
+
+  it("enforces ownership on private download and has no audit mutation API", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Owned", description: "x", proposedPriceCents: 100 },
+      r,
+    );
+    await assert.rejects(
+      () => authorizePrivateDownload("acc_other", dataset.id, "upload_x.csv", r),
+      (err: Error & { code?: string }) => err.code === "forbidden",
+    );
+    await assert.rejects(
+      () => authorizePrivateDownload("acc_seller", dataset.id, "../escape.csv", r),
+      (err: Error & { code?: string }) => err.code === "invalid_path",
+    );
+
+    const repo = r.repo as MarketplaceRepository;
+    assert.equal(typeof (repo as { updateAudit?: unknown }).updateAudit, "undefined");
+    assert.equal(typeof (repo as { deleteAudit?: unknown }).deleteAudit, "undefined");
   });
 
   it("keeps unresolved rights from publishing without legal approval", async () => {

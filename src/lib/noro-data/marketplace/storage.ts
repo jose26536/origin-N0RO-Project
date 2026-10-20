@@ -13,7 +13,24 @@ export const MARKETPLACE_MAX_EVIDENCE_BYTES = MAX_EVIDENCE_BYTES;
 export const MARKETPLACE_MAX_ROWS = 250_000;
 export const MARKETPLACE_MAX_COLUMNS = 200;
 
+/**
+ * Fail closed in production if NORO_DATA_ROOT is unset.
+ * Without it, files would land under cwd `.noro-data`, which is ephemeral on Fly.
+ * Does not log or return the path value to callers' error channels beyond a code.
+ */
+export function assertMarketplaceStorageConfigured(env: NodeJS.ProcessEnv = process.env): void {
+  const prod = env.NODE_ENV === "production" || Boolean(env.FLY_APP_NAME?.trim());
+  if (prod && !env.NORO_DATA_ROOT?.trim()) {
+    throw Object.assign(new Error("marketplace_storage_unconfigured"), {
+      code: "marketplace_storage_unconfigured",
+      message:
+        "NORO_DATA_ROOT must be set for marketplace file storage in production (expected durable volume, e.g. /data).",
+    });
+  }
+}
+
 export function marketplaceRoot(): string {
+  assertMarketplaceStorageConfigured();
   const root = (process.env.NORO_DATA_ROOT?.trim() || path.join(process.cwd(), ".noro-data")).replace(/\/$/, "");
   return path.join(root, "marketplace");
 }

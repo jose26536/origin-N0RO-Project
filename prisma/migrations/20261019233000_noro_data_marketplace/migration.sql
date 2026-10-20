@@ -112,3 +112,40 @@ CREATE TABLE IF NOT EXISTS "NoroDataMarketplacePurchaseIntent" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS "NoroDataMarketplacePurchaseIntent_buyer_idx" ON "NoroDataMarketplacePurchaseIntent"("buyerAccountId");
+CREATE INDEX IF NOT EXISTS "NoroDataMarketplacePurchaseIntent_datasetId_idx" ON "NoroDataMarketplacePurchaseIntent"("datasetId");
+CREATE INDEX IF NOT EXISTS "NoroDataMarketplaceDataset_legalStatus_idx" ON "NoroDataMarketplaceDataset"("legalStatus");
+CREATE INDEX IF NOT EXISTS "NoroDataMarketplaceDataset_qualityStatus_idx" ON "NoroDataMarketplaceDataset"("qualityStatus");
+CREATE INDEX IF NOT EXISTS "NoroDataMarketplaceAudit_actorAccountId_idx" ON "NoroDataMarketplaceAudit"("actorAccountId");
+
+-- Referential integrity (idempotent). Additive only — no destructive DDL.
+DO $$ BEGIN
+  ALTER TABLE "NoroDataMarketplaceDataset"
+    ADD CONSTRAINT "NoroDataMarketplaceDataset_ownerAccountId_fkey"
+    FOREIGN KEY ("ownerAccountId") REFERENCES "NoroDataMarketplaceProfile"("accountId")
+    ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "NoroDataMarketplaceImport"
+    ADD CONSTRAINT "NoroDataMarketplaceImport_datasetId_fkey"
+    FOREIGN KEY ("datasetId") REFERENCES "NoroDataMarketplaceDataset"("id")
+    ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "NoroDataMarketplaceEvidence"
+    ADD CONSTRAINT "NoroDataMarketplaceEvidence_datasetId_fkey"
+    FOREIGN KEY ("datasetId") REFERENCES "NoroDataMarketplaceDataset"("id")
+    ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "NoroDataMarketplaceAudit"
+    ADD CONSTRAINT "NoroDataMarketplaceAudit_datasetId_fkey"
+    FOREIGN KEY ("datasetId") REFERENCES "NoroDataMarketplaceDataset"("id")
+    ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
