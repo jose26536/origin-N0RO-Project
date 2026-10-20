@@ -6,6 +6,8 @@ export * from "./csv-import";
 export * from "./quality-scanner";
 export * from "./rights-scanner";
 export * from "./memory-repository";
+export * from "./prisma-repository";
+export * from "./repository";
 export * from "./service";
 export * from "./authz";
 export * from "./http";

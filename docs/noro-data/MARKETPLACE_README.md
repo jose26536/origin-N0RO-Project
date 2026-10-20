@@ -2,22 +2,45 @@
 
 Authenticated seller / buyer / admin marketplace with CSV/JSON import, Trust Scanner (quality + rights), review gates, and **purchase disabled**.
 
-**UI:** `/data/marketplace`  
-**API base:** `/api/noro-data/marketplace`  
-**Runtime store:** in-memory repository (tests + local); Prisma models/migration are prepared but **not applied to production** in this PR.
+**UI:** `/data/marketplace`
+**API base:** `/api/noro-data/marketplace`
+
+## Persistence
+
+| Layer | Store |
+|---|---|
+| Profiles, datasets, imports metadata, scan reports, rights reports, evidence metadata, WARN acceptance, publication status, audits, purchase intents | **Prisma** `NoroDataMarketplace*` tables when `shouldUsePrismaMarketplace()` is true |
+| Raw upload / evidence **bytes** | Private disk under `$NORO_DATA_ROOT/marketplace/{accountId}/{datasetId}/` (never bulk-loaded into DB rows) |
+| Fallback | In-memory repository when `NORO_MARKETPLACE_STORE=memory` or no Prisma store (unit tests) |
+
+**Lost on restart (memory mode only):** all marketplace metadata Maps.
+**Survives restart (Prisma mode):** all metadata above. File blobs survive if `NORO_DATA_ROOT` is durable storage.
+
+Env:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | App Prisma URL (required for durable mode in app runtime) |
+| `NORO_MARKETPLACE_STORE` | `memory` \| `prisma` (optional override) |
+| `NORO_DATA_ROOT` | Private file root (default `.noro-data`) |
+| `NORO_MARKETPLACE_TEST_DATABASE_URL` | Loopback Postgres URL for persistence tests (name must include `marketplace`) |
+
+Migration: `prisma/migrations/20261019233000_noro_data_marketplace/` — additive `NoroData*` DDL for `apply-noro-data-sql.js`.
+**Do not apply to production** until an explicit ops decision. This PR does not deploy or run prod migrations.
 
 ## Local setup
 
 ```bash
 npm install
+npx prisma generate
+
+# Unit / gate tests (memory)
 npx tsx --test src/lib/noro-data/marketplace/marketplace.test.ts
+
+# Persistence E2E (isolated loopback DB only)
+export NORO_MARKETPLACE_TEST_DATABASE_URL='postgresql://USER:PASS@127.0.0.1:5432/noro_marketplace_test'
+npx tsx --test src/lib/noro-data/marketplace/persistence.test.ts
 ```
-
-Optional UI: start the Next app, sign in via existing N0RO Data session (`noro_data_sid`), open `/data/marketplace`.
-
-| Variable | Purpose |
-|---|---|
-| `NORO_DATA_ROOT` | Private upload root (default `.noro-data/`); marketplace files under `marketplace/{accountId}/{datasetId}/` |
 
 No Stripe keys, paid scanners, or cloud AI are required.
 
@@ -29,79 +52,41 @@ No Stripe keys, paid scanners, or cloud AI are required.
 | `buyer` | Browse `PUBLISHED` catalog; purchase/download always gated (`purchase_disabled` / `purchase_required`) |
 | `admin` | Review queue; approve rights; **accept_quality_warn**; publish/suspend/unpublish; audit trail |
 
-Authorization is enforced server-side (ownership + admin checks). Hiding UI is never sufficient. Admin self-signup is blocked.
+Authorization is enforced server-side. Admin self-signup is blocked.
 
-## Dataset lifecycle
+## Dataset lifecycle / gates
 
 `UPLOADED` → `SCANNING` → `REVIEW_REQUIRED` | `BLOCKED` → `APPROVED` → `PUBLISHED` | `SUSPENDED`
 
-- **qualityStatus** and **legalStatus** are separate fields.
-- Uncertain rights → `REVIEW_REQUIRED` (never auto-approved by scanners).
-- High-risk / prohibited → `BLOCKED`.
-- Quality **WARN** requires an explicit audited `accept_quality_warn` decision (reason ≥ 8 chars). Legal `approve` does **not** accept a WARN.
-- Publish requires dataset `APPROVED`, legal `APPROVED`, and quality `PASS` **or** (`WARN` + `qualityWarnAccepted`).
-- Quality `FAIL` never publishes.
-- Quality score alone never approves rights.
-- Re-import clears any prior WARN acceptance.
+- **qualityStatus** and **legalStatus** stay separate.
+- Quality **FAIL** never publishes.
+- Quality **WARN** requires explicit audited `accept_quality_warn` (reason ≥ 8 chars). Legal `approve` does **not** accept WARN and does **not** invent confirmed redistribution rights by itself (human decision is recorded as APPROVED legal status only after reviewer action).
+- Unresolved rights remain unpublished.
+- Re-import clears WARN acceptance and re-scans.
+- Every admin action requires a reason and appends an audit row.
 
 ## Import
 
-- Formats: **CSV** and **JSON**. **XLSX** rejected with `xlsx_convert_required`.
-- Limits: size (25MB), MIME/extension, file signature, row/column caps, formula neutralization.
-- Streaming parse for CSV; private storage; rows never exposed publicly before `PUBLISHED`.
-- Failed imports mark the import `FAILED`, delete the upload blob, and set a safe `statusReason`.
-- Cancel: `POST .../import/{importId}/cancel` for non-succeeded imports.
+- **CSV** and **JSON**: supported (streaming CSV, size/row/column limits, signature checks, formula neutralization, tenant-isolated private storage, cancel/cleanup).
+- **XLSX**: **not supported** in this stack — no `xlsx`/`exceljs`/`sheetjs` dependency is installed. Uploads return `xlsx_convert_required` (convert to CSV). Do not claim XLSX parsing works.
 
 ## Trust Scanner
 
-**Quality:** schema/column profiling, missing/duplicates/malformed, email/phone/domain *syntax* checks (not deliverability), freshness, sensitive-field flags, deterministic score + redacted samples.
+**Quality:** deterministic score, redacted samples, syntactic email/phone/domain checks (not deliverability).
+**Rights:** seller claims vs automated hints vs unresolved questions; human approval required.
 
-**Rights:** seller attestation, evidence uploads, automated hints vs claims vs unresolved questions. Does **not** claim AI can verify ownership. Admin `approve` records human rights approval only.
+## API (summary)
 
-## API
+- Profile: `GET/PUT /api/noro-data/marketplace/profile`
+- Seller: `GET/POST .../seller/datasets`, `GET .../datasets/{id}`, `POST .../import`, `POST .../import/{importId}/cancel`, `PUT .../rights`, `POST .../evidence`
+- Catalog: `GET .../catalog`
+- Buyer gates: `POST .../purchase` → `purchase_disabled`; `POST .../download` → `purchase_required`
+- Admin: `GET .../admin/queue`, `POST .../admin/datasets/{id}/review` with `{ action, reason }`
 
-### Profile
-- `GET/PUT /api/noro-data/marketplace/profile`
-
-### Seller
-- `GET/POST /api/noro-data/marketplace/seller/datasets`
-- `GET /api/noro-data/marketplace/datasets/{id}`
-- `POST /api/noro-data/marketplace/datasets/{id}/import`
-- `POST /api/noro-data/marketplace/datasets/{id}/import/{importId}/cancel`
-- `PUT /api/noro-data/marketplace/datasets/{id}/rights`
-- `POST /api/noro-data/marketplace/datasets/{id}/evidence`
-
-### Buyer / catalog
-- `GET /api/noro-data/marketplace/catalog` — `PUBLISHED` only (redacted preview)
-- `POST /api/noro-data/marketplace/datasets/{id}/purchase` — always `403 purchase_disabled`
-- `POST /api/noro-data/marketplace/datasets/{id}/download` — always `403 purchase_required` while payments disabled
-
-### Admin
-- `GET /api/noro-data/marketplace/admin/queue`
-- `POST /api/noro-data/marketplace/admin/datasets/{id}/review`
-  Body: `{ action, reason }` where `action` is
-  `approve` | `accept_quality_warn` | `reject` | `request_evidence` | `publish` | `suspend` | `unpublish`.
-  `reason` is required (≥ 8 characters) and written to the append-only audit trail.
-
-## Schema
-
-Migration: `prisma/migrations/20261019233000_noro_data_marketplace/`  
-Includes `qualityWarnAccepted*` and `statusReason` on datasets.
-
-**Do not apply to production** until an explicit ops decision.
-
-## Tests
-
-```bash
-npx tsx --test src/lib/noro-data/marketplace/marketplace.test.ts
-```
-
-Coverage: decision gates (WARN/FAIL/unresolved rights), explicit WARN override, file validation, scanners, ownership, import, publish gate, purchase/download disabled, audit actions.
-
-## Explicit non-goals (this PR)
+## Explicit non-goals / not production-ready
 
 - Production deploy / prod migrations / infrastructure changes
-- Live Stripe / real checkout
-- Paid third-party scanners or cloud AI
-- Durable Prisma repository as default runtime (memory is default)
-- Full native XLSX parsing
+- Live Stripe / completed purchases
+- Paid scanners / cloud AI
+- Native XLSX parsing
+- Assuming durable mode works in production before marketplace DDL is applied there

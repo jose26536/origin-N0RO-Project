@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveRequestId } from "../http";
 import { requireMarketplaceAccount, requireMarketplaceAdmin, requireMarketplaceProfile } from "./authz";
-import { getMemoryMarketplaceRepository } from "./memory-repository";
+import { getMarketplaceRepository } from "./repository";
 import {
   adminReviewDataset,
   attemptPurchase,
@@ -23,7 +23,7 @@ function json(status: number, body: Record<string, unknown>) {
 }
 
 function depsFrom(): MarketplaceDeps {
-  return { repo: getMemoryMarketplaceRepository() };
+  return { repo: getMarketplaceRepository() };
 }
 
 function safeErrorMessage(e: unknown): string {
@@ -35,7 +35,7 @@ export async function handleMarketplaceProfileGet(request: NextRequest) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const account = await requireMarketplaceAccount();
   if (!account) return json(401, { ok: false, requestId, code: "unauthorized" });
-  const profile = await getMemoryMarketplaceRepository().getProfileByAccount(account.id);
+  const profile = await getMarketplaceRepository().getProfileByAccount(account.id);
   return json(200, { ok: true, requestId, profile });
 }
 
@@ -82,7 +82,7 @@ export async function handleMarketplaceSellerDatasetsGet(request: NextRequest) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const gated = await requireMarketplaceProfile(["seller", "admin"], depsFrom());
   if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
-  const datasets = await getMemoryMarketplaceRepository().listDatasetsByOwner(gated.accountId);
+  const datasets = await getMarketplaceRepository().listDatasetsByOwner(gated.accountId);
   return json(200, { ok: true, requestId, datasets });
 }
 
@@ -211,7 +211,7 @@ export async function handleMarketplaceEvidencePost(request: NextRequest, datase
 export async function handleMarketplaceDatasetGet(request: NextRequest, datasetId: string) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const account = await requireMarketplaceAccount();
-  const repo = getMemoryMarketplaceRepository();
+  const repo = getMarketplaceRepository();
   const dataset = await repo.getDataset(datasetId);
   if (!dataset) return json(404, { ok: false, requestId, code: "not_found" });
 
@@ -267,7 +267,7 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
 
 export async function handleMarketplaceCatalogGet(request: NextRequest) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
-  const repo = getMemoryMarketplaceRepository();
+  const repo = getMarketplaceRepository();
   const published = await repo.listPublishedDatasets();
   const listings = [];
   for (const d of published) {
@@ -327,8 +327,9 @@ export async function handleMarketplaceAdminQueueGet(request: NextRequest) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const admin = await requireMarketplaceAdmin(depsFrom());
   if (!admin) return json(403, { ok: false, requestId, code: "forbidden" });
-  const queue = await getMemoryMarketplaceRepository().listReviewQueue();
-  const profiles = await getMemoryMarketplaceRepository().listProfiles();
+  const repo = getMarketplaceRepository();
+  const queue = await repo.listReviewQueue();
+  const profiles = await repo.listProfiles();
   return json(200, { ok: true, requestId, queue, profiles });
 }
 

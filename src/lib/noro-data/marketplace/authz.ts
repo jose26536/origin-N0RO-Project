@@ -1,7 +1,7 @@
 import { requireInternalOperator } from "@/lib/auth/guards";
 import { requireAccount } from "@/lib/noro-data/console-session";
 import type { MarketplaceDeps } from "./service";
-import { getMemoryMarketplaceRepository } from "./memory-repository";
+import { getMarketplaceRepository } from "./repository";
 import type { MarketplaceProfile, MarketplaceRole } from "./types";
 
 export async function requireMarketplaceAccount() {
@@ -16,7 +16,7 @@ export async function requireMarketplaceProfile(
 ): Promise<{ accountId: string; profile: MarketplaceProfile } | null> {
   const account = await requireMarketplaceAccount();
   if (!account) return null;
-  const repo = deps?.repo ?? getMemoryMarketplaceRepository();
+  const repo = deps?.repo ?? getMarketplaceRepository();
   const profile = await repo.getProfileByAccount(account.id);
   if (!profile) return null;
   if (roles && !roles.includes(profile.role)) return null;

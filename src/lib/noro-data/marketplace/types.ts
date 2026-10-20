@@ -156,7 +156,8 @@ export type RightsReport = {
 
 export type MarketplaceAuditEvent = {
   id: string;
-  datasetId: string;
+  /** Null for profile-level / non-dataset audit rows. */
+  datasetId: string | null;
   actorAccountId: string;
   action: string;
   reason: string;

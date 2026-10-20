@@ -29,6 +29,7 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
   const audits = new Map<string, MarketplaceAuditEvent[]>();
   const evidence = new Map<string, MarketplaceEvidence[]>();
   const purchases = new Map<string, PurchaseIntent>();
+  const auditKey = (datasetId: string | null) => datasetId ?? "__profile__";
 
   return {
     async upsertProfile(input) {
@@ -126,7 +127,7 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
     async appendAudit(event) {
       const row: MarketplaceAuditEvent = {
         id: event.id || id("maud"),
-        datasetId: event.datasetId,
+        datasetId: event.datasetId ?? null,
         actorAccountId: event.actorAccountId,
         action: event.action,
         reason: event.reason,
@@ -134,13 +135,14 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
         toStatus: event.toStatus,
         createdAt: now(),
       };
-      const list = audits.get(row.datasetId) ?? [];
+      const key = auditKey(row.datasetId);
+      const list = audits.get(key) ?? [];
       list.push(row);
-      audits.set(row.datasetId, list);
+      audits.set(key, list);
       return row;
     },
     async listAudit(datasetId) {
-      return [...(audits.get(datasetId) ?? [])];
+      return [...(audits.get(auditKey(datasetId)) ?? [])];
     },
     async addEvidence(row) {
       const full: MarketplaceEvidence = {

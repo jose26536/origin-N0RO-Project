@@ -14,7 +14,7 @@ import {
   signatureLooksValid,
   validateUploadMeta,
 } from "./file-validation";
-import { getMemoryMarketplaceRepository } from "./memory-repository";
+import { getMarketplaceRepository } from "./repository";
 import { runQualityScan } from "./quality-scanner";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
 import {
@@ -49,7 +49,7 @@ export type MarketplaceDeps = {
 };
 
 function repoOf(deps?: MarketplaceDeps): MarketplaceRepository {
-  return deps?.repo ?? getMemoryMarketplaceRepository();
+  return deps?.repo ?? getMarketplaceRepository();
 }
 
 function statusReasonFor(
@@ -699,7 +699,7 @@ export async function setSellerVerification(
   if (!profile) throw Object.assign(new Error("not_found"), { code: "not_found" });
   const updated = await repo.upsertProfile({ ...profile, verificationStatus: status });
   await repo.appendAudit({
-    datasetId: "profile",
+    datasetId: null,
     actorAccountId: adminAccountId,
     action: "seller_verification",
     reason: `${sellerAccountId}:${status}:${auditedReason}`,

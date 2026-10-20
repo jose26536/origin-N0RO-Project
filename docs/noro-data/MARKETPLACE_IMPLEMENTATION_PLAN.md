@@ -5,8 +5,9 @@
 | Existing | Use for |
 |---|---|
 | `NoroDataAccount` + `noro_data_sid` session (`account-auth` / `console-session`) | Identity |
-| `getStore()` / API keys | Buyer API access later |
-| `NORO_DATA_ROOT` / `.noro-data/` | Private upload blobs (no new S3) |
+| `getStore()` / `shouldUsePrismaStore()` | Persistence mode conventions |
+| Prisma `NoroDataMarketplace*` models | Durable metadata repository |
+| `NORO_DATA_ROOT` / `.noro-data/` | Private upload blobs (no new S3; not in DB rows) |
 | Company Data `livePayments: false` pattern | Purchase stays disabled |
 | `apply-noro-data-sql.js` | Migrations must `CREATE "NoroData…"` tables |
 | `ProductWorkspace` / `AuthGate` | Dashboard shell |
