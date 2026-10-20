@@ -6,8 +6,8 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
 import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
+import { AiNativeAskBar } from "@/components/noro-data/AiNativeAskBar";
 import { NORO_TRIAL } from "@/lib/noro-data/commercial-catalog";
-import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
 import { HERO } from "@/lib/marketing/pipeline-data";
 import HeroPlatform from "./hero-platform";
 import HeroOrbit from "./hero-orbit";
@@ -22,23 +22,6 @@ export default function HeroSection() {
   });
   const y = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 24]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.04]);
-
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: reduce ? { duration: 0.2 } : { staggerChildren: 0.09, delayChildren: 0.05 },
-    },
-  };
-
-  const item = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 18 },
-    show: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: reduce ? 0.2 : 0.5, ease: [0.4, 0, 0.2, 1] as const },
-    },
-  };
 
   return (
     <section
@@ -66,51 +49,56 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-10 px-6 py-20 sm:gap-12 sm:px-10 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6 lg:px-16 lg:py-[100px]">
-        <motion.div className="relative z-20 max-w-[600px]" variants={container} initial="hidden" animate="show">
-          <motion.div variants={item} className="flex flex-wrap items-center gap-3">
+      <div className="relative mx-auto flex w-full max-w-[1240px] flex-col items-center px-6 py-20 sm:px-10 sm:py-24 lg:px-16 lg:py-[88px]">
+        <motion.div
+          className="relative z-20 mx-auto w-full max-w-[720px] text-center"
+          initial={reduce ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0 : 0.45, ease: [0.4, 0, 0.2, 1] }}
+        >
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <span className="text-[15px] font-semibold tracking-[0.12em] text-[#F8F9FB]">
               {HERO.eyebrow}
             </span>
             <AiNativeBadge />
-          </motion.div>
-          <motion.h1 variants={item} className="noro-type-h0 mt-5">
+          </div>
+          <h1 className="noro-type-h0 mt-5">
             {HERO.headlineBefore}
             <span className="mt-1 block bg-[linear-gradient(90deg,#F8F9FB_0%,#A855F7_40%,#2E7FFF_70%,#00D9FF_100%)] bg-clip-text text-transparent">
               {HERO.headlineAccent}
             </span>
-          </motion.h1>
-          <motion.p variants={item} className="noro-type-body-l mt-6 max-w-[34rem]">
-            {HERO.subtext}
-          </motion.p>
-          <motion.p variants={item} className="noro-type-body-s mt-3 max-w-[32rem]">
-            Registry facts and stored graph evidence first — AI analysis cites that evidence when you ask for it.
-          </motion.p>
-          <motion.p variants={item} className="mt-3 text-[12px] text-[#6E7281]">
-            Trials from ${LAUNCH_OFFERS.verify.monthlyUsd}/mo Verify · ${LAUNCH_OFFERS.api.monthlyUsd}/mo API · $
-            {LAUNCH_OFFERS.intelligence.monthlyUsd}/mo Intelligence · ${LAUNCH_OFFERS.leads.monthlyUsd}/mo Leads — card
-            required, $0 today for 2 days.
-          </motion.p>
-          <motion.div variants={item} className="mt-10 flex flex-wrap items-center gap-4">
-            <Link href={HERO.primaryHref} className="noro-btn noro-btn-primary min-w-[180px]">
+          </h1>
+          <p className="noro-type-body-l mx-auto mt-5 max-w-[34rem]">
+            Ask once — AI Native reads the objective, finds matching companies in the stored graph, and keeps every claim on evidence.
+          </p>
+          <motion.div
+            className="mt-8"
+            initial={reduce ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }}
+          >
+            <AiNativeAskBar />
+          </motion.div>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+            <Link href={HERO.primaryHref} className="noro-btn noro-btn-secondary min-w-[160px]">
               {HERO.primaryCta}
             </Link>
-            <Link href={HERO.secondaryHref} className="noro-btn noro-btn-secondary min-w-[160px]">
+            <Link href={HERO.secondaryHref} className="text-[13px] font-medium text-[#A8AABC] transition-colors hover:text-[#F8F9FB]">
               {HERO.secondaryCta}
             </Link>
-          </motion.div>
-          <motion.p variants={item} className="mt-5 text-[13px] text-[#6E7281]">
+          </div>
+          <p className="mt-5 text-[12px] text-[#6E7281]">
             {NORO_TRIAL.disclosure}
-          </motion.p>
+          </p>
         </motion.div>
 
         <motion.div
           ref={stage}
-          className="relative z-10 mx-auto mt-2 h-[240px] w-[240px] overflow-visible sm:mt-0 sm:h-[340px] sm:w-[340px] lg:h-[460px] lg:w-[460px]"
+          className="relative z-10 mx-auto mt-10 h-[200px] w-[200px] overflow-visible sm:mt-12 sm:h-[280px] sm:w-[280px] lg:h-[340px] lg:w-[340px]"
           style={{ y, scale }}
-          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+          initial={reduce ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: reduce ? 0.2 : 0.55, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: reduce ? 0 : 0.55, delay: reduce ? 0 : 0.1, ease: [0.4, 0, 0.2, 1] }}
         >
           <HeroPlatform />
           <div className="hidden sm:block">
