@@ -18,7 +18,14 @@ import {
   type MarketplaceDeps,
 } from "./service";
 import type { AdminReviewAction } from "./decision";
+import {
+  MARKETPLACE_MAX_EVIDENCE_BYTES,
+  MARKETPLACE_MAX_UPLOAD_BYTES,
+} from "./storage";
 import type { RightsAttestation } from "./types";
+import { assertFileWithinLimit, publicEvidenceView, publicImportView } from "./public-views";
+
+export { assertFileWithinLimit, publicEvidenceView, publicImportView } from "./public-views";
 
 function json(status: number, body: Record<string, unknown>) {
   return NextResponse.json(body, { status });
@@ -125,7 +132,7 @@ export async function handleMarketplaceSellerDatasetsGet(request: NextRequest) {
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const datasets = await deps.repo!.listDatasetsByOwner(gated.accountId);
   return json(200, { ok: true, requestId, datasets });
 }
@@ -135,7 +142,7 @@ export async function handleMarketplaceDatasetCreate(request: NextRequest) {
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   try {
     const dataset = await createDatasetDraft(
@@ -165,20 +172,29 @@ export async function handleMarketplaceImportPost(request: NextRequest, datasetI
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const form = await request.formData().catch(() => null);
   if (!form) return json(400, { ok: false, requestId, code: "invalid_form" });
   const file = form.get("file");
   if (!(file instanceof File)) return json(400, { ok: false, requestId, code: "file_required" });
-  const buffer = Buffer.from(await file.arrayBuffer());
   try {
+    assertFileWithinLimit(file, MARKETPLACE_MAX_UPLOAD_BYTES);
+    const buffer = Buffer.from(await file.arrayBuffer());
     const result = await importDatasetFile(
       gated.accountId,
       datasetId,
       { filename: file.name, mimeType: file.type || "application/octet-stream", buffer },
       deps,
     );
-    return json(200, { ok: true, requestId, ...result });
+    return json(200, {
+      ok: true,
+      requestId,
+      import: result.import ? publicImportView(result.import) : null,
+      dataset: result.dataset,
+      quality: result.quality,
+      rights: result.rights,
+      gate: result.gate,
+    });
   } catch (e) {
     if (isConfigError(e)) {
       return json(503, {
@@ -203,10 +219,10 @@ export async function handleMarketplaceImportCancel(
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   try {
     const imp = await cancelImport(gated.accountId, datasetId, importId, deps);
-    return json(200, { ok: true, requestId, import: imp });
+    return json(200, { ok: true, requestId, import: imp ? publicImportView(imp) : null });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
     const status = code === "forbidden" ? 403 : code === "not_found" ? 404 : code === "conflict" ? 409 : 400;
@@ -219,7 +235,7 @@ export async function handleMarketplaceRightsPost(request: NextRequest, datasetI
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const body = (await request.json().catch(() => ({}))) as RightsAttestation;
   try {
     const result = await submitRightsAttestation(gated.accountId, datasetId, body, deps);
@@ -240,13 +256,14 @@ export async function handleMarketplaceEvidencePost(request: NextRequest, datase
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const form = await request.formData().catch(() => null);
   if (!form) return json(400, { ok: false, requestId, code: "invalid_form" });
   const file = form.get("file");
   if (!(file instanceof File)) return json(400, { ok: false, requestId, code: "file_required" });
-  const buffer = Buffer.from(await file.arrayBuffer());
   try {
+    assertFileWithinLimit(file, MARKETPLACE_MAX_EVIDENCE_BYTES);
+    const buffer = Buffer.from(await file.arrayBuffer());
     const evidence = await uploadEvidence(
       gated.accountId,
       datasetId,
@@ -258,7 +275,7 @@ export async function handleMarketplaceEvidencePost(request: NextRequest, datase
       },
       deps,
     );
-    return json(201, { ok: true, requestId, evidence });
+    return json(201, { ok: true, requestId, evidence: publicEvidenceView(evidence) });
   } catch (e) {
     if (isConfigError(e)) {
       return json(503, {
@@ -315,25 +332,8 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
     quality,
     rights,
     audit,
-    imports: imports.map((i) => ({
-      id: i.id,
-      status: i.status,
-      originalFilename: i.originalFilename,
-      byteSize: i.byteSize,
-      estimatedRows: i.estimatedRows,
-      processedRows: i.processedRows,
-      errorMessage: i.errorMessage,
-      createdAt: i.createdAt,
-      // no storageKey — private paths are never returned to clients
-    })),
-    evidence: evidence.map((e) => ({
-      id: e.id,
-      label: e.label,
-      originalFilename: e.originalFilename,
-      byteSize: e.byteSize,
-      createdAt: e.createdAt,
-      // no storageKey
-    })),
+    imports: imports.map(publicImportView),
+    evidence: evidence.map(publicEvidenceView),
   });
 }
 
@@ -362,7 +362,7 @@ export async function handleMarketplacePurchasePost(request: NextRequest, datase
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["buyer", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const body = (await request.json().catch(() => ({}))) as { termsAccepted?: boolean };
   try {
     const intent = await attemptPurchase(gated.accountId, datasetId, Boolean(body.termsAccepted), deps);
@@ -390,7 +390,7 @@ export async function handleMarketplaceDownloadPost(request: NextRequest, datase
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["buyer", "admin", "seller"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   try {
     await authorizeBuyerDatasetAccess(gated.accountId, datasetId, deps);
     return json(500, { ok: false, requestId, code: "unreachable" });
@@ -427,7 +427,7 @@ export async function handleMarketplaceComplaintPost(request: NextRequest, datas
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["buyer", "seller", "admin"], deps);
-  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
   const body = (await request.json().catch(() => ({}))) as { reason?: string };
   try {
     const result = await fileDatasetComplaint(

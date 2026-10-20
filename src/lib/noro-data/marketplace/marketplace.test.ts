@@ -14,6 +14,11 @@ import { runQualityScan } from "./quality-scanner";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
 import { resetMemoryMarketplaceRepository, getMemoryMarketplaceRepository } from "./memory-repository";
 import {
+  assertFileWithinLimit,
+  publicImportView,
+} from "./public-views";
+import { MARKETPLACE_MAX_UPLOAD_BYTES } from "./storage";
+import {
   adminReviewDataset,
   attemptPurchase,
   authorizeBuyerDatasetAccess,
@@ -21,6 +26,7 @@ import {
   createDatasetDraft,
   fileDatasetComplaint,
   importDatasetFile,
+  openPrivateUploadStreamForOwner,
   publicListingView,
   submitRightsAttestation,
   takedownDataset,
@@ -507,10 +513,57 @@ describe("marketplace vertical slice service", () => {
       () => authorizePrivateDownload("acc_seller", dataset.id, "../escape.csv", r),
       (err: Error & { code?: string }) => err.code === "invalid_path",
     );
+    await assert.rejects(
+      () => openPrivateUploadStreamForOwner("acc_other", dataset.id, "upload_x.csv", r),
+      (err: Error & { code?: string }) => err.code === "forbidden",
+    );
 
     const repo = r.repo as MarketplaceRepository;
     assert.equal(typeof (repo as { updateAudit?: unknown }).updateAudit, "undefined");
     assert.equal(typeof (repo as { deleteAudit?: unknown }).deleteAudit, "undefined");
+  });
+
+  it("rejects XLSX as unsupported and never returns storageKey via public views", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Formats", description: "x", proposedPriceCents: 100 },
+      r,
+    );
+    await assert.rejects(
+      () =>
+        importDatasetFile(
+          "acc_seller",
+          dataset.id,
+          {
+            filename: "sheet.xlsx",
+            mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]),
+          },
+          r,
+        ),
+      (err: Error & { code?: string }) => err.code === "unsupported_format",
+    );
+
+    const imported = await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      { filename: "ok.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2\n") },
+      r,
+    );
+    assert.ok(imported.import?.storageKey);
+    const pub = publicImportView(imported.import!);
+    assert.equal("storageKey" in pub, false);
+    assert.equal(pub.id, imported.import!.id);
+
+    assert.throws(
+      () =>
+        assertFileWithinLimit(
+          { size: MARKETPLACE_MAX_UPLOAD_BYTES + 1 } as File,
+          MARKETPLACE_MAX_UPLOAD_BYTES,
+        ),
+      (err: Error & { code?: string }) => err.code === "file_too_large",
+    );
   });
 
   it("keeps unresolved rights from publishing without legal approval", async () => {

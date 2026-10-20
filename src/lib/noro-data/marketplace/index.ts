@@ -10,4 +10,5 @@ export * from "./prisma-repository";
 export * from "./repository";
 export * from "./service";
 export * from "./authz";
+export * from "./public-views";
 export * from "./http";

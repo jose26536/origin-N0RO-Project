@@ -82,7 +82,7 @@ Authorization is enforced server-side. Admin self-signup is blocked.
 ## Import
 
 - **CSV** and **JSON**: supported (streaming CSV, size/row/column limits, signature checks, formula neutralization, tenant-isolated private storage, cancel/cleanup).
-- **XLSX**: **not supported** in this stack — no `xlsx`/`exceljs`/`sheetjs` dependency is installed. Uploads return `xlsx_convert_required` (convert to CSV). Do not claim XLSX parsing works.
+- **XLSX**: **not supported** in this stack — no `xlsx`/`exceljs`/`sheetjs` dependency is installed. Uploads return `unsupported_format` (convert to CSV/JSON). Do not claim XLSX parsing works.
 
 ## Trust Scanner
 

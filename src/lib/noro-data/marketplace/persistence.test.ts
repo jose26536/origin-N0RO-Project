@@ -282,7 +282,7 @@ describe("marketplace prisma persistence (local test DB)", { skip: !hasDb }, () 
           },
           { repo },
         ),
-      (e: Error & { code?: string }) => e.code === "xlsx_convert_required",
+      (e: Error & { code?: string }) => e.code === "unsupported_format",
     );
 
     // Create a RUNNING import row then cancel

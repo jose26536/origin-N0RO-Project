@@ -195,16 +195,11 @@ export async function importDatasetFile(
     mimeType: file.mimeType,
     byteSize: file.buffer.length,
     maxBytes: MARKETPLACE_MAX_UPLOAD_BYTES,
-    allowed: ["csv", "json", "xlsx"],
+    // XLSX is intentionally unsupported — no spreadsheet parser is installed.
+    allowed: ["csv", "json"],
   });
   if (!meta.ok) throw Object.assign(new Error(meta.message), { code: meta.code });
 
-  if (meta.kind === "xlsx") {
-    throw Object.assign(
-      new Error("XLSX accepted as format intent; convert to CSV for scanning in this slice."),
-      { code: "xlsx_convert_required" },
-    );
-  }
   if (!signatureLooksValid(meta.kind, file.buffer)) {
     throw Object.assign(new Error("File signature does not match extension."), { code: "bad_signature" });
   }
@@ -854,11 +849,13 @@ export async function readPrivateUploadForOwner(
   return readUploadBuffer(accountId, datasetId, storageKey);
 }
 
-export function openPrivateUploadStreamForOwner(
+export async function openPrivateUploadStreamForOwner(
   accountId: string,
   datasetId: string,
   storageKey: string,
+  deps?: MarketplaceDeps,
 ) {
+  await authorizePrivateDownload(accountId, datasetId, storageKey, deps);
   return openUploadReadStream(accountId, datasetId, storageKey);
 }
 

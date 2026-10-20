@@ -4,23 +4,32 @@ import type { MarketplaceDeps } from "./service";
 import { getMarketplaceRepository } from "./repository";
 import type { MarketplaceProfile, MarketplaceRole } from "./types";
 
+export type MarketplaceProfileGate =
+  | { ok: true; accountId: string; profile: MarketplaceProfile }
+  | { ok: false; code: "unauthorized" | "forbidden" };
+
 export async function requireMarketplaceAccount() {
   const account = await requireAccount();
   if (!account) return null;
   return account;
 }
 
+/**
+ * Authenticate + optionally role-gate a marketplace profile.
+ * - No session / no profile → unauthorized (401)
+ * - Profile exists but wrong role → forbidden (403)
+ */
 export async function requireMarketplaceProfile(
   roles?: MarketplaceRole[],
   deps?: MarketplaceDeps,
-): Promise<{ accountId: string; profile: MarketplaceProfile } | null> {
+): Promise<MarketplaceProfileGate> {
   const account = await requireMarketplaceAccount();
-  if (!account) return null;
+  if (!account) return { ok: false, code: "unauthorized" };
   const repo = deps?.repo ?? getMarketplaceRepository();
   const profile = await repo.getProfileByAccount(account.id);
-  if (!profile) return null;
-  if (roles && !roles.includes(profile.role)) return null;
-  return { accountId: account.id, profile };
+  if (!profile) return { ok: false, code: "unauthorized" };
+  if (roles && !roles.includes(profile.role)) return { ok: false, code: "forbidden" };
+  return { ok: true, accountId: account.id, profile };
 }
 
 /** Admin = marketplace admin role OR internal operator key. */
@@ -35,6 +44,6 @@ export async function requireMarketplaceAdmin(
     /* fall through to role */
   }
   const gated = await requireMarketplaceProfile(["admin"], deps);
-  if (!gated) return null;
+  if (!gated.ok) return null;
   return { accountId: gated.accountId, via: "role" };
 }
