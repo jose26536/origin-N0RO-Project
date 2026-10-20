@@ -16,10 +16,10 @@
 
 1. Seller profile + role (`seller` | `buyer` | `admin`)
 2. Dataset lifecycle + append-only audit
-3. CSV import (streaming) with MIME/signature/size limits; private storage
+3. CSV/JSON import (streaming) with MIME/signature/size limits; private storage; cancel/cleanup
 4. Trust Scanner: quality score + rights review (deterministic; no paid AI)
-5. Publish only when quality pass **and** rights approved
-6. Seller / buyer / admin dashboards + APIs
+5. Publish only when legal APPROVED **and** quality PASS, or WARN with explicit audited `accept_quality_warn`
+6. Seller / buyer / admin dashboards + APIs; download gated (`purchase_required`)
 7. Purchase endpoint returns `purchase_disabled` (no Stripe)
 
 ## Explicit non-goals this slice

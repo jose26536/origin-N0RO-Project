@@ -1,7 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { Readable } from "node:stream";
 import { parseCsvStream, parseJsonRecords } from "./csv-import";
-import { canPublish, nextDatasetStatus } from "./decision";
+import {
+  canPublish,
+  explainDatasetState,
+  nextDatasetStatus,
+  qualityGateSatisfied,
+  requireAdminReason,
+  type AdminReviewAction,
+} from "./decision";
 import {
   detectKind,
   signatureLooksValid,
@@ -11,6 +18,7 @@ import { getMemoryMarketplaceRepository } from "./memory-repository";
 import { runQualityScan } from "./quality-scanner";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
 import {
+  cleanupDatasetFiles,
   deleteUpload,
   MARKETPLACE_MAX_EVIDENCE_BYTES,
   MARKETPLACE_MAX_UPLOAD_BYTES,
@@ -44,6 +52,26 @@ function repoOf(deps?: MarketplaceDeps): MarketplaceRepository {
   return deps?.repo ?? getMemoryMarketplaceRepository();
 }
 
+function statusReasonFor(
+  dataset: Pick<
+    MarketplaceDataset,
+    "status" | "qualityStatus" | "legalStatus" | "qualityWarnAccepted"
+  >,
+  extras?: { rightsUnresolved?: string[]; qualityNotes?: string[] },
+): string {
+  const explained = explainDatasetState({
+    status: dataset.status,
+    qualityStatus: dataset.qualityStatus,
+    legalStatus: dataset.legalStatus,
+    qualityWarnAccepted: dataset.qualityWarnAccepted,
+    rightsUnresolved: extras?.rightsUnresolved,
+    qualityNotes: extras?.qualityNotes,
+  });
+  if (explained.canPublish) return "Ready to publish.";
+  const parts = [...explained.blockers, ...explained.requiredActions.map((a) => `Action: ${a}`)];
+  return parts.join(" ") || `Status ${dataset.status}.`;
+}
+
 export async function upsertMarketplaceProfile(
   accountId: string,
   input: {
@@ -59,6 +87,9 @@ export async function upsertMarketplaceProfile(
 ): Promise<MarketplaceProfile> {
   const repo = repoOf(deps);
   const existing = await repo.getProfileByAccount(accountId);
+  if (!input.displayName.trim() || !input.organization.trim() || !input.businessContact.trim()) {
+    throw Object.assign(new Error("profile_fields_required"), { code: "invalid_profile" });
+  }
   return repo.upsertProfile({
     accountId,
     role: input.role,
@@ -82,6 +113,9 @@ export async function createDatasetDraft(
   if (!profile || (profile.role !== "seller" && profile.role !== "admin")) {
     throw Object.assign(new Error("seller_role_required"), { code: "forbidden" });
   }
+  if (!input.title.trim()) {
+    throw Object.assign(new Error("title_required"), { code: "invalid_dataset" });
+  }
   const dataset = await repo.createDataset({
     id: nid("mds"),
     ownerAccountId: accountId,
@@ -90,6 +124,11 @@ export async function createDatasetDraft(
     status: "UPLOADED",
     qualityStatus: "PENDING",
     legalStatus: "PENDING",
+    qualityWarnAccepted: false,
+    qualityWarnAcceptedAt: null,
+    qualityWarnAcceptedBy: null,
+    qualityWarnAcceptedReason: null,
+    statusReason: "Draft created. Import a CSV or JSON file to begin scanning.",
     proposedPriceCents: input.proposedPriceCents ?? null,
     currency: "USD",
     commissionBps: DEFAULT_COMMISSION_BPS,
@@ -123,6 +162,23 @@ export async function assertDatasetOwner(
     throw Object.assign(new Error("forbidden"), { code: "forbidden" });
   }
   return dataset;
+}
+
+/**
+ * Raw file access: owner only. Buyers never receive raw rows while purchase is disabled.
+ * Callers must not expose storage keys to unauthorized clients.
+ */
+export async function authorizePrivateDownload(
+  accountId: string,
+  datasetId: string,
+  storageKey: string,
+  deps?: MarketplaceDeps,
+): Promise<{ dataset: MarketplaceDataset; allowed: true }> {
+  const dataset = await assertDatasetOwner(accountId, datasetId, deps);
+  if (!storageKey || storageKey.includes("..") || storageKey.includes("/") || storageKey.includes("\\")) {
+    throw Object.assign(new Error("invalid_path"), { code: "invalid_path" });
+  }
+  return { dataset, allowed: true };
 }
 
 export async function importDatasetFile(
@@ -172,7 +228,15 @@ export async function importDatasetFile(
   });
 
   try {
-    await repo.updateDataset(datasetId, { status: "SCANNING" });
+    await repo.updateDataset(datasetId, {
+      status: "SCANNING",
+      // Re-import invalidates prior WARN acceptance — new scan must be re-reviewed.
+      qualityWarnAccepted: false,
+      qualityWarnAcceptedAt: null,
+      qualityWarnAcceptedBy: null,
+      qualityWarnAcceptedReason: null,
+      statusReason: "Scanning import…",
+    });
     const parsed =
       meta.kind === "json"
         ? parseJsonRecords(file.buffer)
@@ -209,12 +273,31 @@ export async function importDatasetFile(
       qualityStatus: quality.status,
       legalStatus: rightsReport.status,
       highRiskBlocked,
+      qualityWarnAccepted: false,
     });
+
+    const statusReason = statusReasonFor(
+      {
+        status: next,
+        qualityStatus: quality.status,
+        legalStatus: rightsReport.status,
+        qualityWarnAccepted: false,
+      },
+      {
+        rightsUnresolved: rightsReport.unresolvedQuestions,
+        qualityNotes: quality.notes,
+      },
+    );
 
     const updated = await repo.updateDataset(datasetId, {
       status: next,
       qualityStatus: quality.status,
       legalStatus: rightsReport.status,
+      qualityWarnAccepted: false,
+      qualityWarnAcceptedAt: null,
+      qualityWarnAcceptedBy: null,
+      qualityWarnAcceptedReason: null,
+      statusReason,
       rowCount: parsed.rowCount,
       schemaJson: JSON.stringify(quality.columns.map((c) => ({ name: c.name, type: c.inferredType }))),
       coverageSummary: `${parsed.rowCount} rows · ${quality.columnCount} columns`,
@@ -225,27 +308,83 @@ export async function importDatasetFile(
       datasetId,
       actorAccountId: accountId,
       action: "import_scanned",
-      reason: `Import ${imp.id} scanned; quality=${quality.status}; legal=${rightsReport.status}`,
+      reason: `Import scanned; quality=${quality.status}; legal=${rightsReport.status}`,
       fromStatus: "SCANNING",
       toStatus: next,
     });
 
-    return { import: await repo.getImport(imp.id), dataset: updated, quality, rights: rightsReport };
+    return {
+      import: await repo.getImport(imp.id),
+      dataset: updated,
+      quality,
+      rights: rightsReport,
+      gate: explainDatasetState({
+        status: next,
+        qualityStatus: quality.status,
+        legalStatus: rightsReport.status,
+        qualityWarnAccepted: false,
+        rightsUnresolved: rightsReport.unresolvedQuestions,
+        qualityNotes: quality.notes,
+      }),
+    };
   } catch (e) {
     const message = e instanceof Error ? e.message : "import_failed";
-    await repo.updateImport(imp.id, { status: "FAILED", errorMessage: message });
+    // Safe message — do not leak absolute paths.
+    const safe = message.replace(/\/[^\s]+/g, "[path]");
+    await repo.updateImport(imp.id, { status: "FAILED", errorMessage: safe.slice(0, 400) });
     await deleteUpload(accountId, datasetId, storageKey).catch(() => undefined);
-    await repo.updateDataset(datasetId, { status: "UPLOADED" });
+    await repo.updateDataset(datasetId, {
+      status: "UPLOADED",
+      statusReason: `Import failed: ${safe.slice(0, 200)}. You may retry with a valid CSV or JSON file.`,
+    });
     await repo.appendAudit({
       datasetId,
       actorAccountId: accountId,
       action: "import_failed",
-      reason: message,
+      reason: safe.slice(0, 400),
       fromStatus: "SCANNING",
       toStatus: "UPLOADED",
     });
-    throw e;
+    throw Object.assign(e instanceof Error ? e : new Error(safe), {
+      code: (e as { code?: string }).code || "import_failed",
+      message: safe,
+    });
   }
+}
+
+export async function cancelImport(
+  accountId: string,
+  datasetId: string,
+  importId: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  await assertDatasetOwner(accountId, datasetId, deps);
+  const imp = await repo.getImport(importId);
+  if (!imp || imp.datasetId !== datasetId) {
+    throw Object.assign(new Error("not_found"), { code: "not_found" });
+  }
+  if (imp.status === "SUCCEEDED") {
+    throw Object.assign(new Error("import_already_succeeded"), { code: "conflict" });
+  }
+  await repo.updateImport(importId, { status: "CANCELLED", errorMessage: "Cancelled by owner" });
+  await deleteUpload(accountId, datasetId, imp.storageKey).catch(() => undefined);
+  const dataset = await repo.getDataset(datasetId);
+  if (dataset?.status === "SCANNING") {
+    await repo.updateDataset(datasetId, {
+      status: "UPLOADED",
+      statusReason: "Import cancelled. You may retry upload.",
+    });
+  }
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "import_cancelled",
+    reason: importId,
+    fromStatus: dataset?.status ?? null,
+    toStatus: "UPLOADED",
+  });
+  return repo.getImport(importId);
 }
 
 export async function submitRightsAttestation(
@@ -258,6 +397,18 @@ export async function submitRightsAttestation(
   await assertDatasetOwner(accountId, datasetId, deps);
   if (!rights.sellerAttestationAccepted) {
     throw Object.assign(new Error("attestation_required"), { code: "attestation_required" });
+  }
+  const required = [
+    rights.sourceName,
+    rights.ownershipAuthority,
+    rights.collectionMethod,
+    rights.licenceName,
+    rights.dateCollected,
+    rights.updateFrequency,
+    rights.intendedResaleRights,
+  ];
+  if (required.some((v) => !String(v || "").trim())) {
+    throw Object.assign(new Error("rights_fields_required"), { code: "invalid_rights" });
   }
   const attributionNotice =
     rights.attributionRequired
@@ -281,25 +432,59 @@ export async function submitRightsAttestation(
   await repo.saveRightsReport(rightsReport);
 
   const dataset = await repo.getDataset(datasetId);
+  const qualityWarnAccepted = dataset?.qualityWarnAccepted ?? false;
   const next = nextDatasetStatus({
-    current: dataset?.status === "PUBLISHED" ? "APPROVED" : dataset?.status === "SCANNING" ? "SCANNING" : "REVIEW_REQUIRED",
+    current: "REVIEW_REQUIRED",
     qualityStatus: quality?.status ?? "PENDING",
     legalStatus: rightsReport.status,
     highRiskBlocked: rightsReport.status === "REJECTED",
+    qualityWarnAccepted,
   });
+  // Seller attestation never auto-approves legal status; FAIL quality stays blocked.
+  let status: MarketplaceDataset["status"] =
+    dataset?.status === "PUBLISHED" || dataset?.status === "APPROVED"
+      ? "REVIEW_REQUIRED" // rights changed after approval — force re-review
+      : dataset?.status === "UPLOADED" && !quality
+        ? "UPLOADED"
+        : next;
+  if (quality?.status === "FAIL" || rightsReport.status === "REJECTED") {
+    status = "BLOCKED";
+  }
+
+  const statusReason = statusReasonFor(
+    {
+      status,
+      qualityStatus: quality?.status ?? "PENDING",
+      legalStatus: rightsReport.status,
+      qualityWarnAccepted,
+    },
+    { rightsUnresolved: rightsReport.unresolvedQuestions, qualityNotes: quality?.notes },
+  );
+
   const updated = await repo.updateDataset(datasetId, {
     legalStatus: rightsReport.status,
-    status: dataset?.status === "UPLOADED" && !quality ? "UPLOADED" : next,
+    status,
+    statusReason,
   });
   await repo.appendAudit({
     datasetId,
     actorAccountId: accountId,
     action: "rights_attestation_submitted",
-    reason: "Seller submitted source/licence attestation",
+    reason: "Seller submitted source/licence attestation (claims only — not confirmed rights)",
     fromStatus: dataset?.status ?? null,
     toStatus: updated?.status ?? null,
   });
-  return { dataset: updated, rights: rightsReport };
+  return {
+    dataset: updated,
+    rights: rightsReport,
+    gate: explainDatasetState({
+      status: updated?.status ?? status,
+      qualityStatus: quality?.status ?? "PENDING",
+      legalStatus: rightsReport.status,
+      qualityWarnAccepted,
+      rightsUnresolved: rightsReport.unresolvedQuestions,
+    }),
+  };
 }
 
 export async function uploadEvidence(
@@ -340,13 +525,39 @@ export async function uploadEvidence(
     fromStatus: null,
     toStatus: null,
   });
+  // Evidence upload does not confirm rights — re-scan to EVIDENCE_REVIEW / UNRESOLVED.
+  const dataset = await repo.getDataset(datasetId);
+  const quality = await repo.getQualityReport(datasetId);
+  const evidence = await repo.listEvidence(datasetId);
+  const rightsReport = runRightsScan({
+    datasetId,
+    rights: dataset?.rights ?? null,
+    quality,
+    evidenceCount: evidence.length,
+  });
+  await repo.saveRightsReport(rightsReport);
+  if (dataset && dataset.legalStatus !== "APPROVED" && dataset.legalStatus !== "REJECTED") {
+    await repo.updateDataset(datasetId, {
+      legalStatus: rightsReport.status,
+      status: "REVIEW_REQUIRED",
+      statusReason: statusReasonFor(
+        {
+          status: "REVIEW_REQUIRED",
+          qualityStatus: quality?.status ?? dataset.qualityStatus,
+          legalStatus: rightsReport.status,
+          qualityWarnAccepted: dataset.qualityWarnAccepted,
+        },
+        { rightsUnresolved: rightsReport.unresolvedQuestions },
+      ),
+    });
+  }
   return row;
 }
 
 export async function adminReviewDataset(
   adminAccountId: string,
   datasetId: string,
-  action: "approve" | "reject" | "request_evidence" | "publish" | "suspend" | "unpublish",
+  action: AdminReviewAction,
   reason: string,
   deps?: MarketplaceDeps,
 ) {
@@ -354,8 +565,27 @@ export async function adminReviewDataset(
   const dataset = await repo.getDataset(datasetId);
   if (!dataset) throw Object.assign(new Error("not_found"), { code: "not_found" });
 
-  let quality = (await repo.getQualityReport(datasetId)) as QualityReport | null;
+  const auditedReason = requireAdminReason(reason);
+
+  const quality = (await repo.getQualityReport(datasetId)) as QualityReport | null;
   let rights = (await repo.getRightsReport(datasetId)) as RightsReport | null;
+  let qualityWarnAccepted = dataset.qualityWarnAccepted;
+  let qualityWarnAcceptedAt = dataset.qualityWarnAcceptedAt;
+  let qualityWarnAcceptedBy = dataset.qualityWarnAcceptedBy;
+  let qualityWarnAcceptedReason = dataset.qualityWarnAcceptedReason;
+
+  if (action === "accept_quality_warn") {
+    if ((quality?.status ?? dataset.qualityStatus) !== "WARN") {
+      throw Object.assign(new Error("quality_warn_required"), {
+        code: "quality_warn_required",
+        message: "accept_quality_warn only applies when qualityStatus is WARN.",
+      });
+    }
+    qualityWarnAccepted = true;
+    qualityWarnAcceptedAt = new Date().toISOString();
+    qualityWarnAcceptedBy = adminAccountId;
+    qualityWarnAcceptedReason = auditedReason;
+  }
 
   if (action === "approve" || action === "reject" || action === "request_evidence") {
     if (!rights) {
@@ -366,17 +596,32 @@ export async function adminReviewDataset(
         evidenceCount: (await repo.listEvidence(datasetId)).length,
       });
     }
-    rights = adminLegalDecision(rights, action, reason);
+    // Legal decision only — never implies quality WARN acceptance.
+    rights = adminLegalDecision(rights, action, auditedReason);
     await repo.saveRightsReport(rights);
   }
 
   const qualityStatus = quality?.status ?? dataset.qualityStatus;
   const legalStatus = rights?.status ?? dataset.legalStatus;
 
-  if (action === "publish" && !canPublish(qualityStatus, legalStatus, dataset.status)) {
-    throw Object.assign(new Error("publish_requires_quality_pass_and_legal_approved"), {
-      code: "publish_blocked",
+  if (action === "publish") {
+    const ok = canPublish({
+      qualityStatus,
+      legalStatus,
+      status: dataset.status,
+      qualityWarnAccepted,
     });
+    if (!ok) {
+      throw Object.assign(
+        new Error(
+          statusReasonFor(
+            { status: dataset.status, qualityStatus, legalStatus, qualityWarnAccepted },
+            { rightsUnresolved: rights?.unresolvedQuestions, qualityNotes: quality?.notes },
+          ),
+        ),
+        { code: "publish_blocked" },
+      );
+    }
   }
 
   const next = nextDatasetStatus({
@@ -384,6 +629,7 @@ export async function adminReviewDataset(
     qualityStatus,
     legalStatus,
     highRiskBlocked: legalStatus === "REJECTED",
+    qualityWarnAccepted,
     adminAction: action,
   });
 
@@ -391,10 +637,28 @@ export async function adminReviewDataset(
     throw Object.assign(new Error("publish_blocked"), { code: "publish_blocked" });
   }
 
+  // Defense: never allow APPROVED/PUBLISHED when quality FAIL or legal not APPROVED.
+  if (
+    (next === "APPROVED" || next === "PUBLISHED") &&
+    (!qualityGateSatisfied(qualityStatus, qualityWarnAccepted) || legalStatus !== "APPROVED")
+  ) {
+    throw Object.assign(new Error("gate_integrity_violation"), { code: "publish_blocked" });
+  }
+
+  const statusReason = statusReasonFor(
+    { status: next, qualityStatus, legalStatus, qualityWarnAccepted },
+    { rightsUnresolved: rights?.unresolvedQuestions, qualityNotes: quality?.notes },
+  );
+
   const updated = await repo.updateDataset(datasetId, {
     status: next,
     qualityStatus,
     legalStatus,
+    qualityWarnAccepted,
+    qualityWarnAcceptedAt,
+    qualityWarnAcceptedBy,
+    qualityWarnAcceptedReason,
+    statusReason,
     publishedAt: next === "PUBLISHED" ? new Date().toISOString() : dataset.publishedAt,
   });
 
@@ -402,12 +666,24 @@ export async function adminReviewDataset(
     datasetId,
     actorAccountId: adminAccountId,
     action: `admin_${action}`,
-    reason: reason.trim().slice(0, 500) || action,
+    reason: auditedReason,
     fromStatus: dataset.status,
     toStatus: next,
   });
 
-  return { dataset: updated, rights, quality };
+  return {
+    dataset: updated,
+    rights,
+    quality,
+    gate: explainDatasetState({
+      status: next,
+      qualityStatus,
+      legalStatus,
+      qualityWarnAccepted,
+      rightsUnresolved: rights?.unresolvedQuestions,
+      qualityNotes: quality?.notes,
+    }),
+  };
 }
 
 export async function setSellerVerification(
@@ -418,6 +694,7 @@ export async function setSellerVerification(
   deps?: MarketplaceDeps,
 ) {
   const repo = repoOf(deps);
+  const auditedReason = requireAdminReason(reason);
   const profile = await repo.getProfileByAccount(sellerAccountId);
   if (!profile) throw Object.assign(new Error("not_found"), { code: "not_found" });
   const updated = await repo.upsertProfile({ ...profile, verificationStatus: status });
@@ -425,7 +702,7 @@ export async function setSellerVerification(
     datasetId: "profile",
     actorAccountId: adminAccountId,
     action: "seller_verification",
-    reason: `${sellerAccountId}:${status}:${reason}`,
+    reason: `${sellerAccountId}:${status}:${auditedReason}`,
     fromStatus: profile.verificationStatus,
     toStatus: status,
   });
@@ -465,6 +742,24 @@ export async function attemptPurchase(
   return intent;
 }
 
+/** Buyer download/API access — always denied while purchases are disabled. */
+export async function authorizeBuyerDatasetAccess(
+  buyerAccountId: string,
+  datasetId: string,
+  deps?: MarketplaceDeps,
+): Promise<never> {
+  const repo = repoOf(deps);
+  const dataset = await repo.getDataset(datasetId);
+  if (!dataset || dataset.status !== "PUBLISHED") {
+    throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
+  }
+  void buyerAccountId;
+  throw Object.assign(new Error("download_requires_completed_purchase"), {
+    code: "purchase_required",
+    message: "Raw dataset access requires a completed purchase. Live payments are disabled.",
+  });
+}
+
 export function publicListingView(dataset: MarketplaceDataset, quality: QualityReport | null) {
   return {
     id: dataset.id,
@@ -499,6 +794,8 @@ export function publicListingView(dataset: MarketplaceDataset, quality: QualityR
           url: dataset.rights.licenceUrl,
           attributionRequired: dataset.rights.attributionRequired,
           sourceName: dataset.rights.sourceName,
+          dateCollected: dataset.rights.dateCollected,
+          updateFrequency: dataset.rights.updateFrequency,
         }
       : null,
   };
@@ -510,7 +807,7 @@ export async function readPrivateUploadForOwner(
   storageKey: string,
   deps?: MarketplaceDeps,
 ) {
-  await assertDatasetOwner(accountId, datasetId, deps);
+  await authorizePrivateDownload(accountId, datasetId, storageKey, deps);
   return readUploadBuffer(accountId, datasetId, storageKey);
 }
 
@@ -520,4 +817,21 @@ export function openPrivateUploadStreamForOwner(
   storageKey: string,
 ) {
   return openUploadReadStream(accountId, datasetId, storageKey);
+}
+
+export async function abandonDatasetCleanup(
+  accountId: string,
+  datasetId: string,
+  deps?: MarketplaceDeps,
+) {
+  await assertDatasetOwner(accountId, datasetId, deps);
+  await cleanupDatasetFiles(accountId, datasetId);
+  await repoOf(deps).appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "files_cleaned",
+    reason: "Owner requested cleanup of private upload files",
+    fromStatus: null,
+    toStatus: null,
+  });
 }

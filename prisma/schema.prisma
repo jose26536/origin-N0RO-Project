@@ -1787,6 +1787,11 @@ model NoroDataMarketplaceDataset {
   status                      String
   qualityStatus               String    @default("PENDING")
   legalStatus                 String    @default("PENDING")
+  qualityWarnAccepted         Boolean   @default(false)
+  qualityWarnAcceptedAt       DateTime?
+  qualityWarnAcceptedBy       String?
+  qualityWarnAcceptedReason   String?
+  statusReason                String    @default("")
   proposedPriceCents          Int?
   currency                    String    @default("USD")
   commissionBps               Int       @default(2000)

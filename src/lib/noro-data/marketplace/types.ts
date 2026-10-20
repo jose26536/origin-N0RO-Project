@@ -75,6 +75,13 @@ export type MarketplaceDataset = {
   status: DatasetStatus;
   qualityStatus: QualityStatus;
   legalStatus: LegalStatus;
+  /** Explicit audited acceptance of quality WARN. Independent of legal APPROVED. */
+  qualityWarnAccepted: boolean;
+  qualityWarnAcceptedAt: string | null;
+  qualityWarnAcceptedBy: string | null;
+  qualityWarnAcceptedReason: string | null;
+  /** Safe human-readable explanation of current gate state. */
+  statusReason: string;
   proposedPriceCents: number | null;
   currency: "USD";
   commissionBps: number;

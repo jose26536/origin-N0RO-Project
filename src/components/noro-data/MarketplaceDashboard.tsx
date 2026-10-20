@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { AuthGate } from "./AuthGate";
 import { NdButton, NdInput } from "./ui";
@@ -33,6 +33,8 @@ function MarketplaceInner() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [booted, setBooted] = useState(false);
+  const [adminReason, setAdminReason] = useState("Reviewed with documented rationale");
 
   const [form, setForm] = useState({
     role: "seller",
@@ -68,16 +70,19 @@ function MarketplaceInner() {
     else setQueue([]);
   }, []);
 
-  useEffect(() => {
-    void refreshProfile();
-    void refreshCatalog();
-  }, [refreshProfile, refreshCatalog]);
+  async function selectTab(t: Tab) {
+    setTab(t);
+    if (t === "seller") await refreshSeller();
+    if (t === "admin") await refreshAdmin();
+    if (t === "buyer") await refreshCatalog();
+    if (t === "profile") await refreshProfile();
+  }
 
-  useEffect(() => {
-    if (tab === "seller") void refreshSeller();
-    if (tab === "admin") void refreshAdmin();
-    if (tab === "buyer") void refreshCatalog();
-  }, [tab, refreshSeller, refreshAdmin, refreshCatalog]);
+  async function bootstrap() {
+    if (booted) return;
+    setBooted(true);
+    await Promise.all([refreshProfile(), refreshCatalog()]);
+  }
 
   async function saveProfile() {
     setBusy(true);
@@ -131,7 +136,8 @@ function MarketplaceInner() {
       setError(String(json.message || json.code));
       return;
     }
-    setMessage(`Import scanned. Status=${(json.dataset as { status: string }).status}`);
+    const ds = json.dataset as { status: string; statusReason?: string };
+    setMessage(`Import scanned. Status=${ds.status}. ${ds.statusReason || ""}`);
     setDetail(json as Record<string, unknown>);
     void refreshSeller();
   }
@@ -168,6 +174,7 @@ function MarketplaceInner() {
     }
     setMessage(`Rights submitted. Legal=${(json.rights as { status: string }).status}`);
     void refreshSeller();
+    void loadDetail(selectedId);
   }
 
   async function loadDetail(id: string) {
@@ -181,14 +188,15 @@ function MarketplaceInner() {
     setError(null);
     const { res, json } = await api(`/api/noro-data/marketplace/admin/datasets/${id}/review`, {
       method: "POST",
-      body: JSON.stringify({ action, reason: `UI ${action}` }),
+      body: JSON.stringify({ action, reason: adminReason }),
     });
     setBusy(false);
     if (!res.ok) {
       setError(String(json.message || json.code));
       return;
     }
-    setMessage(`Admin ${action} → ${(json.dataset as { status: string }).status}`);
+    const ds = json.dataset as { status: string; statusReason?: string };
+    setMessage(`Admin ${action} → ${ds.status}. ${ds.statusReason || ""}`);
     void refreshAdmin();
   }
 
@@ -204,7 +212,21 @@ function MarketplaceInner() {
     if (res.status !== 403) setError("Unexpected purchase response");
   }
 
+  async function tryDownload(id: string) {
+    setBusy(true);
+    setError(null);
+    const { res, json } = await api(`/api/noro-data/marketplace/datasets/${id}/download`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    setBusy(false);
+    setMessage(String(json.message || json.code || `HTTP ${res.status}`));
+    if (res.status !== 403) setError("Unexpected download response");
+  }
+
   const role = String(profile?.role || form.role);
+  const ds = detail?.dataset as Record<string, unknown> | undefined;
+  const audit = (detail?.audit as Array<Record<string, unknown>>) || [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-5 py-10 text-white">
@@ -224,12 +246,18 @@ function MarketplaceInner() {
         </p>
       </header>
 
+      {!booted && (
+        <NdButton disabled={busy} onClick={() => void bootstrap()}>
+          Load marketplace data
+        </NdButton>
+      )}
+
       <nav className="flex flex-wrap gap-2">
         {(["profile", "seller", "buyer", "admin"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => void selectTab(t).then(() => { if (!booted) setBooted(true); })}
             className={`rounded-md border px-4 py-2 text-sm capitalize ${
               tab === t ? "border-[#7C5CFF] bg-white/10" : "border-white/10 text-[#A8AABC]"
             }`}
@@ -250,7 +278,8 @@ function MarketplaceInner() {
         <section className="space-y-4 rounded-xl border border-white/10 bg-[#12141C] p-6">
           <h2 className="text-xl font-semibold">Marketplace profile</h2>
           <p className="text-sm text-[#A8AABC]">
-            Current role: {role}. Admin self-signup is blocked; use operator/admin grant.
+            Current role: {role}. Verification: {String(profile?.verificationStatus || "UNVERIFIED")}.
+            Admin self-signup is blocked.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
@@ -321,12 +350,23 @@ function MarketplaceInner() {
             <h2 className="text-xl font-semibold">Inventory</h2>
             <ul className="mt-4 space-y-2 text-sm">
               {datasets.map((d) => (
-                <li key={String(d.id)} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 py-2">
-                  <button type="button" className="text-left hover:text-[#7C5CFF]" onClick={() => void loadDetail(String(d.id))}>
+                <li
+                  key={String(d.id)}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 py-2"
+                >
+                  <button
+                    type="button"
+                    className="text-left hover:text-[#7C5CFF]"
+                    onClick={() => void loadDetail(String(d.id))}
+                  >
                     <span className="font-medium">{String(d.title)}</span>
                     <span className="ml-2 text-[#6E7281]">
                       {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
+                      {d.qualityWarnAccepted ? " · WARN accepted" : ""}
                     </span>
+                    {d.statusReason ? (
+                      <span className="mt-1 block text-xs text-[#A8AABC]">{String(d.statusReason)}</span>
+                    ) : null}
                   </button>
                 </li>
               ))}
@@ -335,11 +375,16 @@ function MarketplaceInner() {
           </div>
 
           {selectedId && (
-            <div className="rounded-xl border border-white/10 bg-[#12141C] p-6 space-y-4">
+            <div className="space-y-4 rounded-xl border border-white/10 bg-[#12141C] p-6">
               <h2 className="text-xl font-semibold">Import & rights · {selectedId}</h2>
               <p className="text-sm text-[#A8AABC]">
                 Supported: CSV, JSON (XLSX → convert to CSV). Max 25MB. Private until published.
               </p>
+              {ds?.statusReason ? (
+                <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+                  {String(ds.statusReason)}
+                </p>
+              ) : null}
               <input
                 type="file"
                 accept=".csv,.json,text/csv,application/json"
@@ -355,15 +400,25 @@ function MarketplaceInner() {
                 <pre className="max-h-80 overflow-auto rounded-lg bg-black/40 p-3 text-xs text-[#D4D7E3]">
                   {JSON.stringify(
                     {
-                      dataset: detail.dataset,
+                      dataset: {
+                        status: ds?.status,
+                        qualityStatus: ds?.qualityStatus,
+                        legalStatus: ds?.legalStatus,
+                        qualityWarnAccepted: ds?.qualityWarnAccepted,
+                        statusReason: ds?.statusReason,
+                        proposedPriceCents: ds?.proposedPriceCents,
+                        attributionNotice: ds?.attributionNotice,
+                      },
                       quality: detail.quality
                         ? {
                             score: (detail.quality as { score: number }).score,
                             status: (detail.quality as { status: string }).status,
+                            sensitiveFlags: (detail.quality as { sensitiveFlags: string[] }).sensitiveFlags,
                             components: (detail.quality as { components: unknown }).components,
                           }
-                        : detail.quality,
+                        : null,
                       rights: detail.rights,
+                      audit: audit.slice(-8),
                     },
                     null,
                     2,
@@ -379,7 +434,7 @@ function MarketplaceInner() {
         <section className="rounded-xl border border-white/10 bg-[#12141C] p-6">
           <h2 className="text-xl font-semibold">Approved catalog</h2>
           <p className="mt-2 text-sm text-[#A8AABC]">
-            Redacted previews only. Purchase attempts return purchase_disabled until live payments are approved.
+            Redacted previews only. Purchase and download stay disabled until live payments are approved.
           </p>
           <ul className="mt-4 space-y-4">
             {catalog.map((l) => (
@@ -390,9 +445,24 @@ function MarketplaceInner() {
                   {String(l.coverageSummary)} · attribution: {String(l.attributionNotice || "n/a")} ·
                   independently verified fields: false
                 </p>
-                <NdButton className="mt-3" disabled={busy} onClick={() => void tryPurchase(String(l.id))}>
-                  Buy (disabled)
-                </NdButton>
+                {l.licence ? (
+                  <p className="mt-1 text-xs text-[#6E7281]">
+                    Licence: {String((l.licence as { name: string }).name)} · source:{" "}
+                    {String((l.licence as { sourceName: string }).sourceName)}
+                  </p>
+                ) : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <NdButton disabled={busy} onClick={() => void tryPurchase(String(l.id))}>
+                    Buy (disabled)
+                  </NdButton>
+                  <NdButton
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => void tryDownload(String(l.id))}
+                  >
+                    Download (requires purchase)
+                  </NdButton>
+                </div>
               </li>
             ))}
             {!catalog.length && <li className="text-[#6E7281]">No published datasets yet.</li>}
@@ -401,21 +471,49 @@ function MarketplaceInner() {
       )}
 
       {tab === "admin" && (
-        <section className="rounded-xl border border-white/10 bg-[#12141C] p-6">
+        <section className="space-y-4 rounded-xl border border-white/10 bg-[#12141C] p-6">
           <h2 className="text-xl font-semibold">Review queue</h2>
-          <p className="mt-2 text-sm text-[#A8AABC]">
-            Requires marketplace admin role or internal operator key. Quality pass alone never publishes.
+          <p className="text-sm text-[#A8AABC]">
+            Legal approve and quality WARN acceptance are separate audited decisions. Quality pass alone
+            never publishes.
           </p>
+          <label className="block text-sm">
+            Decision reason (required, ≥8 chars)
+            <NdInput
+              className="mt-1"
+              value={adminReason}
+              onChange={(e) => setAdminReason(e.target.value)}
+            />
+          </label>
           <ul className="mt-4 space-y-3 text-sm">
             {queue.map((d) => (
               <li key={String(d.id)} className="rounded-md border border-white/10 p-3">
                 <div className="font-medium">{String(d.title)}</div>
                 <div className="text-[#6E7281]">
                   {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
+                  {d.qualityWarnAccepted ? " · WARN accepted" : ""}
                 </div>
+                {d.statusReason ? (
+                  <div className="mt-1 text-xs text-[#A8AABC]">{String(d.statusReason)}</div>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {(["approve", "request_evidence", "reject", "publish", "suspend"] as const).map((a) => (
-                    <NdButton key={a} variant="secondary" disabled={busy} onClick={() => void adminAction(String(d.id), a)}>
+                  {(
+                    [
+                      "approve",
+                      "accept_quality_warn",
+                      "request_evidence",
+                      "reject",
+                      "publish",
+                      "suspend",
+                      "unpublish",
+                    ] as const
+                  ).map((a) => (
+                    <NdButton
+                      key={a}
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void adminAction(String(d.id), a)}
+                    >
                       {a}
                     </NdButton>
                   ))}

@@ -1,56 +1,135 @@
 import assert from "node:assert/strict";
 import { describe, it, beforeEach } from "node:test";
-import { nextDatasetStatus, canPublish } from "./decision";
+import { Readable } from "node:stream";
+import {
+  canPublish,
+  explainDatasetState,
+  nextDatasetStatus,
+  qualityGateSatisfied,
+  requireAdminReason,
+} from "./decision";
 import { neutralizeSpreadsheetFormula, signatureLooksValid, validateUploadMeta } from "./file-validation";
 import { parseCsvStream, parseJsonRecords } from "./csv-import";
 import { runQualityScan } from "./quality-scanner";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
-import { createMemoryMarketplaceRepository, resetMemoryMarketplaceRepository } from "./memory-repository";
+import { resetMemoryMarketplaceRepository, getMemoryMarketplaceRepository } from "./memory-repository";
 import {
   adminReviewDataset,
   attemptPurchase,
+  authorizeBuyerDatasetAccess,
   createDatasetDraft,
   importDatasetFile,
   publicListingView,
   submitRightsAttestation,
   upsertMarketplaceProfile,
 } from "./service";
-import { Readable } from "node:stream";
 
 describe("marketplace decision engine", () => {
-  it("never publishes without quality PASS/WARN and legal APPROVED", () => {
-    assert.equal(canPublish("PASS", "APPROVED", "APPROVED"), true);
-    assert.equal(canPublish("WARN", "APPROVED", "APPROVED"), true);
-    assert.equal(canPublish("FAIL", "APPROVED", "APPROVED"), false);
-    assert.equal(canPublish("PASS", "UNRESOLVED", "APPROVED"), false);
+  it("keeps quality WARN blocked until explicit audited acceptance", () => {
+    assert.equal(qualityGateSatisfied("PASS", false), true);
+    assert.equal(qualityGateSatisfied("WARN", false), false);
+    assert.equal(qualityGateSatisfied("WARN", true), true);
+    assert.equal(qualityGateSatisfied("FAIL", true), false);
+
+    assert.equal(
+      canPublish({
+        qualityStatus: "PASS",
+        legalStatus: "APPROVED",
+        status: "APPROVED",
+        qualityWarnAccepted: false,
+      }),
+      true,
+    );
+    assert.equal(
+      canPublish({
+        qualityStatus: "WARN",
+        legalStatus: "APPROVED",
+        status: "APPROVED",
+        qualityWarnAccepted: false,
+      }),
+      false,
+    );
+    assert.equal(
+      canPublish({
+        qualityStatus: "WARN",
+        legalStatus: "APPROVED",
+        status: "APPROVED",
+        qualityWarnAccepted: true,
+      }),
+      true,
+    );
+    assert.equal(
+      canPublish({
+        qualityStatus: "FAIL",
+        legalStatus: "APPROVED",
+        status: "APPROVED",
+        qualityWarnAccepted: true,
+      }),
+      false,
+    );
+    assert.equal(
+      canPublish({
+        qualityStatus: "PASS",
+        legalStatus: "UNRESOLVED",
+        status: "APPROVED",
+        qualityWarnAccepted: false,
+      }),
+      false,
+    );
+
+    // Legal approve alone with WARN and no override → still REVIEW_REQUIRED
+    assert.equal(
+      nextDatasetStatus({
+        current: "REVIEW_REQUIRED",
+        qualityStatus: "WARN",
+        legalStatus: "APPROVED",
+        highRiskBlocked: false,
+        qualityWarnAccepted: false,
+        adminAction: "approve",
+      }),
+      "REVIEW_REQUIRED",
+    );
+
+    // Explicit WARN accept + legal APPROVED → APPROVED
+    assert.equal(
+      nextDatasetStatus({
+        current: "REVIEW_REQUIRED",
+        qualityStatus: "WARN",
+        legalStatus: "APPROVED",
+        highRiskBlocked: false,
+        qualityWarnAccepted: true,
+        adminAction: "accept_quality_warn",
+      }),
+      "APPROVED",
+    );
+
     assert.equal(
       nextDatasetStatus({
         current: "SCANNING",
         qualityStatus: "PASS",
         legalStatus: "UNRESOLVED",
         highRiskBlocked: false,
+        qualityWarnAccepted: false,
       }),
       "REVIEW_REQUIRED",
     );
+
     assert.equal(
       nextDatasetStatus({
         current: "SCANNING",
-        qualityStatus: "PASS",
-        legalStatus: "REJECTED",
-        highRiskBlocked: true,
+        qualityStatus: "FAIL",
+        legalStatus: "UNRESOLVED",
+        highRiskBlocked: false,
+        qualityWarnAccepted: false,
       }),
       "BLOCKED",
     );
-    assert.equal(
-      nextDatasetStatus({
-        current: "APPROVED",
-        qualityStatus: "PASS",
-        legalStatus: "APPROVED",
-        highRiskBlocked: false,
-        adminAction: "publish",
-      }),
-      "PUBLISHED",
+
+    assert.throws(
+      () => requireAdminReason("short"),
+      (err: Error & { code?: string }) => err.code === "reason_required",
     );
+    assert.equal(requireAdminReason("Reviewed and cleared"), "Reviewed and cleared");
   });
 });
 
@@ -80,6 +159,7 @@ describe("marketplace scanners", () => {
     assert.ok(q.score >= 0 && q.score <= 100);
     assert.ok(q.columns[0]!.samplesRedacted[0]!.includes("***"));
     assert.ok(q.notes.some((n) => /syntactic only/i.test(n)));
+    assert.equal(q.status, "WARN"); // contact-shaped fields
   });
 
   it("keeps uncertain rights in UNRESOLVED / manual review", () => {
@@ -116,18 +196,11 @@ describe("marketplace scanners", () => {
 describe("marketplace vertical slice service", () => {
   beforeEach(() => {
     resetMemoryMarketplaceRepository();
-    process.env.NORO_DATA_ROOT = `/tmp/noro-marketplace-test-${Date.now()}`;
-    process.env.NODE_TEST_CONTEXT = "1";
+    process.env.NORO_DATA_ROOT = `/tmp/noro-marketplace-test-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   });
 
-  it("enforces ownership, scans import, gates publish and purchase", async () => {
-    const repo = createMemoryMarketplaceRepository();
-    // replace singleton
-    resetMemoryMarketplaceRepository();
-    const deps = { repo: resetMemoryMarketplaceRepository() as never };
-    // use module singleton after reset
-    const r = { repo: (await import("./memory-repository")).getMemoryMarketplaceRepository() };
-
+  async function seedSeller() {
+    const r = { repo: getMemoryMarketplaceRepository() };
     await upsertMarketplaceProfile(
       "acc_seller",
       {
@@ -140,6 +213,11 @@ describe("marketplace vertical slice service", () => {
       },
       r,
     );
+    return r;
+  }
+
+  it("enforces ownership, scans import, requires audited WARN + legal before publish", async () => {
+    const r = await seedSeller();
 
     const dataset = await createDatasetDraft(
       "acc_seller",
@@ -159,7 +237,8 @@ describe("marketplace vertical slice service", () => {
       /forbidden/,
     );
 
-    const csv = "company,email,phone\nAcme LLC,ops@acme.example,+1 555 111 2222\nBeta Inc,hi@beta.example,+1 555 333 4444\n";
+    const csv =
+      "company,email,phone\nAcme LLC,ops@acme.example,+1 555 111 2222\nBeta Inc,hi@beta.example,+1 555 333 4444\n";
     const imported = await importDatasetFile(
       "acc_seller",
       dataset.id,
@@ -167,8 +246,10 @@ describe("marketplace vertical slice service", () => {
       r,
     );
     assert.ok(imported.quality);
-    assert.ok(["PASS", "WARN", "FAIL"].includes(imported.quality.status));
+    assert.equal(imported.quality.status, "WARN");
+    assert.equal(imported.dataset?.qualityWarnAccepted, false);
     assert.notEqual(imported.rights.status, "APPROVED");
+    assert.ok(imported.dataset?.statusReason);
 
     await submitRightsAttestation(
       "acc_seller",
@@ -194,14 +275,49 @@ describe("marketplace vertical slice service", () => {
       r,
     );
 
-    // High quality alone cannot publish
+    // Publish without approvals → blocked
     await assert.rejects(
-      () => adminReviewDataset("admin1", dataset.id, "publish", "too soon", r),
-      /publish/,
+      () => adminReviewDataset("admin1", dataset.id, "publish", "attempt early publish", r),
+      (err: Error & { code?: string }) => err.code === "publish_blocked" || /publish/i.test(err.message),
     );
 
-    await adminReviewDataset("admin1", dataset.id, "approve", "rights cleared by reviewer", r);
-    const published = await adminReviewDataset("admin1", dataset.id, "publish", "list it", r);
+    // Legal approve alone must NOT publish and must NOT auto-accept WARN
+    const afterLegal = await adminReviewDataset(
+      "admin1",
+      dataset.id,
+      "approve",
+      "rights cleared by reviewer",
+      r,
+    );
+    assert.equal(afterLegal.rights?.status, "APPROVED");
+    assert.equal(afterLegal.dataset?.qualityWarnAccepted, false);
+    assert.notEqual(afterLegal.dataset?.status, "PUBLISHED");
+    assert.equal(afterLegal.dataset?.status, "REVIEW_REQUIRED");
+
+    // Publish still blocked without WARN acceptance
+    await assert.rejects(
+      () => adminReviewDataset("admin1", dataset.id, "publish", "still too soon to publish", r),
+      (err: Error & { code?: string }) => err.code === "publish_blocked",
+    );
+
+    // Empty reason rejected
+    await assert.rejects(
+      () => adminReviewDataset("admin1", dataset.id, "accept_quality_warn", "no", r),
+      (err: Error & { code?: string }) => err.code === "reason_required",
+    );
+
+    const afterWarn = await adminReviewDataset(
+      "admin1",
+      dataset.id,
+      "accept_quality_warn",
+      "Contact fields expected for B2B list; risk accepted",
+      r,
+    );
+    assert.equal(afterWarn.dataset?.qualityWarnAccepted, true);
+    assert.equal(afterWarn.dataset?.status, "APPROVED");
+    assert.ok(afterWarn.dataset?.qualityWarnAcceptedBy === "admin1");
+
+    const published = await adminReviewDataset("admin1", dataset.id, "publish", "list after dual gates", r);
     assert.equal(published.dataset?.status, "PUBLISHED");
 
     const listing = publicListingView(published.dataset!, imported.quality);
@@ -223,10 +339,116 @@ describe("marketplace vertical slice service", () => {
     const intent = await attemptPurchase("acc_buyer", dataset.id, true, r);
     assert.equal(intent.status, "DISABLED");
 
+    await assert.rejects(
+      () => authorizeBuyerDatasetAccess("acc_buyer", dataset.id, r),
+      (err: Error & { code?: string }) => err.code === "purchase_required",
+    );
+
     const jsonParsed = parseJsonRecords(Buffer.from(JSON.stringify([{ a: 1 }, { a: 2 }])));
     assert.equal(jsonParsed.rowCount, 2);
 
-    void deps;
-    void repo;
+    const audit = await r.repo.listAudit(dataset.id);
+    assert.ok(audit.some((a) => a.action === "admin_accept_quality_warn"));
+    assert.ok(audit.some((a) => a.action === "admin_approve"));
+    assert.ok(audit.some((a) => a.action === "admin_publish"));
+  });
+
+  it("blocks FAIL quality from approval and publish even with legal approve", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Emptyish", description: "Bad quality", proposedPriceCents: 100 },
+      r,
+    );
+    // Header-only CSV → FAIL (no data rows)
+    const imported = await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      { filename: "empty.csv", mimeType: "text/csv", buffer: Buffer.from("col_a,col_b\n") },
+      r,
+    );
+    assert.equal(imported.quality.status, "FAIL");
+    assert.equal(imported.dataset?.status, "BLOCKED");
+
+    await submitRightsAttestation(
+      "acc_seller",
+      dataset.id,
+      {
+        sourceName: "Internal",
+        ownershipAuthority: "Acme",
+        collectionMethod: "First-party",
+        licenceName: "Custom",
+        licenceUrl: null,
+        dateCollected: "2026-01-01",
+        updateFrequency: "Once",
+        intendedResaleRights: "API",
+        redistributionPermitted: true,
+        commercialUsePermitted: true,
+        attributionRequired: false,
+        derivativeWorksPermitted: true,
+        sublicensingPermitted: false,
+        containsPersonalData: false,
+        sellerAttestationAccepted: true,
+        notes: "",
+      },
+      r,
+    );
+
+    const afterApprove = await adminReviewDataset(
+      "admin1",
+      dataset.id,
+      "approve",
+      "trying to approve failed quality",
+      r,
+    );
+    // Legal may be APPROVED by admin, but dataset must not become APPROVED/PUBLISHED with FAIL
+    assert.notEqual(afterApprove.dataset?.status, "APPROVED");
+    assert.notEqual(afterApprove.dataset?.status, "PUBLISHED");
+
+    await assert.rejects(
+      () => adminReviewDataset("admin1", dataset.id, "publish", "force publish fail quality", r),
+      (err: Error & { code?: string }) => err.code === "publish_blocked",
+    );
+
+    await assert.rejects(
+      () =>
+        adminReviewDataset("admin1", dataset.id, "accept_quality_warn", "cannot accept fail as warn", r),
+      (err: Error & { code?: string }) => err.code === "quality_warn_required",
+    );
+  });
+
+  it("keeps unresolved rights from publishing without legal approval", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Rights unclear", description: "Test", proposedPriceCents: 100 },
+      r,
+    );
+    // No email/phone → may PASS quality
+    await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "ok.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("company,city\nAcme,NYC\nBeta,LA\nGamma,SF\n"),
+      },
+      r,
+    );
+
+    const explained = explainDatasetState({
+      status: "REVIEW_REQUIRED",
+      qualityStatus: "PASS",
+      legalStatus: "UNRESOLVED",
+      qualityWarnAccepted: false,
+      rightsUnresolved: ["No supporting evidence documents uploaded."],
+    });
+    assert.equal(explained.canPublish, false);
+    assert.ok(explained.blockers.some((b) => /legal|rights|UNRESOLVED/i.test(b)));
+
+    await assert.rejects(
+      () => adminReviewDataset("admin1", dataset.id, "publish", "publish without legal", r),
+      (err: Error & { code?: string }) => err.code === "publish_blocked",
+    );
   });
 });

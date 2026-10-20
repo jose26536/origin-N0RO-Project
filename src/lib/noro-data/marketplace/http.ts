@@ -5,6 +5,8 @@ import { getMemoryMarketplaceRepository } from "./memory-repository";
 import {
   adminReviewDataset,
   attemptPurchase,
+  authorizeBuyerDatasetAccess,
+  cancelImport,
   createDatasetDraft,
   importDatasetFile,
   publicListingView,
@@ -13,6 +15,7 @@ import {
   upsertMarketplaceProfile,
   type MarketplaceDeps,
 } from "./service";
+import type { AdminReviewAction } from "./decision";
 import type { RightsAttestation } from "./types";
 
 function json(status: number, body: Record<string, unknown>) {
@@ -21,6 +24,11 @@ function json(status: number, body: Record<string, unknown>) {
 
 function depsFrom(): MarketplaceDeps {
   return { repo: getMemoryMarketplaceRepository() };
+}
+
+function safeErrorMessage(e: unknown): string {
+  const msg = e instanceof Error ? e.message : "error";
+  return msg.replace(/\/[^\s]+/g, "[path]").slice(0, 400);
 }
 
 export async function handleMarketplaceProfileGet(request: NextRequest) {
@@ -61,7 +69,12 @@ export async function handleMarketplaceProfilePut(request: NextRequest) {
     );
     return json(200, { ok: true, requestId, profile });
   } catch (e) {
-    return json(400, { ok: false, requestId, code: "invalid_profile", message: (e as Error).message });
+    return json(400, {
+      ok: false,
+      requestId,
+      code: (e as { code?: string }).code || "invalid_profile",
+      message: safeErrorMessage(e),
+    });
   }
 }
 
@@ -92,7 +105,12 @@ export async function handleMarketplaceDatasetCreate(request: NextRequest) {
     return json(201, { ok: true, requestId, dataset });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    return json(code === "forbidden" ? 403 : 400, { ok: false, requestId, code, message: (e as Error).message });
+    return json(code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
   }
 }
 
@@ -116,7 +134,25 @@ export async function handleMarketplaceImportPost(request: NextRequest, datasetI
   } catch (e) {
     const code = (e as { code?: string }).code || "import_failed";
     const status = code === "forbidden" ? 403 : code === "not_found" ? 404 : 400;
-    return json(status, { ok: false, requestId, code, message: (e as Error).message });
+    return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
+  }
+}
+
+export async function handleMarketplaceImportCancel(
+  request: NextRequest,
+  datasetId: string,
+  importId: string,
+) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const gated = await requireMarketplaceProfile(["seller", "admin"], depsFrom());
+  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  try {
+    const imp = await cancelImport(gated.accountId, datasetId, importId, depsFrom());
+    return json(200, { ok: true, requestId, import: imp });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    const status = code === "forbidden" ? 403 : code === "not_found" ? 404 : code === "conflict" ? 409 : 400;
+    return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
   }
 }
 
@@ -130,7 +166,12 @@ export async function handleMarketplaceRightsPost(request: NextRequest, datasetI
     return json(200, { ok: true, requestId, ...result });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    return json(code === "forbidden" ? 403 : 400, { ok: false, requestId, code, message: (e as Error).message });
+    return json(code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
   }
 }
 
@@ -158,7 +199,12 @@ export async function handleMarketplaceEvidencePost(request: NextRequest, datase
     return json(201, { ok: true, requestId, evidence });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    return json(code === "forbidden" ? 403 : 400, { ok: false, requestId, code, message: (e as Error).message });
+    return json(code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
   }
 }
 
@@ -180,6 +226,7 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
   const rights = isOwner || admin ? await repo.getRightsReport(datasetId) : null;
   const audit = isOwner || admin ? await repo.listAudit(datasetId) : [];
   const evidence = isOwner || admin ? await repo.listEvidence(datasetId) : [];
+  const imports = isOwner || admin ? await repo.listImportsForDataset(datasetId) : [];
 
   if (isPublic && !isOwner && !admin) {
     return json(200, {
@@ -196,6 +243,17 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
     quality,
     rights,
     audit,
+    imports: imports.map((i) => ({
+      id: i.id,
+      status: i.status,
+      originalFilename: i.originalFilename,
+      byteSize: i.byteSize,
+      estimatedRows: i.estimatedRows,
+      processedRows: i.processedRows,
+      errorMessage: i.errorMessage,
+      createdAt: i.createdAt,
+      // no storageKey
+    })),
     evidence: evidence.map((e) => ({
       id: e.id,
       label: e.label,
@@ -245,8 +303,23 @@ export async function handleMarketplacePurchasePost(request: NextRequest, datase
       ok: false,
       requestId,
       code,
-      message: (e as Error).message,
+      message: safeErrorMessage(e),
     });
+  }
+}
+
+/** Buyer raw download — always blocked while purchases are disabled. */
+export async function handleMarketplaceDownloadPost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const gated = await requireMarketplaceProfile(["buyer", "admin", "seller"], depsFrom());
+  if (!gated) return json(401, { ok: false, requestId, code: "unauthorized" });
+  try {
+    await authorizeBuyerDatasetAccess(gated.accountId, datasetId, depsFrom());
+    return json(500, { ok: false, requestId, code: "unreachable" });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    const status = code === "purchase_required" ? 403 : code === "not_for_sale" ? 404 : 400;
+    return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
   }
 }
 
@@ -259,6 +332,16 @@ export async function handleMarketplaceAdminQueueGet(request: NextRequest) {
   return json(200, { ok: true, requestId, queue, profiles });
 }
 
+const ADMIN_ACTIONS: AdminReviewAction[] = [
+  "approve",
+  "reject",
+  "request_evidence",
+  "accept_quality_warn",
+  "publish",
+  "suspend",
+  "unpublish",
+];
+
 export async function handleMarketplaceAdminReviewPost(request: NextRequest, datasetId: string) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const admin = await requireMarketplaceAdmin(depsFrom());
@@ -267,15 +350,8 @@ export async function handleMarketplaceAdminReviewPost(request: NextRequest, dat
     action?: string;
     reason?: string;
   };
-  const action = body.action;
-  if (
-    action !== "approve" &&
-    action !== "reject" &&
-    action !== "request_evidence" &&
-    action !== "publish" &&
-    action !== "suspend" &&
-    action !== "unpublish"
-  ) {
+  const action = body.action as AdminReviewAction | undefined;
+  if (!action || !ADMIN_ACTIONS.includes(action)) {
     return json(400, { ok: false, requestId, code: "invalid_action" });
   }
   try {
@@ -289,11 +365,17 @@ export async function handleMarketplaceAdminReviewPost(request: NextRequest, dat
     return json(200, { ok: true, requestId, ...result });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    return json(code === "publish_blocked" ? 409 : 400, {
+    const status =
+      code === "publish_blocked" || code === "quality_warn_required"
+        ? 409
+        : code === "reason_required"
+          ? 400
+          : 400;
+    return json(status, {
       ok: false,
       requestId,
       code,
-      message: (e as Error).message,
+      message: safeErrorMessage(e),
     });
   }
 }
