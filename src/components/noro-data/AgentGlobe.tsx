@@ -112,15 +112,21 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
       rings.push(Array.from({ length: 97 }, (_, k) => { const a = (k / 96) * Math.PI * 2; return [Math.cos(a) * Math.cos(lon), Math.sin(a), Math.cos(a) * Math.sin(lon)] as Vec; }));
     }
 
-    let w = 0, h = 0, raf = 0, visible = true, spin = 0, last = performance.now(), ringSpin = 0;
+    let w = 0, h = 0, raf = 0, spin = 0, last = performance.now(), ringSpin = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let looping = false;
+    const host = canvas.parentElement;
 
     const resize = () => {
-      w = canvas.clientWidth;
-      h = canvas.clientHeight;
+      // Absolute canvas can report 0×0 before parent layout — fall back to host / defaults.
+      const pw = host?.clientWidth || canvas.clientWidth || 0;
+      const ph = host?.clientHeight || canvas.clientHeight || 0;
+      w = Math.max(1, pw || 640);
+      h = Math.max(1, ph || 360);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -132,35 +138,14 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
       raf = requestAnimationFrame(frame);
     };
 
-    resize();
-    const ro = new ResizeObserver(() => {
-      resize();
-      // Keep drawing after layout settles (landing stage must not stay blank).
-      if (visible) start();
-    });
-    ro.observe(canvas);
-
-    const io = new IntersectionObserver(([e]) => {
-      visible = Boolean(e?.isIntersecting);
-      if (visible) start();
-    });
-    io.observe(canvas);
-    // Start immediately — do not wait for IO (opacity/transform parents can delay intersect).
-    visible = true;
-    start();
-    if (reduced) draw(phaseRef.current, 1, 0);
-
     function frame(now: number) {
-      if (!visible) {
-        looping = false;
-        return;
-      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const p = phaseRef.current;
       const working = p === "understand" || p === "search" || p === "reflect" || p === "apply";
       spin += dt * (working ? 0.3 : 0.08);
       ringSpin += dt * (working ? 0.5 : 0.06);
+      if (w < 2 || h < 2) resize();
       draw(p, (now - phaseStart.current) / 1000, now / 1000);
       raf = requestAnimationFrame(frame);
     }
@@ -319,12 +304,30 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
       });
     }
 
+    resize();
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (reduced) draw(phaseRef.current, 1, 0);
+      else start();
+    });
+    // Observe host — absolute canvas size tracks parent, not itself.
+    if (host) ro.observe(host);
+    else ro.observe(canvas);
+
+    // Always paint on mount. Do not pause on IntersectionObserver — layout /
+    // transform parents frequently report non-intersecting and leave a blank stage.
     if (reduced) draw(phaseRef.current, 1, 0);
-    else start();
+    else {
+      start();
+      requestAnimationFrame(() => {
+        resize();
+        draw(phaseRef.current, 1, performance.now() / 1000);
+      });
+    }
+
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      io.disconnect();
     };
   }, []);
 

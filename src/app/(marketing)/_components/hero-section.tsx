@@ -26,7 +26,7 @@ export default function HeroSection() {
 
   return (
     <section
-      className="relative flex min-h-dvh items-center overflow-hidden"
+      className="relative flex min-h-dvh items-start overflow-hidden sm:items-center"
       id="product"
       style={{ background: "linear-gradient(180deg, #050609 0%, #0A0E1F 42%, #050609 100%)" }}
     >
@@ -41,7 +41,7 @@ export default function HeroSection() {
         }}
       />
 
-      <div className="relative mx-auto flex w-full max-w-[1240px] flex-col items-center px-6 py-20 sm:px-10 sm:py-24 lg:px-16 lg:py-[88px]">
+      <div className="relative mx-auto flex w-full max-w-[1240px] flex-col items-center px-6 pb-16 pt-16 sm:px-10 sm:pb-20 sm:pt-20 lg:px-16 lg:pb-24 lg:pt-24">
         <motion.div
           className="relative z-20 mx-auto w-full max-w-[720px] text-center"
           initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -54,39 +54,28 @@ export default function HeroSection() {
             </span>
             <AiNativeBadge />
           </div>
-          <h1 className="noro-type-h0 mt-5">
+          <h1 className="noro-type-h0 mt-4 sm:mt-5">
             {HERO.headlineBefore}
             <span className="mt-1 block bg-[linear-gradient(90deg,#F8F9FB_0%,#A855F7_40%,#2E7FFF_70%,#00D9FF_100%)] bg-clip-text text-transparent">
               {HERO.headlineAccent}
             </span>
           </h1>
-          <p className="noro-type-body-l mx-auto mt-5 max-w-[34rem]">
+          <p className="noro-type-body-l mx-auto mt-4 max-w-[34rem] sm:mt-5">
             Ask once — AI Native reads the objective, finds matching companies in the stored graph, and keeps every claim on evidence.
           </p>
           <motion.div
-            className="mt-8"
+            className="mt-6 sm:mt-8"
             initial={reduce ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }}
           >
             <AiNativeAskBar onGlobePhase={setGlobePhase} />
           </motion.div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-            <Link href={HERO.primaryHref} className="noro-btn noro-btn-secondary min-w-[160px]">
-              {HERO.primaryCta}
-            </Link>
-            <Link href={HERO.secondaryHref} className="text-[13px] font-medium text-[#A8AABC] transition-colors hover:text-[#F8F9FB]">
-              {HERO.secondaryCta}
-            </Link>
-          </div>
-          <p className="mt-5 text-[12px] text-[#6E7281]">
-            {NORO_TRIAL.disclosure}
-          </p>
         </motion.div>
 
-        {/* Visible immediately — do not fade from opacity:0 (SSR stuck invisible). */}
+        {/* Dominant visual in first viewport — never Framer-fade from opacity 0. */}
         <div
-          className="relative z-10 mx-auto mt-10 h-[280px] w-full max-w-[640px] overflow-hidden rounded-2xl border border-white/10 bg-[#07080e] sm:mt-12 sm:h-[360px] lg:h-[420px]"
+          className="relative z-10 mx-auto mt-8 h-[260px] w-full max-w-[720px] overflow-hidden rounded-2xl border border-white/10 bg-[#07080e] sm:mt-10 sm:h-[340px] lg:h-[400px]"
           data-agent-globe="true"
           data-globe-phase={globePhase}
           aria-label="N0RO AI agent evidence globe"
@@ -108,6 +97,18 @@ export default function HeroSection() {
               <span className="nx-hud__dim">Store-only · no paid calls without approval</span>
             </div>
           </div>
+        </div>
+
+        <div className="relative z-20 mt-6 flex flex-col items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href={HERO.primaryHref} className="noro-btn noro-btn-secondary min-w-[160px]">
+              {HERO.primaryCta}
+            </Link>
+            <Link href={HERO.secondaryHref} className="text-[13px] font-medium text-[#A8AABC] transition-colors hover:text-[#F8F9FB]">
+              {HERO.secondaryCta}
+            </Link>
+          </div>
+          <p className="text-[12px] text-[#6E7281]">{NORO_TRIAL.disclosure}</p>
         </div>
       </div>
 
