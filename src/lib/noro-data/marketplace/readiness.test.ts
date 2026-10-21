@@ -9,6 +9,7 @@ import {
 import { assertMarketplaceStorageConfigured } from "./storage";
 import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
 import { sellerMayOperate, sellerUploadsOpen } from "./policy";
+import { getMarketplaceHealth } from "./health";
 
 describe("marketplace production readiness selection", () => {
   it("uses Prisma by default when DATABASE_URL is set outside tests", () => {
@@ -184,5 +185,18 @@ describe("marketplace production readiness selection", () => {
       },
     );
     assert.equal(allowlisted.ok, true);
+  });
+
+  it("reports marketplace health without secrets", () => {
+    const health = getMarketplaceHealth({
+      NODE_ENV: "test",
+      NORO_DATA_ROOT: "/tmp/noro-health",
+      NORO_MARKETPLACE_PURCHASES_ENABLED: "0",
+    });
+    assert.equal(health.purchasesEnabled, false);
+    assert.equal(health.purchaseMode, "disabled");
+    assert.equal(health.sellerUploadsOpen, false);
+    assert.equal(JSON.stringify(health).includes("postgresql://"), false);
+    assert.equal(JSON.stringify(health).includes("sk_"), false);
   });
 });

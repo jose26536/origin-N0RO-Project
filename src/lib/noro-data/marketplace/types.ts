@@ -309,5 +309,6 @@ export type MarketplaceRepository = {
   listPurchasesForBuyer(buyerAccountId: string): Promise<PurchaseIntent[]>;
   listPurchasesForDataset(datasetId: string): Promise<PurchaseIntent[]>;
   getPurchaseIntent(id: string): Promise<PurchaseIntent | null>;
+  getPurchaseByExternalRef(externalRef: string): Promise<PurchaseIntent | null>;
   getCompletedPurchase(buyerAccountId: string, datasetId: string): Promise<PurchaseIntent | null>;
 };

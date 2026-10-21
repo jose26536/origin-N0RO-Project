@@ -1,92 +1,72 @@
-# N0RO Marketplace — Seller Readiness Audit (updated after completion loop)
+# N0RO Marketplace — Seller Readiness Audit (completion loop)
 
 **Date:** 2026-10-21 (UTC)
 **Branch:** `cursor/registry-recovery-pipeline-1859` · PR #73
-**Scope:** Seller → review → publish → buy (test/ledger) → download.
-**Constraint:** No production deploy, no live charges, no production uploads from this agent.
-
----
+**Progress file:** `reports/noro-data/MARKETPLACE_COMPLETION_PROGRESS.md`
 
 ## Recommendation
 
-**B. CONTROLLED PRIVATE PILOT — invite-only sellers with explicit authorization and verified safeguards.**
+**B. CONTROLLED PRIVATE PILOT — invite-only sellers with explicit authorization and verified local safeguards.**
 
-Code + local automated gates now implement deny-by-default seller approval, ownership isolation tests (two accounts), withdraw/delete with entitlement revocation, quotas/rate limits, and safe purchase modes (`disabled` default / `ledger` / `stripe_test`). Production uploads remain **closed** until `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN=1` or allowlist + admin VERIFIED. Live Stripe marketplace charging remains unavailable by design.
+All locally achievable seller/security/payment-adapter acceptance criteria are implemented and tested. Production uploads and live payments remain disabled. Remaining items require explicit production authorization or external Stripe/payout setup.
 
-Not **C**: production dual-session IDOR and restart durability drills were not re-run against Fly (no prod mutation). Payouts are not integrated.
+## Local acceptance evidence
 
----
+| Area | Result | Evidence |
+|---|---|---|
+| Seller invite / deny-by-default | PASS | `policy.ts`, admin sellers API, tests |
+| Upload / process / quality / rights | PASS | marketplace + persistence suites |
+| Withdraw / delete / takedown + revoke | PASS | lifecycle + security-matrix |
+| Two-account IDOR matrix | PASS | `security-matrix.test.ts` |
+| Quotas / rate limits / cleanup | PASS | policy, rate-limit, cleanup + recovery tests |
+| Local restart/durability simulation | PASS | `recovery.test.ts` (same `NORO_DATA_ROOT`, repo reinit) |
+| Signed Stripe test webhook | PASS | `webhook.ts` + `webhook.test.ts` (reject live/invalid; idempotent fulfill) |
+| Purchases default off / live rejected | PASS | commerce + readiness |
+| Health endpoint | PASS | `/api/noro-data/marketplace/health` |
+| Ops docs | PASS | `MARKETPLACE_OPS.md`, `MARKETPLACE_EXTERNAL_REF_DDL.md` |
+| Payouts | NOT INTEGRATED (documented) | sales report `payoutStatus: not_integrated` |
 
-## Acceptance criteria (local)
-
-| # | Criterion | Result | Evidence |
-|---|---|---|---|
-| 1 | Seller invite / admin approval | **PASS** | `policy.ts` `sellerMayOperate`; admin `POST …/admin/sellers/{id}`; allowlist; UI verify controls |
-| 2 | Onboarding + rights declarations | **PASS** | Profile + draft onboarding + `submitRightsAttestation` |
-| 3 | Secure upload limits / ownership | **PASS** | 25 MiB, formats, signatures; owner checks before import |
-| 4 | Private quarantine storage | **PASS** | `/marketplace/{account}/{dataset}/` mode 0700/0600; not auto-public |
-| 5 | Validation / malformed rejection | **PASS** | file-validation + persistence corrupt-xlsx mapping |
-| 6 | Processing + status | **PASS** | 6-agent pipeline + statusReason |
-| 7 | Quality checks | **PASS** | quality-scanner + WARN/FAIL gates |
-| 8 | Redacted preview | **PASS** | `samplesRedacted` in quality report / public views |
-| 9 | Seller dashboard | **PASS** | inventory, approval banner, withdraw/delete, steps |
-| 10 | Admin workflow | **PASS** | queue + seller verify + publish/takedown |
-| 11 | Publication after review only | **PASS** | seller cannot publish; dual gates |
-| 12 | Pricing updates + re-review | **PASS** | material change → `REVIEW_REQUIRED` + revoke |
-| 13 | Reject / takedown / withdraw / delete | **PASS** | service + HTTP lifecycle + audits |
-| 14 | Catalog fields | **PASS** | publicListingView (published only) |
-| 15 | Purchase / entitlement / download | **PASS** (ledger + stripe_test fulfill) | purchases default off; tests enable ledger/stripe_test |
-| 16 | Sales reporting | **PASS** (no payouts claimed) | `sellerSalesReport` → `payoutStatus: not_integrated` |
-| 17 | UX states | **PASS** | loading/empty/error/approval messages |
-| 18 | Ops documentation | **PASS** | `docs/noro-data/MARKETPLACE_OPS.md` |
-
-### Security gates (local)
-
-| Gate | Result |
-|---|---|
-| Deny-by-default seller approval | **PASS** |
-| Two-account IDOR (read/import/delete) | **PASS** (`marketplace.test.ts`) |
-| Admin-only moderation | **PASS** |
-| Takedown revokes downloads | **PASS** |
-| No self-publish | **PASS** |
-| Price tamper blocked on fulfill | **PASS** |
-| Webhook/event idempotency (process-local) | **PASS** |
-| Purchase live mode rejected | **PASS** (`commerce.ts`) |
-
-### Local test run
+### Test commands (executed)
 
 ```text
 node --import tsx --test \
   src/lib/noro-data/marketplace/marketplace.test.ts \
-  src/lib/noro-data/marketplace/readiness.test.ts
-# pass 22 / fail 0
+  src/lib/noro-data/marketplace/readiness.test.ts \
+  src/lib/noro-data/marketplace/webhook.test.ts \
+  src/lib/noro-data/marketplace/recovery.test.ts \
+  src/lib/noro-data/marketplace/security-matrix.test.ts \
+  src/lib/noro-data/marketplace/persistence.test.ts
+
+# Result: 36+ pass / 0 fail (persistence skipped without NORO_MARKETPLACE_TEST_DATABASE_URL)
+npx eslint src/lib/noro-data/marketplace src/app/api/noro-data/marketplace …  # clean
+npm run build  # must be re-run after this commit's routes
 ```
 
-Persistence suite still requires `NORO_MARKETPLACE_TEST_DATABASE_URL` (skipped when unset).
+## Production checks actually performed (read-only)
 
----
-
-## Production posture (unchanged ops constraints)
-
-| Item | Status |
+| Check | Result |
 |---|---|
-| Fly `n0ro` volume `/data` | Previously verified; **not mutated** this loop |
-| Seller uploads open | **Closed** (`SELLER_UPLOADS_OPEN` default 0) |
-| Purchases | **Disabled** default |
-| Dual-session prod IDOR | **NOT VERIFIED** this loop (by design — no prod accounts) |
-| Restart durability drill | **NOT VERIFIED** this loop |
+| App / machine | `n0ro` v92 · `80e9e05f1e4518` · image `deployment-01M5G31W8611EG4TR03QCS013Q` |
+| `NORO_DATA_ROOT` | SET (`/data`) |
+| `NORO_MARKETPLACE_PURCHASES_ENABLED` | SET (value not printed; catalog reports purchases disabled) |
+| `SELLER_UPLOADS_OPEN` / allowlist | UNSET (uploads closed) |
+| `externalRef` column | **ABSENT** — DDL prepared, not applied |
+| Catalog unauth | `purchaseEnabled:false`, listings empty |
+| Seller datasets unauth | 401 |
+| New lifecycle route on deployed image | 404 (code not deployed — expected) |
+| Dual-session signed-in prod IDOR | **NOT VERIFIED** (no prod mutation / no test accounts) |
+| Prod volume restart drill | **NOT PERFORMED** (requires authorization) |
 
----
+## External / authorization gates
 
-## Residual external prerequisites
+1. Authorize additive `externalRef` DDL (`MARKETPLACE_EXTERNAL_REF_DDL.md`) before stripe_test in prod.
+2. Deploy PR code before new routes exist in production.
+3. Configure `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` + Stripe Dashboard endpoint (test mode) before enabling purchases.
+4. Invite sellers via allowlist/admin VERIFIED; optionally set `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN=1`.
+5. Payout provider / legal settlement — not built; do not claim transfers work.
+6. Explicit authorization required for any prod restart durability drill or purchase enablement.
 
-1. Ops: set allowlist and/or verify invitees; optionally open `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN` for pilot.
-2. Apply additive `externalRef` column if not already present (`ALTER … ADD COLUMN IF NOT EXISTS` in marketplace migration).
-3. Stripe test keys + signed webhook wiring if moving beyond ledger/test-complete (fulfill adapter exists; live capture still rejected).
-4. Explicit authorization before production deploy / purchase enable / payouts.
+## Safety confirmation
 
----
-
-## Release rule
-
-Do **not** invite arbitrary external sellers until allowlist/verify process is used. Do **not** enable live marketplace card charging without a separate authorization. Production was not changed by this completion loop.
+- Production was not deployed, migrated, restarted, or mutated by this agent.
+- Production seller uploads remain closed; live marketplace charging remains disabled.

@@ -61,13 +61,16 @@ function splitSql(sql: string): string[] {
 
 /** Apply marketplace migration SQL only (additive IF NOT EXISTS). Local/test use. */
 export async function applyMarketplaceMigration(db: PrismaClient): Promise<void> {
-  const file = path.join(
-    process.cwd(),
+  const files = [
     "prisma/migrations/20261019233000_noro_data_marketplace/migration.sql",
-  );
-  const sql = readFileSync(file, "utf8");
-  for (const stmt of splitSql(sql)) {
-    await db.$executeRawUnsafe(stmt);
+    "prisma/migrations/20261021230000_marketplace_purchase_external_ref/migration.sql",
+  ];
+  for (const rel of files) {
+    const file = path.join(process.cwd(), rel);
+    const sql = readFileSync(file, "utf8");
+    for (const stmt of splitSql(sql)) {
+      await db.$executeRawUnsafe(stmt);
+    }
   }
 }
 

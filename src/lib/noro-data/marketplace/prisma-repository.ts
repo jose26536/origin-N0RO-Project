@@ -586,6 +586,15 @@ export function createPrismaMarketplaceRepository(db: PrismaClient): Marketplace
       return created ? mapPurchase(created) : null;
     },
 
+    async getPurchaseByExternalRef(externalRef) {
+      if (!externalRef) return null;
+      const created = await db.noroDataMarketplacePurchaseIntent.findFirst({
+        where: { externalRef },
+        orderBy: { createdAt: "desc" },
+      });
+      return created ? mapPurchase(created) : null;
+    },
+
     async getCompletedPurchase(buyerAccountId, datasetId) {
       const created = await db.noroDataMarketplacePurchaseIntent.findFirst({
         where: { buyerAccountId, datasetId, status: "COMPLETED" },

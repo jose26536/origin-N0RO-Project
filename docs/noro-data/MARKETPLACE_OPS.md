@@ -55,10 +55,28 @@ Policy: after takedown/withdraw, prior `COMPLETED` purchases become `REVOKED` an
 |---|---|
 | `NORO_MARKETPLACE_PURCHASES_ENABLED=0` | Default — purchase disabled |
 | `=1` + `NORO_MARKETPLACE_PURCHASE_MODE=ledger` | Completes entitlement without card charge (test/controlled only) |
-| `=1` + `PURCHASE_MODE=stripe_test` | Creates `PENDING_PAYMENT`; complete via operator fulfill / non-prod test-complete |
+| `=1` + `PURCHASE_MODE=stripe_test` | Creates `PENDING_PAYMENT`; complete via signed webhook / fulfill / non-prod test-complete |
 | `live` mode | **Rejected** by marketplace commerce — never enabled here |
 
+### Stripe test webhook
+
+- Endpoint: `POST /api/noro-data/marketplace/checkout/webhook`
+- Secret: `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` (preferred) or `STRIPE_WEBHOOK_SECRET_TEST`
+- Live Stripe events always rejected (`livemode=true`)
+- Required Checkout metadata: `marketplace_purchase_id`, `noro_buyer_account_id` (optional `marketplace_external_ref`)
+- Handles completed / expired / refunded; duplicate `event.id` is idempotent
+
+### Production schema note (`externalRef`)
+
+Read-only Fly inspect (2026-10-21): column **absent**. Additive SQL prepared in
+`prisma/migrations/20261021230000_marketplace_purchase_external_ref/migration.sql`
+and documented in `MARKETPLACE_EXTERNAL_REF_DDL.md`. **Do not apply without authorization.**
+
 Payouts/settlement are **not integrated**. Seller sales report shows illustrative shares only (`payoutStatus: not_integrated`).
+
+### Health
+
+`GET /api/noro-data/marketplace/health` — flags, durable store mode, storage configured/exists, webhook secret boolean, blockers. No secrets.
 
 ## Incident checklist
 
@@ -76,6 +94,8 @@ Payouts/settlement are **not integrated**. Seller sales report shows illustrativ
 | `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN` | `0` | Set `1` only when inviting sellers |
 | `NORO_MARKETPLACE_SELLER_ALLOWLIST` | empty | Comma-separated account ids |
 | `NORO_MARKETPLACE_PURCHASES_ENABLED` | `0` | Keep off until checkout authorized |
+| `NORO_MARKETPLACE_PURCHASE_MODE` | unset/`ledger` | `stripe_test` for pending+webhook; `live` rejected |
+| `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` | unset | Required for stripe_test webhook verification |
 | `NORO_DATA_ROOT` | `/data` on Fly | Required in production |
 
 ## Do not

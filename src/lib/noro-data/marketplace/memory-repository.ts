@@ -210,6 +210,10 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
     async getPurchaseIntent(purchaseId) {
       return purchases.get(purchaseId) ?? null;
     },
+    async getPurchaseByExternalRef(externalRef) {
+      if (!externalRef) return null;
+      return [...purchases.values()].find((p) => p.externalRef === externalRef) ?? null;
+    },
     async getCompletedPurchase(buyerAccountId, datasetId) {
       return (
         [...purchases.values()].find(
