@@ -27,9 +27,25 @@ The **8,127,107** figure is a **measured prior scratch-DB result** (2026-10-17, 
 | Production app Postgres | Fly `n0ro` primary DB | ~91 MB (prior audit) | live | **0** registry rows; tables absent | **Intact** product DB — do not migrate registry into it without plan |
 | Gitignored local scripts | `scripts/registry/*` (present on disk, gitignored) | — | 2026-10-21 | — | Working copies; superseded by committed `tools/noro-registry/` |
 | `.registry-scratch-backup/`, `.noro-registry-private/` | gitignore paths | — | — | — | **Absent** on this VM |
-| Agent artifact stores | `/cursor/stores/*`, `/opt/cursor/artifacts` | — | — | — | **No** cordata/registry dump found |
+| **Prior agent dump (best hope for FL-inclusive restore)** | Agent [N0RO project audit overview](bc-57826227-d85a-4142-afe9-c6f55a8d7d36) · https://cursor.com/agents/bc-57826227-d85a-4142-afe9-c6f55a8d7d36 | Compressed dump **~638 MB**; split zip `part00`…`part07` | 2026-10-18 | Claimed full scratch incl. FL | **Not mounted on this VM.** Artifact paths below. Browser fetch redirects to login from this environment. |
+| Agent artifact stores (this VM) | `/cursor/stores/*`, `/opt/cursor/artifacts` | — | — | — | **No** cordata/registry dump found |
 
-**Do not claim 8.1M is recovered until FL active rows are re-imported and counted.**
+### Prior agent artifact paths (2026-10-18 — verify in that agent’s Artifacts UI)
+
+Created on agent `bc-57826227-d85a-4142-afe9-c6f55a8d7d36` (status IDLE). Paths were under that VM’s `/opt/cursor/artifacts/` and are **absent here**:
+
+| Artifact | Path |
+|---|---|
+| Postgres custom dump | `/opt/cursor/artifacts/registry-scratch/noro_registry_test_20261018T134544Z.dump` |
+| Dump checksum | `/opt/cursor/artifacts/noro_registry_test_20261018T134544Z.dump.sha256` |
+| Split zip backup | `/opt/cursor/artifacts/noro_us_registry_scratch_backup_20261018.zip.part00` … `.part07` |
+| Zip checksum | `/opt/cursor/artifacts/noro_us_registry_scratch_backup_20261018.zip.sha256` |
+| Metrics | `/opt/cursor/artifacts/registry-scratch-metrics.txt` |
+| Mac download helper | `/opt/cursor/artifacts/download_registry_backup_parts_to_mac.sh` |
+
+If those artifacts still appear in the Cursor agent Artifacts panel while you are logged in, download them to a machine with ≥15 GB free and restore into local `noro_registry_test` — that is the fastest path to reconfirm **8,127,107** without re-fetching Florida. If the panel is empty (ephemeral VM wiped), fall back to FL portal re-download + import.
+
+**Do not claim 8.1M is recovered until FL active rows are re-imported and counted (or the 2026-10-18 dump is restored and row-counted).**
 
 ---
 
@@ -47,10 +63,9 @@ The **8,127,107** figure is a **measured prior scratch-DB result** (2026-10-17, 
 
 ### Exact intervention needed from you
 
-1. Log into the FL DOS Data Access Portal (browser) with the public credentials shown on their page, download `cordata.zip`, and either:
-   - upload/place it where this agent can read it (e.g. provide a path / attach), **or**
-   - confirm SFTP password/host still match the published page (password may have rotated).
-2. Confirm counsel/commercial clearance before exposing FL rows via paid Company Data search.
+1. **First (fastest if still available):** Open [N0RO project audit overview](https://cursor.com/agents/bc-57826227-d85a-4142-afe9-c6f55a8d7d36) while logged in and check **Artifacts** for `noro_registry_test_20261018T134544Z.dump` / `noro_us_registry_scratch_backup_20261018.zip.part*`. If present, download and provide a path/upload this agent can read (or restore locally and share row-count proof).
+2. **Else:** Log into the FL DOS Data Access Portal (browser) with the public credentials shown on their page, download `cordata.zip`, and place/attach it for import — or confirm SFTP password/host still match the published page (password may have rotated). Automated SFTP from this VM failed (`Permission denied`).
+3. Confirm counsel/commercial clearance before exposing FL rows via paid Company Data search.
 
 Importer already supports `--source=fl --dir=… --active-only --resume` once files exist.
 
@@ -168,7 +183,9 @@ REGISTRY_DATABASE_URL=… node --test tools/noro-registry/import-idempotency.tes
 ## 7. Precise approval / access needed from you
 
 1. **Spend + architecture:** approve Option A (volume ≥80 GB + possible RAM) **or** Option B (MPG ~$70–100/mo all-in class), with explicit dollar ceiling.  
-2. **Florida file:** provide `cordata.zip` (or working SFTP confirmation) via portal download.  
+2. **Corpus restore path (pick one):**  
+   - Download prior dump artifacts from agent `bc-57826227…` Artifacts UI (paths in §1), **or**  
+   - Provide FL `cordata.zip` from the official DOS portal (or working SFTP confirmation).  
 3. **Legal:** confirm whether FL (and full registry) may be exposed on Company Data search / any paid surface, or private/internal only.  
 4. **URL policy (if B):** approve reviewed change to `assertLoopbackRegistryUrl` for Fly private hosts + TLS/auth limits.  
 5. **Import go-ahead:** authorise production registry import job after 1–4.  
