@@ -4,7 +4,11 @@ import { NextRequest } from "next/server";
 import { getStore, resetStore, setStore } from "../store";
 import { resetBillingMemory } from "../billing-repository";
 import { entitleTestAccount } from "../test-helpers/launch-entitlement";
-import { assertLoopbackRegistryUrl } from "./registry-url";
+import {
+  assertLoopbackRegistryUrl,
+  assertRegistryDatabaseUrl,
+  publicRegistryLicenceIds,
+} from "./registry-url";
 import { parseSearchInput } from "./service";
 import { createMemoryRegistryRepository, fixtureCompanies } from "./memory-repository";
 import { handleCompanyDataGet, handleCompanyDataSearch } from "./http";
@@ -33,6 +37,35 @@ describe("company-data registry URL gate", () => {
     assert.equal(assertLoopbackRegistryUrl(undefined).ok, false);
     assert.equal(assertLoopbackRegistryUrl("postgresql://u:p@db.example.com:5432/db").ok, false);
     assert.equal(assertLoopbackRegistryUrl("https://127.0.0.1/db").ok, false);
+  });
+
+  it("allows Fly private hosts only when NORO_REGISTRY_ALLOW_PRIVATE_NETWORK is set", () => {
+    const off = assertRegistryDatabaseUrl("postgresql://u:p@noro-registry.internal:5432/reg", {
+      allowPrivateNetwork: false,
+    });
+    assert.equal(off.ok, false);
+    const on = assertRegistryDatabaseUrl("postgresql://u:p@noro-registry.internal:5432/reg", {
+      allowPrivateNetwork: true,
+    });
+    assert.equal(on.ok, true);
+    if (on.ok) assert.equal(on.network, "private_fly");
+    const flycast = assertRegistryDatabaseUrl("postgresql://u:p@noro-registry.flycast:5432/reg", {
+      allowPrivateNetwork: true,
+    });
+    assert.equal(flycast.ok, true);
+    const publicStillBlocked = assertRegistryDatabaseUrl("postgresql://u:p@db.example.com:5432/reg", {
+      allowPrivateNetwork: true,
+    });
+    assert.equal(publicStillBlocked.ok, false);
+  });
+
+  it("defaults commercial licence allowlist to NY + SEC", () => {
+    const ids = publicRegistryLicenceIds({});
+    assert.deepEqual(ids, ["us-ny-open-ny", "us-sec-edgar-public"]);
+    assert.equal(publicRegistryLicenceIds({ NORO_REGISTRY_PUBLIC_LICENCE_IDS: "" }), null);
+    assert.deepEqual(publicRegistryLicenceIds({ NORO_REGISTRY_PUBLIC_LICENCE_IDS: "us-ny-open-ny" }), [
+      "us-ny-open-ny",
+    ]);
   });
 });
 

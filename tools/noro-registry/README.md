@@ -50,6 +50,17 @@ REGISTRY_DATABASE_URL=postgresql://…@127.0.0.1:5432/noro_registry_test \
 
 Or: `npm run test:noro-registry-import`
 
+## Migration helpers
+
+| Command | Purpose |
+|---|---|
+| `npm run registry:reconcile` | Row counts, dups, size (uses `REGISTRY_DATABASE_URL`) |
+| `npm run registry:smoke` | Name/id provenance smoke (`NORO_REGISTRY_DATABASE_URL`) |
+| `tools/noro-registry/migrate/restore-dump.sh` | `pg_restore` into isolated registry DB |
+| `tools/noro-registry/migrate/PRODUCTION_RUNBOOK.md` | Exact Fly steps after spend approval |
+
+See also `reports/noro-data/PRODUCTION_PAID_PATH.md`.
+
 ## Florida source
 
 Official portal: https://dos.fl.gov/sunbiz/other-services/data-downloads/quarterly-data/

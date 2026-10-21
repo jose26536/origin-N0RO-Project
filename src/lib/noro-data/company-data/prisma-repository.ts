@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from "@prisma/client";
-import { assertLoopbackRegistryUrl } from "./registry-url";
+import { assertRegistryDatabaseUrl, publicRegistryLicenceIds } from "./registry-url";
 import { normaliseRegistryName } from "./normalize";
 import { mapRegistryRow } from "./map-row";
 import type { RegistryRepository, RegistrySearchQuery, RegistrySearchResult, RegistryCompany } from "./types";
@@ -24,8 +24,14 @@ function getClient(url: string): PrismaClient {
   return client;
 }
 
+function licenceClause(env: NodeJS.ProcessEnv = process.env): Prisma.Sql | null {
+  const ids = publicRegistryLicenceIds(env);
+  if (!ids || !ids.length) return null;
+  return Prisma.sql`"licenceId" IN (${Prisma.join(ids)})`;
+}
+
 export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_DATABASE_URL): RegistryRepository {
-  const gate = assertLoopbackRegistryUrl(dsn);
+  const gate = assertRegistryDatabaseUrl(dsn);
   if (!gate.ok) {
     return {
       async search() {
@@ -41,6 +47,8 @@ export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_D
   return {
     async search(query: RegistrySearchQuery): Promise<RegistrySearchResult> {
       const clauses: Prisma.Sql[] = [Prisma.sql`1=1`];
+      const lic = licenceClause();
+      if (lic) clauses.push(lic);
       const qNorm = query.q ? normaliseRegistryName(query.q) : "";
       if (qNorm) {
         const like = `%${escapeLike(qNorm)}%`;
@@ -87,13 +95,17 @@ export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_D
     },
 
     async getById(id: string): Promise<RegistryCompany | null> {
+      const clauses: Prisma.Sql[] = [Prisma.sql`id = ${id}`];
+      const lic = licenceClause();
+      if (lic) clauses.push(lic);
+      const where = Prisma.join(clauses, " AND ");
       const rows = await db.$queryRaw<Parameters<typeof mapRegistryRow>[0][]>(
         Prisma.sql`
           SELECT id, jurisdiction, "companyNumber", "legalName", "nameNormalised", status, "companyType",
             "incorporationDate", "registeredAddress", source, "sourceUrl", "licenceId", "snapshotDate",
             "datasetTags", "updatedAt", country, "sourceCode", "sourceRecordId", "lastSeenAt"
           FROM "NoroRegistryCompany"
-          WHERE id = ${id}
+          WHERE ${where}
           LIMIT 1`,
       );
       return rows[0] ? mapRegistryRow(rows[0]) : null;

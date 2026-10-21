@@ -4,7 +4,7 @@
  */
 import { createPrismaRegistryRepository } from "./prisma-repository";
 import { normaliseRegistryName } from "./normalize";
-import { assertLoopbackRegistryUrl } from "./registry-url";
+import { assertRegistryDatabaseUrl } from "./registry-url";
 import type { RegistryCompany, RegistryRepository } from "./types";
 
 export type RegistryVerifyCandidate = {
@@ -29,7 +29,7 @@ export async function lookupRegistryForVerify(
   const resolved =
     repo ??
     (() => {
-      const gate = assertLoopbackRegistryUrl(process.env.NORO_REGISTRY_DATABASE_URL);
+      const gate = assertRegistryDatabaseUrl(process.env.NORO_REGISTRY_DATABASE_URL);
       if (!gate.ok) return null;
       return createPrismaRegistryRepository(gate.url);
     })();

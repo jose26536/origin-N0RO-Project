@@ -13,7 +13,7 @@ import {
 import { COMPANY_DATA_PRICING_DRAFT } from "./pricing-draft";
 import { CORPUS_META, getCompany, parseSearchInput, searchCompanies } from "./service";
 import type { RegistryRepository } from "./types";
-import { assertLoopbackRegistryUrl, registryUrlRedactedSummary } from "./registry-url";
+import { assertRegistryDatabaseUrl, registryUrlRedactedSummary } from "./registry-url";
 
 export type CompanyDataHttpDeps = {
   repo?: RegistryRepository;
@@ -54,7 +54,7 @@ async function authorize(request: NextRequest, deps: CompanyDataHttpDeps) {
 
 function registryOr503(requestId: string, deps: CompanyDataHttpDeps) {
   if (deps.repo) return { ok: true as const, repo: deps.repo };
-  const gate = assertLoopbackRegistryUrl(process.env.NORO_REGISTRY_DATABASE_URL);
+  const gate = assertRegistryDatabaseUrl(process.env.NORO_REGISTRY_DATABASE_URL);
   if (!gate.ok) {
     return {
       ok: false as const,
@@ -62,7 +62,7 @@ function registryOr503(requestId: string, deps: CompanyDataHttpDeps) {
         ok: false,
         requestId,
         code: "registry_unavailable",
-        message: "Local registry database is not configured for this environment.",
+        message: "Registry database is not configured for this environment.",
         detail: gate.reason,
         // never include credentials — redacted summary only when configured incorrectly elsewhere
         configured: registryUrlRedactedSummary(process.env.NORO_REGISTRY_DATABASE_URL),
