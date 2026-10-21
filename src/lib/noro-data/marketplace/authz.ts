@@ -6,7 +6,7 @@ import type { MarketplaceProfile, MarketplaceRole } from "./types";
 
 export type MarketplaceProfileGate =
   | { ok: true; accountId: string; profile: MarketplaceProfile }
-  | { ok: false; code: "unauthorized" | "forbidden" };
+  | { ok: false; code: "unauthorized" | "forbidden" | "profile_required" };
 
 export async function requireMarketplaceAccount() {
   const account = await requireAccount();
@@ -16,7 +16,8 @@ export async function requireMarketplaceAccount() {
 
 /**
  * Authenticate + optionally role-gate a marketplace profile.
- * - No session / no profile → unauthorized (401)
+ * - No session → unauthorized (401)
+ * - Session but no marketplace profile → profile_required (403)
  * - Profile exists but wrong role → forbidden (403)
  */
 export async function requireMarketplaceProfile(
@@ -27,7 +28,7 @@ export async function requireMarketplaceProfile(
   if (!account) return { ok: false, code: "unauthorized" };
   const repo = deps?.repo ?? getMarketplaceRepository();
   const profile = await repo.getProfileByAccount(account.id);
-  if (!profile) return { ok: false, code: "unauthorized" };
+  if (!profile) return { ok: false, code: "profile_required" };
   if (roles && !roles.includes(profile.role)) return { ok: false, code: "forbidden" };
   return { ok: true, accountId: account.id, profile };
 }
