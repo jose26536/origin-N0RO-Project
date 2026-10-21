@@ -286,12 +286,24 @@ export async function importDatasetFile(
       qualityWarnAcceptedReason: null,
       statusReason: "Scanning import…",
     });
-    const parsed: CsvParseResult =
-      meta.kind === "json"
-        ? parseJsonRecords(file.buffer)
-        : meta.kind === "xlsx"
-          ? await parseXlsxBuffer(file.buffer)
-          : await parseCsvStream(Readable.from(file.buffer));
+    let parsed: CsvParseResult;
+    try {
+      parsed =
+        meta.kind === "json"
+          ? parseJsonRecords(file.buffer)
+          : meta.kind === "xlsx"
+            ? await parseXlsxBuffer(file.buffer)
+            : await parseCsvStream(Readable.from(file.buffer));
+    } catch (parseErr) {
+      const msg = String((parseErr as Error)?.message || parseErr);
+      // Truncated/corrupt OOXML often still matches the ZIP magic used in signatureLooksValid.
+      if (meta.kind === "xlsx") {
+        throw Object.assign(new Error(msg || "Invalid or corrupted Excel file."), {
+          code: "unsupported_format",
+        });
+      }
+      throw parseErr;
+    }
 
     const datasetBefore = await repo.getDataset(datasetId);
     const priorPipeline = await repo.getPipelineReport(datasetId);
