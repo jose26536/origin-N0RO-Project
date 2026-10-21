@@ -4,10 +4,13 @@ import { describe, it } from "node:test";
 import { routeNativeAsk } from "@/lib/noro-data/ai/agent-professions";
 
 describe("marketing hero AI Native ask entry", () => {
-  it("wires AiNativeAskBar into the landing hero", () => {
+  it("wires AiNativeAskBar and the evidence AgentGlobe into the landing hero", () => {
     const src = readFileSync(new URL("./hero-section.tsx", import.meta.url), "utf8");
     assert.match(src, /AiNativeAskBar/);
     assert.match(src, /Ask once/);
+    assert.match(src, /AgentGlobe/);
+    assert.match(src, /data-agent-globe/);
+    assert.match(src, /onGlobePhase/);
   });
 
   it("routes verify intents to the live /verify surface", () => {

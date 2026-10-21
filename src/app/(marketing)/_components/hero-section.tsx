@@ -1,27 +1,28 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
+import { motion } from "framer-motion";
+import { useState } from "react";
 import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
 import { AiNativeBadge } from "@/components/noro-data/AiNativeBadge";
 import { AiNativeAskBar } from "@/components/noro-data/AiNativeAskBar";
+import { AgentGlobe, type GlobePhase } from "@/components/noro-data/AgentGlobe";
 import { NORO_TRIAL } from "@/lib/noro-data/commercial-catalog";
 import { HERO } from "@/lib/marketing/pipeline-data";
-import HeroPlatform from "./hero-platform";
-import HeroOrbit from "./hero-orbit";
-import HeroFloatCards from "./hero-float-cards";
+
+const PHASE_LABEL: Record<GlobePhase, string> = {
+  idle: "Awaiting objective",
+  understand: "Reading the objective",
+  search: "Searching graph formations",
+  reflect: "Reflecting on matches",
+  apply: "Preparing next action",
+  done: "Ready",
+};
 
 export default function HeroSection() {
   const reduce = useHydratedReducedMotion();
-  const stage = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: stage,
-    offset: ["start start", "end start"],
-  });
-  const y = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 24]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.04]);
+  const [globePhase, setGlobePhase] = useState<GlobePhase>("idle");
+  const working = globePhase === "understand" || globePhase === "search";
 
   return (
     <section
@@ -37,15 +38,6 @@ export default function HeroSection() {
             "linear-gradient(rgba(124,92,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(124,92,255,0.05) 1px, transparent 1px)",
           backgroundSize: "64px 64px",
           maskImage: "radial-gradient(ellipse 70% 60% at 70% 48%, black, transparent)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-y-[10%] right-[8%] w-[28%] opacity-50"
-        aria-hidden
-        style={{
-          background:
-            "linear-gradient(180deg, transparent, rgba(168,85,247,0.18), rgba(46,127,255,0.12), transparent)",
-          filter: "blur(28px)",
         }}
       />
 
@@ -77,7 +69,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }}
           >
-            <AiNativeAskBar />
+            <AiNativeAskBar onGlobePhase={setGlobePhase} />
           </motion.div>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
             <Link href={HERO.primaryHref} className="noro-btn noro-btn-secondary min-w-[160px]">
@@ -93,40 +85,30 @@ export default function HeroSection() {
         </motion.div>
 
         <motion.div
-          ref={stage}
-          className="relative z-10 mx-auto mt-10 h-[200px] w-[200px] overflow-visible sm:mt-12 sm:h-[280px] sm:w-[280px] lg:h-[340px] lg:w-[340px]"
-          style={{ y, scale }}
+          className="relative z-10 mx-auto mt-10 h-[240px] w-full max-w-[520px] overflow-hidden sm:mt-12 sm:h-[320px] lg:h-[380px]"
+          data-agent-globe="true"
+          data-globe-phase={globePhase}
           initial={reduce ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: reduce ? 0 : 0.55, delay: reduce ? 0 : 0.1, ease: [0.4, 0, 0.2, 1] }}
         >
-          <HeroPlatform />
-          <div className="hidden sm:block">
-            <HeroOrbit />
+          <div className="nx-landing-globe">
+            <AgentGlobe phase={globePhase} keptRatio={1} />
+            <div className="nx-hud nx-hud--tl">
+              <span className="nx-hud__brand">N0RO</span>
+              <span className="nx-hud__dim">AI agent</span>
+            </div>
+            <div className="nx-hud nx-hud--tr">
+              <span className={`nx-live ${working ? "nx-live--on" : ""}`} />
+              {working ? "Working" : "Ready"}
+            </div>
+            <div className="nx-hud nx-hud--bl">
+              <span className="nx-hud__phase">{PHASE_LABEL[globePhase]}</span>
+            </div>
+            <div className="nx-hud nx-hud--br">
+              <span className="nx-hud__dim">Store-only · no paid calls without approval</span>
+            </div>
           </div>
-          <div className="pointer-events-none absolute inset-0 sm:hidden" aria-hidden>
-            <div className="absolute inset-[18%] rounded-full border border-[rgba(124,92,255,0.28)]" />
-            <div className="absolute inset-[32%] rounded-full border border-[rgba(0,217,255,0.2)]" />
-          </div>
-          <HeroFloatCards />
-          <motion.div
-            className="absolute inset-[24%] z-10 flex items-center justify-center sm:inset-[28%] lg:inset-[26%]"
-            whileHover={reduce ? undefined : { scale: 1.03 }}
-            style={{
-              filter:
-                "drop-shadow(0 20px 60px rgba(0,0,0,0.65)) drop-shadow(0 0 48px rgba(168,85,247,0.28)) drop-shadow(0 0 32px rgba(0,217,255,0.18))",
-            }}
-          >
-            <Image
-              src="/nor3.png"
-              alt="NORO mark"
-              width={1024}
-              height={1024}
-              priority
-              unoptimized
-              className="h-full w-full object-contain"
-            />
-          </motion.div>
         </motion.div>
       </div>
 

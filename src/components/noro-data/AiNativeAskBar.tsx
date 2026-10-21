@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
   routeNativeAsk,
   type AgentProfessionId,
 } from "@/lib/noro-data/ai/agent-professions";
+import type { GlobePhase } from "./AgentGlobe";
 
 const EXAMPLES = [
   "Find B2B SaaS companies in France",
@@ -21,9 +22,11 @@ type Props = {
   size?: "md" | "lg";
   className?: string;
   autoFocus?: boolean;
+  /** Drive the evidence AgentGlobe phase from ask activity. */
+  onGlobePhase?: (phase: GlobePhase) => void;
 };
 
-export function AiNativeAskBar({ size = "lg", className = "", autoFocus }: Props) {
+export function AiNativeAskBar({ size = "lg", className = "", autoFocus, onGlobePhase }: Props) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [going, setGoing] = useState(false);
@@ -31,9 +34,17 @@ export function AiNativeAskBar({ size = "lg", className = "", autoFocus }: Props
   const preview = useMemo(() => routeNativeAsk(value), [value]);
   const activeId: AgentProfessionId = preview.profession;
 
+  useEffect(() => {
+    if (!onGlobePhase) return;
+    if (going) onGlobePhase("understand");
+    else if (value.trim()) onGlobePhase("search");
+    else onGlobePhase("idle");
+  }, [going, value, onGlobePhase]);
+
   function go(raw = value) {
     const route = routeNativeAsk(raw);
     setGoing(true);
+    onGlobePhase?.("understand");
     router.push(route.href);
   }
 

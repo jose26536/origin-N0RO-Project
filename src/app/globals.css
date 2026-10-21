@@ -1412,3 +1412,59 @@ body {
   }
 }
 
+
+/* N0RO evidence AgentGlobe (from PR #60 / 5a080e5) — landing + agent surfaces */
+.nx-globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.nx-landing-globe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 40%, transparent 100%);
+}
+.nx-hud {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(226, 229, 246, 0.72);
+  pointer-events: none;
+}
+.nx-hud b { font-weight: 600; color: #f4f5fb; }
+.nx-hud__dim { color: rgba(226, 229, 246, 0.5); }
+.nx-hud__brand { font-weight: 700; letter-spacing: 0.2em; color: #f4f5fb; }
+.nx-hud--tl { top: 10px; left: 12px; }
+.nx-hud--tr { top: 10px; right: 12px; }
+.nx-hud--bl { bottom: 10px; left: 12px; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+.nx-hud--br { bottom: 10px; right: 12px; gap: 0.75rem; }
+.nx-hud__phase { color: rgba(226, 229, 246, 0.6); }
+.nx-live {
+  width: 7px; height: 7px; border-radius: 999px;
+  background: rgba(226, 229, 246, 0.35);
+}
+.nx-live--on {
+  background: #5eead4;
+  box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.6);
+  animation: nx-ping 1.6s ease-out infinite;
+}
+@keyframes nx-ping {
+  0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(94, 234, 212, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-live--on { animation: none; }
+}
