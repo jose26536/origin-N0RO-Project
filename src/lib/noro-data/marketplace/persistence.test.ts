@@ -57,6 +57,8 @@ describe("marketplace prisma persistence (local test DB)", { skip: !hasDb }, () 
 
   async function sellerProfile(accountId = "acc_seller") {
     const repo = createPrismaMarketplaceRepository(db);
+    process.env.NORO_MARKETPLACE_PURCHASES_ENABLED = "1";
+    process.env.NORO_MARKETPLACE_PURCHASE_MODE = "ledger";
     await upsertMarketplaceProfile(
       accountId,
       {
@@ -67,6 +69,14 @@ describe("marketplace prisma persistence (local test DB)", { skip: !hasDb }, () 
         businessContact: "s@example.com",
         businessType: "data_provider",
       },
+      { repo },
+    );
+    const { setSellerVerification } = await import("./service");
+    await setSellerVerification(
+      "admin_boot",
+      accountId,
+      "VERIFIED",
+      "Approved for persistence suite",
       { repo },
     );
     return { repo };

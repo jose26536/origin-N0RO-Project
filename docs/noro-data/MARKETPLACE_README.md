@@ -1,8 +1,9 @@
 # N0RO Data Marketplace (vertical slice)
 
-Authenticated seller / buyer / admin marketplace with owner onboarding, private storage, **6-agent pipeline** (inspect → clean → entity resolve → enrich → quality/rights gate → product builder), owner quality accept/reprocess, commercial product listing, Trust Scanner rights review, publish gates, and **purchase disabled**.
+Authenticated seller / buyer / admin marketplace with **deny-by-default seller approval**, owner onboarding, private storage, **6-agent pipeline** (inspect → clean → entity resolve → enrich → quality/rights gate → product builder), owner quality accept/reprocess, commercial product listing, Trust Scanner rights review, publish gates, withdraw/delete lifecycle, and **purchases disabled by default**.
 
 Product contract (Darija/EN): `MARKETPLACE_PRODUCT_FLOW.md`
+Operations: `MARKETPLACE_OPS.md`
 
 **UI:** `/data/marketplace`
 **API base:** `/api/noro-data/marketplace`
@@ -40,6 +41,10 @@ Env:
 | `NORO_MARKETPLACE_ALLOW_MEMORY` | `1` emergency only |
 | `NORO_DATA_ROOT` | Private file root (`/data` in production) |
 | `NORO_MARKETPLACE_TEST_DATABASE_URL` | Loopback Postgres for persistence tests |
+| `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN` | `1` to allow VERIFIED sellers in production (default closed) |
+| `NORO_MARKETPLACE_SELLER_ALLOWLIST` | Comma-separated account ids pre-approved to sell |
+| `NORO_MARKETPLACE_PURCHASES_ENABLED` | `1` to enable purchase path (default `0`) |
+| `NORO_MARKETPLACE_PURCHASE_MODE` | `ledger` \| `stripe_test` (`live` rejected) |
 
 Migration: `prisma/migrations/20261019233000_noro_data_marketplace/` — additive `NoroData*` DDL for `apply-noro-data-sql.js`.
 **Do not apply to production** until an explicit ops decision. See `MARKETPLACE_PRODUCTION_MIGRATION.md`.
@@ -64,15 +69,16 @@ No Stripe keys, paid scanners, or cloud AI are required.
 
 | Role | Capabilities |
 |---|---|
-| `seller` | Profile, create datasets (name/represents/origin/licence/rights claim), import files, 6-agent pipeline, accept/reprocess quality, product listing (price/delivery/pricing model), rights attestation, evidence, inventory |
-| `buyer` | Browse `PUBLISHED` catalog; purchase/download always gated (`purchase_disabled` / `purchase_required`) |
-| `admin` | Review queue; approve rights; **accept_quality_warn**; publish/suspend/unpublish; audit trail |
+| `seller` (UNVERIFIED) | Profile only |
+| `seller` (VERIFIED / allowlisted) | Create datasets, import, pipeline, quality, product listing, rights, evidence, withdraw/delete, sales report (no payouts) |
+| `buyer` | Browse `PUBLISHED` catalog; purchase/download gated |
+| `admin` | Verify sellers; review queue; approve rights; **accept_quality_warn**; publish/suspend/takedown; audit trail |
 
-Authorization is enforced server-side. Admin self-signup is blocked.
+Authorization is enforced server-side. Admin self-signup is blocked. Sellers cannot self-verify or self-publish.
 
 ## Dataset lifecycle / gates
 
-`UPLOADED` → `SCANNING` → `REVIEW_REQUIRED` | `BLOCKED` → `APPROVED` → `PUBLISHED` | `SUSPENDED`
+`UPLOADED` → `SCANNING` → `REVIEW_REQUIRED` | `BLOCKED` → `APPROVED` → `PUBLISHED` | `SUSPENDED` | `WITHDRAWN` | `DELETED`
 
 - **qualityStatus** and **legalStatus** stay separate.
 - Quality **FAIL** never publishes.

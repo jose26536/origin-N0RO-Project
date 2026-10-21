@@ -534,17 +534,33 @@ export function createPrismaMarketplaceRepository(db: PrismaClient): Marketplace
           status: row.status,
           termsAcceptedAt: row.termsAcceptedAt ? new Date(row.termsAcceptedAt) : null,
           amountCents: row.amountCents,
+          externalRef: row.externalRef ?? null,
         },
       });
-      return {
-        id: created.id,
-        datasetId: created.datasetId,
-        buyerAccountId: created.buyerAccountId,
-        status: created.status as PurchaseIntent["status"],
-        termsAcceptedAt: iso(created.termsAcceptedAt),
-        amountCents: created.amountCents,
-        createdAt: created.createdAt.toISOString(),
-      };
+      return mapPurchase(created);
+    },
+
+    async updatePurchaseIntent(purchaseId, patch) {
+      try {
+        const created = await db.noroDataMarketplacePurchaseIntent.update({
+          where: { id: purchaseId },
+          data: {
+            ...(patch.status != null ? { status: patch.status } : {}),
+            ...(patch.termsAcceptedAt !== undefined
+              ? {
+                  termsAcceptedAt: patch.termsAcceptedAt
+                    ? new Date(patch.termsAcceptedAt)
+                    : null,
+                }
+              : {}),
+            ...(patch.amountCents !== undefined ? { amountCents: patch.amountCents } : {}),
+            ...(patch.externalRef !== undefined ? { externalRef: patch.externalRef } : {}),
+          },
+        });
+        return mapPurchase(created);
+      } catch {
+        return null;
+      }
     },
 
     async listPurchasesForBuyer(buyerAccountId) {
@@ -552,15 +568,22 @@ export function createPrismaMarketplaceRepository(db: PrismaClient): Marketplace
         where: { buyerAccountId },
         orderBy: { createdAt: "desc" },
       });
-      return rows.map((created) => ({
-        id: created.id,
-        datasetId: created.datasetId,
-        buyerAccountId: created.buyerAccountId,
-        status: created.status as PurchaseIntent["status"],
-        termsAcceptedAt: iso(created.termsAcceptedAt),
-        amountCents: created.amountCents,
-        createdAt: created.createdAt.toISOString(),
-      }));
+      return rows.map(mapPurchase);
+    },
+
+    async listPurchasesForDataset(datasetId) {
+      const rows = await db.noroDataMarketplacePurchaseIntent.findMany({
+        where: { datasetId },
+        orderBy: { createdAt: "desc" },
+      });
+      return rows.map(mapPurchase);
+    },
+
+    async getPurchaseIntent(purchaseId) {
+      const created = await db.noroDataMarketplacePurchaseIntent.findUnique({
+        where: { id: purchaseId },
+      });
+      return created ? mapPurchase(created) : null;
     },
 
     async getCompletedPurchase(buyerAccountId, datasetId) {
@@ -569,15 +592,29 @@ export function createPrismaMarketplaceRepository(db: PrismaClient): Marketplace
         orderBy: { createdAt: "desc" },
       });
       if (!created) return null;
-      return {
-        id: created.id,
-        datasetId: created.datasetId,
-        buyerAccountId: created.buyerAccountId,
-        status: created.status as PurchaseIntent["status"],
-        termsAcceptedAt: iso(created.termsAcceptedAt),
-        amountCents: created.amountCents,
-        createdAt: created.createdAt.toISOString(),
-      };
+      return mapPurchase(created);
     },
+  };
+}
+
+function mapPurchase(created: {
+  id: string;
+  datasetId: string;
+  buyerAccountId: string;
+  status: string;
+  termsAcceptedAt: Date | null;
+  amountCents: number | null;
+  externalRef?: string | null;
+  createdAt: Date;
+}): PurchaseIntent {
+  return {
+    id: created.id,
+    datasetId: created.datasetId,
+    buyerAccountId: created.buyerAccountId,
+    status: created.status as PurchaseIntent["status"],
+    termsAcceptedAt: created.termsAcceptedAt ? created.termsAcceptedAt.toISOString() : null,
+    amountCents: created.amountCents,
+    externalRef: created.externalRef ?? null,
+    createdAt: created.createdAt.toISOString(),
   };
 }

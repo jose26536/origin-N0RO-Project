@@ -9,6 +9,8 @@ export * from "./agent-pipeline";
 export * from "./xlsx-import";
 export * from "./api-source";
 export * from "./commerce";
+export * from "./policy";
+export * from "./rate-limit";
 export * from "./memory-repository";
 export * from "./prisma-repository";
 export * from "./repository";

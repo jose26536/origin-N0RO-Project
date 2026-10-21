@@ -9,6 +9,8 @@ export const DATASET_STATUSES = [
   "APPROVED",
   "PUBLISHED",
   "SUSPENDED",
+  "WITHDRAWN",
+  "DELETED",
 ] as const;
 export type DatasetStatus = (typeof DATASET_STATUSES)[number];
 
@@ -182,9 +184,11 @@ export type PurchaseIntent = {
   id: string;
   datasetId: string;
   buyerAccountId: string;
-  status: "DISABLED" | "PENDING_PAYMENT" | "COMPLETED";
+  status: "DISABLED" | "PENDING_PAYMENT" | "COMPLETED" | "CANCELLED" | "REFUNDED" | "REVOKED";
   termsAcceptedAt: string | null;
   amountCents: number | null;
+  /** Opaque checkout / webhook correlation id (never a storage path). */
+  externalRef: string | null;
   createdAt: string;
 };
 
@@ -301,6 +305,9 @@ export type MarketplaceRepository = {
   addEvidence(row: Omit<MarketplaceEvidence, "createdAt" | "id"> & { id?: string }): Promise<MarketplaceEvidence>;
   listEvidence(datasetId: string): Promise<MarketplaceEvidence[]>;
   createPurchaseIntent(row: Omit<PurchaseIntent, "createdAt" | "id"> & { id?: string }): Promise<PurchaseIntent>;
+  updatePurchaseIntent(id: string, patch: Partial<PurchaseIntent>): Promise<PurchaseIntent | null>;
   listPurchasesForBuyer(buyerAccountId: string): Promise<PurchaseIntent[]>;
+  listPurchasesForDataset(datasetId: string): Promise<PurchaseIntent[]>;
+  getPurchaseIntent(id: string): Promise<PurchaseIntent | null>;
   getCompletedPurchase(buyerAccountId: string, datasetId: string): Promise<PurchaseIntent | null>;
 };

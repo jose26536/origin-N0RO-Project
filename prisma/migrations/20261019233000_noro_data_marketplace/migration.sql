@@ -149,3 +149,7 @@ DO $$ BEGIN
     ON DELETE CASCADE ON UPDATE CASCADE;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+-- Optional checkout correlation (additive; safe if column already exists).
+ALTER TABLE "NoroDataMarketplacePurchaseIntent"
+  ADD COLUMN IF NOT EXISTS "externalRef" TEXT;

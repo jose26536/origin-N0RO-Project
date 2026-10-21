@@ -188,13 +188,27 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
         status: row.status,
         termsAcceptedAt: row.termsAcceptedAt,
         amountCents: row.amountCents,
+        externalRef: row.externalRef ?? null,
         createdAt: now(),
       };
       purchases.set(full.id, full);
       return full;
     },
+    async updatePurchaseIntent(purchaseId, patch) {
+      const prev = purchases.get(purchaseId);
+      if (!prev) return null;
+      const next = { ...prev, ...patch, id: prev.id, createdAt: prev.createdAt };
+      purchases.set(purchaseId, next);
+      return next;
+    },
     async listPurchasesForBuyer(buyerAccountId) {
       return [...purchases.values()].filter((p) => p.buyerAccountId === buyerAccountId);
+    },
+    async listPurchasesForDataset(datasetId) {
+      return [...purchases.values()].filter((p) => p.datasetId === datasetId);
+    },
+    async getPurchaseIntent(purchaseId) {
+      return purchases.get(purchaseId) ?? null;
     },
     async getCompletedPurchase(buyerAccountId, datasetId) {
       return (

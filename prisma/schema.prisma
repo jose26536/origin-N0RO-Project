@@ -1887,9 +1887,12 @@ model NoroDataMarketplacePurchaseIntent {
   status           String
   termsAcceptedAt  DateTime?
   amountCents      Int?
+  /// Opaque Stripe/session/webhook correlation id — never a filesystem path.
+  externalRef      String?
   createdAt        DateTime @default(now())
 
   @@index([buyerAccountId])
   @@index([datasetId])
+  @@index([externalRef])
 }
 

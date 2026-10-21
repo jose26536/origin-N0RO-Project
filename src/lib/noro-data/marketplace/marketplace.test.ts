@@ -26,6 +26,7 @@ import {
   createDatasetDraft,
   downloadPurchasedDataset,
   fileDatasetComplaint,
+  fulfillMarketplacePurchase,
   importDatasetFile,
   importDatasetFromApiSource,
   marketplaceRevenueSharePolicy,
@@ -33,7 +34,11 @@ import {
   ownerAcceptQualityReport,
   ownerRejectQualityReport,
   publicListingView,
+  resetMarketplaceCheckoutIdempotencyForTests,
   searchPurchasedRecords,
+  sellerDeleteDataset,
+  sellerWithdrawDataset,
+  setSellerVerification,
   submitRightsAttestation,
   takedownDataset,
   updateDatasetProductListing,
@@ -44,7 +49,9 @@ import { runMarketplaceAgentPipeline } from "./agent-pipeline";
 import { EXAMPLE_REVENUE_SHARE, MARKETPLACE_AGENTS } from "./types";
 import type { MarketplaceRepository } from "./types";
 import ExcelJS from "exceljs";
-import { marketplacePurchasesEnabled } from "./commerce";
+import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
+import { resetMarketplaceRateLimitsForTests } from "./rate-limit";
+import { sellerMayOperate } from "./policy";
 
 describe("marketplace decision engine", () => {
   it("keeps quality WARN blocked until explicit audited acceptance", () => {
@@ -286,6 +293,13 @@ describe("marketplace agent pipeline", () => {
       },
       r,
     );
+    await setSellerVerification(
+      "admin_boot",
+      "acc_seller",
+      "VERIFIED",
+      "Approved for API import test",
+      r,
+    );
     const dataset = await createDatasetDraft(
       "acc_seller",
       { title: "API feed", description: "from api", proposedPriceCents: 1000 },
@@ -324,21 +338,34 @@ describe("marketplace agent pipeline", () => {
 describe("marketplace vertical slice service", () => {
   beforeEach(() => {
     resetMemoryMarketplaceRepository();
+    resetMarketplaceRateLimitsForTests();
+    resetMarketplaceCheckoutIdempotencyForTests();
     process.env.NORO_DATA_ROOT = `/tmp/noro-marketplace-test-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    process.env.NORO_MARKETPLACE_PURCHASES_ENABLED = "1";
+    process.env.NORO_MARKETPLACE_PURCHASE_MODE = "ledger";
+    delete process.env.NORO_MARKETPLACE_SELLER_ALLOWLIST;
+    delete process.env.FLY_APP_NAME;
   });
 
-  async function seedSeller() {
+  async function seedSeller(accountId = "acc_seller") {
     const r = { repo: getMemoryMarketplaceRepository() };
     await upsertMarketplaceProfile(
-      "acc_seller",
+      accountId,
       {
         role: "seller",
         displayName: "Seller One",
         organization: "Acme Data",
         country: "US",
-        businessContact: "seller@example.com",
+        businessContact: `${accountId}@example.com`,
         businessType: "data_provider",
       },
+      r,
+    );
+    await setSellerVerification(
+      "admin_boot",
+      accountId,
+      "VERIFIED",
+      "Approved for marketplace test suite",
       r,
     );
     return r;
@@ -796,5 +823,325 @@ describe("marketplace vertical slice service", () => {
       () => adminReviewDataset("admin1", dataset.id, "publish", "publish without legal", r),
       (err: Error & { code?: string }) => err.code === "publish_blocked",
     );
+  });
+
+  it("denies unapproved sellers and enforces two-account isolation", async () => {
+    const r = { repo: getMemoryMarketplaceRepository() };
+    await upsertMarketplaceProfile(
+      "acc_unverified",
+      {
+        role: "seller",
+        displayName: "Nope",
+        organization: "Nope Co",
+        country: "US",
+        businessContact: "n@example.com",
+        businessType: "data_provider",
+      },
+      r,
+    );
+    assert.equal(sellerMayOperate(await r.repo.getProfileByAccount("acc_unverified")).ok, false);
+    await assert.rejects(
+      () =>
+        createDatasetDraft(
+          "acc_unverified",
+          { title: "X", description: "Y", proposedPriceCents: 100 },
+          r,
+        ),
+      (err: Error & { code?: string }) => err.code === "seller_not_approved",
+    );
+
+    const a = await seedSeller("acc_a");
+    const b = await seedSeller("acc_b");
+    const dsA = await createDatasetDraft(
+      "acc_a",
+      { title: "A data", description: "private a", proposedPriceCents: 100 },
+      a,
+    );
+    await createDatasetDraft(
+      "acc_b",
+      { title: "B data", description: "private b", proposedPriceCents: 100 },
+      b,
+    );
+
+    await assert.rejects(
+      () => authorizePrivateDownload("acc_b", dsA.id, "upload_x.csv", a),
+      (err: Error & { code?: string }) => err.code === "forbidden",
+    );
+    await assert.rejects(
+      () =>
+        importDatasetFile(
+          "acc_b",
+          dsA.id,
+          { filename: "x.csv", mimeType: "text/csv", buffer: Buffer.from("a\n1\n") },
+          a,
+        ),
+      (err: Error & { code?: string }) => err.code === "forbidden",
+    );
+    await assert.rejects(
+      () =>
+        sellerDeleteDataset("acc_b", dsA.id, "Trying to delete someone else's dataset", a),
+      (err: Error & { code?: string }) => err.code === "forbidden",
+    );
+
+    const listedA = await a.repo.listDatasetsByOwner("acc_a");
+    const listedB = await b.repo.listDatasetsByOwner("acc_b");
+    assert.equal(listedA.every((d) => d.ownerAccountId === "acc_a"), true);
+    assert.equal(listedB.every((d) => d.ownerAccountId === "acc_b"), true);
+    assert.equal(listedA.some((d) => d.id === dsA.id), true);
+    assert.equal(listedB.some((d) => d.id === dsA.id), false);
+  });
+
+  it("supports withdraw/delete lifecycle and revokes entitlements on takedown", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Lifecycle", description: "x", proposedPriceCents: 500 },
+      r,
+    );
+    await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "ok.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("company,city\nAcme,NYC\nBeta,LA\n"),
+      },
+      r,
+    );
+    await submitRightsAttestation(
+      "acc_seller",
+      dataset.id,
+      {
+        sourceName: "Internal",
+        ownershipAuthority: "Acme",
+        collectionMethod: "First party",
+        licenceName: "Commercial",
+        licenceUrl: null,
+        dateCollected: "2026-01-01",
+        updateFrequency: "Monthly",
+        intendedResaleRights: "API",
+        redistributionPermitted: true,
+        commercialUsePermitted: true,
+        attributionRequired: true,
+        derivativeWorksPermitted: false,
+        sublicensingPermitted: false,
+        containsPersonalData: false,
+        sellerAttestationAccepted: true,
+        notes: "",
+      },
+      r,
+    );
+    // Upload tiny evidence so rights can reach EVIDENCE_REVIEW
+    const { uploadEvidence } = await import("./service");
+    await uploadEvidence(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "licence.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Licence grant for Acme dataset resale."),
+        label: "licence",
+      },
+      r,
+    );
+    await adminReviewDataset("admin1", dataset.id, "approve", "Legal rights approved for test", r);
+    await adminReviewDataset("admin1", dataset.id, "publish", "Publish for lifecycle test", r);
+
+    await upsertMarketplaceProfile(
+      "acc_buyer",
+      {
+        role: "buyer",
+        displayName: "Buyer",
+        organization: "Buy Co",
+        country: "US",
+        businessContact: "b@example.com",
+        businessType: "buyer",
+      },
+      r,
+    );
+    assert.equal(marketplacePurchasesEnabled(), true);
+    assert.equal(marketplacePurchaseMode(), "ledger");
+    const bought = await attemptPurchase("acc_buyer", dataset.id, true, r);
+    assert.equal(bought.status, "COMPLETED");
+    await downloadPurchasedDataset("acc_buyer", dataset.id, "csv", r);
+
+    const down = await takedownDataset(
+      "admin1",
+      dataset.id,
+      "Takedown after verified complaint review",
+      r,
+    );
+    assert.equal(down.dataset?.status, "SUSPENDED");
+    await assert.rejects(
+      () => downloadPurchasedDataset("acc_buyer", dataset.id, "csv", r),
+      (err: Error & { code?: string }) => err.code === "dataset_unavailable",
+    );
+    const purchases = await r.repo.listPurchasesForDataset(dataset.id);
+    assert.ok(purchases.some((p) => p.status === "REVOKED"));
+
+    // Fresh published path for withdraw/delete
+    const d2 = await createDatasetDraft(
+      "acc_seller",
+      { title: "Withdraw me", description: "x", proposedPriceCents: 100 },
+      r,
+    );
+    await importDatasetFile(
+      "acc_seller",
+      d2.id,
+      {
+        filename: "ok.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("company,city\nAcme,NYC\nBeta,LA\n"),
+      },
+      r,
+    );
+    await submitRightsAttestation(
+      "acc_seller",
+      d2.id,
+      {
+        sourceName: "Internal",
+        ownershipAuthority: "Acme",
+        collectionMethod: "First party",
+        licenceName: "Commercial",
+        licenceUrl: null,
+        dateCollected: "2026-01-01",
+        updateFrequency: "Monthly",
+        intendedResaleRights: "API",
+        redistributionPermitted: true,
+        commercialUsePermitted: true,
+        attributionRequired: true,
+        derivativeWorksPermitted: false,
+        sublicensingPermitted: false,
+        containsPersonalData: false,
+        sellerAttestationAccepted: true,
+        notes: "",
+      },
+      r,
+    );
+    await uploadEvidence(
+      "acc_seller",
+      d2.id,
+      {
+        filename: "licence.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Licence grant for withdraw test."),
+        label: "licence",
+      },
+      r,
+    );
+    await adminReviewDataset("admin1", d2.id, "approve", "Legal rights approved withdraw", r);
+    await adminReviewDataset("admin1", d2.id, "publish", "Publish withdraw candidate", r);
+    await assert.rejects(
+      () => sellerDeleteDataset("acc_seller", d2.id, "Trying delete while published", r),
+      (err: Error & { code?: string }) => err.code === "withdraw_required",
+    );
+    const withdrawn = await sellerWithdrawDataset(
+      "acc_seller",
+      d2.id,
+      "Seller ending the listing voluntarily",
+      r,
+    );
+    assert.equal(withdrawn.dataset?.status, "WITHDRAWN");
+    const deleted = await sellerDeleteDataset(
+      "acc_seller",
+      d2.id,
+      "Seller requested full deletion now",
+      r,
+    );
+    assert.equal(deleted.dataset?.status, "DELETED");
+  });
+
+  it("completes stripe_test pending purchase idempotently and blocks price tampers", async () => {
+    process.env.NORO_MARKETPLACE_PURCHASE_MODE = "stripe_test";
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "Pay me", description: "x", proposedPriceCents: 2500 },
+      r,
+    );
+    await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "ok.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("company,city\nAcme,NYC\nBeta,LA\n"),
+      },
+      r,
+    );
+    const { uploadEvidence } = await import("./service");
+    await submitRightsAttestation(
+      "acc_seller",
+      dataset.id,
+      {
+        sourceName: "Internal",
+        ownershipAuthority: "Acme",
+        collectionMethod: "First party",
+        licenceName: "Commercial",
+        licenceUrl: null,
+        dateCollected: "2026-01-01",
+        updateFrequency: "Monthly",
+        intendedResaleRights: "API",
+        redistributionPermitted: true,
+        commercialUsePermitted: true,
+        attributionRequired: true,
+        derivativeWorksPermitted: false,
+        sublicensingPermitted: false,
+        containsPersonalData: false,
+        sellerAttestationAccepted: true,
+        notes: "",
+      },
+      r,
+    );
+    await uploadEvidence(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "licence.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Licence grant."),
+        label: "licence",
+      },
+      r,
+    );
+    await adminReviewDataset("admin1", dataset.id, "approve", "Legal rights approved pay", r);
+    await adminReviewDataset("admin1", dataset.id, "publish", "Publish pay candidate", r);
+
+    const pending = await attemptPurchase("acc_buyer2", dataset.id, true, r);
+    assert.equal(pending.status, "PENDING_PAYMENT");
+    assert.equal(pending.mode, "stripe_test");
+
+    await assert.rejects(
+      () =>
+        fulfillMarketplacePurchase({
+          purchaseId: pending.id,
+          buyerAccountId: "acc_buyer2",
+          eventId: "evt_tamper",
+          amountCents: 1,
+          outcome: "completed",
+          deps: r,
+        }),
+      (err: Error & { code?: string }) => err.code === "price_tamper",
+    );
+
+    const done = await fulfillMarketplacePurchase({
+      purchaseId: pending.id,
+      buyerAccountId: "acc_buyer2",
+      eventId: "evt_ok_1",
+      amountCents: 2500,
+      outcome: "completed",
+      deps: r,
+    });
+    assert.equal(done.status, "COMPLETED");
+    const again = await fulfillMarketplacePurchase({
+      purchaseId: pending.id,
+      buyerAccountId: "acc_buyer2",
+      eventId: "evt_ok_1",
+      amountCents: 2500,
+      outcome: "completed",
+      deps: r,
+    });
+    assert.equal(again.status, "COMPLETED");
+    assert.equal(again.id, done.id);
   });
 });

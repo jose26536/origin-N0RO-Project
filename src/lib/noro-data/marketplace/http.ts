@@ -6,16 +6,22 @@ import {
   adminReviewDataset,
   attemptPurchase,
   cancelImport,
+  completeMarketplaceTestCheckout,
   createDatasetDraft,
   downloadPurchasedDataset,
   fileDatasetComplaint,
+  fulfillMarketplacePurchase,
   importDatasetFile,
   importDatasetFromApiSource,
+  inviteOrVerifySeller,
   marketplaceRevenueSharePolicy,
   ownerAcceptQualityReport,
   ownerRejectQualityReport,
   publicListingView,
   searchPurchasedRecords,
+  sellerDeleteDataset,
+  sellerSalesReport,
+  sellerWithdrawDataset,
   submitRightsAttestation,
   takedownDataset,
   updateDatasetProductListing,
@@ -24,6 +30,7 @@ import {
   type MarketplaceDeps,
 } from "./service";
 import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
+import { sellerMayOperate } from "./policy";
 import type { AdminReviewAction } from "./decision";
 import {
   MARKETPLACE_MAX_EVIDENCE_BYTES,
@@ -152,8 +159,18 @@ export async function handleMarketplaceSellerDatasetsGet(request: NextRequest) {
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
   if (!gated.ok) return json(gateStatus(gated.code), { ok: false, requestId, code: gated.code, message: gateMessage(gated.code) });
-  const datasets = await deps.repo!.listDatasetsByOwner(gated.accountId);
-  return json(200, { ok: true, requestId, datasets });
+  const datasets = (await deps.repo!.listDatasetsByOwner(gated.accountId)).filter(
+    (d) => d.status !== "DELETED",
+  );
+  const canOperate = sellerMayOperate(gated.profile);
+  return json(200, {
+    ok: true,
+    requestId,
+    datasets,
+    sellerApproval: canOperate.ok
+      ? { approved: true }
+      : { approved: false, code: canOperate.code, message: canOperate.message },
+  });
 }
 
 export async function handleMarketplaceDatasetCreate(request: NextRequest) {
@@ -184,7 +201,16 @@ export async function handleMarketplaceDatasetCreate(request: NextRequest) {
     return json(201, { ok: true, requestId, dataset });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    return json(code === "forbidden" ? 403 : 400, {
+    const status =
+      code === "forbidden" ||
+      code === "seller_not_approved" ||
+      code === "seller_uploads_closed" ||
+      code === "seller_role_required"
+        ? 403
+        : code === "seller_dataset_quota" || code === "seller_storage_quota"
+          ? 429
+          : 400;
+    return json(status, {
       ok: false,
       requestId,
       code,
@@ -734,6 +760,182 @@ export async function handleMarketplaceAdminReviewPost(request: NextRequest, dat
           ? 400
           : 400;
     return json(status, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
+export async function handleMarketplaceLifecyclePost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) {
+    return json(gateStatus(gated.code), {
+      ok: false,
+      requestId,
+      code: gated.code,
+      message: gateMessage(gated.code),
+    });
+  }
+  const body = (await request.json().catch(() => ({}))) as { action?: string; reason?: string };
+  const action = String(body.action || "");
+  try {
+    if (action === "withdraw") {
+      const result = await sellerWithdrawDataset(
+        gated.accountId,
+        datasetId,
+        String(body.reason || ""),
+        deps,
+      );
+      return json(200, { ok: true, requestId, ...result });
+    }
+    if (action === "delete") {
+      const result = await sellerDeleteDataset(
+        gated.accountId,
+        datasetId,
+        String(body.reason || ""),
+        deps,
+      );
+      return json(200, { ok: true, requestId, ...result });
+    }
+    return json(400, { ok: false, requestId, code: "invalid_action" });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
+export async function handleMarketplaceAdminSellerPost(
+  request: NextRequest,
+  sellerAccountId: string,
+) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const admin = await requireMarketplaceAdmin(deps);
+  if (!admin) return json(403, { ok: false, requestId, code: "forbidden" });
+  const body = (await request.json().catch(() => ({}))) as {
+    status?: string;
+    reason?: string;
+  };
+  const status = body.status;
+  if (status !== "VERIFIED" && status !== "REJECTED" && status !== "PENDING") {
+    return json(400, { ok: false, requestId, code: "invalid_status" });
+  }
+  try {
+    const profile = await inviteOrVerifySeller(
+      admin.accountId,
+      sellerAccountId,
+      status,
+      String(body.reason || ""),
+      deps,
+    );
+    return json(200, { ok: true, requestId, profile });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "not_found" ? 404 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
+export async function handleMarketplaceSellerSalesGet(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) {
+    return json(gateStatus(gated.code), {
+      ok: false,
+      requestId,
+      code: gated.code,
+      message: gateMessage(gated.code),
+    });
+  }
+  try {
+    const report = await sellerSalesReport(gated.accountId, deps);
+    return json(200, { ok: true, requestId, ...report });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(
+      code === "seller_not_approved" || code === "seller_uploads_closed" ? 403 : 400,
+      { ok: false, requestId, code, message: safeErrorMessage(e) },
+    );
+  }
+}
+
+export async function handleMarketplaceTestCheckoutComplete(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["buyer", "admin"], deps);
+  if (!gated.ok) {
+    return json(gateStatus(gated.code), {
+      ok: false,
+      requestId,
+      code: gated.code,
+      message: gateMessage(gated.code),
+    });
+  }
+  const body = (await request.json().catch(() => ({}))) as { purchaseId?: string };
+  try {
+    const purchase = await completeMarketplaceTestCheckout(
+      gated.accountId,
+      String(body.purchaseId || ""),
+      deps,
+    );
+    return json(200, { ok: true, requestId, purchase });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "test_checkout_forbidden" || code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
+/** Operator fulfillment adapter (webhook signature verified by dedicated webhook route). */
+export async function handleMarketplaceFulfillmentPost(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const admin = await requireMarketplaceAdmin(deps);
+  if (!admin) return json(403, { ok: false, requestId, code: "forbidden" });
+  const body = (await request.json().catch(() => ({}))) as {
+    purchaseId?: string;
+    buyerAccountId?: string;
+    eventId?: string;
+    amountCents?: number | null;
+    outcome?: "completed" | "cancelled" | "refunded";
+  };
+  try {
+    const purchase = await fulfillMarketplacePurchase({
+      purchaseId: String(body.purchaseId || ""),
+      buyerAccountId: String(body.buyerAccountId || ""),
+      eventId: String(body.eventId || ""),
+      amountCents: body.amountCents,
+      outcome:
+        body.outcome === "cancelled" || body.outcome === "refunded" ? body.outcome : "completed",
+      deps,
+    });
+    return json(200, { ok: true, requestId, purchase });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "price_tamper" ? 409 : code === "forbidden" ? 403 : 400, {
       ok: false,
       requestId,
       code,

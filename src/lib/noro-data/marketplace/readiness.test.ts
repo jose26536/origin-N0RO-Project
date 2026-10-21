@@ -7,6 +7,8 @@ import {
   shouldUsePrismaMarketplace,
 } from "./repository";
 import { assertMarketplaceStorageConfigured } from "./storage";
+import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
+import { sellerMayOperate, sellerUploadsOpen } from "./policy";
 
 describe("marketplace production readiness selection", () => {
   it("uses Prisma by default when DATABASE_URL is set outside tests", () => {
@@ -100,5 +102,87 @@ describe("marketplace production readiness selection", () => {
       assert.equal(/postgresql:\/\//i.test(msg), false);
       assert.equal(/password/i.test(msg), false);
     }
+  });
+
+  it("defaults purchases off and refuses marketplace live mode", () => {
+    assert.equal(marketplacePurchasesEnabled({}), false);
+    assert.equal(marketplacePurchaseMode({}), "disabled");
+    assert.equal(
+      marketplacePurchaseMode({
+        NORO_MARKETPLACE_PURCHASES_ENABLED: "1",
+        NORO_MARKETPLACE_PURCHASE_MODE: "live",
+      }),
+      "disabled",
+    );
+    assert.equal(
+      marketplacePurchaseMode({
+        NORO_MARKETPLACE_PURCHASES_ENABLED: "1",
+        NORO_MARKETPLACE_PURCHASE_MODE: "stripe_test",
+      }),
+      "stripe_test",
+    );
+  });
+
+  it("denies unverified sellers and keeps production uploads closed by default", () => {
+    assert.equal(sellerUploadsOpen({}), false);
+    const denied = sellerMayOperate({
+      id: "p1",
+      accountId: "acc1",
+      role: "seller",
+      displayName: "S",
+      organization: "O",
+      country: "US",
+      businessContact: "s@example.com",
+      website: null,
+      businessType: "data",
+      verificationStatus: "UNVERIFIED",
+      createdAt: "",
+      updatedAt: "",
+    });
+    assert.equal(denied.ok, false);
+    if (!denied.ok) assert.equal(denied.code, "seller_not_approved");
+
+    const verifiedClosed = sellerMayOperate(
+      {
+        id: "p1",
+        accountId: "acc1",
+        role: "seller",
+        displayName: "S",
+        organization: "O",
+        country: "US",
+        businessContact: "s@example.com",
+        website: null,
+        businessType: "data",
+        verificationStatus: "VERIFIED",
+        createdAt: "",
+        updatedAt: "",
+      },
+      { NODE_ENV: "production", FLY_APP_NAME: "n0ro" },
+    );
+    assert.equal(verifiedClosed.ok, false);
+    if (!verifiedClosed.ok) assert.equal(verifiedClosed.code, "seller_uploads_closed");
+
+    const allowlisted = sellerMayOperate(
+      {
+        id: "p1",
+        accountId: "acc_invited",
+        role: "seller",
+        displayName: "S",
+        organization: "O",
+        country: "US",
+        businessContact: "s@example.com",
+        website: null,
+        businessType: "data",
+        verificationStatus: "UNVERIFIED",
+        createdAt: "",
+        updatedAt: "",
+      },
+      {
+        NODE_ENV: "production",
+        FLY_APP_NAME: "n0ro",
+        NORO_MARKETPLACE_SELLER_ALLOWLIST: "acc_invited",
+      },
+    );
+    assert.equal(allowlisted.ok, true);
   });
 });

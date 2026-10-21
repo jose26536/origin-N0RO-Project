@@ -17,7 +17,19 @@ import {
 import { getMarketplaceRepository } from "./repository";
 import { runMarketplaceAgentPipeline, rowsToCsv } from "./agent-pipeline";
 import { fetchMarketplaceApiSource } from "./api-source";
-import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
+import {
+  marketplacePurchaseMode,
+  marketplacePurchasesEnabled,
+  marketplaceTestCheckoutAllowed,
+} from "./commerce";
+import {
+  assertSellerQuota,
+  isSellerAllowlisted,
+  MARKETPLACE_IMPORT_RATE_LIMIT,
+  MARKETPLACE_IMPORT_RATE_WINDOW_MS,
+  sellerMayOperate,
+} from "./policy";
+import { checkMarketplaceRateLimit } from "./rate-limit";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
 import { parseXlsxBuffer } from "./xlsx-import";
 import {
@@ -46,6 +58,13 @@ import type {
 import { EXAMPLE_REVENUE_SHARE } from "./types";
 import type { CsvParseResult } from "./csv-import";
 
+/** Webhook / test-checkout event ids already fulfilled (process-local idempotency). */
+const fulfilledCheckoutEvents = new Set<string>();
+
+export function resetMarketplaceCheckoutIdempotencyForTests(): void {
+  fulfilledCheckoutEvents.clear();
+}
+
 /** N0RO commission example (15%). Not a final commercial rate — see EXAMPLE_REVENUE_SHARE. */
 export const DEFAULT_COMMISSION_BPS = EXAMPLE_REVENUE_SHARE.noroBps;
 
@@ -59,6 +78,58 @@ export type MarketplaceDeps = {
 
 function repoOf(deps?: MarketplaceDeps): MarketplaceRepository {
   return deps?.repo ?? getMarketplaceRepository();
+}
+
+async function assertApprovedSeller(accountId: string, deps?: MarketplaceDeps): Promise<MarketplaceProfile> {
+  const profile = await repoOf(deps).getProfileByAccount(accountId);
+  const gate = sellerMayOperate(profile);
+  if (!gate.ok) {
+    throw Object.assign(new Error(gate.code), { code: gate.code, message: gate.message });
+  }
+  return profile!;
+}
+
+async function sellerStorageBytes(accountId: string, deps?: MarketplaceDeps): Promise<number> {
+  const repo = repoOf(deps);
+  const datasets = await repo.listDatasetsByOwner(accountId);
+  let bytes = 0;
+  for (const d of datasets) {
+    if (d.status === "DELETED") continue;
+    for (const imp of await repo.listImportsForDataset(d.id)) {
+      bytes += imp.byteSize || 0;
+    }
+    for (const ev of await repo.listEvidence(d.id)) {
+      bytes += ev.byteSize || 0;
+    }
+  }
+  return bytes;
+}
+
+async function revokeEntitlementsForDataset(
+  datasetId: string,
+  actorAccountId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+): Promise<number> {
+  const repo = repoOf(deps);
+  const purchases = await repo.listPurchasesForDataset(datasetId);
+  let revoked = 0;
+  for (const p of purchases) {
+    if (p.status !== "COMPLETED" && p.status !== "PENDING_PAYMENT") continue;
+    await repo.updatePurchaseIntent(p.id, { status: p.status === "COMPLETED" ? "REVOKED" : "CANCELLED" });
+    revoked += 1;
+  }
+  if (revoked) {
+    await repo.appendAudit({
+      datasetId,
+      actorAccountId,
+      action: "entitlements_revoked",
+      reason: reason.slice(0, 400),
+      fromStatus: null,
+      toStatus: null,
+    });
+  }
+  return revoked;
 }
 
 function statusReasonFor(
@@ -99,6 +170,18 @@ export async function upsertMarketplaceProfile(
   if (!input.displayName.trim() || !input.organization.trim() || !input.businessContact.trim()) {
     throw Object.assign(new Error("profile_fields_required"), { code: "invalid_profile" });
   }
+  // Never allow self-service elevation to VERIFIED via profile PUT.
+  // Allowlisted account ids are treated as pre-invited sellers.
+  let verificationStatus: VerificationStatus = "UNVERIFIED";
+  if (existing?.verificationStatus === "REJECTED") {
+    verificationStatus = "REJECTED";
+  } else if (existing?.verificationStatus === "VERIFIED") {
+    verificationStatus = "VERIFIED";
+  } else if (input.role === "seller" && isSellerAllowlisted(accountId)) {
+    verificationStatus = "VERIFIED";
+  } else if (existing?.verificationStatus === "PENDING") {
+    verificationStatus = "PENDING";
+  }
   return repo.upsertProfile({
     accountId,
     role: input.role,
@@ -108,7 +191,7 @@ export async function upsertMarketplaceProfile(
     businessContact: input.businessContact.trim().slice(0, 160),
     website: input.website?.trim() ? input.website.trim().slice(0, 200) : null,
     businessType: input.businessType.trim().slice(0, 80),
-    verificationStatus: existing?.verificationStatus ?? "UNVERIFIED",
+    verificationStatus,
   });
 }
 
@@ -123,13 +206,15 @@ export async function createDatasetDraft(
   deps?: MarketplaceDeps,
 ): Promise<MarketplaceDataset> {
   const repo = repoOf(deps);
-  const profile = await repo.getProfileByAccount(accountId);
-  if (!profile || (profile.role !== "seller" && profile.role !== "admin")) {
-    throw Object.assign(new Error("seller_role_required"), { code: "forbidden" });
-  }
+  const profile = await assertApprovedSeller(accountId, deps);
   if (!input.title.trim()) {
     throw Object.assign(new Error("title_required"), { code: "invalid_dataset" });
   }
+  const owned = (await repo.listDatasetsByOwner(accountId)).filter((d) => d.status !== "DELETED");
+  assertSellerQuota({
+    datasetCount: owned.length,
+    storageBytes: await sellerStorageBytes(accountId, deps),
+  });
   const represents = (input.onboarding?.represents || input.description || "").trim();
   const origin = (input.onboarding?.origin || "").trim();
   const licenceName = (input.onboarding?.licenceName || "").trim();
@@ -243,7 +328,32 @@ export async function importDatasetFile(
   deps?: MarketplaceDeps,
 ) {
   const repo = repoOf(deps);
+  // Ownership before approval so cross-account probes get forbidden, not profile_required.
   await assertDatasetOwner(accountId, datasetId, deps);
+  await assertApprovedSeller(accountId, deps);
+
+  const rate = checkMarketplaceRateLimit({
+    key: `import:${accountId}`,
+    limit: MARKETPLACE_IMPORT_RATE_LIMIT,
+    windowMs: MARKETPLACE_IMPORT_RATE_WINDOW_MS,
+  });
+  if (!rate.ok) {
+    throw Object.assign(new Error("rate_limited"), {
+      code: "rate_limited",
+      message: "Too many imports. Try again later.",
+      retryAfterMs: rate.retryAfterMs,
+    });
+  }
+
+  assertSellerQuota({
+    datasetCount: 0,
+    storageBytes: (await sellerStorageBytes(accountId, deps)) + file.buffer.length,
+  });
+
+  const current = await repo.getDataset(datasetId);
+  if (current && (current.status === "DELETED" || current.status === "WITHDRAWN")) {
+    throw Object.assign(new Error("dataset_not_mutable"), { code: "dataset_not_mutable" });
+  }
 
   const meta = validateUploadMeta({
     filename: file.filename,
@@ -460,6 +570,7 @@ export async function importDatasetFromApiSource(
   deps?: MarketplaceDeps,
 ) {
   await assertDatasetOwner(accountId, datasetId, deps);
+  await assertApprovedSeller(accountId, deps);
   const fetched = await fetchMarketplaceApiSource(input);
   const result = await importDatasetFile(
     accountId,
@@ -983,20 +1094,44 @@ export async function updateDatasetProductListing(
   if (pipeline) {
     await repo.savePipelineReport({ ...pipeline, product: listing });
   }
+
+  const before = await repo.getDataset(datasetId);
+  const materialChange =
+    before?.status === "PUBLISHED" &&
+    (listing.licenceName !== existing.licenceName ||
+      listing.pricingModel !== existing.pricingModel ||
+      (listing.priceCents ?? 0) !== (existing.priceCents ?? 0));
+
   const updated = await repo.updateDataset(datasetId, {
     proposedPriceCents: listing.priceCents,
     commissionBps: listing.commissionBps,
     attributionNotice: `Licence: ${listing.licenceName}`,
+    ...(materialChange
+      ? {
+          status: "REVIEW_REQUIRED" as const,
+          statusReason:
+            "Material product/pricing/licence change after publish — withdrawn from catalog pending admin re-review.",
+          publishedAt: null,
+        }
+      : {}),
   });
+  if (materialChange) {
+    await revokeEntitlementsForDataset(
+      datasetId,
+      accountId,
+      "Material listing change after publish — entitlements revoked pending re-review",
+      deps,
+    );
+  }
   await repo.appendAudit({
     datasetId,
     actorAccountId: accountId,
-    action: "product_listing_updated",
+    action: materialChange ? "product_listing_updated_rereview" : "product_listing_updated",
     reason: `${listing.pricingModel}; ${listing.deliveryModes.join("+")}; ${listing.licenceName}`,
-    fromStatus: updated?.status ?? null,
+    fromStatus: before?.status ?? null,
     toStatus: updated?.status ?? null,
   });
-  return { dataset: updated, product: listing };
+  return { dataset: updated, product: listing, requiresRereview: materialChange };
 }
 
 /** Revenue-share guidance for API usage — only pay sellers when usage ties to their dataset. */
@@ -1037,13 +1172,18 @@ export async function attemptPurchase(
     };
   }
 
-  if (!marketplacePurchasesEnabled()) {
+  const mode = marketplacePurchaseMode();
+  const product = await repo.getProductListing(datasetId);
+  const amountCents = product?.priceCents ?? dataset.proposedPriceCents;
+
+  if (mode === "disabled" || !marketplacePurchasesEnabled()) {
     const intent = await repo.createPurchaseIntent({
       datasetId,
       buyerAccountId,
       status: "DISABLED",
       termsAcceptedAt: new Date().toISOString(),
-      amountCents: dataset.proposedPriceCents,
+      amountCents,
+      externalRef: null,
     });
     await repo.appendAudit({
       datasetId,
@@ -1060,14 +1200,34 @@ export async function attemptPurchase(
     });
   }
 
-  const product = await repo.getProductListing(datasetId);
-  const amountCents = product?.priceCents ?? dataset.proposedPriceCents;
+  if (mode === "stripe_test") {
+    const intent = await repo.createPurchaseIntent({
+      datasetId,
+      buyerAccountId,
+      status: "PENDING_PAYMENT",
+      termsAcceptedAt: new Date().toISOString(),
+      amountCents,
+      externalRef: nid("mchk"),
+    });
+    await repo.appendAudit({
+      datasetId,
+      actorAccountId: buyerAccountId,
+      action: "purchase_pending",
+      reason: `Pending test checkout; amountCents=${amountCents ?? "n/a"}; ref=${intent.externalRef}`,
+      fromStatus: dataset.status,
+      toStatus: dataset.status,
+    });
+    return { ...intent, revenueShare: marketplaceRevenueSharePolicy(), mode: "stripe_test" };
+  }
+
+  // ledger mode — grants entitlement without card capture (test / controlled environments only)
   const intent = await repo.createPurchaseIntent({
     datasetId,
     buyerAccountId,
     status: "COMPLETED",
     termsAcceptedAt: new Date().toISOString(),
     amountCents,
+    externalRef: null,
   });
   const share = marketplaceRevenueSharePolicy();
   const ownerCut =
@@ -1083,6 +1243,120 @@ export async function attemptPurchase(
     toStatus: dataset.status,
   });
   return { ...intent, revenueShare: share, mode: "ledger" };
+}
+
+/**
+ * Complete a PENDING_PAYMENT intent after verified webhook / test checkout.
+ * Idempotent on eventId. Rejects price tampering (amount must match listing).
+ */
+export async function fulfillMarketplacePurchase(input: {
+  purchaseId: string;
+  buyerAccountId: string;
+  eventId: string;
+  amountCents?: number | null;
+  outcome: "completed" | "cancelled" | "refunded";
+  deps?: MarketplaceDeps;
+}): Promise<PurchaseIntent> {
+  const repo = repoOf(input.deps);
+  if (fulfilledCheckoutEvents.has(input.eventId)) {
+    const existing = await repo.getPurchaseIntent(input.purchaseId);
+    if (existing) return existing;
+  }
+
+  const intent = await repo.getPurchaseIntent(input.purchaseId);
+  if (!intent) throw Object.assign(new Error("not_found"), { code: "not_found" });
+  if (intent.buyerAccountId !== input.buyerAccountId) {
+    throw Object.assign(new Error("forbidden"), { code: "forbidden" });
+  }
+
+  const dataset = await repo.getDataset(intent.datasetId);
+  if (!dataset || dataset.status !== "PUBLISHED") {
+    throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
+  }
+
+  if (input.outcome === "cancelled") {
+    const updated =
+      (await repo.updatePurchaseIntent(intent.id, { status: "CANCELLED" })) ?? intent;
+    fulfilledCheckoutEvents.add(input.eventId);
+    await repo.appendAudit({
+      datasetId: intent.datasetId,
+      actorAccountId: input.buyerAccountId,
+      action: "purchase_cancelled",
+      reason: `event=${input.eventId}`,
+      fromStatus: intent.status,
+      toStatus: "CANCELLED",
+    });
+    return updated;
+  }
+
+  if (input.outcome === "refunded") {
+    const updated =
+      (await repo.updatePurchaseIntent(intent.id, { status: "REFUNDED" })) ?? intent;
+    fulfilledCheckoutEvents.add(input.eventId);
+    await repo.appendAudit({
+      datasetId: intent.datasetId,
+      actorAccountId: input.buyerAccountId,
+      action: "purchase_refunded",
+      reason: `event=${input.eventId}`,
+      fromStatus: intent.status,
+      toStatus: "REFUNDED",
+    });
+    return updated;
+  }
+
+  if (intent.status === "COMPLETED") {
+    fulfilledCheckoutEvents.add(input.eventId);
+    return intent;
+  }
+  if (intent.status !== "PENDING_PAYMENT") {
+    throw Object.assign(new Error("invalid_purchase_state"), { code: "invalid_purchase_state" });
+  }
+
+  const product = await repo.getProductListing(intent.datasetId);
+  const expected = product?.priceCents ?? dataset.proposedPriceCents;
+  if (
+    input.amountCents != null &&
+    expected != null &&
+    Number(input.amountCents) !== Number(expected)
+  ) {
+    throw Object.assign(new Error("price_tamper"), {
+      code: "price_tamper",
+      message: "Paid amount does not match listing price.",
+    });
+  }
+
+  const updated = await repo.updatePurchaseIntent(intent.id, { status: "COMPLETED" });
+  fulfilledCheckoutEvents.add(input.eventId);
+  await repo.appendAudit({
+    datasetId: intent.datasetId,
+    actorAccountId: input.buyerAccountId,
+    action: "purchase_completed",
+    reason: `Checkout fulfilled; event=${input.eventId}; amountCents=${expected ?? "n/a"}`,
+    fromStatus: intent.status,
+    toStatus: "COMPLETED",
+  });
+  return updated ?? intent;
+}
+
+/** Non-production helper: complete stripe_test PENDING intents without Stripe credentials. */
+export async function completeMarketplaceTestCheckout(
+  buyerAccountId: string,
+  purchaseId: string,
+  deps?: MarketplaceDeps,
+): Promise<PurchaseIntent> {
+  if (!marketplaceTestCheckoutAllowed()) {
+    throw Object.assign(new Error("test_checkout_forbidden"), {
+      code: "test_checkout_forbidden",
+      message: "Test checkout completion is not allowed in this environment.",
+    });
+  }
+  return fulfillMarketplacePurchase({
+    purchaseId,
+    buyerAccountId,
+    eventId: `test_complete:${purchaseId}`,
+    outcome: "completed",
+    deps,
+  });
 }
 
 /**
@@ -1118,6 +1392,7 @@ export async function fileDatasetComplaint(
 
 /**
  * Admin takedown: suspend a published dataset with a documented reason (complaint-driven or proactive).
+ * Revokes buyer entitlements so stale downloads cannot continue.
  */
 export async function takedownDataset(
   adminAccountId: string,
@@ -1125,7 +1400,9 @@ export async function takedownDataset(
   reason: string,
   deps?: MarketplaceDeps,
 ) {
-  return adminReviewDataset(adminAccountId, datasetId, "suspend", reason, deps);
+  const result = await adminReviewDataset(adminAccountId, datasetId, "suspend", reason, deps);
+  await revokeEntitlementsForDataset(datasetId, adminAccountId, `Takedown: ${reason}`, deps);
+  return result;
 }
 
 /** Buyer download/API access — requires COMPLETED purchase (or dataset owner). */
@@ -1136,11 +1413,19 @@ export async function authorizeBuyerDatasetAccess(
 ): Promise<{ dataset: MarketplaceDataset; purchase: PurchaseIntent | null; asOwner: boolean }> {
   const repo = repoOf(deps);
   const dataset = await repo.getDataset(datasetId);
-  if (!dataset) {
+  if (!dataset || dataset.status === "DELETED") {
     throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
   }
   if (dataset.ownerAccountId === buyerAccountId) {
     return { dataset, purchase: null, asOwner: true };
+  }
+  // Takedown / withdraw policy: suspended & withdrawn listings are not downloadable
+  // even with a prior COMPLETED entitlement (explicit revocation policy).
+  if (dataset.status === "SUSPENDED" || dataset.status === "WITHDRAWN") {
+    throw Object.assign(new Error("dataset_unavailable"), {
+      code: "dataset_unavailable",
+      message: "This dataset has been taken down or withdrawn and is no longer available for download.",
+    });
   }
   if (dataset.status !== "PUBLISHED") {
     throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
@@ -1348,4 +1633,130 @@ export async function abandonDatasetCleanup(
     fromStatus: null,
     toStatus: null,
   });
+}
+
+/**
+ * Seller withdraws a published listing (or requests takedown). Removes from catalog,
+ * revokes entitlements, keeps private files until deletion.
+ */
+export async function sellerWithdrawDataset(
+  accountId: string,
+  datasetId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  const dataset = await assertDatasetOwner(accountId, datasetId, deps);
+  const audited = requireAdminReason(reason);
+  if (dataset.status === "DELETED") {
+    throw Object.assign(new Error("already_deleted"), { code: "already_deleted" });
+  }
+  const updated = await repo.updateDataset(datasetId, {
+    status: "WITHDRAWN",
+    publishedAt: null,
+    statusReason: `Seller withdrew listing: ${audited.slice(0, 200)}`,
+  });
+  await revokeEntitlementsForDataset(datasetId, accountId, `Seller withdraw: ${audited}`, deps);
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "seller_withdraw",
+    reason: audited,
+    fromStatus: dataset.status,
+    toStatus: "WITHDRAWN",
+  });
+  return { dataset: updated };
+}
+
+/**
+ * Seller deletes a non-published dataset (or a withdrawn one): cleans private files,
+ * marks DELETED, auditable. Published datasets must be withdrawn first.
+ */
+export async function sellerDeleteDataset(
+  accountId: string,
+  datasetId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  const dataset = await assertDatasetOwner(accountId, datasetId, deps);
+  const audited = requireAdminReason(reason);
+  if (dataset.status === "PUBLISHED") {
+    throw Object.assign(new Error("withdraw_required"), {
+      code: "withdraw_required",
+      message: "Withdraw the published listing before deleting private files.",
+    });
+  }
+  if (dataset.status === "DELETED") {
+    throw Object.assign(new Error("already_deleted"), { code: "already_deleted" });
+  }
+  await cleanupDatasetFiles(accountId, datasetId);
+  await revokeEntitlementsForDataset(datasetId, accountId, `Seller delete: ${audited}`, deps);
+  const updated = await repo.updateDataset(datasetId, {
+    status: "DELETED",
+    publishedAt: null,
+    statusReason: `Seller deleted dataset: ${audited.slice(0, 200)}`,
+    rowCount: null,
+  });
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "seller_delete",
+    reason: audited,
+    fromStatus: dataset.status,
+    toStatus: "DELETED",
+  });
+  return { dataset: updated };
+}
+
+/** Seller sales report — ledger/test purchases only; payouts are not claimed. */
+export async function sellerSalesReport(accountId: string, deps?: MarketplaceDeps) {
+  await assertApprovedSeller(accountId, deps);
+  const repo = repoOf(deps);
+  const datasets = await repo.listDatasetsByOwner(accountId);
+  const share = marketplaceRevenueSharePolicy();
+  const rows: Array<{
+    datasetId: string;
+    title: string;
+    purchaseId: string;
+    status: string;
+    amountCents: number | null;
+    ownerShareCents: number | null;
+    noroShareCents: number | null;
+    createdAt: string;
+  }> = [];
+  for (const d of datasets) {
+    for (const p of await repo.listPurchasesForDataset(d.id)) {
+      const amount = p.amountCents;
+      rows.push({
+        datasetId: d.id,
+        title: d.title,
+        purchaseId: p.id,
+        status: p.status,
+        amountCents: amount,
+        ownerShareCents:
+          amount == null ? null : Math.floor((amount * share.ownerBps) / 10_000),
+        noroShareCents: amount == null ? null : Math.floor((amount * share.noroBps) / 10_000),
+        createdAt: p.createdAt,
+      });
+    }
+  }
+  return {
+    sales: rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    payoutStatus: "not_integrated" as const,
+    payoutNote:
+      "Settlement/payouts are not integrated. Figures are illustrative ledger/test shares only.",
+    revenueShare: share,
+  };
+}
+
+/** Invite / approve / reject a seller (admin). Allowlisted accounts may also be marked VERIFIED. */
+export async function inviteOrVerifySeller(
+  adminAccountId: string,
+  sellerAccountId: string,
+  status: Extract<VerificationStatus, "VERIFIED" | "REJECTED" | "PENDING">,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  return setSellerVerification(adminAccountId, sellerAccountId, status, reason, deps);
 }

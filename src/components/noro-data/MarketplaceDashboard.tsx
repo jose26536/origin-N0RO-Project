@@ -31,6 +31,18 @@ function friendlyError(json: Record<string, unknown>, fallback = "Something went
   }
   if (code === "unauthorized") return "Your session expired. Refresh and sign in again.";
   if (code === "forbidden") return "Your marketplace role cannot do that yet.";
+  if (code === "seller_not_approved") {
+    return "Your seller account is awaiting N0RO approval. You can save your profile, but uploads stay locked until an admin verifies you.";
+  }
+  if (code === "seller_uploads_closed") {
+    return "Seller uploads are closed right now. Ask N0RO for an invite.";
+  }
+  if (code === "withdraw_required") {
+    return "Withdraw the published listing before deleting private files.";
+  }
+  if (code === "seller_dataset_quota" || code === "seller_storage_quota" || code === "rate_limited") {
+    return String(json.message || "Quota or rate limit reached. Try again later or remove unused datasets.");
+  }
   return String(json.message || code || fallback);
 }
 
@@ -62,6 +74,7 @@ function MarketplaceInner() {
   const [datasets, setDatasets] = useState<Array<Record<string, unknown>>>([]);
   const [catalog, setCatalog] = useState<Array<Record<string, unknown>>>([]);
   const [queue, setQueue] = useState<Array<Record<string, unknown>>>([]);
+  const [sellerProfiles, setSellerProfiles] = useState<Array<Record<string, unknown>>>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,6 +82,12 @@ function MarketplaceInner() {
   const [dragOver, setDragOver] = useState(false);
   const [adminReason, setAdminReason] = useState("Reviewed with documented rationale");
   const [priceDollars, setPriceDollars] = useState("100.00");
+  const [sellerApproval, setSellerApproval] = useState<{
+    approved: boolean;
+    code?: string;
+    message?: string;
+  } | null>(null);
+  const [lifecycleReason, setLifecycleReason] = useState("Seller requested withdrawal of this listing");
 
   const [form, setForm] = useState({
     role: "seller",
@@ -128,9 +147,59 @@ function MarketplaceInner() {
 
   const refreshSeller = useCallback(async () => {
     const { res, json } = await api("/api/noro-data/marketplace/seller/datasets");
-    if (res.ok && json.ok) setDatasets((json.datasets as Array<Record<string, unknown>>) || []);
-    else if (json.code === "profile_required") setDatasets([]);
+    if (res.ok && json.ok) {
+      setDatasets((json.datasets as Array<Record<string, unknown>>) || []);
+      const approval = json.sellerApproval as
+        | { approved: boolean; code?: string; message?: string }
+        | undefined;
+      setSellerApproval(approval ?? null);
+    } else if (json.code === "profile_required") {
+      setDatasets([]);
+      setSellerApproval(null);
+    }
   }, []);
+
+  async function lifecycle(action: "withdraw" | "delete") {
+    if (!selectedId) {
+      setError("Select a dataset first.");
+      return;
+    }
+    if (!lifecycleReason.trim() || lifecycleReason.trim().length < 8) {
+      setError("Provide a reason (at least 8 characters) for withdraw/delete.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { res, json } = await api(`/api/noro-data/marketplace/datasets/${selectedId}/lifecycle`, {
+      method: "POST",
+      body: JSON.stringify({ action, reason: lifecycleReason }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError(friendlyError(json as Record<string, unknown>));
+      return;
+    }
+    setMessage(action === "withdraw" ? "Listing withdrawn from catalog." : "Dataset deleted and private files removed.");
+    setSelectedId(null);
+    setDetail(null);
+    await refreshSeller();
+  }
+
+  async function verifySeller(accountId: string, status: "VERIFIED" | "REJECTED" | "PENDING") {
+    setBusy(true);
+    setError(null);
+    const { res, json } = await api(`/api/noro-data/marketplace/admin/sellers/${accountId}`, {
+      method: "POST",
+      body: JSON.stringify({ status, reason: adminReason }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError(friendlyError(json as Record<string, unknown>, "Seller verification failed"));
+      return;
+    }
+    setMessage(`Seller ${accountId.slice(0, 12)}… → ${status}`);
+    await refreshAdmin();
+  }
 
   const refreshCatalog = useCallback(async () => {
     const { json } = await api("/api/noro-data/marketplace/catalog");
@@ -139,8 +208,17 @@ function MarketplaceInner() {
 
   const refreshAdmin = useCallback(async () => {
     const { res, json } = await api("/api/noro-data/marketplace/admin/queue");
-    if (res.ok && json.ok) setQueue((json.queue as Array<Record<string, unknown>>) || []);
-    else setQueue([]);
+    if (res.ok && json.ok) {
+      setQueue((json.queue as Array<Record<string, unknown>>) || []);
+      setSellerProfiles(
+        ((json.profiles as Array<Record<string, unknown>>) || []).filter(
+          (p) => String(p.role) === "seller",
+        ),
+      );
+    } else {
+      setQueue([]);
+      setSellerProfiles([]);
+    }
   }, []);
 
   useEffect(() => {
@@ -154,16 +232,6 @@ function MarketplaceInner() {
       cancelled = true;
     };
   }, [refreshProfile, refreshCatalog]);
-
-  useEffect(() => {
-    if (!profile) {
-      setTab("account");
-      return;
-    }
-    if (tab === "account" && String(profile.role) === "seller") {
-      // Keep users on account until they choose Sell; auto-route once after first save via saveProfile.
-    }
-  }, [profile, tab]);
 
   async function selectTab(next: Tab) {
     setError(null);
@@ -613,6 +681,12 @@ function MarketplaceInner() {
 
       {tab === "sell" && (
         <section className="space-y-6">
+          {sellerApproval && !sellerApproval.approved ? (
+            <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-50" role="status">
+              {sellerApproval.message ||
+                "Seller uploads locked until an administrator verifies your account."}
+            </p>
+          ) : null}
           <ol className="grid gap-2 sm:grid-cols-5">
             {SELLER_STEPS.map((step) => {
               const active = sellerStep === step.id;
@@ -674,6 +748,29 @@ function MarketplaceInner() {
                 <li className="text-sm text-[#6E7281]">No datasets yet. Start with step 1 below.</li>
               ) : null}
             </ul>
+
+            {selectedId ? (
+              <div className="mb-8 space-y-3 rounded-xl border border-white/10 p-4">
+                <h3 className="text-sm font-medium text-[#F8F9FB]">Withdraw or delete</h3>
+                <p className="text-xs text-[#6E7281]">
+                  Withdraw removes a listing from the catalog and revokes buyer downloads. Delete
+                  removes private files (published listings must be withdrawn first).
+                </p>
+                <NdInput
+                  value={lifecycleReason}
+                  onChange={(e) => setLifecycleReason(e.target.value)}
+                  placeholder="Reason (required)"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <NdButton variant="secondary" disabled={busy} onClick={() => void lifecycle("withdraw")}>
+                    Withdraw listing
+                  </NdButton>
+                  <NdButton variant="secondary" disabled={busy} onClick={() => void lifecycle("delete")}>
+                    Delete dataset &amp; files
+                  </NdButton>
+                </div>
+              </div>
+            ) : null}
 
             {sellerStep === 1 && (
               <div className="space-y-4">
@@ -1005,7 +1102,7 @@ function MarketplaceInner() {
           <h2 className="text-xl font-semibold">Review queue</h2>
           <p className="text-sm text-[#A8AABC]">
             Legal approval and quality WARN acceptance are separate. Publish only when both gates
-            pass.
+            pass. Seller uploads require verification first.
           </p>
           <label className="block text-sm text-[#D4D7E3]">
             Decision reason (required, 8+ characters)
@@ -1015,6 +1112,36 @@ function MarketplaceInner() {
               onChange={(e) => setAdminReason(e.target.value)}
             />
           </label>
+          <div className="rounded-xl border border-white/10 p-4">
+            <h3 className="text-sm font-medium">Seller verification</h3>
+            <ul className="mt-3 space-y-3">
+              {sellerProfiles.map((p) => (
+                <li key={String(p.accountId)} className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-sm">
+                    <div className="font-medium">{String(p.displayName || p.organization)}</div>
+                    <div className="text-xs text-[#6E7281]">
+                      {String(p.accountId).slice(0, 16)}… · {String(p.verificationStatus)}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(["VERIFIED", "PENDING", "REJECTED"] as const).map((status) => (
+                      <NdButton
+                        key={status}
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => void verifySeller(String(p.accountId), status)}
+                      >
+                        {status}
+                      </NdButton>
+                    ))}
+                  </div>
+                </li>
+              ))}
+              {!sellerProfiles.length ? (
+                <li className="text-sm text-[#6E7281]">No seller profiles yet.</li>
+              ) : null}
+            </ul>
+          </div>
           <ul className="space-y-3">
             {queue.map((d) => (
               <li key={String(d.id)} className="rounded-xl border border-white/10 p-4">
