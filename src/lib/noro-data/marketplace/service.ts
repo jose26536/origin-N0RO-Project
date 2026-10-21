@@ -16,7 +16,10 @@ import {
 } from "./file-validation";
 import { getMarketplaceRepository } from "./repository";
 import { runMarketplaceAgentPipeline, rowsToCsv } from "./agent-pipeline";
+import { fetchMarketplaceApiSource } from "./api-source";
+import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
+import { parseXlsxBuffer } from "./xlsx-import";
 import {
   cleanupDatasetFiles,
   deleteUpload,
@@ -34,12 +37,14 @@ import type {
   MarketplaceRole,
   OwnerOnboardingMeta,
   ProductListing,
+  PurchaseIntent,
   QualityReport,
   RightsAttestation,
   RightsReport,
   VerificationStatus,
 } from "./types";
 import { EXAMPLE_REVENUE_SHARE } from "./types";
+import type { CsvParseResult } from "./csv-import";
 
 /** N0RO commission example (15%). Not a final commercial rate — see EXAMPLE_REVENUE_SHARE. */
 export const DEFAULT_COMMISSION_BPS = EXAMPLE_REVENUE_SHARE.noroBps;
@@ -178,7 +183,7 @@ export async function createDatasetDraft(
     qualityWarnAcceptedBy: null,
     qualityWarnAcceptedReason: null,
     statusReason:
-      "Draft created. Upload CSV/JSON (Excel: convert to CSV). Private storage + 6-agent pipeline start on import.",
+      "Draft created. Upload CSV/JSON/Excel (.xlsx) or connect an API source. Private storage + 6-agent pipeline start on import.",
     proposedPriceCents: input.proposedPriceCents ?? null,
     currency: "USD",
     commissionBps: DEFAULT_COMMISSION_BPS,
@@ -245,8 +250,7 @@ export async function importDatasetFile(
     mimeType: file.mimeType,
     byteSize: file.buffer.length,
     maxBytes: MARKETPLACE_MAX_UPLOAD_BYTES,
-    // XLSX is intentionally unsupported — no spreadsheet parser is installed.
-    allowed: ["csv", "json"],
+    allowed: ["csv", "json", "xlsx"],
   });
   if (!meta.ok) throw Object.assign(new Error(meta.message), { code: meta.code });
 
@@ -282,10 +286,12 @@ export async function importDatasetFile(
       qualityWarnAcceptedReason: null,
       statusReason: "Scanning import…",
     });
-    const parsed =
+    const parsed: CsvParseResult =
       meta.kind === "json"
         ? parseJsonRecords(file.buffer)
-        : await parseCsvStream(Readable.from(file.buffer));
+        : meta.kind === "xlsx"
+          ? await parseXlsxBuffer(file.buffer)
+          : await parseCsvStream(Readable.from(file.buffer));
 
     const datasetBefore = await repo.getDataset(datasetId);
     const priorPipeline = await repo.getPipelineReport(datasetId);
@@ -417,7 +423,7 @@ export async function importDatasetFile(
     await deleteUpload(accountId, datasetId, storageKey).catch(() => undefined);
     await repo.updateDataset(datasetId, {
       status: "UPLOADED",
-      statusReason: `Import failed: ${safe.slice(0, 200)}. You may retry with a valid CSV or JSON file.`,
+      statusReason: `Import failed: ${safe.slice(0, 200)}. You may retry with a valid CSV, JSON, or Excel (.xlsx) file.`,
     });
     await repo.appendAudit({
       datasetId,
@@ -431,6 +437,45 @@ export async function importDatasetFile(
       code: (e as { code?: string }).code || "import_failed",
       message: safe,
     });
+  }
+}
+
+/** Owner API connection: pull a public HTTPS JSON/CSV feed into the same import + pipeline path. */
+export async function importDatasetFromApiSource(
+  accountId: string,
+  datasetId: string,
+  input: { url: string; bearerToken?: string | null; format?: "json" | "csv" | "auto" },
+  deps?: MarketplaceDeps,
+) {
+  await assertDatasetOwner(accountId, datasetId, deps);
+  const fetched = await fetchMarketplaceApiSource(input);
+  const result = await importDatasetFile(
+    accountId,
+    datasetId,
+    {
+      filename: fetched.filename,
+      mimeType: fetched.mimeType,
+      buffer: fetched.buffer,
+    },
+    deps,
+  );
+  const repo = repoOf(deps);
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "api_source_imported",
+    reason: `Imported from API source host (rows=${fetched.parsed.rowCount})`,
+    fromStatus: result.dataset?.status ?? null,
+    toStatus: result.dataset?.status ?? null,
+  });
+  return { ...result, apiSource: { urlHost: safeHost(input.url), rowCount: fetched.parsed.rowCount, byteSize: fetched.byteSize } };
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "unknown";
   }
 }
 
@@ -961,7 +1006,7 @@ export async function attemptPurchase(
   datasetId: string,
   termsAccepted: boolean,
   deps?: MarketplaceDeps,
-) {
+): Promise<PurchaseIntent & { revenueShare: ReturnType<typeof marketplaceRevenueSharePolicy>; mode: string }> {
   const repo = repoOf(deps);
   const dataset = await repo.getDataset(datasetId);
   if (!dataset || dataset.status !== "PUBLISHED") {
@@ -970,23 +1015,62 @@ export async function attemptPurchase(
   if (!termsAccepted) {
     throw Object.assign(new Error("terms_required"), { code: "terms_required" });
   }
-  // Never claim purchase success — live payments disabled in this milestone.
+
+  const existing = await repo.getCompletedPurchase(buyerAccountId, datasetId);
+  if (existing) {
+    return {
+      ...existing,
+      revenueShare: marketplaceRevenueSharePolicy(),
+      mode: marketplacePurchaseMode(),
+    };
+  }
+
+  if (!marketplacePurchasesEnabled()) {
+    const intent = await repo.createPurchaseIntent({
+      datasetId,
+      buyerAccountId,
+      status: "DISABLED",
+      termsAcceptedAt: new Date().toISOString(),
+      amountCents: dataset.proposedPriceCents,
+    });
+    await repo.appendAudit({
+      datasetId,
+      actorAccountId: buyerAccountId,
+      action: "purchase_attempt_disabled",
+      reason: "Marketplace purchases disabled via NORO_MARKETPLACE_PURCHASES_ENABLED",
+      fromStatus: dataset.status,
+      toStatus: dataset.status,
+    });
+    throw Object.assign(new Error("purchase_disabled"), {
+      code: "purchase_disabled",
+      message: "Marketplace purchases are disabled.",
+      intent,
+    });
+  }
+
+  const product = await repo.getProductListing(datasetId);
+  const amountCents = product?.priceCents ?? dataset.proposedPriceCents;
   const intent = await repo.createPurchaseIntent({
     datasetId,
     buyerAccountId,
-    status: "DISABLED",
+    status: "COMPLETED",
     termsAcceptedAt: new Date().toISOString(),
-    amountCents: dataset.proposedPriceCents,
+    amountCents,
   });
+  const share = marketplaceRevenueSharePolicy();
+  const ownerCut =
+    amountCents == null ? null : Math.floor((amountCents * share.ownerBps) / 10_000);
+  const noroCut =
+    amountCents == null ? null : Math.floor((amountCents * share.noroBps) / 10_000);
   await repo.appendAudit({
     datasetId,
     actorAccountId: buyerAccountId,
-    action: "purchase_attempt_disabled",
-    reason: "Live payments disabled; purchase not completed",
+    action: "purchase_completed",
+    reason: `Ledger purchase completed; amountCents=${amountCents ?? "n/a"}; owner=${ownerCut ?? "n/a"}; noro=${noroCut ?? "n/a"}; mode=ledger`,
     fromStatus: dataset.status,
     toStatus: dataset.status,
   });
-  return intent;
+  return { ...intent, revenueShare: share, mode: "ledger" };
 }
 
 /**
@@ -1032,22 +1116,148 @@ export async function takedownDataset(
   return adminReviewDataset(adminAccountId, datasetId, "suspend", reason, deps);
 }
 
-/** Buyer download/API access — always denied while purchases are disabled. */
+/** Buyer download/API access — requires COMPLETED purchase (or dataset owner). */
 export async function authorizeBuyerDatasetAccess(
   buyerAccountId: string,
   datasetId: string,
   deps?: MarketplaceDeps,
-): Promise<never> {
+): Promise<{ dataset: MarketplaceDataset; purchase: PurchaseIntent | null; asOwner: boolean }> {
   const repo = repoOf(deps);
   const dataset = await repo.getDataset(datasetId);
-  if (!dataset || dataset.status !== "PUBLISHED") {
+  if (!dataset) {
     throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
   }
-  void buyerAccountId;
-  throw Object.assign(new Error("download_requires_completed_purchase"), {
-    code: "purchase_required",
-    message: "Raw dataset access requires a completed purchase. Live payments are disabled.",
+  if (dataset.ownerAccountId === buyerAccountId) {
+    return { dataset, purchase: null, asOwner: true };
+  }
+  if (dataset.status !== "PUBLISHED") {
+    throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
+  }
+  const purchase = await repo.getCompletedPurchase(buyerAccountId, datasetId);
+  if (!purchase) {
+    throw Object.assign(new Error("download_requires_completed_purchase"), {
+      code: "purchase_required",
+      message: "Dataset access requires a completed purchase.",
+    });
+  }
+  return { dataset, purchase, asOwner: false };
+}
+
+export async function downloadPurchasedDataset(
+  buyerAccountId: string,
+  datasetId: string,
+  format: "csv" | "json" = "csv",
+  deps?: MarketplaceDeps,
+) {
+  const { dataset } = await authorizeBuyerDatasetAccess(buyerAccountId, datasetId, deps);
+  const product = await repoOf(deps).getProductListing(datasetId);
+  const needed = format === "json" ? "json_download" : "csv_download";
+  if (
+    product?.deliveryModes?.length &&
+    dataset.ownerAccountId !== buyerAccountId &&
+    !product.deliveryModes.includes(needed)
+  ) {
+    throw Object.assign(new Error("delivery_mode_not_licensed"), { code: "delivery_mode_not_licensed" });
+  }
+
+  const pipeline = await repoOf(deps).getPipelineReport(datasetId);
+  let body: string;
+  let filename: string;
+  if (pipeline?.processedStorageKey) {
+    const buf = await readUploadBuffer(dataset.ownerAccountId, datasetId, pipeline.processedStorageKey);
+    body = buf.toString("utf8");
+    if (format === "json") {
+      const parsed = await parseCsvStream(Readable.from(Buffer.from(body, "utf8")));
+      body = JSON.stringify(parsed.rows, null, 2);
+      filename = `${dataset.id}_processed.json`;
+    } else {
+      filename = `${dataset.id}_processed.csv`;
+    }
+  } else {
+    throw Object.assign(new Error("processed_version_missing"), { code: "processed_version_missing" });
+  }
+
+  await repoOf(deps).appendAudit({
+    datasetId,
+    actorAccountId: buyerAccountId,
+    action: "dataset_downloaded",
+    reason: `format=${format}`,
+    fromStatus: dataset.status,
+    toStatus: dataset.status,
   });
+
+  return {
+    datasetId,
+    filename,
+    contentType: format === "json" ? "application/json" : "text/csv",
+    body,
+    rowCount: pipeline.processedRowCount,
+    version: pipeline.version,
+  };
+}
+
+/** Attributable Data API: search/filter records for entitled buyers (dataset id required). */
+export async function searchPurchasedRecords(
+  buyerAccountId: string,
+  datasetId: string,
+  query: { q?: string; field?: string; equals?: string; contains?: string; limit?: number; offset?: number },
+  deps?: MarketplaceDeps,
+) {
+  const { dataset } = await authorizeBuyerDatasetAccess(buyerAccountId, datasetId, deps);
+  const product = await repoOf(deps).getProductListing(datasetId);
+  if (
+    product?.deliveryModes?.length &&
+    !product.deliveryModes.includes("api") &&
+    dataset.ownerAccountId !== buyerAccountId
+  ) {
+    throw Object.assign(new Error("api_not_licensed"), { code: "api_not_licensed" });
+  }
+  const pipeline = await repoOf(deps).getPipelineReport(datasetId);
+  if (!pipeline?.processedStorageKey) {
+    throw Object.assign(new Error("processed_version_missing"), { code: "processed_version_missing" });
+  }
+  const buf = await readUploadBuffer(dataset.ownerAccountId, datasetId, pipeline.processedStorageKey);
+  const parsed = await parseCsvStream(Readable.from(buf));
+  let rows = parsed.rows;
+  const q = (query.q || "").trim().toLowerCase();
+  if (q) {
+    rows = rows.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(q)));
+  }
+  if (query.field && query.equals != null) {
+    const field = query.field;
+    rows = rows.filter((r) => String(r[field] ?? "") === query.equals);
+  }
+  if (query.field && query.contains != null) {
+    const field = query.field;
+    const needle = query.contains.toLowerCase();
+    rows = rows.filter((r) => String(r[field] ?? "").toLowerCase().includes(needle));
+  }
+  const offset = Math.max(0, Math.floor(query.offset ?? 0));
+  const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 25)));
+  const slice = rows.slice(offset, offset + limit);
+
+  await repoOf(deps).appendAudit({
+    datasetId,
+    actorAccountId: buyerAccountId,
+    action: "dataset_api_query",
+    reason: `attributable_usage; returned=${slice.length}; offset=${offset}; q=${q ? "yes" : "no"}`,
+    fromStatus: dataset.status,
+    toStatus: dataset.status,
+  });
+
+  return {
+    datasetId,
+    version: pipeline.version,
+    totalMatched: rows.length,
+    offset,
+    limit,
+    records: slice,
+    attribution: {
+      datasetId,
+      licenceName: product?.licenceName ?? dataset.rights?.licenceName ?? null,
+      revenueShareRule: marketplaceRevenueSharePolicy().apiSubscriptionRule,
+    },
+  };
 }
 
 export function publicListingView(dataset: MarketplaceDataset, quality: QualityReport | null) {

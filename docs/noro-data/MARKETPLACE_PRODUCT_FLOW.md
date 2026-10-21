@@ -6,7 +6,7 @@ Implementation status is noted per step. Live Stripe purchase remains **disabled
 ## 1. How a data owner enters N0RO
 
 1. **Owner creates account and uploads data**  
-   CSV / JSON today (Excel → convert to CSV; API connection stubbed as “not enabled”).  
+   CSV / JSON / Excel (.xlsx), or HTTPS API connection (JSON/CSV feed).  
    Owner provides: dataset name, what it represents, origin, share/sell rights claim, licence.
 
 2. **N0RO stores in private storage**  
@@ -47,10 +47,12 @@ N0RO Data Engine → Clean · Match · Enrich · Score · Audit
        ↓
 N0RO Data Warehouse → Private storage · Versions · Provenance
        ↓
-Dataset sales (CSV/JSON)     N0RO Data API (search/filters/records)  [purchase gated]
+Dataset sales (CSV/JSON downloads after ledger purchase)
+N0RO Data API (`/v1/datasets/{id}/records` — attributable usage)
        ↓
-Business customers → API keys · Plans · Usage limits · Billing  [other NORO products; marketplace purchase disabled]
+Business customers → completed purchase entitlement · download · searchable records
 ```
+
 
 ## 4. Revenue split (example, not final)
 

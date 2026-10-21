@@ -5,15 +5,17 @@ import { getMarketplaceRepository } from "./repository";
 import {
   adminReviewDataset,
   attemptPurchase,
-  authorizeBuyerDatasetAccess,
   cancelImport,
   createDatasetDraft,
+  downloadPurchasedDataset,
   fileDatasetComplaint,
   importDatasetFile,
+  importDatasetFromApiSource,
   marketplaceRevenueSharePolicy,
   ownerAcceptQualityReport,
   ownerRejectQualityReport,
   publicListingView,
+  searchPurchasedRecords,
   submitRightsAttestation,
   takedownDataset,
   updateDatasetProductListing,
@@ -21,6 +23,7 @@ import {
   upsertMarketplaceProfile,
   type MarketplaceDeps,
 } from "./service";
+import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
 import type { AdminReviewAction } from "./decision";
 import {
   MARKETPLACE_MAX_EVIDENCE_BYTES,
@@ -471,8 +474,9 @@ export async function handleMarketplaceCatalogGet(request: NextRequest) {
   return json(200, {
     ok: true,
     requestId,
-    livePayments: false,
-    purchaseEnabled: false,
+    purchaseEnabled: marketplacePurchasesEnabled(),
+    purchaseMode: marketplacePurchaseMode(),
+    revenueShare: marketplaceRevenueSharePolicy(),
     returned: listings.length,
     listings,
   });
@@ -487,16 +491,97 @@ export async function handleMarketplacePurchasePost(request: NextRequest, datase
   const body = (await request.json().catch(() => ({}))) as { termsAccepted?: boolean };
   try {
     const intent = await attemptPurchase(gated.accountId, datasetId, Boolean(body.termsAccepted), deps);
-    return json(403, {
-      ok: false,
+    return json(200, {
+      ok: true,
       requestId,
-      code: "purchase_disabled",
-      message: "Live payments are disabled. Purchase was not completed.",
-      intent,
+      purchase: intent,
+      message: "Purchase completed (ledger entitlement). Download and Data API are unlocked for this dataset.",
     });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    return json(code === "not_for_sale" ? 404 : 400, {
+    const status =
+      code === "not_for_sale" ? 404 : code === "purchase_disabled" ? 403 : code === "terms_required" ? 400 : 400;
+    return json(status, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+      intent: (e as { intent?: unknown }).intent,
+    });
+  }
+}
+
+/** Buyer download of processed dataset after completed purchase. */
+export async function handleMarketplaceDownloadPost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["buyer", "admin", "seller"], deps);
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
+  const body = (await request.json().catch(() => ({}))) as { format?: string };
+  const format = body.format === "json" ? "json" : "csv";
+  try {
+    const file = await downloadPurchasedDataset(gated.accountId, datasetId, format, deps);
+    return new NextResponse(file.body, {
+      status: 200,
+      headers: {
+        "content-type": file.contentType,
+        "content-disposition": `attachment; filename="${file.filename}"`,
+        "x-request-id": requestId,
+        "x-noro-dataset-id": file.datasetId,
+        "x-noro-dataset-version": String(file.version),
+      },
+    });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    const status =
+      code === "purchase_required" || code === "delivery_mode_not_licensed"
+        ? 403
+        : code === "not_for_sale"
+          ? 404
+          : 400;
+    return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
+  }
+}
+
+export async function handleMarketplaceApiSourcePost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
+  const body = (await request.json().catch(() => ({}))) as {
+    url?: string;
+    bearerToken?: string;
+    format?: "json" | "csv" | "auto";
+  };
+  if (!body.url?.trim()) return json(400, { ok: false, requestId, code: "url_required" });
+  try {
+    const result = await importDatasetFromApiSource(
+      gated.accountId,
+      datasetId,
+      {
+        url: body.url,
+        bearerToken: body.bearerToken,
+        format: body.format || "auto",
+      },
+      deps,
+    );
+    return json(200, {
+      ok: true,
+      requestId,
+      import: result.import ? publicImportView(result.import) : null,
+      dataset: result.dataset,
+      quality: result.quality,
+      pipeline: result.pipeline,
+      product: result.product,
+      rights: result.rights,
+      gate: result.gate,
+      apiSource: result.apiSource,
+    });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "api_source_failed";
+    return json(code === "forbidden" ? 403 : 400, {
       ok: false,
       requestId,
       code,
@@ -505,19 +590,36 @@ export async function handleMarketplacePurchasePost(request: NextRequest, datase
   }
 }
 
-/** Buyer raw download — always blocked while purchases are disabled. */
-export async function handleMarketplaceDownloadPost(request: NextRequest, datasetId: string) {
+export async function handleMarketplaceRecordsGet(request: NextRequest, datasetId: string) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["buyer", "admin", "seller"], deps);
   if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
+  const sp = request.nextUrl.searchParams;
   try {
-    await authorizeBuyerDatasetAccess(gated.accountId, datasetId, deps);
-    return json(500, { ok: false, requestId, code: "unreachable" });
+    const result = await searchPurchasedRecords(
+      gated.accountId,
+      datasetId,
+      {
+        q: sp.get("q") || undefined,
+        field: sp.get("field") || undefined,
+        equals: sp.get("equals") || undefined,
+        contains: sp.get("contains") || undefined,
+        limit: sp.get("limit") ? Number(sp.get("limit")) : undefined,
+        offset: sp.get("offset") ? Number(sp.get("offset")) : undefined,
+      },
+      deps,
+    );
+    return json(200, { ok: true, requestId, ...result });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
-    const status = code === "purchase_required" ? 403 : code === "not_for_sale" ? 404 : 400;
+    const status =
+      code === "purchase_required" || code === "api_not_licensed"
+        ? 403
+        : code === "not_for_sale"
+          ? 404
+          : 400;
     return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
   }
 }

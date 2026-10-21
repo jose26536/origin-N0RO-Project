@@ -80,6 +80,8 @@ function MarketplaceInner() {
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
+  const [apiUrl, setApiUrl] = useState("");
+  const [apiToken, setApiToken] = useState("");
 
   const refreshProfile = useCallback(async () => {
     const { json } = await api("/api/noro-data/marketplace/profile");
@@ -191,6 +193,35 @@ function MarketplaceInner() {
       pipe
         ? `Pipeline v${pipe.version}: ${pipe.originalRowCount} → ${pipe.processedRowCount} rows. Review quality report.`
         : `Import scanned. Status=${(json.dataset as { status: string }).status}`,
+    );
+    setDetail(json as Record<string, unknown>);
+    void refreshSeller();
+  }
+
+  async function connectApiSource() {
+    if (!selectedId || !apiUrl.trim()) return;
+    setBusy(true);
+    setError(null);
+    const { res, json } = await api(`/api/noro-data/marketplace/datasets/${selectedId}/api-source`, {
+      method: "POST",
+      body: JSON.stringify({
+        url: apiUrl.trim(),
+        bearerToken: apiToken.trim() || undefined,
+        format: "auto",
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setError(String(json.message || json.code));
+      return;
+    }
+    const pipe = json.pipeline as
+      | { originalRowCount: number; processedRowCount: number; version: number }
+      | undefined;
+    setMessage(
+      pipe
+        ? `API source imported · pipeline v${pipe.version}: ${pipe.originalRowCount} → ${pipe.processedRowCount}`
+        : "API source imported.",
     );
     setDetail(json as Record<string, unknown>);
     void refreshSeller();
@@ -337,20 +368,36 @@ function MarketplaceInner() {
       body: JSON.stringify({ termsAccepted: true }),
     });
     setBusy(false);
-    setMessage(String(json.message || json.code || `HTTP ${res.status}`));
-    if (res.status !== 403) setError("Unexpected purchase response");
+    if (!res.ok) {
+      setError(String(json.message || json.code));
+      return;
+    }
+    setMessage(String(json.message || "Purchase completed — download & Data API unlocked."));
   }
 
   async function tryDownload(id: string) {
     setBusy(true);
     setError(null);
-    const { res, json } = await api(`/api/noro-data/marketplace/datasets/${id}/download`, {
+    const res = await fetch(`/api/noro-data/marketplace/datasets/${id}/download`, {
       method: "POST",
-      body: JSON.stringify({}),
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ format: "csv" }),
     });
     setBusy(false);
-    setMessage(String(json.message || json.code || `HTTP ${res.status}`));
-    if (res.status !== 403) setError("Unexpected download response");
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setError(String((json as { message?: string; code?: string }).message || (json as { code?: string }).code || res.status));
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${id}_processed.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setMessage("Download started (processed CSV).");
   }
 
   async function fileComplaint(id: string) {
@@ -495,8 +542,8 @@ function MarketplaceInner() {
           <div className="rounded-xl border border-white/10 bg-[#12141C] p-6">
             <h2 className="text-xl font-semibold">1 · Create dataset (owner intake)</h2>
             <p className="mt-1 text-sm text-[#A8AABC]">
-              Name, what it represents, origin, share/sell rights, licence. Then upload CSV/JSON
-              (Excel: convert to CSV first). API connection comes later.
+              Name, what it represents, origin, share/sell rights, licence. Then upload CSV / JSON /
+              Excel (.xlsx) or connect a public HTTPS API feed.
             </p>
             <div className="mt-4 grid gap-3">
               <NdInput
@@ -539,7 +586,7 @@ function MarketplaceInner() {
                   checked={draft.apiConnectionRequested}
                   onChange={(e) => setDraft({ ...draft, apiConnectionRequested: e.target.checked })}
                 />
-                Request API connection later (not enabled yet)
+                I will also connect an API data source after create
               </label>
               <NdButton disabled={busy} onClick={() => void createDataset()}>
                 Create dataset draft
@@ -581,8 +628,8 @@ function MarketplaceInner() {
             <div className="space-y-6 rounded-xl border border-white/10 bg-[#12141C] p-6">
               <h2 className="text-xl font-semibold">2–5 · Pipeline & product · {selectedId}</h2>
               <p className="text-sm text-[#A8AABC]">
-                Upload stays private. Formats: CSV/JSON (max 25MB). Excel → convert to CSV. Original +
-                processed versions kept with modification log.
+                Upload stays private. Formats: CSV / JSON / Excel .xlsx (max 25MB), or HTTPS API
+                source. Original + processed versions kept with modification log.
               </p>
               {ds?.statusReason ? (
                 <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
@@ -590,17 +637,32 @@ function MarketplaceInner() {
                 </p>
               ) : null}
 
-              <div>
+              <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-[#F8F9FB]">2 · Import → private storage</h3>
                 <input
                   className="mt-2 block w-full text-sm"
                   type="file"
-                  accept=".csv,.json,text/csv,application/json"
+                  accept=".csv,.json,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) void uploadCsv(f);
                   }}
                 />
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <NdInput
+                    placeholder="API source URL (https://…)"
+                    value={apiUrl}
+                    onChange={(e) => setApiUrl(e.target.value)}
+                  />
+                  <NdInput
+                    placeholder="Optional bearer token"
+                    value={apiToken}
+                    onChange={(e) => setApiToken(e.target.value)}
+                  />
+                </div>
+                <NdButton disabled={busy || !apiUrl.trim()} variant="secondary" onClick={() => void connectApiSource()}>
+                  Connect API source & run pipeline
+                </NdButton>
               </div>
 
               {pipeline && (
@@ -812,8 +874,9 @@ function MarketplaceInner() {
         <section className="rounded-xl border border-white/10 bg-[#12141C] p-6">
           <h2 className="text-xl font-semibold">Buyer catalog</h2>
           <p className="mt-2 text-sm text-[#A8AABC]">
-            Published listings only. Purchase / CSV download / API stay gated until live payments are
-            approved. Client A download · Client B API sub · Client C CRM via same API — after purchase.
+            Published listings. Ledger purchase unlocks CSV/JSON download and Data API records
+            at /api/noro-data/marketplace/v1/datasets/[id]/records. Client A download · Client B/C API
+            under licence after purchase.
           </p>
           <ul className="mt-4 space-y-4">
             {catalog.map((l) => (
@@ -832,14 +895,14 @@ function MarketplaceInner() {
                 ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <NdButton disabled={busy} onClick={() => void tryPurchase(String(l.id))}>
-                    Buy (disabled)
+                    Buy (ledger)
                   </NdButton>
                   <NdButton
                     variant="secondary"
                     disabled={busy}
                     onClick={() => void tryDownload(String(l.id))}
                   >
-                    Download (requires purchase)
+                    Download CSV
                   </NdButton>
                   <NdButton
                     variant="secondary"

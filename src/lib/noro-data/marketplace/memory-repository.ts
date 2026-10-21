@@ -193,6 +193,19 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
       purchases.set(full.id, full);
       return full;
     },
+    async listPurchasesForBuyer(buyerAccountId) {
+      return [...purchases.values()].filter((p) => p.buyerAccountId === buyerAccountId);
+    },
+    async getCompletedPurchase(buyerAccountId, datasetId) {
+      return (
+        [...purchases.values()].find(
+          (p) =>
+            p.buyerAccountId === buyerAccountId &&
+            p.datasetId === datasetId &&
+            p.status === "COMPLETED",
+        ) ?? null
+      );
+    },
   };
 }
 

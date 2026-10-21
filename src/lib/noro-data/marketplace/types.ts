@@ -270,7 +270,7 @@ export type OwnerOnboardingMeta = {
   origin: string;
   hasShareSellRights: boolean;
   licenceName: string;
-  /** Future: API connection source (not enabled yet). */
+  /** Owner requested ingest via HTTPS API feed. */
   apiConnectionRequested: boolean;
 };
 
@@ -301,4 +301,6 @@ export type MarketplaceRepository = {
   addEvidence(row: Omit<MarketplaceEvidence, "createdAt" | "id"> & { id?: string }): Promise<MarketplaceEvidence>;
   listEvidence(datasetId: string): Promise<MarketplaceEvidence[]>;
   createPurchaseIntent(row: Omit<PurchaseIntent, "createdAt" | "id"> & { id?: string }): Promise<PurchaseIntent>;
+  listPurchasesForBuyer(buyerAccountId: string): Promise<PurchaseIntent[]>;
+  getCompletedPurchase(buyerAccountId: string, datasetId: string): Promise<PurchaseIntent | null>;
 };

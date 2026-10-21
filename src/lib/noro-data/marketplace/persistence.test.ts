@@ -194,11 +194,9 @@ describe("marketplace prisma persistence (local test DB)", { skip: !hasDb }, () 
         { repo: repo2 },
       );
       const intent = await attemptPurchase("acc_buyer", dataset.id, true, { repo: repo2 });
-      assert.equal(intent.status, "DISABLED");
-      await assert.rejects(
-        () => authorizeBuyerDatasetAccess("acc_buyer", dataset.id, { repo: repo2 }),
-        (e: Error & { code?: string }) => e.code === "purchase_required",
-      );
+      assert.equal(intent.status, "COMPLETED");
+      const access = await authorizeBuyerDatasetAccess("acc_buyer", dataset.id, { repo: repo2 });
+      assert.ok(access.purchase);
     } finally {
       await db2.$disconnect();
       setMarketplaceRepositoryForTests(createPrismaMarketplaceRepository(db));

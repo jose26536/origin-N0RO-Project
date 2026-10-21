@@ -83,8 +83,8 @@ Authorization is enforced server-side. Admin self-signup is blocked.
 
 ## Import
 
-- **CSV** and **JSON**: supported (streaming CSV, size/row/column limits, signature checks, formula neutralization, tenant-isolated private storage, cancel/cleanup).
-- **XLSX**: **not supported** in this stack — no `xlsx`/`exceljs`/`sheetjs` dependency is installed. Uploads return `unsupported_format` (convert to CSV/JSON). Do not claim XLSX parsing works.
+- **CSV**, **JSON**, and **Excel (.xlsx)**: supported (streaming CSV, first-sheet XLSX via exceljs, size/row/column limits, signature checks, formula neutralization, tenant-isolated private storage, cancel/cleanup).
+- **API connection**: `POST .../datasets/{id}/api-source` with `{ url, bearerToken?, format? }` — public HTTPS JSON/CSV feeds only (SSRF-safe).
 
 ## Trust Scanner + agent pipeline
 
@@ -101,15 +101,16 @@ Authorization is enforced server-side. Admin self-signup is blocked.
 - Profile: `GET/PUT /api/noro-data/marketplace/profile`
 - Seller: `GET/POST .../seller/datasets`, `GET .../datasets/{id}`, `POST .../import`, `POST .../import/{importId}/cancel`, `POST .../owner-quality`, `PUT .../product`, `PUT .../rights`, `POST .../evidence`
 - Catalog: `GET .../catalog`
-- Buyer gates: `POST .../purchase` → `purchase_disabled`; `POST .../download` → `purchase_required`
+- Buyer commerce: `POST .../purchase` → ledger `COMPLETED` when `NORO_MARKETPLACE_PURCHASES_ENABLED=1` (default); `POST .../download` `{ format: csv|json }`; Data API `GET .../v1/datasets/{id}/records?q=&field=&contains=&limit=&offset=`
+- Seller API source: `POST .../datasets/{id}/api-source`
 - Complaints: `POST .../datasets/{id}/complaint` `{ reason }` (append-only; does not auto-unpublish)
 - Admin: `GET .../admin/queue`, `POST .../admin/datasets/{id}/review` with `{ action, reason }`
   (`takedown` aliases suspend with audited reason)
 
-## Explicit non-goals / not production-ready
+## Explicit non-goals / residual
 
-- Production deploy / prod migrations / infrastructure changes
-- Live Stripe / completed purchases
-- Paid scanners / cloud AI
-- Native XLSX parsing
+- Stripe Connect card capture (ledger entitlement is live; card rails can layer later)
+- Paid scanners / cloud AI agents
 - Assuming durable mode works in production before marketplace DDL is applied there
+
+Env: `NORO_MARKETPLACE_PURCHASES_ENABLED=1` (default) enables ledger purchase → download + Data API.

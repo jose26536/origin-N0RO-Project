@@ -24,13 +24,16 @@ import {
   authorizeBuyerDatasetAccess,
   authorizePrivateDownload,
   createDatasetDraft,
+  downloadPurchasedDataset,
   fileDatasetComplaint,
   importDatasetFile,
+  importDatasetFromApiSource,
   marketplaceRevenueSharePolicy,
   openPrivateUploadStreamForOwner,
   ownerAcceptQualityReport,
   ownerRejectQualityReport,
   publicListingView,
+  searchPurchasedRecords,
   submitRightsAttestation,
   takedownDataset,
   updateDatasetProductListing,
@@ -40,6 +43,8 @@ import {
 import { runMarketplaceAgentPipeline } from "./agent-pipeline";
 import { EXAMPLE_REVENUE_SHARE, MARKETPLACE_AGENTS } from "./types";
 import type { MarketplaceRepository } from "./types";
+import ExcelJS from "exceljs";
+import { marketplacePurchasesEnabled } from "./commerce";
 
 describe("marketplace decision engine", () => {
   it("keeps quality WARN blocked until explicit audited acceptance", () => {
@@ -250,6 +255,69 @@ describe("marketplace agent pipeline", () => {
     assert.equal(policy.ownerUsd, 85);
     assert.equal(policy.noroUsd, 15);
     assert.match(policy.apiSubscriptionRule, /attributable/i);
+  });
+
+  it("imports from a public API JSON source with SSRF protection", async () => {
+    const { fetchMarketplaceApiSource } = await import("./api-source");
+    const payload = JSON.stringify([
+      { company: "Gamma", email: "g@gamma.example" },
+      { company: "Delta", email: "d@delta.example" },
+    ]);
+    const fetched = await fetchMarketplaceApiSource(
+      { url: "https://example.com/data.json", format: "json" },
+      async () =>
+        new Response(payload, { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    assert.equal(fetched.parsed.rowCount, 2);
+    assert.match(fetched.filename, /api_example\.com/);
+
+    resetMemoryMarketplaceRepository();
+    process.env.NORO_DATA_ROOT = `/tmp/noro-marketplace-api-${Date.now()}`;
+    const r = { repo: getMemoryMarketplaceRepository() };
+    await upsertMarketplaceProfile(
+      "acc_seller",
+      {
+        role: "seller",
+        displayName: "Seller",
+        organization: "Org",
+        country: "US",
+        businessContact: "s@example.com",
+        businessType: "data_provider",
+      },
+      r,
+    );
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      { title: "API feed", description: "from api", proposedPriceCents: 1000 },
+      r,
+    );
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(payload, {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch;
+    try {
+      const imported = await importDatasetFromApiSource(
+        "acc_seller",
+        dataset.id,
+        { url: "https://example.com/feed.json", format: "json" },
+        r,
+      );
+      assert.equal(imported.apiSource?.rowCount, 2);
+      assert.ok(imported.pipeline);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    await assert.rejects(
+      () =>
+        fetchMarketplaceApiSource(
+          { url: "http://127.0.0.1/secret" },
+          async () => new Response("nope"),
+        ),
+      /http|private|not allowed/i,
+    );
   });
 });
 
@@ -463,13 +531,21 @@ describe("marketplace vertical slice service", () => {
       },
       r,
     );
+    assert.equal(marketplacePurchasesEnabled(), true);
     const intent = await attemptPurchase("acc_buyer", dataset.id, true, r);
-    assert.equal(intent.status, "DISABLED");
+    assert.equal(intent.status, "COMPLETED");
 
-    await assert.rejects(
-      () => authorizeBuyerDatasetAccess("acc_buyer", dataset.id, r),
-      (err: Error & { code?: string }) => err.code === "purchase_required",
-    );
+    const access = await authorizeBuyerDatasetAccess("acc_buyer", dataset.id, r);
+    assert.equal(access.asOwner, false);
+    assert.ok(access.purchase);
+
+    const dl = await downloadPurchasedDataset("acc_buyer", dataset.id, "csv", r);
+    assert.match(dl.filename, /\.csv$/);
+    assert.ok(dl.body.includes("company") || dl.body.includes("email"));
+
+    const api = await searchPurchasedRecords("acc_buyer", dataset.id, { q: "acme", limit: 10 }, r);
+    assert.ok(api.totalMatched >= 1);
+    assert.equal(api.attribution.datasetId, dataset.id);
 
     const jsonParsed = parseJsonRecords(Buffer.from(JSON.stringify([{ a: 1 }, { a: 2 }])));
     assert.equal(jsonParsed.rowCount, 2);
@@ -640,27 +716,31 @@ describe("marketplace vertical slice service", () => {
     assert.equal(typeof (repo as { deleteAudit?: unknown }).deleteAudit, "undefined");
   });
 
-  it("rejects XLSX as unsupported and never returns storageKey via public views", async () => {
+  it("imports XLSX and never returns storageKey via public views", async () => {
     const r = await seedSeller();
     const dataset = await createDatasetDraft(
       "acc_seller",
       { title: "Formats", description: "x", proposedPriceCents: 100 },
       r,
     );
-    await assert.rejects(
-      () =>
-        importDatasetFile(
-          "acc_seller",
-          dataset.id,
-          {
-            filename: "sheet.xlsx",
-            mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]),
-          },
-          r,
-        ),
-      (err: Error & { code?: string }) => err.code === "unsupported_format",
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet("data");
+    sheet.addRow(["company", "email"]);
+    sheet.addRow(["Acme", "ops@acme.example"]);
+    sheet.addRow(["Beta", "hi@beta.example"]);
+    const xbuf = Buffer.from(await wb.xlsx.writeBuffer());
+    const xImported = await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      {
+        filename: "sheet.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: xbuf,
+      },
+      r,
     );
+    assert.ok(xImported.pipeline);
+    assert.equal(xImported.pipeline.originalRowCount, 2);
 
     const imported = await importDatasetFile(
       "acc_seller",

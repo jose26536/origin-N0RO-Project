@@ -546,5 +546,38 @@ export function createPrismaMarketplaceRepository(db: PrismaClient): Marketplace
         createdAt: created.createdAt.toISOString(),
       };
     },
+
+    async listPurchasesForBuyer(buyerAccountId) {
+      const rows = await db.noroDataMarketplacePurchaseIntent.findMany({
+        where: { buyerAccountId },
+        orderBy: { createdAt: "desc" },
+      });
+      return rows.map((created) => ({
+        id: created.id,
+        datasetId: created.datasetId,
+        buyerAccountId: created.buyerAccountId,
+        status: created.status as PurchaseIntent["status"],
+        termsAcceptedAt: iso(created.termsAcceptedAt),
+        amountCents: created.amountCents,
+        createdAt: created.createdAt.toISOString(),
+      }));
+    },
+
+    async getCompletedPurchase(buyerAccountId, datasetId) {
+      const created = await db.noroDataMarketplacePurchaseIntent.findFirst({
+        where: { buyerAccountId, datasetId, status: "COMPLETED" },
+        orderBy: { createdAt: "desc" },
+      });
+      if (!created) return null;
+      return {
+        id: created.id,
+        datasetId: created.datasetId,
+        buyerAccountId: created.buyerAccountId,
+        status: created.status as PurchaseIntent["status"],
+        termsAcceptedAt: iso(created.termsAcceptedAt),
+        amountCents: created.amountCents,
+        createdAt: created.createdAt.toISOString(),
+      };
+    },
   };
 }
