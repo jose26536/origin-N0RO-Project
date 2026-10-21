@@ -114,6 +114,7 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
 
     let w = 0, h = 0, raf = 0, visible = true, spin = 0, last = performance.now(), ringSpin = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let looping = false;
 
     const resize = () => {
       w = canvas.clientWidth;
@@ -122,22 +123,32 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
 
-    let looping = false;
+    // Define before observers — ResizeObserver may fire synchronously on observe().
     const start = () => {
       if (looping || reduced) return;
       looping = true;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
+
+    resize();
+    const ro = new ResizeObserver(() => {
+      resize();
+      // Keep drawing after layout settles (landing stage must not stay blank).
+      if (visible) start();
+    });
+    ro.observe(canvas);
+
     const io = new IntersectionObserver(([e]) => {
       visible = Boolean(e?.isIntersecting);
       if (visible) start();
     });
     io.observe(canvas);
+    // Start immediately — do not wait for IO (opacity/transform parents can delay intersect).
+    visible = true;
+    start();
+    if (reduced) draw(phaseRef.current, 1, 0);
 
     function frame(now: number) {
       if (!visible) {

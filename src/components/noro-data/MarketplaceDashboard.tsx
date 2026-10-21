@@ -556,7 +556,7 @@ function MarketplaceInner() {
 
 export function MarketplaceDashboard() {
   return (
-    <AuthGate>
+    <AuthGate returnPath="/data/marketplace">
       <MarketplaceInner />
     </AuthGate>
   );

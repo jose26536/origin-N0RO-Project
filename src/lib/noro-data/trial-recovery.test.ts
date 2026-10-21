@@ -45,6 +45,17 @@ test('OAuth handoff preserves product and safe return URL without treating authe
     assert.equal(await postAuthenticationPath('acct_fixture', next, async () => true), next);
   }
 });
+test('marketplace Google return stays on marketplace without forcing a launch trial', async () => {
+  let entitledCalls = 0;
+  assert.equal(
+    await postAuthenticationPath('acct_fixture', '/data/marketplace', async () => {
+      entitledCalls += 1;
+      return null;
+    }),
+    '/data/marketplace',
+  );
+  assert.equal(entitledCalls, 0);
+});
 test('unsafe and cross-product returns cannot escape selected product', () => {
   for (const path of ['https://evil.invalid', '//evil.invalid', '/data/leads', '/data/billing?product=api']) assert.equal(productReturnPath('api', path), '/data/api');
 });

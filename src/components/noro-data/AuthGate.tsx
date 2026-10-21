@@ -12,16 +12,29 @@ import { useNoroSession } from "./session";
 
 export function AuthGate({
   product,
+  returnPath,
   children,
 }: {
   product?: NoroProductId;
+  /** Explicit post-auth destination when pathname/query are missing (e.g. marketplace). */
+  returnPath?: string;
   children: React.ReactNode;
 }) {
   const { snap, post, loading, sessionUnavailable, refresh } = useNoroSession();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const returnTo = customerReturnPath(searchParams.get("returnTo") ?? searchParams.get("next") ?? `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`, product ? PRODUCT_ROUTE_MAP[product].href : "/dashboard");
+  const fallback = customerReturnPath(
+    returnPath ?? (product ? PRODUCT_ROUTE_MAP[product].href : null),
+    product ? PRODUCT_ROUTE_MAP[product].href : "/dashboard",
+  );
+  const here = pathname
+    ? `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`
+    : null;
+  const returnTo = customerReturnPath(
+    searchParams.get("returnTo") ?? searchParams.get("next") ?? here,
+    fallback,
+  );
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

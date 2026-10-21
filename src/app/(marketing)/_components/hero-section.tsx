@@ -84,13 +84,12 @@ export default function HeroSection() {
           </p>
         </motion.div>
 
-        <motion.div
-          className="relative z-10 mx-auto mt-10 h-[240px] w-full max-w-[520px] overflow-hidden sm:mt-12 sm:h-[320px] lg:h-[380px]"
+        {/* Visible immediately — do not fade from opacity:0 (SSR stuck invisible). */}
+        <div
+          className="relative z-10 mx-auto mt-10 h-[280px] w-full max-w-[640px] overflow-hidden rounded-2xl border border-white/10 bg-[#07080e] sm:mt-12 sm:h-[360px] lg:h-[420px]"
           data-agent-globe="true"
           data-globe-phase={globePhase}
-          initial={reduce ? false : { opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: reduce ? 0 : 0.55, delay: reduce ? 0 : 0.1, ease: [0.4, 0, 0.2, 1] }}
+          aria-label="N0RO AI agent evidence globe"
         >
           <div className="nx-landing-globe">
             <AgentGlobe phase={globePhase} keptRatio={1} />
@@ -109,7 +108,7 @@ export default function HeroSection() {
               <span className="nx-hud__dim">Store-only · no paid calls without approval</span>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center" aria-hidden>

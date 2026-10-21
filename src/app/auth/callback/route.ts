@@ -5,7 +5,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { publicSiteOrigin } from "@/lib/noro-data/billing";
 import { getStore } from "@/lib/noro-data/store";
-import { customerReturnPath } from "@/lib/noro-data/oauth-return";
+import {
+  OAUTH_NEXT_COOKIE,
+  oauthReturnCookieOptions,
+  resolveOAuthReturnPath,
+} from "@/lib/noro-data/oauth-return";
 import { googleCustomerAccountResult } from "@/lib/noro-data/oauth-account";
 import { issueDataSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/noro-data/account-auth";
 import { postAuthenticationPath } from "@/lib/noro-data/trial-onboarding";
@@ -14,7 +18,10 @@ import { activeLaunchContract } from "@/lib/noro-data/billing-repository";
 export async function GET(request: NextRequest) {
   const requestId = crypto.randomUUID();
   const started = Date.now();
-  const next = customerReturnPath(request.nextUrl.searchParams.get("next"));
+  const next = resolveOAuthReturnPath(
+    request.nextUrl.searchParams.get("next"),
+    request.cookies.get(OAUTH_NEXT_COOKIE)?.value,
+  );
   const code = request.nextUrl.searchParams.get("code");
   const origin = authOrigin(request.url, publicSiteOrigin());
   let success: NextResponse | undefined;
@@ -36,6 +43,7 @@ export async function GET(request: NextRequest) {
     session: async id => {
       success = NextResponse.redirect(new URL(next, origin));
       success.cookies.set(SESSION_COOKIE, issueDataSession(id), sessionCookieOptions());
+      success.cookies.set(OAUTH_NEXT_COOKIE, "", { ...oauthReturnCookieOptions(), maxAge: 0 });
     },
     emit: async (event, id, metadata) => {
       if (event === "GOOGLE_OAUTH_CALLBACK_SUCCEEDED" || event === "GOOGLE_OAUTH_CALLBACK_FAILED") {
@@ -54,5 +62,7 @@ export async function GET(request: NextRequest) {
   const failed = new URL("/auth", origin);
   failed.searchParams.set("error", "google_signin_failed");
   failed.searchParams.set("next", next);
-  return NextResponse.redirect(failed);
+  const response = NextResponse.redirect(failed);
+  response.cookies.set(OAUTH_NEXT_COOKIE, "", { ...oauthReturnCookieOptions(), maxAge: 0 });
+  return response;
 }
