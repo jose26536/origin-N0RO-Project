@@ -10,9 +10,13 @@ import {
   createDatasetDraft,
   fileDatasetComplaint,
   importDatasetFile,
+  marketplaceRevenueSharePolicy,
+  ownerAcceptQualityReport,
+  ownerRejectQualityReport,
   publicListingView,
   submitRightsAttestation,
   takedownDataset,
+  updateDatasetProductListing,
   uploadEvidence,
   upsertMarketplaceProfile,
   type MarketplaceDeps,
@@ -149,9 +153,16 @@ export async function handleMarketplaceDatasetCreate(request: NextRequest) {
       gated.accountId,
       {
         title: String(body.title || ""),
-        description: String(body.description || ""),
+        description: String(body.description || body.represents || ""),
         proposedPriceCents:
           body.proposedPriceCents == null ? null : Number(body.proposedPriceCents),
+        onboarding: {
+          represents: String(body.represents || body.description || ""),
+          origin: String(body.origin || ""),
+          hasShareSellRights: Boolean(body.hasShareSellRights),
+          licenceName: String(body.licenceName || ""),
+          apiConnectionRequested: Boolean(body.apiConnectionRequested),
+        },
       },
       deps,
     );
@@ -192,8 +203,11 @@ export async function handleMarketplaceImportPost(request: NextRequest, datasetI
       import: result.import ? publicImportView(result.import) : null,
       dataset: result.dataset,
       quality: result.quality,
+      pipeline: result.pipeline,
+      product: result.product,
       rights: result.rights,
       gate: result.gate,
+      revenueShare: marketplaceRevenueSharePolicy(),
     });
   } catch (e) {
     if (isConfigError(e)) {
@@ -209,6 +223,83 @@ export async function handleMarketplaceImportPost(request: NextRequest, datasetI
     return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
   }
 }
+
+export async function handleMarketplaceOwnerQualityPost(
+  request: NextRequest,
+  datasetId: string,
+) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const decision = String(body.decision || "");
+  try {
+    if (decision === "accept") {
+      const result = await ownerAcceptQualityReport(gated.accountId, datasetId, deps);
+      return json(200, { ok: true, requestId, ...result });
+    }
+    if (decision === "reprocess") {
+      const result = await ownerRejectQualityReport(
+        gated.accountId,
+        datasetId,
+        String(body.reason || "Owner requested reprocessing"),
+        deps,
+      );
+      return json(200, { ok: true, requestId, ...result });
+    }
+    return json(400, { ok: false, requestId, code: "invalid_decision" });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
+export async function handleMarketplaceProductPut(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) return json(gated.code === "forbidden" ? 403 : 401, { ok: false, requestId, code: gated.code });
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  try {
+    const result = await updateDatasetProductListing(
+      gated.accountId,
+      datasetId,
+      {
+        priceCents: body.priceCents == null ? undefined : Number(body.priceCents),
+        pricingModel:
+          body.pricingModel === "subscription" || body.pricingModel === "one_time"
+            ? body.pricingModel
+            : undefined,
+        deliveryModes: Array.isArray(body.deliveryModes)
+          ? (body.deliveryModes as ProductListingModes)
+          : undefined,
+        licenceName: body.licenceName != null ? String(body.licenceName) : undefined,
+        buyerPermissions:
+          body.buyerPermissions != null ? String(body.buyerPermissions) : undefined,
+      },
+      deps,
+    );
+    return json(200, { ok: true, requestId, ...result, revenueShare: marketplaceRevenueSharePolicy() });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "forbidden" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
+type ProductListingModes = Array<"csv_download" | "json_download" | "api">;
 
 export async function handleMarketplaceImportCancel(
   request: NextRequest,
@@ -312,6 +403,8 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
   }
 
   const quality = await repo.getQualityReport(datasetId);
+  const pipeline = isOwner || admin ? await repo.getPipelineReport(datasetId) : null;
+  const product = await repo.getProductListing(datasetId);
   const rights = isOwner || admin ? await repo.getRightsReport(datasetId) : null;
   const audit = isOwner || admin ? await repo.listAudit(datasetId) : [];
   const evidence = isOwner || admin ? await repo.listEvidence(datasetId) : [];
@@ -321,7 +414,19 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
     return json(200, {
       ok: true,
       requestId,
-      listing: publicListingView(dataset, quality),
+      listing: {
+        ...publicListingView(dataset, quality),
+        product: product
+          ? {
+              pricingModel: product.pricingModel,
+              deliveryModes: product.deliveryModes,
+              licenceName: product.licenceName,
+              buyerPermissions: product.buyerPermissions,
+              commissionBps: product.commissionBps,
+              ownerShareBps: product.ownerShareBps,
+            }
+          : null,
+      },
     });
   }
 
@@ -330,10 +435,13 @@ export async function handleMarketplaceDatasetGet(request: NextRequest, datasetI
     requestId,
     dataset,
     quality,
+    pipeline,
+    product,
     rights,
     audit,
     imports: imports.map(publicImportView),
     evidence: evidence.map(publicEvidenceView),
+    revenueShare: marketplaceRevenueSharePolicy(),
   });
 }
 
@@ -345,7 +453,20 @@ export async function handleMarketplaceCatalogGet(request: NextRequest) {
   const published = await repo.listPublishedDatasets();
   const listings = [];
   for (const d of published) {
-    listings.push(publicListingView(d, await repo.getQualityReport(d.id)));
+    const product = await repo.getProductListing(d.id);
+    listings.push({
+      ...publicListingView(d, await repo.getQualityReport(d.id)),
+      product: product
+        ? {
+            pricingModel: product.pricingModel,
+            deliveryModes: product.deliveryModes,
+            licenceName: product.licenceName,
+            buyerPermissions: product.buyerPermissions,
+            commissionBps: product.commissionBps,
+            ownerShareBps: product.ownerShareBps,
+          }
+        : null,
+    });
   }
   return json(200, {
     ok: true,

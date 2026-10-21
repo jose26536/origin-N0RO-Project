@@ -53,7 +53,7 @@ export async function ensureOwnerDatasetDir(accountId: string, datasetId: string
   return dir;
 }
 
-export function newStorageKey(kind: "upload" | "evidence", ext: string): string {
+export function newStorageKey(kind: "upload" | "evidence" | "processed", ext: string): string {
   const safeExt = ext.replace(/[^a-z0-9.]/gi, "").slice(0, 12) || "bin";
   return `${kind}_${Date.now()}_${randomBytes(8).toString("hex")}.${safeExt}`;
 }

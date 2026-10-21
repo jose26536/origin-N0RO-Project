@@ -1,6 +1,8 @@
 # N0RO Data Marketplace (vertical slice)
 
-Authenticated seller / buyer / admin marketplace with CSV/JSON import, Trust Scanner (quality + rights), review gates, and **purchase disabled**.
+Authenticated seller / buyer / admin marketplace with owner onboarding, private storage, **6-agent pipeline** (inspect → clean → entity resolve → enrich → quality/rights gate → product builder), owner quality accept/reprocess, commercial product listing, Trust Scanner rights review, publish gates, and **purchase disabled**.
+
+Product contract (Darija/EN): `MARKETPLACE_PRODUCT_FLOW.md`
 
 **UI:** `/data/marketplace`
 **API base:** `/api/noro-data/marketplace`
@@ -62,7 +64,7 @@ No Stripe keys, paid scanners, or cloud AI are required.
 
 | Role | Capabilities |
 |---|---|
-| `seller` | Profile, create datasets, import files, rights attestation, evidence upload, view own inventory |
+| `seller` | Profile, create datasets (name/represents/origin/licence/rights claim), import files, 6-agent pipeline, accept/reprocess quality, product listing (price/delivery/pricing model), rights attestation, evidence, inventory |
 | `buyer` | Browse `PUBLISHED` catalog; purchase/download always gated (`purchase_disabled` / `purchase_required`) |
 | `admin` | Review queue; approve rights; **accept_quality_warn**; publish/suspend/unpublish; audit trail |
 
@@ -84,15 +86,20 @@ Authorization is enforced server-side. Admin self-signup is blocked.
 - **CSV** and **JSON**: supported (streaming CSV, size/row/column limits, signature checks, formula neutralization, tenant-isolated private storage, cancel/cleanup).
 - **XLSX**: **not supported** in this stack — no `xlsx`/`exceljs`/`sheetjs` dependency is installed. Uploads return `unsupported_format` (convert to CSV/JSON). Do not claim XLSX parsing works.
 
-## Trust Scanner
+## Trust Scanner + agent pipeline
 
-**Quality:** deterministic score, redacted samples, syntactic email/phone/domain checks (not deliverability).
-**Rights:** seller claims vs automated hints vs unresolved questions; human approval required.
+**Agents (local deterministic; no paid cloud AI):** Data Inspector → Data Cleaner → Entity Resolution → Enrichment & Verification → Quality & Rights Gate → Data Product Builder.
+
+**Quality:** score + processed row counts; original upload preserved; processed CSV versioned on disk; modification log for reversibility.
+**Rights:** seller claims vs automated hints vs unresolved questions; human approval required — AI alone cannot approve legal sellability.
+**Owner:** `POST .../owner-quality` `{ decision: "accept" | "reprocess" }`.
+**Product:** `PUT .../product` price, licence, delivery modes (csv/json/api), one-time vs subscription.
+**Revenue example (not final):** 15% N0RO / 85% owner (`EXAMPLE_REVENUE_SHARE`).
 
 ## API (summary)
 
 - Profile: `GET/PUT /api/noro-data/marketplace/profile`
-- Seller: `GET/POST .../seller/datasets`, `GET .../datasets/{id}`, `POST .../import`, `POST .../import/{importId}/cancel`, `PUT .../rights`, `POST .../evidence`
+- Seller: `GET/POST .../seller/datasets`, `GET .../datasets/{id}`, `POST .../import`, `POST .../import/{importId}/cancel`, `POST .../owner-quality`, `PUT .../product`, `PUT .../rights`, `POST .../evidence`
 - Catalog: `GET .../catalog`
 - Buyer gates: `POST .../purchase` → `purchase_disabled`; `POST .../download` → `purchase_required`
 - Complaints: `POST .../datasets/{id}/complaint` `{ reason }` (append-only; does not auto-unpublish)

@@ -15,7 +15,7 @@ import {
   validateUploadMeta,
 } from "./file-validation";
 import { getMarketplaceRepository } from "./repository";
-import { runQualityScan } from "./quality-scanner";
+import { runMarketplaceAgentPipeline, rowsToCsv } from "./agent-pipeline";
 import { adminLegalDecision, runRightsScan } from "./rights-scanner";
 import {
   cleanupDatasetFiles,
@@ -32,13 +32,17 @@ import type {
   MarketplaceProfile,
   MarketplaceRepository,
   MarketplaceRole,
+  OwnerOnboardingMeta,
+  ProductListing,
   QualityReport,
   RightsAttestation,
   RightsReport,
   VerificationStatus,
 } from "./types";
+import { EXAMPLE_REVENUE_SHARE } from "./types";
 
-export const DEFAULT_COMMISSION_BPS = 2000; // 20% — transparent config
+/** N0RO commission example (15%). Not a final commercial rate — see EXAMPLE_REVENUE_SHARE. */
+export const DEFAULT_COMMISSION_BPS = EXAMPLE_REVENUE_SHARE.noroBps;
 
 function nid(prefix: string) {
   return `${prefix}_${randomBytes(8).toString("hex")}`;
@@ -105,7 +109,12 @@ export async function upsertMarketplaceProfile(
 
 export async function createDatasetDraft(
   accountId: string,
-  input: { title: string; description: string; proposedPriceCents?: number | null },
+  input: {
+    title: string;
+    description: string;
+    proposedPriceCents?: number | null;
+    onboarding?: Partial<OwnerOnboardingMeta>;
+  },
   deps?: MarketplaceDeps,
 ): Promise<MarketplaceDataset> {
   const repo = repoOf(deps);
@@ -116,11 +125,51 @@ export async function createDatasetDraft(
   if (!input.title.trim()) {
     throw Object.assign(new Error("title_required"), { code: "invalid_dataset" });
   }
+  const represents = (input.onboarding?.represents || input.description || "").trim();
+  const origin = (input.onboarding?.origin || "").trim();
+  const licenceName = (input.onboarding?.licenceName || "").trim();
+  const hasRights = Boolean(input.onboarding?.hasShareSellRights);
+  const description = [
+    represents || input.description.trim(),
+    origin ? `Origin: ${origin}` : "",
+    licenceName ? `Licence: ${licenceName}` : "",
+    hasRights ? "Seller declares share/sell rights (pending formal attestation)." : "Share/sell rights not yet declared.",
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 4000);
+
+  const rightsSeed: RightsAttestation | null =
+    origin || licenceName
+      ? {
+          sourceName: origin || "Undeclared source",
+          ownershipAuthority: profile.organization || "Seller organization",
+          collectionMethod: "Owner upload (CSV/JSON)",
+          licenceName: licenceName || "Pending",
+          licenceUrl: null,
+          dateCollected: new Date().toISOString().slice(0, 10),
+          updateFrequency: "As provided by owner",
+          intendedResaleRights: hasRights
+            ? "Owner claims rights to share and sell after N0RO quality + rights approval"
+            : "Rights not claimed yet",
+          redistributionPermitted: hasRights ? true : null,
+          commercialUsePermitted: hasRights ? true : null,
+          attributionRequired: true,
+          derivativeWorksPermitted: null,
+          sublicensingPermitted: false,
+          containsPersonalData: null,
+          sellerAttestationAccepted: false,
+          notes: input.onboarding?.apiConnectionRequested
+            ? "API connection requested (not enabled yet)."
+            : "Created via owner onboarding form.",
+        }
+      : null;
+
   const dataset = await repo.createDataset({
     id: nid("mds"),
     ownerAccountId: accountId,
     title: input.title.trim().slice(0, 160),
-    description: input.description.trim().slice(0, 4000),
+    description,
     status: "UPLOADED",
     qualityStatus: "PENDING",
     legalStatus: "PENDING",
@@ -128,23 +177,24 @@ export async function createDatasetDraft(
     qualityWarnAcceptedAt: null,
     qualityWarnAcceptedBy: null,
     qualityWarnAcceptedReason: null,
-    statusReason: "Draft created. Import a CSV or JSON file to begin scanning.",
+    statusReason:
+      "Draft created. Upload CSV/JSON (Excel: convert to CSV). Private storage + 6-agent pipeline start on import.",
     proposedPriceCents: input.proposedPriceCents ?? null,
     currency: "USD",
     commissionBps: DEFAULT_COMMISSION_BPS,
     schemaJson: "[]",
     coverageSummary: "",
     limitations: "",
-    attributionNotice: "",
+    attributionNotice: origin ? `Source: ${origin}` : "",
     independentlyVerifiedFields: false,
-    rights: null,
+    rights: rightsSeed,
     rowCount: null,
   });
   await repo.appendAudit({
     datasetId: dataset.id,
     actorAccountId: accountId,
     action: "dataset_created",
-    reason: "Seller created draft dataset",
+    reason: "Seller created draft dataset with onboarding metadata",
     fromStatus: null,
     toStatus: "UPLOADED",
   });
@@ -237,17 +287,46 @@ export async function importDatasetFile(
         ? parseJsonRecords(file.buffer)
         : await parseCsvStream(Readable.from(file.buffer));
 
+    const datasetBefore = await repo.getDataset(datasetId);
+    const priorPipeline = await repo.getPipelineReport(datasetId);
+    const version = (priorPipeline?.version ?? 0) + 1;
+    const enrichmentAllowed = Boolean(
+      datasetBefore?.rights?.redistributionPermitted ||
+        datasetBefore?.rights?.commercialUsePermitted,
+    );
+
+    const { pipeline, quality, processed } = runMarketplaceAgentPipeline({
+      datasetId,
+      version,
+      parsed,
+      enrichmentAllowed,
+      proposedPriceCents: datasetBefore?.proposedPriceCents ?? null,
+      licenceName: datasetBefore?.rights?.licenceName || "Pending seller licence",
+    });
+
+    const processedKey = newStorageKey("processed", `v${version}.csv`);
+    const csv = rowsToCsv(processed.headers, processed.rows);
+    await writeUploadBuffer(
+      accountId,
+      datasetId,
+      processedKey,
+      Buffer.from(csv, "utf8"),
+      MARKETPLACE_MAX_UPLOAD_BYTES,
+    );
+    pipeline.processedStorageKey = processedKey;
+
     await repo.updateImport(imp.id, {
       status: "SUCCEEDED",
       estimatedRows: parsed.rowCount,
-      processedRows: parsed.rowCount,
+      processedRows: processed.rowCount,
       fieldMappingJson: JSON.stringify(
         Object.fromEntries(parsed.headers.map((h) => [h, h])),
       ),
     });
 
-    const quality = runQualityScan(datasetId, parsed);
     await repo.saveQualityReport(quality);
+    await repo.savePipelineReport(pipeline);
+    await repo.saveProductListing(pipeline.product);
 
     const dataset = await repo.getDataset(datasetId);
     const evidence = await repo.listEvidence(datasetId);
@@ -271,18 +350,23 @@ export async function importDatasetFile(
       qualityWarnAccepted: false,
     });
 
-    const statusReason = statusReasonFor(
-      {
-        status: next,
-        qualityStatus: quality.status,
-        legalStatus: rightsReport.status,
-        qualityWarnAccepted: false,
-      },
-      {
-        rightsUnresolved: rightsReport.unresolvedQuestions,
-        qualityNotes: quality.notes,
-      },
-    );
+    const statusReason = [
+      statusReasonFor(
+        {
+          status: next,
+          qualityStatus: quality.status,
+          legalStatus: rightsReport.status,
+          qualityWarnAccepted: false,
+        },
+        {
+          rightsUnresolved: rightsReport.unresolvedQuestions,
+          qualityNotes: quality.notes,
+        },
+      ),
+      `Pipeline v${version}: ${pipeline.originalRowCount} → ${pipeline.processedRowCount} rows` +
+        ` (−${pipeline.duplicatesRemoved} dupes, +${pipeline.enrichmentAdded} enrichments).` +
+        ` Owner must accept quality report or send back to processing.`,
+    ].join(" ");
 
     const updated = await repo.updateDataset(datasetId, {
       status: next,
@@ -293,17 +377,18 @@ export async function importDatasetFile(
       qualityWarnAcceptedBy: null,
       qualityWarnAcceptedReason: null,
       statusReason,
-      rowCount: parsed.rowCount,
-      schemaJson: JSON.stringify(quality.columns.map((c) => ({ name: c.name, type: c.inferredType }))),
-      coverageSummary: `${parsed.rowCount} rows · ${quality.columnCount} columns`,
+      rowCount: processed.rowCount,
+      schemaJson: JSON.stringify(pipeline.fieldDefinitions),
+      coverageSummary: `${pipeline.processedRowCount} clean rows (from ${pipeline.originalRowCount}) · ${quality.columnCount} columns · v${version}`,
       limitations: quality.notes.join(" "),
+      commissionBps: DEFAULT_COMMISSION_BPS,
     });
 
     await repo.appendAudit({
       datasetId,
       actorAccountId: accountId,
       action: "import_scanned",
-      reason: `Import scanned; quality=${quality.status}; legal=${rightsReport.status}`,
+      reason: `Import + 6-agent pipeline v${version}; quality=${quality.status}; legal=${rightsReport.status}`,
       fromStatus: "SCANNING",
       toStatus: next,
     });
@@ -312,6 +397,8 @@ export async function importDatasetFile(
       import: await repo.getImport(imp.id),
       dataset: updated,
       quality,
+      pipeline,
+      product: pipeline.product,
       rights: rightsReport,
       gate: explainDatasetState({
         status: next,
@@ -702,6 +789,171 @@ export async function setSellerVerification(
     toStatus: status,
   });
   return updated;
+}
+
+/** Owner accepts the quality report (step 4) — does not approve legal sellability. */
+export async function ownerAcceptQualityReport(
+  accountId: string,
+  datasetId: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  await assertDatasetOwner(accountId, datasetId, deps);
+  const pipeline = await repo.getPipelineReport(datasetId);
+  if (!pipeline) {
+    throw Object.assign(new Error("pipeline_required"), { code: "pipeline_required" });
+  }
+  const product = {
+    ...pipeline.product,
+    ...(await repo.getProductListing(datasetId)),
+    ownerAcceptedQuality: true,
+  };
+  const nextPipeline = { ...pipeline, ownerDecision: "ACCEPTED" as const, product };
+  await repo.savePipelineReport(nextPipeline);
+  await repo.saveProductListing(product);
+  const dataset = await repo.getDataset(datasetId);
+  const updated = await repo.updateDataset(datasetId, {
+    statusReason: [
+      dataset?.statusReason?.split(" Owner must")[0] || dataset?.statusReason || "",
+      "Owner accepted quality report. Submit rights attestation; N0RO publishes only after quality + rights approval.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  });
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "owner_accepted_quality",
+    reason: `Owner accepted pipeline v${pipeline.version} (${pipeline.processedRowCount} rows)`,
+    fromStatus: dataset?.status ?? null,
+    toStatus: dataset?.status ?? null,
+  });
+  return { dataset: updated, pipeline: nextPipeline, product };
+}
+
+/** Owner rejects quality and requests reprocessing (re-import / re-run). */
+export async function ownerRejectQualityReport(
+  accountId: string,
+  datasetId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  await assertDatasetOwner(accountId, datasetId, deps);
+  const pipeline = await repo.getPipelineReport(datasetId);
+  if (!pipeline) {
+    throw Object.assign(new Error("pipeline_required"), { code: "pipeline_required" });
+  }
+  const audited = requireAdminReason(reason);
+  const nextPipeline = {
+    ...pipeline,
+    ownerDecision: "REJECTED_REPROCESS" as const,
+    product: { ...pipeline.product, ownerAcceptedQuality: false },
+  };
+  await repo.savePipelineReport(nextPipeline);
+  await repo.saveProductListing(nextPipeline.product);
+  const dataset = await repo.getDataset(datasetId);
+  const updated = await repo.updateDataset(datasetId, {
+    status: "UPLOADED",
+    qualityStatus: "PENDING",
+    qualityWarnAccepted: false,
+    qualityWarnAcceptedAt: null,
+    qualityWarnAcceptedBy: null,
+    qualityWarnAcceptedReason: null,
+    statusReason: `Owner sent dataset back to processing: ${audited.slice(0, 200)}. Re-upload or re-import to run the 6-agent pipeline again. Original bytes preserved.`,
+  });
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "owner_rejected_quality_reprocess",
+    reason: audited,
+    fromStatus: dataset?.status ?? null,
+    toStatus: "UPLOADED",
+  });
+  return { dataset: updated, pipeline: nextPipeline };
+}
+
+/** Owner sets commercial product knobs before publish (price, licence, delivery, one-time vs sub). */
+export async function updateDatasetProductListing(
+  accountId: string,
+  datasetId: string,
+  input: Partial<
+    Pick<ProductListing, "priceCents" | "pricingModel" | "deliveryModes" | "licenceName" | "buyerPermissions">
+  >,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  await assertDatasetOwner(accountId, datasetId, deps);
+  const existing =
+    (await repo.getProductListing(datasetId)) ||
+    (await repo.getPipelineReport(datasetId))?.product ||
+    null;
+  if (!existing) {
+    throw Object.assign(new Error("pipeline_required"), {
+      code: "pipeline_required",
+      message: "Run import/pipeline before configuring the product listing.",
+    });
+  }
+  const modes = input.deliveryModes?.length
+    ? input.deliveryModes.filter((m) =>
+        m === "csv_download" || m === "json_download" || m === "api",
+      )
+    : existing.deliveryModes;
+  const listing: ProductListing = {
+    ...existing,
+    priceCents:
+      input.priceCents === undefined
+        ? existing.priceCents
+        : input.priceCents == null
+          ? null
+          : Math.max(0, Math.floor(Number(input.priceCents))),
+    pricingModel:
+      input.pricingModel === "subscription" || input.pricingModel === "one_time"
+        ? input.pricingModel
+        : existing.pricingModel,
+    deliveryModes: modes.length ? modes : existing.deliveryModes,
+    licenceName: input.licenceName?.trim()
+      ? input.licenceName.trim().slice(0, 160)
+      : existing.licenceName,
+    buyerPermissions: input.buyerPermissions?.trim()
+      ? input.buyerPermissions.trim().slice(0, 500)
+      : existing.buyerPermissions,
+    commissionBps: DEFAULT_COMMISSION_BPS,
+    ownerShareBps: EXAMPLE_REVENUE_SHARE.ownerBps,
+  };
+  await repo.saveProductListing(listing);
+  const pipeline = await repo.getPipelineReport(datasetId);
+  if (pipeline) {
+    await repo.savePipelineReport({ ...pipeline, product: listing });
+  }
+  const updated = await repo.updateDataset(datasetId, {
+    proposedPriceCents: listing.priceCents,
+    commissionBps: listing.commissionBps,
+    attributionNotice: `Licence: ${listing.licenceName}`,
+  });
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "product_listing_updated",
+    reason: `${listing.pricingModel}; ${listing.deliveryModes.join("+")}; ${listing.licenceName}`,
+    fromStatus: updated?.status ?? null,
+    toStatus: updated?.status ?? null,
+  });
+  return { dataset: updated, product: listing };
+}
+
+/** Revenue-share guidance for API usage — only pay sellers when usage ties to their dataset. */
+export function marketplaceRevenueSharePolicy() {
+  return {
+    exampleSaleUsd: 100,
+    ownerUsd: 85,
+    noroUsd: 15,
+    ...EXAMPLE_REVENUE_SHARE,
+    apiSubscriptionRule:
+      "API subscription revenue share is calculated only when metered usage is attributable to a seller dataset (dataset id on each request). Unattributable usage is not paid to sellers.",
+    marginNote:
+      "Storage, AI processing, support, payment fees, refunds, and enrichment may reduce N0RO margin below the example commission.",
+  };
 }
 
 export async function attemptPurchase(

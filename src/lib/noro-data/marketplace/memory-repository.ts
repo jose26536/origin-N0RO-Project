@@ -6,6 +6,8 @@ import type {
   MarketplaceImport,
   MarketplaceProfile,
   MarketplaceRepository,
+  PipelineReport,
+  ProductListing,
   PurchaseIntent,
   QualityReport,
   RightsReport,
@@ -26,6 +28,8 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
   const imports = new Map<string, MarketplaceImport>();
   const quality = new Map<string, QualityReport>();
   const rights = new Map<string, RightsReport>();
+  const pipelines = new Map<string, PipelineReport>();
+  const products = new Map<string, ProductListing>();
   const audits = new Map<string, MarketplaceAuditEvent[]>();
   const evidence = new Map<string, MarketplaceEvidence[]>();
   const purchases = new Map<string, PurchaseIntent>();
@@ -123,6 +127,18 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
     },
     async getRightsReport(datasetId) {
       return rights.get(datasetId) ?? null;
+    },
+    async savePipelineReport(report) {
+      pipelines.set(report.datasetId, report);
+    },
+    async getPipelineReport(datasetId) {
+      return pipelines.get(datasetId) ?? null;
+    },
+    async saveProductListing(listing) {
+      products.set(listing.datasetId, listing);
+    },
+    async getProductListing(datasetId) {
+      return products.get(datasetId) ?? null;
     },
     async appendAudit(event) {
       const row: MarketplaceAuditEvent = {

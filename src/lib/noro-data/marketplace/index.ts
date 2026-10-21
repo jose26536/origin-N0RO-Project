@@ -5,6 +5,7 @@ export * from "./storage";
 export * from "./csv-import";
 export * from "./quality-scanner";
 export * from "./rights-scanner";
+export * from "./agent-pipeline";
 export * from "./memory-repository";
 export * from "./prisma-repository";
 export * from "./repository";

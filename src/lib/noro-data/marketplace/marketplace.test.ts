@@ -26,12 +26,19 @@ import {
   createDatasetDraft,
   fileDatasetComplaint,
   importDatasetFile,
+  marketplaceRevenueSharePolicy,
   openPrivateUploadStreamForOwner,
+  ownerAcceptQualityReport,
+  ownerRejectQualityReport,
   publicListingView,
   submitRightsAttestation,
   takedownDataset,
+  updateDatasetProductListing,
   upsertMarketplaceProfile,
+  DEFAULT_COMMISSION_BPS,
 } from "./service";
+import { runMarketplaceAgentPipeline } from "./agent-pipeline";
+import { EXAMPLE_REVENUE_SHARE, MARKETPLACE_AGENTS } from "./types";
 import type { MarketplaceRepository } from "./types";
 
 describe("marketplace decision engine", () => {
@@ -203,6 +210,49 @@ describe("marketplace scanners", () => {
   });
 });
 
+describe("marketplace agent pipeline", () => {
+  it("runs all six agents and shrinks duplicates while keeping a modification log", () => {
+    const parsed = {
+      headers: ["company", "email", "phone", "website"],
+      rows: [
+        { company: "acme llc", email: "Ops@Acme.Example", phone: "5551112222", website: "https://www.acme.example" },
+        { company: "Acme LLC", email: "ops@acme.example", phone: "+1 555 111 2222", website: "https://acme.example" },
+        { company: "Beta Inc", email: "hi@beta.example", phone: "+1 555 333 4444", website: "beta.example" },
+      ],
+      rowCount: 3,
+      truncated: false,
+      errors: [] as string[],
+    };
+    const { pipeline, processed } = runMarketplaceAgentPipeline({
+      datasetId: "mds_fixture",
+      version: 1,
+      parsed,
+      enrichmentAllowed: true,
+      proposedPriceCents: 10000,
+      licenceName: "Commercial",
+    });
+    assert.equal(pipeline.agents.length, 6);
+    assert.equal(pipeline.agents[0]?.id, "data_inspector");
+    assert.equal(pipeline.agents[5]?.id, "data_product_builder");
+    assert.ok(pipeline.processedRowCount < pipeline.originalRowCount);
+    assert.ok(pipeline.duplicatesRemoved + (pipeline.agents.find((a) => a.id === "entity_resolution")?.metrics.entitiesMerged as number) >= 1);
+    assert.ok(pipeline.modificationLog.length > 0);
+    assert.ok(pipeline.enrichmentAdded >= 1);
+    assert.equal(pipeline.product.commissionBps, EXAMPLE_REVENUE_SHARE.noroBps);
+    assert.equal(pipeline.product.ownerShareBps, EXAMPLE_REVENUE_SHARE.ownerBps);
+    assert.ok(processed.headers.includes("_noro_domain_found"));
+    assert.ok(Object.keys(MARKETPLACE_AGENTS).length === 6);
+  });
+
+  it("documents example revenue share and API attribution rule", () => {
+    assert.equal(DEFAULT_COMMISSION_BPS, 1500);
+    const policy = marketplaceRevenueSharePolicy();
+    assert.equal(policy.ownerUsd, 85);
+    assert.equal(policy.noroUsd, 15);
+    assert.match(policy.apiSubscriptionRule, /attributable/i);
+  });
+});
+
 describe("marketplace vertical slice service", () => {
   beforeEach(() => {
     resetMemoryMarketplaceRepository();
@@ -225,6 +275,73 @@ describe("marketplace vertical slice service", () => {
     );
     return r;
   }
+
+  it("owner onboarding + pipeline + accept quality + product listing", async () => {
+    const r = await seedSeller();
+    const dataset = await createDatasetDraft(
+      "acc_seller",
+      {
+        title: "Companies FR",
+        description: "B2B companies",
+        proposedPriceCents: 10000,
+        onboarding: {
+          represents: "French B2B company directory",
+          origin: "Internal CRM export",
+          hasShareSellRights: true,
+          licenceName: "N0RO commercial v1",
+          apiConnectionRequested: false,
+        },
+      },
+      r,
+    );
+    assert.match(dataset.description, /French B2B/);
+    assert.equal(dataset.commissionBps, 1500);
+    assert.ok(dataset.rights?.sourceName);
+
+    const csv =
+      "company,email,phone,website\nAcme,ops@acme.example,+15551112222,https://acme.example\nAcme,ops@acme.example,+15551112222,https://acme.example\nBeta,hi@beta.example,+15553334444,https://beta.example\n";
+    const imported = await importDatasetFile(
+      "acc_seller",
+      dataset.id,
+      { filename: "companies.csv", mimeType: "text/csv", buffer: Buffer.from(csv) },
+      r,
+    );
+    assert.ok(imported.pipeline);
+    assert.equal(imported.pipeline.agents.length, 6);
+    assert.equal(imported.pipeline.originalRowCount, 3);
+    assert.ok(imported.pipeline.processedRowCount <= 2);
+    assert.equal(imported.pipeline.ownerDecision, "PENDING");
+    assert.ok(imported.pipeline.processedStorageKey);
+    assert.ok(imported.product);
+
+    const accepted = await ownerAcceptQualityReport("acc_seller", dataset.id, r);
+    assert.equal(accepted.pipeline.ownerDecision, "ACCEPTED");
+    assert.equal(accepted.product.ownerAcceptedQuality, true);
+
+    const listing = await updateDatasetProductListing(
+      "acc_seller",
+      dataset.id,
+      {
+        priceCents: 10000,
+        pricingModel: "subscription",
+        deliveryModes: ["csv_download", "api"],
+        licenceName: "N0RO commercial v1",
+      },
+      r,
+    );
+    assert.equal(listing.product.pricingModel, "subscription");
+    assert.deepEqual(listing.product.deliveryModes, ["csv_download", "api"]);
+    assert.equal(listing.dataset?.proposedPriceCents, 10000);
+
+    const rejected = await ownerRejectQualityReport(
+      "acc_seller",
+      dataset.id,
+      "Need cleaner phones before publish",
+      r,
+    );
+    assert.equal(rejected.pipeline.ownerDecision, "REJECTED_REPROCESS");
+    assert.equal(rejected.dataset?.status, "UPLOADED");
+  });
 
   it("enforces ownership, scans import, requires audited WARN + legal before publish", async () => {
     const r = await seedSeller();

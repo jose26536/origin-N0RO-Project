@@ -7,6 +7,8 @@ import type {
   MarketplaceProfile,
   MarketplaceRepository,
   MarketplaceRole,
+  PipelineReport,
+  ProductListing,
   PurchaseIntent,
   QualityReport,
   QualityStatus,
@@ -156,7 +158,7 @@ function mapImport(row: {
 async function upsertScanReport(
   db: PrismaClient,
   datasetId: string,
-  kind: "quality" | "rights",
+  kind: "quality" | "rights" | "pipeline" | "product",
   status: string,
   report: unknown,
 ) {
@@ -180,7 +182,7 @@ async function upsertScanReport(
 async function getScanReport<T>(
   db: PrismaClient,
   datasetId: string,
-  kind: "quality" | "rights",
+  kind: "quality" | "rights" | "pipeline" | "product",
 ): Promise<T | null> {
   const row = await db.noroDataMarketplaceScanReport.findUnique({
     where: { datasetId_kind: { datasetId, kind } },
@@ -420,6 +422,22 @@ export function createPrismaMarketplaceRepository(db: PrismaClient): Marketplace
 
     async getRightsReport(datasetId) {
       return getScanReport<RightsReport>(db, datasetId, "rights");
+    },
+
+    async savePipelineReport(report) {
+      await upsertScanReport(db, report.datasetId, "pipeline", report.ownerDecision, report);
+    },
+
+    async getPipelineReport(datasetId) {
+      return getScanReport<PipelineReport>(db, datasetId, "pipeline");
+    },
+
+    async saveProductListing(listing) {
+      await upsertScanReport(db, listing.datasetId, "product", "draft", listing);
+    },
+
+    async getProductListing(datasetId) {
+      return getScanReport<ProductListing>(db, datasetId, "product");
     },
 
     async appendAudit(event) {

@@ -188,6 +188,92 @@ export type PurchaseIntent = {
   createdAt: string;
 };
 
+/** Example split discussed for a $100 sale — not a final commercial rate. */
+export const EXAMPLE_REVENUE_SHARE = {
+  ownerBps: 8500,
+  noroBps: 1500,
+  note: "Example only ($100 → owner $85 / N0RO $15). Storage, AI, support, payment fees, refunds, and enrichment can reduce N0RO margin. API subscription share must be attributable to a seller dataset.",
+} as const;
+
+export const MARKETPLACE_AGENTS = {
+  data_inspector: "Agent 1 — Data Inspector",
+  data_cleaner: "Agent 2 — Data Cleaner",
+  entity_resolution: "Agent 3 — Entity Resolution",
+  enrichment_verification: "Agent 4 — Enrichment & Verification",
+  quality_rights_gate: "Agent 5 — Quality & Rights Gate",
+  data_product_builder: "Agent 6 — Data Product Builder",
+} as const;
+
+export type MarketplaceAgentId = keyof typeof MARKETPLACE_AGENTS;
+
+export type FieldModification = {
+  rowIndex: number;
+  field: string;
+  before: string;
+  after: string;
+  agent: MarketplaceAgentId;
+  reason: string;
+  reversible: boolean;
+};
+
+export type AgentRun = {
+  id: MarketplaceAgentId;
+  name: string;
+  summary: string;
+  findings: string[];
+  metrics: Record<string, number | string | boolean>;
+  ranAt: string;
+};
+
+export type ProductListing = {
+  datasetId: string;
+  priceCents: number | null;
+  pricingModel: "one_time" | "subscription";
+  deliveryModes: Array<"csv_download" | "json_download" | "api">;
+  licenceName: string;
+  buyerPermissions: string;
+  /** N0RO commission in basis points (example default 1500 = 15%). */
+  commissionBps: number;
+  ownerShareBps: number;
+  apiSchema: Record<string, unknown>;
+  documentation: Record<string, unknown>;
+  ownerAcceptedQuality: boolean;
+};
+
+export type PipelineReport = {
+  datasetId: string;
+  version: number;
+  ranAt: string;
+  originalRowCount: number;
+  processedRowCount: number;
+  duplicatesRemoved: number;
+  enrichmentAdded: number;
+  agents: AgentRun[];
+  ownerDecision: "PENDING" | "ACCEPTED" | "REJECTED_REPROCESS";
+  processedStorageKey: string | null;
+  originalPreserved: boolean;
+  modificationLog: FieldModification[];
+  fieldDefinitions: Array<{
+    name: string;
+    type: string;
+    description: string;
+    sourceDate: string;
+  }>;
+  product: ProductListing;
+  notes: string[];
+};
+
+export type OwnerOnboardingMeta = {
+  /** What the dataset represents. */
+  represents: string;
+  /** Origin / where the data came from. */
+  origin: string;
+  hasShareSellRights: boolean;
+  licenceName: string;
+  /** Future: API connection source (not enabled yet). */
+  apiConnectionRequested: boolean;
+};
+
 export type MarketplaceRepository = {
   upsertProfile(input: Omit<MarketplaceProfile, "id" | "createdAt" | "updatedAt"> & { id?: string }): Promise<MarketplaceProfile>;
   getProfileByAccount(accountId: string): Promise<MarketplaceProfile | null>;
@@ -206,6 +292,10 @@ export type MarketplaceRepository = {
   getQualityReport(datasetId: string): Promise<QualityReport | null>;
   saveRightsReport(report: RightsReport): Promise<void>;
   getRightsReport(datasetId: string): Promise<RightsReport | null>;
+  savePipelineReport(report: PipelineReport): Promise<void>;
+  getPipelineReport(datasetId: string): Promise<PipelineReport | null>;
+  saveProductListing(listing: ProductListing): Promise<void>;
+  getProductListing(datasetId: string): Promise<ProductListing | null>;
   appendAudit(event: Omit<MarketplaceAuditEvent, "id" | "createdAt"> & { id?: string }): Promise<MarketplaceAuditEvent>;
   listAudit(datasetId: string): Promise<MarketplaceAuditEvent[]>;
   addEvidence(row: Omit<MarketplaceEvidence, "createdAt" | "id"> & { id?: string }): Promise<MarketplaceEvidence>;
