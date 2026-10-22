@@ -30,3 +30,7 @@ A3 | APPROVED | Ada Operator | 2026-10-23 | Deploy marketplace-rc1 to fly app n0
 
 - Live payments (A7) and payouts (A8) are **not** started by this launch loop.
 - Tag `marketplace-rc1` is local only until a human authorizes `git push origin marketplace-rc1`.
+
+## Agent check (2026-10-22 Africa/Casablanca)
+
+Phase 1 local hardening completed. Phase 2 staging **not started**: A1, A2-S, and A3 remain **PENDING** (not YES/APPROVED). No staging or production commands were executed beyond read-only `fly apps list` in prior loops.
