@@ -870,6 +870,34 @@ export async function adminReviewDataset(
   const legalStatus = rights?.status ?? dataset.legalStatus;
 
   if (action === "publish") {
+    // Idempotent: already published with gates intact → no-op success.
+    if (
+      dataset.status === "PUBLISHED" &&
+      legalStatus === "APPROVED" &&
+      qualityGateSatisfied(qualityStatus, qualityWarnAccepted)
+    ) {
+      await repo.appendAudit({
+        datasetId,
+        actorAccountId: adminAccountId,
+        action: "publish_idempotent",
+        reason: auditedReason,
+        fromStatus: "PUBLISHED",
+        toStatus: "PUBLISHED",
+      });
+      return {
+        dataset,
+        rights,
+        quality,
+        gate: explainDatasetState({
+          status: "PUBLISHED",
+          qualityStatus,
+          legalStatus,
+          qualityWarnAccepted,
+          rightsUnresolved: rights?.unresolvedQuestions,
+          qualityNotes: quality?.notes,
+        }),
+      };
+    }
     const ok = canPublish({
       qualityStatus,
       legalStatus,
