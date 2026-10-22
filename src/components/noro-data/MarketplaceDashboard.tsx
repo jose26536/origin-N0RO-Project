@@ -208,8 +208,13 @@ function MarketplaceInner() {
   }
 
   const refreshCatalog = useCallback(async () => {
-    const { json } = await api("/api/noro-data/marketplace/catalog");
-    if (json.ok) setCatalog((json.listings as Array<Record<string, unknown>>) || []);
+    const { res, json } = await api("/api/noro-data/marketplace/catalog");
+    if (res.ok && json.ok) {
+      setCatalog((json.listings as Array<Record<string, unknown>>) || []);
+      return;
+    }
+    setCatalog([]);
+    setError(friendlyError(json as Record<string, unknown>, "Could not load catalog"));
   }, []);
 
   const refreshAdmin = useCallback(async () => {
@@ -744,6 +749,11 @@ function MarketplaceInner() {
                         {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
                       </span>
                     </div>
+                    {String(d.status) === "SCANNING" ? (
+                      <div className="mt-1 text-xs text-amber-200/90" role="status">
+                        Processing in progress…
+                      </div>
+                    ) : null}
                     {d.coverageSummary ? (
                       <div className="mt-1 text-xs text-[#A8AABC]">{String(d.coverageSummary)}</div>
                     ) : null}

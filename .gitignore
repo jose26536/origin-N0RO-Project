@@ -65,3 +65,5 @@ noro_registry_test*.zip
 reports/noro-company-data/
 scripts/registry/
 .noro-registry-private/
+test-results/
+playwright-report/
