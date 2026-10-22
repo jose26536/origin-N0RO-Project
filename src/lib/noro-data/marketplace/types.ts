@@ -301,7 +301,7 @@ export type MarketplaceRepository = {
   saveProductListing(listing: ProductListing): Promise<void>;
   getProductListing(datasetId: string): Promise<ProductListing | null>;
   appendAudit(event: Omit<MarketplaceAuditEvent, "id" | "createdAt"> & { id?: string }): Promise<MarketplaceAuditEvent>;
-  listAudit(datasetId: string): Promise<MarketplaceAuditEvent[]>;
+  listAudit(datasetId: string | null): Promise<MarketplaceAuditEvent[]>;
   addEvidence(row: Omit<MarketplaceEvidence, "createdAt" | "id"> & { id?: string }): Promise<MarketplaceEvidence>;
   listEvidence(datasetId: string): Promise<MarketplaceEvidence[]>;
   createPurchaseIntent(row: Omit<PurchaseIntent, "createdAt" | "id"> & { id?: string }): Promise<PurchaseIntent>;

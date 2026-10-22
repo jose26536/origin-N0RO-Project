@@ -243,8 +243,11 @@ describe("marketplace security matrix", () => {
     );
     await assert.rejects(
       () => adminReviewDataset("acc_a", ds.id, "publish", "seller trying to self publish", a),
-      // adminReviewDataset itself is not role-gated (HTTP is); seller still fails publish gates
-      (err: Error & { code?: string }) => err.code === "publish_blocked",
+      (err: Error & { code?: string }) => err.code === "self_review_forbidden",
+    );
+    await assert.rejects(
+      () => adminReviewDataset("acc_a", ds.id, "approve", "seller trying to self approve", a),
+      (err: Error & { code?: string }) => err.code === "self_review_forbidden",
     );
 
     await setSellerVerification("admin", "acc_a", "REJECTED", "Seller suspended from marketplace", a);

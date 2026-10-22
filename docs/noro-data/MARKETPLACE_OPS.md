@@ -35,8 +35,36 @@ Quotas (defaults): 25 datasets / seller, 250 MiB aggregate storage, 20 imports /
 1. Open `/data/marketplace` → Admin.
 2. Separate gates: quality (`PASS` or audited `accept_quality_warn`) and legal (`approve` → `APPROVED`).
 3. Automated rights scan **never** claims ownership certainty; max automated status is evidence review.
-4. `publish` only when both gates pass. Sellers cannot publish themselves.
+4. `publish` only when both gates pass. Sellers **cannot** approve, publish, or otherwise moderate their own datasets (`self_review_forbidden`).
 5. Document every decision with reason ≥ 8 characters (audited).
+6. `request_evidence` / `request_changes` keeps legal pending; seller uses lifecycle `resubmit` then re-imports on the **same** dataset id (no duplicate listing).
+
+## Catalog discovery
+
+`GET /api/noro-data/marketplace/catalog` — published only. Query filters: `q`, `minPriceCents`, `maxPriceCents`, `qualityMin`, `format`, `seller`, `category`, `updatedAfter`. Each listing exposes `checkoutPriceCents` (must match server purchase amount).
+
+## Downloads
+
+1. Entitled buyer: `POST …/datasets/{id}/download` (direct) or `…/download/grant` for a short-lived HMAC token (`NORO_MARKETPLACE_DOWNLOAD_SECRET` / auth secret).
+2. Redeem: `POST …/datasets/{id}/download/redeem` with `{ "token": "…" }` (TTL default 300s).
+3. Takedown/withdraw revokes entitlements; grants fail on redeem after revocation.
+
+## Local test & migration commands
+
+```bash
+# Marketplace unit + security + webhook + recovery + acceptance
+node --import tsx --test src/lib/noro-data/marketplace/*.test.ts
+
+# Optional Prisma persistence (fresh local DB only)
+export NORO_MARKETPLACE_TEST_DATABASE_URL="postgresql://…/noro_mp_test"
+node --import tsx --test src/lib/noro-data/marketplace/persistence.test.ts
+
+# Local migrations (never run against production without authorization)
+npx prisma migrate deploy
+# or: npx prisma db push   # local scratch only
+```
+
+Cleanup helper defaults to **dry-run** (`dryRun !== false`). Pass `dryRun: false` only when intentionally deleting `DELETED` orphan dirs.
 
 ## Takedown / withdraw / delete
 
@@ -72,7 +100,15 @@ Read-only Fly inspect (2026-10-21): column **absent**. Additive SQL prepared in
 `prisma/migrations/20261021230000_marketplace_purchase_external_ref/migration.sql`
 and documented in `MARKETPLACE_EXTERNAL_REF_DDL.md`. **Do not apply without authorization.**
 
-Payouts/settlement are **not integrated**. Seller sales report shows illustrative shares only (`payoutStatus: not_integrated`).
+Payouts/settlement are **not integrated**. Seller sales report returns `payoutStatus: not_integrated`, platform fee / net / settlement status, and a reconcileable `ledger` (COMPLETED minus refunded volume). UI must show **“Payouts are not yet available.”** External payout provider + KYC/business prerequisites are still required before any settlement work.
+
+### Post-deploy verification (after authorized deploy only)
+
+1. `GET /api/noro-data/marketplace/health` — `ready` / blockers, `durableStore`, `purchasesEnabled=false` until authorized.
+2. Confirm seller uploads remain closed unless allowlist/`SELLER_UPLOADS_OPEN`.
+3. Confirm Stripe live mode rejected; webhook secret present only for `stripe_test`.
+4. Spot-check catalog returns published listings only; attempt purchase with purchases disabled → 403.
+5. Do **not** run production restart drills or IDOR probes against live buyer data without a security window.
 
 ### Health
 

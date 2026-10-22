@@ -14,6 +14,8 @@ export * from "./rate-limit";
 export * from "./cleanup";
 export * from "./health";
 export * from "./webhook";
+export * from "./catalog";
+export * from "./download-grant";
 export * from "./memory-repository";
 export * from "./prisma-repository";
 export * from "./repository";

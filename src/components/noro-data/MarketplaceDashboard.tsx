@@ -159,13 +159,13 @@ function MarketplaceInner() {
     }
   }, []);
 
-  async function lifecycle(action: "withdraw" | "delete") {
+  async function lifecycle(action: "withdraw" | "delete" | "resubmit") {
     if (!selectedId) {
       setError("Select a dataset first.");
       return;
     }
     if (!lifecycleReason.trim() || lifecycleReason.trim().length < 8) {
-      setError("Provide a reason (at least 8 characters) for withdraw/delete.");
+      setError("Provide a reason (at least 8 characters) for this lifecycle action.");
       return;
     }
     setBusy(true);
@@ -177,6 +177,12 @@ function MarketplaceInner() {
     setBusy(false);
     if (!res.ok) {
       setError(friendlyError(json as Record<string, unknown>));
+      return;
+    }
+    if (action === "resubmit") {
+      setMessage("Ready to re-import on the same dataset (no duplicate listing).");
+      setSellerStep(2);
+      await refreshSeller();
       return;
     }
     setMessage(action === "withdraw" ? "Listing withdrawn from catalog." : "Dataset deleted and private files removed.");
@@ -768,7 +774,20 @@ function MarketplaceInner() {
                   <NdButton variant="secondary" disabled={busy} onClick={() => void lifecycle("delete")}>
                     Delete dataset &amp; files
                   </NdButton>
+                  <NdButton
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setLifecycleReason("Resubmitting after requested changes");
+                      void lifecycle("resubmit");
+                    }}
+                  >
+                    Resubmit after changes
+                  </NdButton>
                 </div>
+                <p className="text-xs text-[#6E7281]">
+                  Payouts are not yet available. Sales reports show ledger totals only.
+                </p>
               </div>
             ) : null}
 
@@ -1155,10 +1174,12 @@ function MarketplaceInner() {
                       "approve",
                       "accept_quality_warn",
                       "request_evidence",
+                      "request_changes",
                       "reject",
                       "publish",
                       "suspend",
                       "unpublish",
+                      "takedown",
                     ] as const
                   ).map((a) => (
                     <NdButton

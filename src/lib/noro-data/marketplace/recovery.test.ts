@@ -164,10 +164,21 @@ describe("marketplace local recovery / durability", () => {
     writeFileSync(path.join(otherDir, "keep.bin"), "secret");
 
     await r.repo.updateDataset(dataset.id, { status: "DELETED" });
+    const dry = await cleanupMarketplaceStorage({
+      repo: r.repo,
+      accountIds: ["acc_seller"],
+      removeOrphans: false,
+      // dryRun default true
+    });
+    assert.equal(dry.dryRun, true);
+    assert.ok(dry.wouldRemoveDirs.some((d) => d.includes(dataset.id)));
+    assert.equal(existsSync(path.join(dir, key)), true);
+
     const report = await cleanupMarketplaceStorage({
       repo: r.repo,
       accountIds: ["acc_seller"],
       removeOrphans: false,
+      dryRun: false,
     });
     assert.ok(report.removedDirs.some((d) => d.includes(dataset.id)));
     assert.equal(existsSync(path.join(otherDir, "keep.bin")), true);

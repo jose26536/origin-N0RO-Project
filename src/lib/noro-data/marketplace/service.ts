@@ -815,6 +815,21 @@ export async function adminReviewDataset(
   const dataset = await repo.getDataset(datasetId);
   if (!dataset) throw Object.assign(new Error("not_found"), { code: "not_found" });
 
+  // Sellers (and anyone acting as the dataset owner) cannot approve/publish their own listing.
+  if (
+    dataset.ownerAccountId === adminAccountId &&
+    (action === "approve" ||
+      action === "publish" ||
+      action === "accept_quality_warn" ||
+      action === "reject" ||
+      action === "request_evidence")
+  ) {
+    throw Object.assign(new Error("self_review_forbidden"), {
+      code: "self_review_forbidden",
+      message: "You cannot moderate a dataset you own.",
+    });
+  }
+
   const auditedReason = requireAdminReason(reason);
 
   const quality = (await repo.getQualityReport(datasetId)) as QualityReport | null;
@@ -1720,34 +1735,146 @@ export async function sellerSalesReport(accountId: string, deps?: MarketplaceDep
     title: string;
     purchaseId: string;
     status: string;
+    settlementStatus: "pending" | "settled" | "refunded" | "cancelled" | "revoked";
     amountCents: number | null;
-    ownerShareCents: number | null;
-    noroShareCents: number | null;
+    platformFeeCents: number | null;
+    netAmountCents: number | null;
     createdAt: string;
   }> = [];
   for (const d of datasets) {
     for (const p of await repo.listPurchasesForDataset(d.id)) {
       const amount = p.amountCents;
+      const fee = amount == null ? null : Math.floor((amount * share.noroBps) / 10_000);
+      const net = amount == null || fee == null ? null : amount - fee;
+      const settlementStatus =
+        p.status === "COMPLETED"
+          ? "settled"
+          : p.status === "REFUNDED"
+            ? "refunded"
+            : p.status === "REVOKED"
+              ? "revoked"
+              : p.status === "CANCELLED" || p.status === "DISABLED"
+                ? "cancelled"
+                : "pending";
       rows.push({
         datasetId: d.id,
         title: d.title,
         purchaseId: p.id,
         status: p.status,
+        settlementStatus,
         amountCents: amount,
-        ownerShareCents:
-          amount == null ? null : Math.floor((amount * share.ownerBps) / 10_000),
-        noroShareCents: amount == null ? null : Math.floor((amount * share.noroBps) / 10_000),
+        platformFeeCents: fee,
+        netAmountCents: net,
         createdAt: p.createdAt,
       });
     }
   }
+  const ledger = reconcileSellerLedger(rows);
   return {
     sales: rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    ledger,
     payoutStatus: "not_integrated" as const,
     payoutNote:
-      "Settlement/payouts are not integrated. Figures are illustrative ledger/test shares only.",
+      "Payouts are not yet available. Ledger figures are for reconciliation only; no funds are transferred.",
     revenueShare: share,
   };
+}
+
+/** Sum COMPLETED gross − REFUNDED gross; fees follow the same rule. */
+export function reconcileSellerLedger(
+  rows: Array<{
+    status: string;
+    amountCents: number | null;
+    platformFeeCents: number | null;
+    netAmountCents: number | null;
+  }>,
+) {
+  let grossCents = 0;
+  let feeCents = 0;
+  let netCents = 0;
+  let refundedGrossCents = 0;
+  for (const r of rows) {
+    const amount = r.amountCents ?? 0;
+    const fee = r.platformFeeCents ?? 0;
+    const net = r.netAmountCents ?? 0;
+    if (r.status === "COMPLETED") {
+      // Settled sale still on the books.
+      grossCents += amount;
+      feeCents += fee;
+      netCents += net;
+    } else if (r.status === "REFUNDED") {
+      // Status replaced COMPLETED — count refund volume only (net contribution 0).
+      refundedGrossCents += amount;
+    }
+  }
+  return {
+    grossCents,
+    platformFeeCents: feeCents,
+    netCents,
+    refundedGrossCents,
+    balanced: grossCents === netCents + feeCents,
+  };
+}
+
+/**
+ * After admin request_evidence / request_changes, seller acknowledges and returns
+ * the same dataset id to UPLOADED for re-import (no duplicate listing).
+ */
+export async function sellerResubmitAfterChanges(
+  accountId: string,
+  datasetId: string,
+  reason: string,
+  deps?: MarketplaceDeps,
+) {
+  const repo = repoOf(deps);
+  await assertApprovedSeller(accountId, deps);
+  const dataset = await assertDatasetOwner(accountId, datasetId, deps);
+  const audited = requireAdminReason(reason);
+  if (dataset.status === "PUBLISHED" || dataset.status === "DELETED") {
+    throw Object.assign(new Error("resubmit_not_allowed"), {
+      code: "resubmit_not_allowed",
+      message: "Published or deleted datasets cannot use the changes-resubmit path.",
+    });
+  }
+  const updated = await repo.updateDataset(datasetId, {
+    status: "UPLOADED",
+    qualityStatus: "PENDING",
+    qualityWarnAccepted: false,
+    qualityWarnAcceptedAt: null,
+    qualityWarnAcceptedBy: null,
+    qualityWarnAcceptedReason: null,
+    statusReason: `Seller resubmitting after requested changes: ${audited.slice(0, 200)}. Re-import to run processing again.`,
+  });
+  await repo.appendAudit({
+    datasetId,
+    actorAccountId: accountId,
+    action: "seller_resubmit_after_changes",
+    reason: audited,
+    fromStatus: dataset.status,
+    toStatus: "UPLOADED",
+  });
+  return { dataset: updated };
+}
+
+/** Issue a short-lived download grant after entitlement check. */
+export async function createEntitledDownloadGrant(
+  buyerAccountId: string,
+  datasetId: string,
+  format: "csv" | "json" = "csv",
+  deps?: MarketplaceDeps,
+) {
+  await authorizeBuyerDatasetAccess(buyerAccountId, datasetId, deps);
+  const { issueDownloadGrant } = await import("./download-grant");
+  const grant = issueDownloadGrant({ buyerAccountId, datasetId, format, ttlSec: 300 });
+  await repoOf(deps).appendAudit({
+    datasetId,
+    actorAccountId: buyerAccountId,
+    action: "download_grant_issued",
+    reason: `format=${format}; ttlSec=${grant.ttlSec}`,
+    fromStatus: null,
+    toStatus: null,
+  });
+  return grant;
 }
 
 /** Invite / approve / reject a seller (admin). Allowlisted accounts may also be marked VERIFIED. */

@@ -10,9 +10,11 @@ import { marketplaceRoot, ownerDatasetDir } from "./storage";
 import type { MarketplaceRepository } from "./types";
 
 export type CleanupReport = {
+  dryRun: boolean;
   scannedAccounts: number;
   scannedDatasets: number;
   removedDirs: string[];
+  wouldRemoveDirs: string[];
   skipped: string[];
   errors: string[];
 };
@@ -30,13 +32,18 @@ function isSafeRelative(root: string, candidate: string): boolean {
 export async function cleanupMarketplaceStorage(input: {
   repo: MarketplaceRepository;
   removeOrphans?: boolean;
+  /** Default true — report only; set false to actually delete DELETED/orphan dirs. */
+  dryRun?: boolean;
   /** Only touch these account ids (safety). Empty = all known owners from repo listings. */
   accountIds?: string[];
 }): Promise<CleanupReport> {
+  const dryRun = input.dryRun !== false;
   const report: CleanupReport = {
+    dryRun,
     scannedAccounts: 0,
     scannedDatasets: 0,
     removedDirs: [],
+    wouldRemoveDirs: [],
     skipped: [],
     errors: [],
   };
@@ -83,9 +90,14 @@ export async function cleanupMarketplaceStorage(input: {
         report.skipped.push(`keep:${datasetId}`);
         continue;
       }
+      const label = `${accountId}/${datasetId}`;
+      if (dryRun) {
+        report.wouldRemoveDirs.push(label);
+        continue;
+      }
       try {
         await rm(dir, { recursive: true, force: true });
-        report.removedDirs.push(`${accountId}/${datasetId}`);
+        report.removedDirs.push(label);
       } catch (e) {
         report.errors.push(String((e as Error).message || e).slice(0, 120));
       }

@@ -19,7 +19,9 @@ import {
   ownerRejectQualityReport,
   publicListingView,
   searchPurchasedRecords,
+  createEntitledDownloadGrant,
   sellerDeleteDataset,
+  sellerResubmitAfterChanges,
   sellerSalesReport,
   sellerWithdrawDataset,
   submitRightsAttestation,
@@ -31,6 +33,8 @@ import {
 } from "./service";
 import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
 import { sellerMayOperate } from "./policy";
+import { filterCatalogListings, toCatalogRow } from "./catalog";
+import { verifyDownloadGrant } from "./download-grant";
 import type { AdminReviewAction } from "./decision";
 import {
   MARKETPLACE_MAX_EVIDENCE_BYTES,
@@ -491,12 +495,34 @@ export async function handleMarketplaceCatalogGet(request: NextRequest) {
   const deps = resolveDeps(requestId);
   if (deps instanceof NextResponse) return deps;
   const repo = deps.repo!;
+  const url = new URL(request.url);
+  const filters = {
+    q: url.searchParams.get("q") || undefined,
+    minPriceCents: url.searchParams.has("minPriceCents")
+      ? Number(url.searchParams.get("minPriceCents"))
+      : null,
+    maxPriceCents: url.searchParams.has("maxPriceCents")
+      ? Number(url.searchParams.get("maxPriceCents"))
+      : null,
+    qualityMin: url.searchParams.has("qualityMin")
+      ? Number(url.searchParams.get("qualityMin"))
+      : null,
+    format: (url.searchParams.get("format") as "csv" | "json" | "api" | null) || null,
+    sellerAccountId: url.searchParams.get("seller") || null,
+    category: url.searchParams.get("category") || null,
+    updatedAfter: url.searchParams.get("updatedAfter") || null,
+  };
   const published = await repo.listPublishedDatasets();
+  const rows = [];
   const listings = [];
   for (const d of published) {
+    const quality = await repo.getQualityReport(d.id);
     const product = await repo.getProductListing(d.id);
+    rows.push(toCatalogRow(d, quality, product));
     listings.push({
-      ...publicListingView(d, await repo.getQualityReport(d.id)),
+      ...publicListingView(d, quality),
+      category: toCatalogRow(d, quality, product).category,
+      checkoutPriceCents: product?.priceCents ?? d.proposedPriceCents,
       product: product
         ? {
             pricingModel: product.pricingModel,
@@ -505,18 +531,22 @@ export async function handleMarketplaceCatalogGet(request: NextRequest) {
             buyerPermissions: product.buyerPermissions,
             commissionBps: product.commissionBps,
             ownerShareBps: product.ownerShareBps,
+            priceCents: product.priceCents,
           }
         : null,
     });
   }
+  const matchedIds = new Set(filterCatalogListings(rows, filters).map((r) => r.id));
+  const filtered = listings.filter((l) => matchedIds.has(String((l as { id?: string }).id)));
   return json(200, {
     ok: true,
     requestId,
     purchaseEnabled: marketplacePurchasesEnabled(),
     purchaseMode: marketplacePurchaseMode(),
     revenueShare: marketplaceRevenueSharePolicy(),
-    returned: listings.length,
-    listings,
+    filters,
+    returned: filtered.length,
+    listings: filtered,
   });
 }
 
@@ -549,6 +579,96 @@ export async function handleMarketplacePurchasePost(request: NextRequest, datase
   }
 }
 
+/** Issue short-lived download grant (entitlement-checked). */
+export async function handleMarketplaceDownloadGrantPost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["buyer", "admin", "seller"], deps);
+  if (!gated.ok) {
+    return json(gateStatus(gated.code), {
+      ok: false,
+      requestId,
+      code: gated.code,
+      message: gateMessage(gated.code),
+    });
+  }
+  const body = (await request.json().catch(() => ({}))) as { format?: string };
+  const format = body.format === "json" ? "json" : "csv";
+  try {
+    const grant = await createEntitledDownloadGrant(gated.accountId, datasetId, format, deps);
+    return json(200, {
+      ok: true,
+      requestId,
+      grant: {
+        token: grant.token,
+        expiresAt: grant.expiresAt,
+        ttlSec: grant.ttlSec,
+        format,
+        redeemPath: `/api/noro-data/marketplace/datasets/${datasetId}/download/redeem`,
+      },
+      payoutsAvailable: false,
+    });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(
+      code === "purchase_required" || code === "dataset_unavailable" || code === "not_for_sale"
+        ? 403
+        : 400,
+      { ok: false, requestId, code, message: safeErrorMessage(e) },
+    );
+  }
+}
+
+/** Redeem a short-lived signed download grant. */
+export async function handleMarketplaceDownloadRedeemPost(request: NextRequest, datasetId: string) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const body = (await request.json().catch(() => ({}))) as { token?: string };
+  const verified = verifyDownloadGrant(String(body.token || ""));
+  if (!verified.ok) {
+    return json(403, { ok: false, requestId, code: verified.code, message: "Invalid or expired download grant." });
+  }
+  if (verified.payload.datasetId !== datasetId) {
+    return json(403, { ok: false, requestId, code: "grant_mismatch", message: "Grant does not match dataset." });
+  }
+  try {
+    const file = await downloadPurchasedDataset(
+      verified.payload.buyerAccountId,
+      datasetId,
+      verified.payload.format,
+      deps,
+    );
+    await deps.repo!.appendAudit({
+      datasetId,
+      actorAccountId: verified.payload.buyerAccountId,
+      action: "download_grant_redeemed",
+      reason: `format=${verified.payload.format}; jti=${verified.payload.jti}`,
+      fromStatus: null,
+      toStatus: null,
+    });
+    return new NextResponse(file.body, {
+      status: 200,
+      headers: {
+        "content-type": file.contentType,
+        "content-disposition": `attachment; filename="${file.filename}"`,
+        "x-request-id": requestId,
+        "x-noro-dataset-id": file.datasetId,
+        "cache-control": "no-store",
+      },
+    });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(code === "dataset_unavailable" || code === "purchase_required" ? 403 : 400, {
+      ok: false,
+      requestId,
+      code,
+      message: safeErrorMessage(e),
+    });
+  }
+}
+
 /** Buyer download of processed dataset after completed purchase. */
 export async function handleMarketplaceDownloadPost(request: NextRequest, datasetId: string) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
@@ -556,9 +676,13 @@ export async function handleMarketplaceDownloadPost(request: NextRequest, datase
   if (deps instanceof NextResponse) return deps;
   const gated = await requireMarketplaceProfile(["buyer", "admin", "seller"], deps);
   if (!gated.ok) return json(gateStatus(gated.code), { ok: false, requestId, code: gated.code, message: gateMessage(gated.code) });
-  const body = (await request.json().catch(() => ({}))) as { format?: string };
+  const body = (await request.json().catch(() => ({}))) as { format?: string; issueGrant?: boolean };
   const format = body.format === "json" ? "json" : "csv";
   try {
+    if (body.issueGrant) {
+      const grant = await createEntitledDownloadGrant(gated.accountId, datasetId, format, deps);
+      return json(200, { ok: true, requestId, grant });
+    }
     const file = await downloadPurchasedDataset(gated.accountId, datasetId, format, deps);
     return new NextResponse(file.body, {
       status: 200,
@@ -683,6 +807,13 @@ const ADMIN_ACTIONS: AdminReviewAction[] = [
   "unpublish",
 ];
 
+function normalizeAdminAction(action: string | undefined): AdminReviewAction | "takedown" | undefined {
+  if (action === "request_changes") return "request_evidence";
+  if (action === "takedown") return "takedown";
+  if (action && (ADMIN_ACTIONS as string[]).includes(action)) return action as AdminReviewAction;
+  return undefined;
+}
+
 export async function handleMarketplaceComplaintPost(request: NextRequest, datasetId: string) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const deps = resolveDeps(requestId);
@@ -719,7 +850,7 @@ export async function handleMarketplaceAdminReviewPost(request: NextRequest, dat
     action?: string;
     reason?: string;
   };
-  const action = body.action as AdminReviewAction | "takedown" | undefined;
+  const action = normalizeAdminAction(body.action);
   if (action === "takedown") {
     try {
       const result = await takedownDataset(
@@ -756,9 +887,11 @@ export async function handleMarketplaceAdminReviewPost(request: NextRequest, dat
     const status =
       code === "publish_blocked" || code === "quality_warn_required"
         ? 409
-        : code === "reason_required"
-          ? 400
-          : 400;
+        : code === "self_review_forbidden"
+          ? 403
+          : code === "reason_required"
+            ? 400
+            : 400;
     return json(status, {
       ok: false,
       requestId,
@@ -795,6 +928,15 @@ export async function handleMarketplaceLifecyclePost(request: NextRequest, datas
     }
     if (action === "delete") {
       const result = await sellerDeleteDataset(
+        gated.accountId,
+        datasetId,
+        String(body.reason || ""),
+        deps,
+      );
+      return json(200, { ok: true, requestId, ...result });
+    }
+    if (action === "resubmit") {
+      const result = await sellerResubmitAfterChanges(
         gated.accountId,
         datasetId,
         String(body.reason || ""),
