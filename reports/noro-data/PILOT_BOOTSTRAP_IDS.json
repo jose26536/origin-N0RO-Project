@@ -1,0 +1,14 @@
+{
+  "kind": "PRODUCTION_SYNTHETIC_PILOT_IDS",
+  "suffix": "5325f9",
+  "adminAccountId": "acct_093baff1e2047b04",
+  "sellerAAccountId": "acct_b5b4b3a81a00676e",
+  "sellerBAccountId": "acct_63675bb1d443edd5",
+  "buyerAccountId": "acct_d3dce5b4a7c40ec1",
+  "emails": {
+    "admin": "synth.pilot.admin.5325f9@noro-pilot.test",
+    "sellerA": "synth.pilot.sellerA.5325f9@noro-pilot.test",
+    "sellerB": "synth.pilot.sellerB.5325f9@noro-pilot.test",
+    "buyer": "synth.pilot.buyer.5325f9@noro-pilot.test"
+  }
+}

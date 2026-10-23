@@ -1,0 +1,8 @@
+{
+  "healthPurchaseMode": "ledger",
+  "purchasesEnabled": true,
+  "livePayments": false,
+  "syntheticStillInCatalog": 0,
+  "catalogIds": [],
+  "opKeyPresent": true
+}

@@ -1,0 +1,394 @@
+{
+  "kind": "PRODUCTION_SYNTHETIC_PILOT",
+  "base": "https://n0ro.com",
+  "startedAt": "2026-10-23T20:09:56.628Z",
+  "note": "All accounts and datasets are synthetic fixtures. Not real commercial inventory.",
+  "stages": [
+    {
+      "id": "health_before",
+      "status": "PASS",
+      "at": "2026-10-23T20:09:56.839Z",
+      "detail": {
+        "purchasesEnabled": true,
+        "purchaseMode": "ledger",
+        "sellerUploadsOpen": true,
+        "durableStore": "prisma",
+        "storageRootConfigured": true,
+        "storageRootExists": true,
+        "webhookSecretConfigured": false,
+        "productionRuntime": true,
+        "blockers": []
+      }
+    },
+    {
+      "id": "signup:admin",
+      "status": "PASS",
+      "at": "2026-10-23T20:09:59.254Z",
+      "detail": {
+        "email": "synth.pilot.admin.5325f9@noro-pilot.test",
+        "accountId": "acct_093baff1e2047b04"
+      }
+    },
+    {
+      "id": "signup:seller",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:01.650Z",
+      "detail": {
+        "email": "synth.pilot.sellerA.5325f9@noro-pilot.test",
+        "accountId": "acct_b5b4b3a81a00676e"
+      }
+    },
+    {
+      "id": "signup:seller",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:03.975Z",
+      "detail": {
+        "email": "synth.pilot.sellerB.5325f9@noro-pilot.test",
+        "accountId": "acct_63675bb1d443edd5"
+      }
+    },
+    {
+      "id": "signup:buyer",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:06.305Z",
+      "detail": {
+        "email": "synth.pilot.buyer.5325f9@noro-pilot.test",
+        "accountId": "acct_d3dce5b4a7c40ec1"
+      }
+    },
+    {
+      "id": "profile:seller",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:06.629Z",
+      "detail": {
+        "accountId": "acct_b5b4b3a81a00676e",
+        "verificationStatus": "UNVERIFIED"
+      }
+    },
+    {
+      "id": "profile:seller",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:07.024Z",
+      "detail": {
+        "accountId": "acct_63675bb1d443edd5",
+        "verificationStatus": "UNVERIFIED"
+      }
+    },
+    {
+      "id": "profile:buyer",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:07.342Z",
+      "detail": {
+        "accountId": "acct_d3dce5b4a7c40ec1",
+        "verificationStatus": "UNVERIFIED"
+      }
+    },
+    {
+      "id": "profile:seller",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:07.931Z",
+      "detail": {
+        "accountId": "acct_093baff1e2047b04",
+        "verificationStatus": "UNVERIFIED"
+      }
+    },
+    {
+      "id": "admin_self_elevate",
+      "status": "INFO",
+      "at": "2026-10-23T20:10:07.931Z",
+      "detail": "blocked as expected; will promote via operator bootstrap"
+    },
+    {
+      "id": "verify:synth.pilot.sellerA.5325f9@noro-pilot.test",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:08.330Z",
+      "detail": {
+        "verificationStatus": "VERIFIED"
+      }
+    },
+    {
+      "id": "verify:synth.pilot.sellerB.5325f9@noro-pilot.test",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:08.716Z",
+      "detail": {
+        "verificationStatus": "VERIFIED"
+      }
+    },
+    {
+      "id": "create_draft",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:09.244Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926"
+      }
+    },
+    {
+      "id": "import",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:10.844Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926",
+        "rowCount": 3,
+        "qualityStatus": "PASS"
+      }
+    },
+    {
+      "id": "quality_accept",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:11.577Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926"
+      }
+    },
+    {
+      "id": "product",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:12.309Z",
+      "detail": {
+        "priceCents": 500
+      }
+    },
+    {
+      "id": "rights",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:13.096Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926"
+      }
+    },
+    {
+      "id": "evidence",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:13.864Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926"
+      }
+    },
+    {
+      "id": "self_approve_blocked",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:14.066Z",
+      "detail": {
+        "code": "forbidden",
+        "status": 403
+      }
+    },
+    {
+      "id": "admin_approve",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:14.616Z",
+      "detail": {
+        "legalStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "admin_publish",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:15.167Z",
+      "detail": {
+        "status": "PUBLISHED"
+      }
+    },
+    {
+      "id": "catalog_find",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:15.428Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926",
+        "checkoutPriceCents": 500,
+        "title": "[SYNTHETIC PILOT 5325f9] Fake Companies Fixture \u2014 DO NOT TREAT AS REAL"
+      }
+    },
+    {
+      "id": "ledger_purchase",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:16.021Z",
+      "detail": {
+        "purchaseId": "mpur_313271c55c7c1516",
+        "status": "COMPLETED",
+        "amountCents": 500,
+        "mode": "ledger"
+      }
+    },
+    {
+      "id": "download_grant",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:16.493Z",
+      "detail": {
+        "ttlSec": 300,
+        "expiresAt": "2026-10-23T20:15:16.000Z"
+      }
+    },
+    {
+      "id": "download",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:16.993Z",
+      "detail": {
+        "status": 200,
+        "bytes": 109
+      }
+    },
+    {
+      "id": "idor_sellerB",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:18.033Z",
+      "detail": {
+        "listedForeign": false,
+        "getStatus": 200,
+        "downloadStatus": 403,
+        "downloadCode": "purchase_required"
+      }
+    },
+    {
+      "id": "reject_sellerB",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:18.414Z",
+      "detail": {
+        "status": "REJECTED"
+      }
+    },
+    {
+      "id": "unapproved_upload_denied",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:18.672Z",
+      "detail": {
+        "code": "seller_not_approved"
+      }
+    },
+    {
+      "id": "withdraw",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:19.291Z",
+      "detail": {
+        "datasetId": "mds_fbd66dd9b0a9e926"
+      }
+    },
+    {
+      "id": "withdraw_revokes_access",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:19.702Z",
+      "detail": {
+        "downloadStatus": 400,
+        "downloadCode": "dataset_unavailable",
+        "stillListed": false
+      }
+    },
+    {
+      "id": "seller_sales",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:20.073Z",
+      "detail": {
+        "payoutStatus": "not_integrated",
+        "payoutNote": "Payouts are not yet available. Ledger figures are for reconciliation only; no funds are transferred.",
+        "salesCount": 1,
+        "ledger": {
+          "grossCents": 0,
+          "platformFeeCents": 0,
+          "netCents": 0,
+          "refundedGrossCents": 0,
+          "balanced": true
+        }
+      }
+    },
+    {
+      "id": "health_after",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:20.157Z",
+      "detail": {
+        "purchasesEnabled": true,
+        "purchaseMode": "ledger",
+        "sellerUploadsOpen": true,
+        "durableStore": "prisma",
+        "storageRootConfigured": true,
+        "storageRootExists": true,
+        "webhookSecretConfigured": false,
+        "productionRuntime": true,
+        "blockers": []
+      }
+    },
+    {
+      "id": "email_password_signin",
+      "status": "PASS",
+      "at": "2026-10-23T20:10:22.291Z",
+      "detail": {
+        "status": 200,
+        "accountId": "acct_d3dce5b4a7c40ec1"
+      }
+    }
+  ],
+  "accounts": {
+    "synth.pilot.admin.5325f9@noro-pilot.test": {
+      "roleIntent": "admin",
+      "accountId": "acct_093baff1e2047b04",
+      "signupStatus": 200,
+      "ok": true,
+      "code": null
+    },
+    "synth.pilot.sellerA.5325f9@noro-pilot.test": {
+      "roleIntent": "seller",
+      "accountId": "acct_b5b4b3a81a00676e",
+      "signupStatus": 200,
+      "ok": true,
+      "code": null
+    },
+    "synth.pilot.sellerB.5325f9@noro-pilot.test": {
+      "roleIntent": "seller",
+      "accountId": "acct_63675bb1d443edd5",
+      "signupStatus": 200,
+      "ok": true,
+      "code": null
+    },
+    "synth.pilot.buyer.5325f9@noro-pilot.test": {
+      "roleIntent": "buyer",
+      "accountId": "acct_d3dce5b4a7c40ec1",
+      "signupStatus": 200,
+      "ok": true,
+      "code": null
+    }
+  },
+  "datasetIds": {
+    "sellerA_main": "mds_fbd66dd9b0a9e926"
+  },
+  "purchaseIds": {
+    "buyer_main": "mpur_313271c55c7c1516"
+  },
+  "healthBefore": {
+    "purchasesEnabled": true,
+    "purchaseMode": "ledger",
+    "sellerUploadsOpen": true,
+    "durableStore": "prisma",
+    "storageRootConfigured": true,
+    "storageRootExists": true,
+    "webhookSecretConfigured": false,
+    "productionRuntime": true,
+    "blockers": []
+  },
+  "healthAfter": {
+    "purchasesEnabled": true,
+    "purchaseMode": "ledger",
+    "sellerUploadsOpen": true,
+    "durableStore": "prisma",
+    "storageRootConfigured": true,
+    "storageRootExists": true,
+    "webhookSecretConfigured": false,
+    "productionRuntime": true,
+    "blockers": []
+  },
+  "pass": true,
+  "failures": [],
+  "adminProfileSelfElev": {
+    "status": 403,
+    "ok": false,
+    "code": "forbidden"
+  },
+  "endedAt": "2026-10-23T20:10:22.291Z",
+  "googleSignIn": {
+    "status": "NOT_RUN",
+    "reason": "No Google OAuth test credentials provided in environment"
+  },
+  "browserEmailPassword": {
+    "status": "PASS",
+    "screenshot": "reports/noro-data/screens/08-prod-buyer-signin.png"
+  },
+  "commerciallyReadyClaim": false
+}

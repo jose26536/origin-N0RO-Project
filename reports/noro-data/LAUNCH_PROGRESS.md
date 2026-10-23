@@ -75,3 +75,15 @@ A2-S, A2-P, A3, A4, A5, A6 — recorded from user deploy request (2026-10-23).
 - Legal copy sign-off (A9)
 - Production IDOR/restart drill (A10)
 - Staging dedicated Postgres (optional hardening)
+
+## PRODUCTION synthetic E2E pilot (2026-10-23)
+
+**PASSED** — see `PILOT_E2E_REPORT.md` / `PILOT_E2E_EVIDENCE.json`.
+
+- Dataset `mds_fbd66dd9b0a9e926` published then **withdrawn** (not left in public catalog)
+- Purchase `mpur_313271c55c7c1516` ledger COMPLETED; download worked; revoked after withdraw
+- Seller B IDOR download denied; rejected seller uploads denied
+- Purchase mode remained `ledger` (no live charges); payouts `not_integrated`
+- Browser email/password sign-in PASS; Google Sign-In NOT RUN
+
+**Commercially ready: NOT claimed.**
