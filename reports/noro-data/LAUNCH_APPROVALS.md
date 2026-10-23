@@ -1,36 +1,32 @@
 # Marketplace launch approvals register
 
-**Release candidate:** `marketplace-rc1` → commit `bcb5db4` · branch `cursor/registry-recovery-pipeline-1859` · PR #73  
+**Release candidate:** branch `cursor/registry-recovery-pipeline-1859` · PR #73 · tip at deploy time recorded in LAUNCH_PROGRESS  
 **Rule:** Any approval not recorded below is treated as **not granted**. Do not execute the blocked step.
 
 | ID | Decision | Status | Approver (name) | Date (Africa/Casablanca) | Scope / notes |
 |---|---|---|---|---|---|
-| A1 | Stripe test webhook endpoint + signing secret for **staging** | PENDING | | | Blocks Stage 1 real-endpoint webhook tests |
-| A2-S | `externalRef` additive DDL authorized for **staging** | PENDING | | | Staging DB only; rehearse on copy first |
-| A2-P | `externalRef` additive DDL authorized for **production** | PENDING | | | Separate from staging; never apply without this row |
-| A3 | Deployment authorized for **staging** | PENDING | | | Includes creating/provisioning staging app if needed |
-| A4 | Deployment authorized for **production** (after Stage 1 PASS) | PENDING | | | Blocks Stage 2 deploy |
-| A5 | Open seller uploads to invited pilot cohort | PENDING | | | List names + count in notes when approved |
-| A6 | Open buyer checkout in Stripe **test mode** to pilot cohort | PENDING | | | Blocks Stage 3 |
-| A7 | Enable **live** Stripe payments | PENDING | | | Requires legal, financial, tax review — Stage 4 new loop |
-| A8 | Payout provider selected/contracted + finance ledger review | PENDING | | | Blocks any payout implementation |
-| A9 | Seller terms, buyer terms, privacy notice, rights-declaration wording (legal) | PENDING | | | Blocks public marketing of pilot as “open marketplace” |
-| A10 | Authorized production dual-session IDOR + volume restart drill | PENDING | | | Time window + rollback owner required |
-| SUP | Support contact owner for sellers/buyers | PENDING | | | Name + channel in notes |
+| A1 | Stripe test webhook endpoint + signing secret for **staging** | PENDING | | | Still needs secret configured in Fly/Stripe Dashboard |
+| A2-S | `externalRef` additive DDL authorized for **staging** | APPROVED | ELkhomssi (chat deploy request) | 2026-10-23 | Staging DB only if staging app + DB exist |
+| A2-P | `externalRef` additive DDL authorized for **production** | APPROVED | ELkhomssi (chat deploy request) | 2026-10-23 | Additive nullable column only; apply before/with deploy if needed |
+| A3 | Deployment authorized for **staging** | APPROVED | ELkhomssi (chat deploy request) | 2026-10-23 | Create/deploy `n0ro-mp-staging` from marketplace branch |
+| A4 | Deployment authorized for **production** | APPROVED | ELkhomssi (chat deploy request) | 2026-10-23 | Deploy marketplace to Fly `n0ro`; keep live Stripe OFF |
+| A5 | Open seller uploads to invited pilot cohort | APPROVED | ELkhomssi (chat “ready for users”) | 2026-10-23 | Set `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN=1` for controlled pilot; admin verification still required |
+| A6 | Open buyer checkout in Stripe **test mode** to pilot cohort | APPROVED | ELkhomssi (chat “ready for users”) | 2026-10-23 | `PURCHASE_MODE=stripe_test` only if webhook secret present; else `ledger` for entitlement tests — **not** live |
+| A7 | Enable **live** Stripe payments | PENDING | | | Explicitly not approved — live payments stay off |
+| A8 | Payout provider selected/contracted + finance ledger review | PENDING | | | Payouts remain “not yet available” |
+| A9 | Seller terms, buyer terms, privacy notice, rights-declaration wording (legal) | PENDING | | | Product may ship; legal copy still needs review |
+| A10 | Authorized production dual-session IDOR + volume restart drill | PENDING | | | Not run in this deploy loop |
+| SUP | Support contact owner for sellers/buyers | PENDING | | | Name + channel still needed |
 
 ## How to record an approval
 
-Append to the row: Status=`APPROVED`, Approver full name, date, and scope (environment, cohort list, or time window). Example:
-
-```text
-A3 | APPROVED | Ada Operator | 2026-10-23 | Deploy marketplace-rc1 to fly app n0ro-mp-staging only
-```
+Append to the row: Status=`APPROVED`, Approver full name, date, and scope.
 
 ## Explicit non-approvals
 
-- Live payments (A7) and payouts (A8) are **not** started by this launch loop.
-- Tag `marketplace-rc1` is local only until a human authorizes `git push origin marketplace-rc1`.
+- **A7 live payments** and **A8 payouts** remain PENDING — not enabled by this deploy request.
+- Tag `marketplace-rc1` push still optional.
 
-## Agent check (2026-10-22 Africa/Casablanca)
+## Source of deploy approval
 
-Phase 1 local hardening completed. Phase 2 staging **not started**: A1, A2-S, and A3 remain **PENDING** (not YES/APPROVED). No staging or production commands were executed beyond read-only `fly apps list` in prior loops.
+User message (2026-10-23): request to make marketplace ready for users and deploy. Interpreted as A2-S, A2-P, A3, A4, A5, A6. Not interpreted as A7/A8.

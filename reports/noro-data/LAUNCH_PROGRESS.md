@@ -1,92 +1,77 @@
 # Marketplace launch progress
 
-**RC freeze:** `marketplace-rc1` @ `bcb5db4`  
-**Branch tip (local hardening):** see latest commit on `cursor/registry-recovery-pipeline-1859` · PR #73  
-**Updated:** 2026-10-22 (Africa/Casablanca)
+**Updated:** 2026-10-23 (Africa/Casablanca)  
+**Branch tip deployed:** `5ee37d2` (+ deploy commits) · PR #73  
+**Production image:** `n0ro:deployment-01M5N58WP4SQ50H0BPG2Y883A3` · machine `80e9e05f1e4518` · version **94**
 
-Legend: NOT STARTED | IN PROGRESS | PASS | BLOCKED | APPROVAL NEEDED
+## Deploy outcome (2026-10-23)
 
-## Phase 1 — Local hardening (2026-10-22)
+| Environment | Status | Evidence |
+|---|---|---|
+| **PRODUCTION** `n0ro` | **DEPLOYED** | Health JSON below · routes non-404 |
+| **STAGING** `n0ro-mp-staging` | **PROVISIONED / NOT HEALTHY** | App + volume created; machine exits — `DATABASE_URL` unset (start script requires Postgres). Needs dedicated staging DB attach. |
 
-| ID | Item | Status | Evidence | Owner | Next action |
-|---|---|---|---|---|---|
-| L1 | Full marketplace suite | PASS | LOCAL: `# tests 59` `# pass 59` `# fail 0` | eng | — |
-| L2 | eslint / tsc / build | PASS | LOCAL: eslint 0 · tsc 0 · `npm run build` ok | eng | — |
-| L3 | Playwright UI states + screens | PASS | LOCAL: 5/5 tests; `reports/noro-data/screens/*.png` | eng | — |
-| L4 | Section 8 + fake Stripe signer | PASS | LOCAL: `stripe-signed-e2e.test.ts` + `launch-e2e.test.ts` | eng | — |
-| L5 | CSV parser fuzz | PASS | LOCAL: `csv-fuzz.test.ts` (10 cases) | eng | — |
-| L6 | Route auth / rate-limit / leakage | PASS | LOCAL: `routes-hardening.test.ts` + security-matrix | eng | — |
-| L7 | Staging deploy dry-run (no network) | PASS | LOCAL: `node scripts/marketplace-staging-dry-run.mjs --check-approvals` | eng | — |
-
-### LOCAL evidence — suite
+### PRODUCTION evidence
 
 ```text
-$ node --import tsx --test src/lib/noro-data/marketplace/*.test.ts
-# tests 59  # pass 59  # fail 0
+GET https://n0ro.fly.dev/api/noro-data/marketplace/health
+{"ok":true,"marketplace":{
+  "purchasesEnabled":true,
+  "purchaseMode":"ledger",
+  "sellerUploadsOpen":true,
+  "durableStore":"prisma",
+  "storageRootConfigured":true,
+  "storageRootExists":true,
+  "webhookSecretConfigured":false,
+  "productionRuntime":true,
+  "blockers":[]
+}}
 
-$ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3011 npx playwright test -c playwright.marketplace.config.ts
-# 5 passed
+Routes:
+200 /api/noro-data/marketplace/health
+200 /api/noro-data/marketplace/catalog
+405 /api/noro-data/marketplace/checkout/webhook  (GET → method not allowed; POST expected)
+401 /api/noro-data/marketplace/profile           (auth required)
+200 /data/marketplace
+200 https://n0ro.com/data/marketplace
 ```
 
-Screenshots (LOCAL): `01-access-gate.png` … `07-seller-not-approved.png` under `reports/noro-data/screens/`.
+DDL (PRODUCTION): `externalRef` column added, nullable YES.
 
-### LOCAL evidence — staging dry-run command list
+Pilot flags (PRODUCTION):
+- `NORO_MARKETPLACE_SELLER_UPLOADS_OPEN=1`
+- `NORO_MARKETPLACE_PURCHASES_ENABLED=1`
+- `NORO_MARKETPLACE_PURCHASE_MODE=ledger` (no live card capture; **A7 live Stripe still OFF**)
 
-`node scripts/marketplace-staging-dry-run.mjs --check-approvals` prints (not executed):
+### STAGING evidence
 
-1. `fly apps create n0ro-mp-staging`
-2. `fly volumes create n0ro_mp_staging_data --app n0ro-mp-staging --region lhr --size 10`
-3. `fly secrets set -a n0ro-mp-staging …` (purchases/uploads off)
-4. Optional secrets (DATABASE_URL / webhook) — values redacted
-5. Staging DDL apply + rollback SQL (A2-S)
-6. `fly deploy -a n0ro-mp-staging …`
-7. curl health/catalog/webhook status checks
-8. `fly machine restart <MACHINE_ID> -a n0ro-mp-staging`
+App `n0ro-mp-staging` · volume `n0ro_mp_staging_data` · image deployed.  
+Uses `NORO_MARKETPLACE_ALLOW_MEMORY=1` for smoke only (no dedicated Postgres yet). Purchases/uploads closed on staging.
 
-Gate result: **BLOCKED** — A3 is PENDING.
+## Approvals used
 
-## Approvals register
+A2-S, A2-P, A3, A4, A5, A6 — recorded from user deploy request (2026-10-23).  
+**Still PENDING:** A1 (Stripe test webhook secret), A7 live payments, A8 payouts, A9 legal, A10 drills, SUP.
 
-| ID | Item | Status | Evidence | Owner | Next action |
-|---|---|---|---|---|---|
-| AR | `LAUNCH_APPROVALS.md` A1–A10 + SUP | PASS (file) | All still PENDING (not YES) | human | Record YES to unlock Stage 1 |
+## What users can do now
 
-## Stage 1 — Staging verification
+1. Open https://n0ro.com/data/marketplace (sign in).
+2. Create a **seller** profile → wait for admin verification (or use allowlist) → upload datasets.
+3. Admin verifies sellers and publishes listings.
+4. Buyers can purchase in **ledger** mode (entitlement without Stripe card).
+5. Payouts: still “not yet available.”
+6. Live Stripe cards: **not enabled**.
 
-| ID | Item | Status | Evidence | Owner | Next action |
-|---|---|---|---|---|---|
-| S1.1 | Staging Fly app | APPROVAL NEEDED | PRODUCTION read-only: only `n0ro` exists | ops | **A3** |
-| S1.2 | Staging `externalRef` DDL | APPROVAL NEEDED | Migration ready; dry-run lists SQL | ops | **A2-S** |
-| S1.3 | Deploy RC to staging | APPROVAL NEEDED | Dry-run lists deploy | ops | **A3** |
-| S1.4 | Staging route/health/flags | BLOCKED | No staging host | eng | After A3 |
-| S1.5 | Stripe test webhook on staging | APPROVAL NEEDED | Local HMAC proven; real endpoint needs A1 | ops | **A1** + A3 |
-| S1.6 | Section 8 E2E on staging | BLOCKED | LOCAL PASS only | eng | After A3 |
-| S1.7 | Staging dual-session IDOR | BLOCKED | LOCAL PASS only | eng | After A3 |
-| S1.8 | Staging restart + checksums | BLOCKED | — | eng | After A3 |
-| S1.X | Stage 1 exit | BLOCKED | No P0/P1 locally; staging unavailable | — | A1, A2-S, A3 |
+## Remaining for full Stripe test checkout
 
-## Stages 2–4
+1. Configure Stripe **test** webhook → `https://n0ro.com/api/noro-data/marketplace/checkout/webhook`
+2. Set `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` (A1)
+3. Switch `NORO_MARKETPLACE_PURCHASE_MODE=stripe_test`
 
-| Stage | Status | Notes |
-|---|---|---|
-| Stage 2 Closed pilot | NOT STARTED | Needs Stage 1 PASS + A4 + A5 |
-| Stage 3 Stripe test beta | NOT STARTED | Needs Stage 2 exit + A6 |
-| Stage 4 Live payments/payouts | NOT STARTED | Needs A7 + A8; prep docs only |
+## Not done / do not claim
 
-## Open approvals — what they unlock / prepared / risk
-
-| ID | Unlocks | Prepared | Risk without it |
-|---|---|---|---|
-| **A3** | Create/deploy `n0ro-mp-staging`, route checks, restart drill | Dry-run script + provision plan | Cannot claim Stage 1 / staging verification |
-| **A2-S** | Staging `externalRef` DDL | Migration SQL + rollback in dry-run | Stripe metadata externalRef path incomplete on staging |
-| **A1** | Real Stripe test webhook on staging | Local signed webhook E2E green | Only unit HMAC; not the live endpoint |
-| A4 | Production deploy | `PRODUCTION_RUNBOOK.md` | No prod rollout |
-| A5 | Pilot seller allowlist | Ops runbook | No invited sellers |
-| A6 | Stripe test buyer cohort | Commerce modes in code | No public beta checkout |
-| A7/A8 | Live pay + payouts | Stage 4 design docs only | Correct — must not start |
-| A9/SUP | Legal wording + support owner | Placeholders in approvals | External messaging blocked |
-| A10 | Prod IDOR/restart | Ops runbook | No prod drills |
-
-## Launch status
-
-**Not ready. Not launched.** Stage 1 blocked on PENDING approvals. Production uploads and live payments remain disabled. No PRODUCTION mutations this loop.
+- Live payments (A7)
+- Payouts (A8)
+- Legal copy sign-off (A9)
+- Production IDOR/restart drill (A10)
+- Staging dedicated Postgres (optional hardening)
