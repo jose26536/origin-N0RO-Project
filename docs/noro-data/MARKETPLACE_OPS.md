@@ -143,6 +143,19 @@ When `PURCHASE_MODE=stripe_test` and a marketplace-safe test key is present, `PO
 
 `POST /api/noro-data/marketplace/seller/connect` with `{ "action": "start" | "refresh" | "status" }` creates/refreshes an Express Account Link in **test** mode for approved sellers. `payoutsEnabled` remains `false` until A7/A8.
 
+### Config checklist (no secrets)
+
+`GET /api/noro-data/marketplace/config` — missing credential instructions, `readyForStripeTestCheckout`, payout flag status.
+
+### Seller payout route (disabled by default)
+
+`POST /api/noro-data/marketplace/seller/payout` `{ "amountCents": N }` → `payouts_disabled` unless `NORO_MARKETPLACE_PAYOUTS_ENABLED=1` **and** `PURCHASE_MODE=stripe_test` **and** marketplace test Secret key. See `reports/noro-data/STRIPE_TEST_PROCEDURE.md`.
+
+| Variable | Safe default | Release note |
+|---|---|---|
+| `NORO_MARKETPLACE_PAYOUTS_ENABLED` | unset/`0` | Keep off until A8 |
+| `NORO_MARKETPLACE_STRIPE_SECRET_KEY` | unset | Dedicated Test Secret key for Checkout + Connect |
+
 ## Do not
 
 - Upload synthetic tests to production volumes.

@@ -63,6 +63,8 @@ Reply to this email with any questions, or reply “ready” and we’ll verify 
 
 ## Rights & privacy requirements (seller-facing)
 
+Full checklist: **`DATASET_RIGHTS_CHECKLIST.md`**.
+
 Sellers must attest and evidence:
 
 - Source name and ownership/authority
@@ -70,9 +72,28 @@ Sellers must attest and evidence:
 - Licence / redistribution / commercial use permissions
 - Whether personal data is included (and lawful basis if so)
 - Explicit seller attestation acceptance
+- Upload at least one ownership/redistribution evidence file
 
 Admin must approve legal status before publication. Duplicate / quality / provenance checks run in the 6-agent pipeline.
 
+## Exact information required from you (operator)
+
+Reply with **one** block (fill blanks — do not invent):
+
+```
+Seller full name:
+Organization:
+Work email:
+Country:
+Dataset one-liner:
+Rights basis (owner / licence / public domain / other):
+May I email the invitation above? (yes/no)
+Preferred price USD (optional):
+Delivery: csv / api / both (optional):
+```
+
+Until that block exists: **registered ✗ / rights checked ✗ / dataset uploaded ✗ / approved ✗ / published ✗**.
+
 ## Entitlement rule
 
-Download and Data API require a **COMPLETED** purchase for that buyer + dataset. Suspend/withdraw/takedown revoke entitlements.
+Download and Data API require a **COMPLETED** purchase for that buyer + dataset. Suspend/withdraw/takedown/refund revoke access.

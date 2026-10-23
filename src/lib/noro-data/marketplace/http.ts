@@ -1035,6 +1035,43 @@ export async function handleMarketplaceSellerSalesGet(request: NextRequest) {
   }
 }
 
+export async function handleMarketplaceSellerPayoutPost(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) {
+    return json(gateStatus(gated.code), {
+      ok: false,
+      requestId,
+      code: gated.code,
+      message: gateMessage(gated.code),
+    });
+  }
+  const body = (await request.json().catch(() => ({}))) as { amountCents?: number };
+  try {
+    const { attemptSellerPayout } = await import("./payouts");
+    const result = await attemptSellerPayout(
+      gated.accountId,
+      Number(body.amountCents || 0),
+      deps,
+    );
+    if (!result.ok) {
+      const status = result.code === "payouts_disabled" ? 403 : 400;
+      return json(status, {
+        ok: false,
+        requestId,
+        code: result.code,
+        message: result.message,
+      });
+    }
+    return json(200, { ok: true, requestId, payout: result });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    return json(400, { ok: false, requestId, code, message: safeErrorMessage(e) });
+  }
+}
+
 export async function handleMarketplaceSellerConnectPost(request: NextRequest) {
   const requestId = resolveRequestId(request.headers.get("x-request-id"));
   const deps = resolveDeps(requestId);

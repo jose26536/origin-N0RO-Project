@@ -11,12 +11,21 @@ export type MarketplaceWebhookResult =
   | { ok: true; handled: boolean; purchaseId?: string; outcome?: string; duplicate?: boolean }
   | { ok: false; code: string; message: string };
 
-/** Prefer marketplace-specific secret; fall back to platform test webhook secret. */
+/**
+ * Prefer marketplace-specific secret; fall back to platform **test** webhook secret.
+ * Never returns the live webhook secret (fail closed).
+ */
 export function marketplaceWebhookSecret(env: NodeJS.ProcessEnv = process.env): string | null {
+  const live = env.STRIPE_LIVE_WEBHOOK_SECRET?.trim() || env.STRIPE_WEBHOOK_SECRET_LIVE?.trim() || "";
   const dedicated = env.NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET?.trim();
-  if (dedicated) return dedicated;
+  if (dedicated) {
+    if (live && dedicated === live) return null;
+    return dedicated;
+  }
   const test = env.STRIPE_WEBHOOK_SECRET_TEST?.trim() || env.STRIPE_TEST_WEBHOOK_SECRET?.trim();
-  return test || null;
+  if (!test) return null;
+  if (live && test === live) return null;
+  return test;
 }
 
 /**
@@ -140,7 +149,24 @@ export async function handleMarketplaceStripeWebhook(
 
   const secret = marketplaceWebhookSecret(env);
   if (!secret) {
-    return { ok: false, code: "webhook_unconfigured", message: "Marketplace webhook secret not configured." };
+    return {
+      ok: false,
+      code: "webhook_unconfigured",
+      message:
+        "Marketplace webhook secret not configured (or equals live webhook secret — refused).",
+    };
+  }
+
+  // Refuse using platform live Stripe key context for marketplace webhooks.
+  const liveKey =
+    env.NORO_MARKETPLACE_STRIPE_SECRET_KEY?.trim().startsWith("sk_live_") ||
+    env.NORO_MARKETPLACE_STRIPE_SECRET_KEY?.trim().startsWith("rk_live_");
+  if (liveKey) {
+    return {
+      ok: false,
+      code: "marketplace_live_key_refused",
+      message: "Marketplace webhook refused because a live marketplace Stripe key is configured.",
+    };
   }
 
   const verified = verifyMarketplaceStripeSignature(rawBody, signatureHeader, secret);
@@ -158,6 +184,15 @@ export async function handleMarketplaceStripeWebhook(
   const outcome = mapOutcome(event.type, obj);
   if (!outcome) {
     return { ok: true, handled: false };
+  }
+
+  // Payment completion/cancel require stripe_test. Refunds/disputes may apply to ledger entitlements.
+  if ((outcome === "completed" || outcome === "cancelled") && mode !== "stripe_test") {
+    return {
+      ok: false,
+      code: "stripe_test_required",
+      message: "Checkout completion webhooks require NORO_MARKETPLACE_PURCHASE_MODE=stripe_test.",
+    };
   }
 
   const meta = obj?.metadata || {};

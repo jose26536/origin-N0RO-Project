@@ -4,7 +4,9 @@
 
 import { existsSync } from "node:fs";
 import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
+import { getMarketplaceConfigReport } from "./config";
 import { marketplaceConnectReadiness } from "./connect";
+import { marketplacePayoutsEnabled } from "./payouts";
 import { sellerUploadsOpen } from "./policy";
 import { isMarketplaceProductionRuntime, shouldUsePrismaMarketplace } from "./repository";
 import { marketplaceStripeSecretKey } from "./stripe-checkout";
@@ -23,6 +25,8 @@ export type MarketplaceHealth = {
   stripeTestKeyConfigured: boolean;
   stripeTestKeyBlocker: string | null;
   connectPayoutsEnabled: false;
+  readyForStripeTestCheckout: boolean;
+  missingExternalActions: string[];
   productionRuntime: boolean;
   blockers: string[];
 };
@@ -68,6 +72,13 @@ export function getMarketplaceHealth(env: NodeJS.ProcessEnv = process.env): Mark
   }
   // Connect readiness is informational; payouts stay off.
   void marketplaceConnectReadiness(env);
+  const config = getMarketplaceConfigReport(env);
+  if (marketplacePayoutsEnabled(env)) {
+    // Surface unexpected payout enablement as a blocker in production.
+    if (isMarketplaceProductionRuntime(env) && purchaseMode !== "stripe_test") {
+      blockers.push("marketplace_payouts_enabled_without_stripe_test");
+    }
+  }
 
   return {
     ok: blockers.length === 0,
@@ -81,6 +92,8 @@ export function getMarketplaceHealth(env: NodeJS.ProcessEnv = process.env): Mark
     stripeTestKeyConfigured,
     stripeTestKeyBlocker,
     connectPayoutsEnabled: false,
+    readyForStripeTestCheckout: config.readyForStripeTestCheckout,
+    missingExternalActions: config.missingExternalActions,
     productionRuntime: isMarketplaceProductionRuntime(env),
     blockers,
   };

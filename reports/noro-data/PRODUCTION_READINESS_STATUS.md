@@ -7,10 +7,12 @@ Recorded **2026-10-23** (Africa/Casablanca). Production Fly app `n0ro` deployed 
 | Workstream | Configured | Real test | Blocked / pending |
 |---|---|---|---|
 | **Google OAuth** | **configured** — `/auth/google` → Supabase → Google; callback `https://www.n0ro.com/auth/callback`; site URL `https://www.n0ro.com` | **Provider reached: YES** (Playwright → Google “Sign in” for `fxyyzhqnznxudpvqluev.supabase.co`; screenshot `screens/09-prod-google-oauth-provider.png`). **Full login PASS: NO** (interactive Google account required) | Operator must complete one real Google browser sign-in → Seller Workspace (`/data/marketplace`), then logout + return |
-| **Stripe Checkout (test)** | **code ready** — creates Checkout Sessions only with `sk_test_`; live keys refused | **test checkout: NO** (prod has `sk_live_` only; no `NORO_MARKETPLACE_STRIPE_SECRET_KEY`) | Provide `sk_test_…` + webhook secret; then set `PURCHASE_MODE=stripe_test` |
-| **Stripe webhook** | Endpoint live: `POST /api/noro-data/marketplace/checkout/webhook` | **webhook: local PASS** (signed/idempotent suites); **prod secret: missing** | Set `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` from Stripe **test** Dashboard endpoint |
-| **Stripe Connect onboarding** | **code ready** (Express Account Link, test-only) | **onboarding: NO** (needs test key) | Same test key; Connect platform enabled in Stripe |
-| **Test payout** | **disabled by design** (`payoutsEnabled: false`) | **not run** — will not invent payout evidence | Requires A7 + A8 explicit approval after test checkout proof |
+| **Stripe Checkout (test)** | **implemented** — Sessions + live-key refusal + config API | **test checkout: NO** (waiting on your Test Secret key) | See `EXTERNAL_ACTIONS_REQUIRED.md` §1–3 |
+| **Stripe webhook** | Fail-closed if secret missing / equals live secret; completion requires `stripe_test` | **local PASS** (80 marketplace tests); **prod secret: missing** | `EXTERNAL_ACTIONS_REQUIRED.md` §2 |
+| **Seller balance / commission** | `calculateCommissionSplit` + `computeSellerBalance` on sales report | **unit PASS** | — |
+| **Refunds / disputes** | Webhook → REFUNDED even if listing withdrawn; download denied | **local PASS** | Run Stripe test refund after §5 procedure |
+| **Stripe Connect onboarding** | Express Account Link + status audit | **onboarding: NO** (needs test key) | §1 + §4 Connect enable |
+| **Test payout** | `attemptSellerPayout` gated; default `payouts_disabled` | **not run** (correct) | A8 + flag only after you approve |
 | **Real seller** | Process + invitation pack ready | **registered ✗** | Need your intro / contact for seller #1 — see `FIRST_REAL_SELLER_ONBOARDING.md` |
 | Rights / upload / approve / publish | Pipeline + admin gates in production | **no real dataset** | After seller #1 joins |
 

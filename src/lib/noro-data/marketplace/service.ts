@@ -26,6 +26,7 @@ import {
   createMarketplaceCheckoutSession,
   marketplaceStripeSecretKey,
 } from "./stripe-checkout";
+import { calculateCommissionSplit, computeSellerBalance } from "./ledger-balance";
 import {
   assertSellerQuota,
   isSellerAllowlisted,
@@ -1380,8 +1381,8 @@ export async function fulfillMarketplacePurchase(input: {
   }
 
   const dataset = await repo.getDataset(intent.datasetId);
-  if (!dataset || dataset.status !== "PUBLISHED") {
-    throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
+  if (!dataset) {
+    throw Object.assign(new Error("not_found"), { code: "not_found" });
   }
 
   if (input.outcome === "cancelled") {
@@ -1400,6 +1401,7 @@ export async function fulfillMarketplacePurchase(input: {
   }
 
   if (input.outcome === "refunded") {
+    // Refunds/disputes apply even if listing was later withdrawn/suspended.
     const updated =
       (await repo.updatePurchaseIntent(intent.id, { status: "REFUNDED" })) ?? intent;
     fulfilledCheckoutEvents.add(input.eventId);
@@ -1412,6 +1414,10 @@ export async function fulfillMarketplacePurchase(input: {
       toStatus: "REFUNDED",
     });
     return updated;
+  }
+
+  if (dataset.status !== "PUBLISHED") {
+    throw Object.assign(new Error("not_for_sale"), { code: "not_for_sale" });
   }
 
   if (intent.status === "COMPLETED") {
@@ -1834,13 +1840,14 @@ export async function sellerSalesReport(accountId: string, deps?: MarketplaceDep
     amountCents: number | null;
     platformFeeCents: number | null;
     netAmountCents: number | null;
+    commissionBps: number;
     createdAt: string;
   }> = [];
   for (const d of datasets) {
+    const bps = d.commissionBps || share.noroBps;
     for (const p of await repo.listPurchasesForDataset(d.id)) {
       const amount = p.amountCents;
-      const fee = amount == null ? null : Math.floor((amount * share.noroBps) / 10_000);
-      const net = amount == null || fee == null ? null : amount - fee;
+      const split = amount == null ? null : calculateCommissionSplit(amount, bps);
       const settlementStatus =
         p.status === "COMPLETED"
           ? "settled"
@@ -1858,19 +1865,23 @@ export async function sellerSalesReport(accountId: string, deps?: MarketplaceDep
         status: p.status,
         settlementStatus,
         amountCents: amount,
-        platformFeeCents: fee,
-        netAmountCents: net,
+        platformFeeCents: split?.platformFeeCents ?? null,
+        netAmountCents: split?.netAmountCents ?? null,
+        commissionBps: bps,
         createdAt: p.createdAt,
       });
     }
   }
   const ledger = reconcileSellerLedger(rows);
+  const balance = computeSellerBalance(rows);
   return {
     sales: rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     ledger,
+    balance,
     payoutStatus: "not_integrated" as const,
+    payoutsEnabled: false as const,
     payoutNote:
-      "Payouts are not yet available. Ledger figures are for reconciliation only; no funds are transferred.",
+      "Payouts are not yet available. Ledger/balance figures are for reconciliation only; no funds are transferred.",
     revenueShare: share,
   };
 }
@@ -1884,30 +1895,14 @@ export function reconcileSellerLedger(
     netAmountCents: number | null;
   }>,
 ) {
-  let grossCents = 0;
-  let feeCents = 0;
-  let netCents = 0;
-  let refundedGrossCents = 0;
-  for (const r of rows) {
-    const amount = r.amountCents ?? 0;
-    const fee = r.platformFeeCents ?? 0;
-    const net = r.netAmountCents ?? 0;
-    if (r.status === "COMPLETED") {
-      // Settled sale still on the books.
-      grossCents += amount;
-      feeCents += fee;
-      netCents += net;
-    } else if (r.status === "REFUNDED") {
-      // Status replaced COMPLETED — count refund volume only (net contribution 0).
-      refundedGrossCents += amount;
-    }
-  }
+  const balance = computeSellerBalance(rows);
   return {
-    grossCents,
-    platformFeeCents: feeCents,
-    netCents,
-    refundedGrossCents,
-    balanced: grossCents === netCents + feeCents,
+    grossCents: balance.availableGrossCents,
+    platformFeeCents: balance.platformFeeCents,
+    netCents: balance.availableNetCents,
+    refundedGrossCents: balance.refundedGrossCents,
+    pendingGrossCents: balance.pendingGrossCents,
+    balanced: balance.balanced,
   };
 }
 

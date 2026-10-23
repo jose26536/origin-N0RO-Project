@@ -21,9 +21,11 @@ export async function POST(request: NextRequest) {
       const status =
         result.code === "invalid_signature" || result.code === "timestamp_outside_tolerance"
           ? 400
-          : result.code === "webhook_unconfigured" || result.code === "purchase_disabled"
+          : result.code === "webhook_unconfigured" ||
+              result.code === "purchase_disabled" ||
+              result.code === "marketplace_live_key_refused"
             ? 503
-            : result.code === "live_events_rejected"
+            : result.code === "live_events_rejected" || result.code === "stripe_test_required"
               ? 400
               : 400;
       return NextResponse.json(

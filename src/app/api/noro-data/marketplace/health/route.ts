@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
         stripeTestKeyConfigured: health.stripeTestKeyConfigured,
         stripeTestKeyBlocker: health.stripeTestKeyBlocker,
         connectPayoutsEnabled: health.connectPayoutsEnabled,
+        readyForStripeTestCheckout: health.readyForStripeTestCheckout,
+        missingExternalActions: health.missingExternalActions,
         productionRuntime: health.productionRuntime,
         blockers: health.blockers,
       },

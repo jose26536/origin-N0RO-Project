@@ -123,6 +123,47 @@ describe("marketplace stripe webhook", () => {
     if (!live.ok) assert.equal(live.code, "live_events_rejected");
   });
 
+  it("fails closed when webhook secret is missing or equals live secret", async () => {
+    const r = { repo: getMemoryMarketplaceRepository() };
+    delete process.env.NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET;
+    delete process.env.STRIPE_WEBHOOK_SECRET_TEST;
+    delete process.env.STRIPE_TEST_WEBHOOK_SECRET;
+    const body = JSON.stringify({ id: "evt_u", type: "checkout.session.completed", livemode: false });
+    const unconfigured = await handleMarketplaceStripeWebhook(body, "t=1,v1=abc", r);
+    assert.equal(unconfigured.ok, false);
+    if (!unconfigured.ok) assert.equal(unconfigured.code, "webhook_unconfigured");
+
+    process.env.NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET = "whsec_shared";
+    process.env.STRIPE_LIVE_WEBHOOK_SECRET = "whsec_shared";
+    const reused = await handleMarketplaceStripeWebhook(body, "t=1,v1=abc", r);
+    assert.equal(reused.ok, false);
+    if (!reused.ok) assert.equal(reused.code, "webhook_unconfigured");
+    process.env.NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET = "whsec_test_marketplace";
+    delete process.env.STRIPE_LIVE_WEBHOOK_SECRET;
+  });
+
+  it("rejects checkout completion webhooks while purchase mode is ledger", async () => {
+    process.env.NORO_MARKETPLACE_PURCHASE_MODE = "ledger";
+    const r = { repo: getMemoryMarketplaceRepository() };
+    const body = JSON.stringify({
+      id: "evt_ledger",
+      type: "checkout.session.completed",
+      livemode: false,
+      data: {
+        object: {
+          metadata: { marketplace_purchase_id: "p1", noro_buyer_account_id: "b1" },
+          payment_status: "paid",
+          amount_total: 1000,
+        },
+      },
+    });
+    const sig = signMarketplaceWebhookForTests(body, "whsec_test_marketplace");
+    const result = await handleMarketplaceStripeWebhook(body, sig, r);
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.code, "stripe_test_required");
+    process.env.NORO_MARKETPLACE_PURCHASE_MODE = "stripe_test";
+  });
+
   it("verifies signature, fulfills pending purchase, and is idempotent", async () => {
     const secret = "whsec_test_marketplace";
     const ok = verifyMarketplaceStripeSignature("{}", signMarketplaceWebhookForTests("{}", secret), secret);
