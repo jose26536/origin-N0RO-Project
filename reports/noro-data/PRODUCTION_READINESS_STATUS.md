@@ -1,6 +1,6 @@
 # N0RO Marketplace — production readiness status
 
-Recorded **2026-10-23** (Africa/Casablanca). Production Fly app `n0ro` **v94** at start of this workstream; redeploy version recorded after safe deploy below.
+Recorded **2026-10-23** (Africa/Casablanca). Production Fly app `n0ro` deployed to **v95** `deployment-01M5N731ARR3WP5E75PVCX8YBH` (machine `80e9e05f1e4518`, health check passing).
 
 ## Status table
 
