@@ -14,7 +14,7 @@ Recorded **2026-10-23** (Africa/Casablanca). Production Fly app `n0ro` deployed 
 | **Real seller** | Process + invitation pack ready | **registered ✗** | Need your intro / contact for seller #1 — see `FIRST_REAL_SELLER_ONBOARDING.md` |
 | Rights / upload / approve / publish | Pipeline + admin gates in production | **no real dataset** | After seller #1 joins |
 
-## Production health (pre-deploy probe)
+## Production health (post-deploy v95)
 
 ```json
 {
@@ -23,14 +23,25 @@ Recorded **2026-10-23** (Africa/Casablanca). Production Fly app `n0ro` deployed 
   "sellerUploadsOpen": true,
   "durableStore": "prisma",
   "webhookSecretConfigured": false,
+  "stripeTestKeyConfigured": false,
+  "stripeTestKeyBlocker": "platform_live_key_refused_for_marketplace",
+  "connectPayoutsEnabled": false,
   "blockers": []
 }
 ```
 
+Post-deploy smoke:
+
+- `GET /api/noro-data/marketplace/health` → 200, fields above
+- `GET /auth/google?next=/data/marketplace` → 307 Supabase Google authorize + `noro_oauth_next=/data/marketplace`
+- `POST …/checkout/webhook` (no signature) → 503 (secret unconfigured; fail closed)
+- `POST …/seller/connect` (anonymous) → 401
+- Playwright Google provider smoke → Google Sign-In UI for Supabase project
+
 Notes:
 
 - Marketplace remains **ledger** (no card capture). Live marketplace mode is hard-refused in code.
-- Platform `STRIPE_SECRET_KEY` is `sk_live_` with `NORO_STRIPE_LIVE_CHECKOUT_ENABLED=true` for **non-marketplace** billing products. Marketplace intentionally **does not** use that live key.
+- Platform `STRIPE_SECRET_KEY` is `sk_live_` with `NORO_STRIPE_LIVE_CHECKOUT_ENABLED=true` for **non-marketplace** billing products. Marketplace intentionally **does not** use that live key (`stripeTestKeyBlocker` proves it).
 - `externalRef` column is present on `NoroDataMarketplacePurchaseIntent`.
 
 ## Operator actions required (exact)
