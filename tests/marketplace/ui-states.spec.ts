@@ -34,7 +34,7 @@ async function mockSession(page: Page) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ok: true, ...fakeSnap }),
+      body: JSON.stringify(fakeSnap),
     });
   });
 }

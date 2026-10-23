@@ -527,7 +527,22 @@ function MarketplaceInner() {
       setError(friendlyError(json as Record<string, unknown>));
       return;
     }
-    setMessage("Purchase completed. Download and Data API are unlocked for this dataset.");
+    const checkoutUrl =
+      typeof json.checkoutUrl === "string"
+        ? json.checkoutUrl
+        : typeof (json.purchase as { checkoutUrl?: unknown } | undefined)?.checkoutUrl === "string"
+          ? ((json.purchase as { checkoutUrl: string }).checkoutUrl)
+          : null;
+    if (checkoutUrl) {
+      setMessage("Redirecting to Stripe test Checkout…");
+      window.location.assign(checkoutUrl);
+      return;
+    }
+    setMessage(
+      typeof json.message === "string"
+        ? json.message
+        : "Purchase completed. Download and Data API are unlocked for this dataset.",
+    );
   }
 
   async function tryDownload(id: string) {

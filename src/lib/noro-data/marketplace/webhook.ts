@@ -104,7 +104,13 @@ function mapOutcome(type: string, obj: NonNullable<StripeLikeEvent["data"]>["obj
   ) {
     return "cancelled";
   }
-  if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created") {
+  if (
+    type === "charge.refunded" ||
+    type === "charge.refund.updated" ||
+    type === "refund.created" ||
+    type === "charge.dispute.created" ||
+    type === "charge.dispute.funds_withdrawn"
+  ) {
     return "refunded";
   }
   return null;

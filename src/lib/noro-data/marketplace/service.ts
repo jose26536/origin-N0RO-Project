@@ -23,6 +23,10 @@ import {
   marketplaceTestCheckoutAllowed,
 } from "./commerce";
 import {
+  createMarketplaceCheckoutSession,
+  marketplaceStripeSecretKey,
+} from "./stripe-checkout";
+import {
   assertSellerQuota,
   isSellerAllowlisted,
   MARKETPLACE_IMPORT_RATE_LIMIT,
@@ -1196,7 +1200,15 @@ export async function attemptPurchase(
   datasetId: string,
   termsAccepted: boolean,
   deps?: MarketplaceDeps,
-): Promise<PurchaseIntent & { revenueShare: ReturnType<typeof marketplaceRevenueSharePolicy>; mode: string }> {
+): Promise<
+  PurchaseIntent & {
+    revenueShare: ReturnType<typeof marketplaceRevenueSharePolicy>;
+    mode: string;
+    checkoutUrl?: string | null;
+    checkoutSessionId?: string | null;
+    checkoutBlocker?: string | null;
+  }
+> {
   const repo = repoOf(deps);
   const dataset = await repo.getDataset(datasetId);
   if (!dataset || dataset.status !== "PUBLISHED") {
@@ -1244,23 +1256,78 @@ export async function attemptPurchase(
   }
 
   if (mode === "stripe_test") {
+    if (amountCents == null || !Number.isFinite(amountCents) || amountCents < 50) {
+      throw Object.assign(new Error("price_required"), {
+        code: "price_required",
+        message: "Published listing needs a price of at least 50 cents for Stripe test checkout.",
+      });
+    }
+    const externalRef = nid("mchk");
     const intent = await repo.createPurchaseIntent({
       datasetId,
       buyerAccountId,
       status: "PENDING_PAYMENT",
       termsAcceptedAt: new Date().toISOString(),
       amountCents,
-      externalRef: nid("mchk"),
+      externalRef,
     });
-    await repo.appendAudit({
-      datasetId,
-      actorAccountId: buyerAccountId,
-      action: "purchase_pending",
-      reason: `Pending test checkout; amountCents=${amountCents ?? "n/a"}; ref=${intent.externalRef}`,
-      fromStatus: dataset.status,
-      toStatus: dataset.status,
-    });
-    return { ...intent, revenueShare: marketplaceRevenueSharePolicy(), mode: "stripe_test" };
+
+    const keyStatus = marketplaceStripeSecretKey();
+    let checkoutUrl: string | null = null;
+    let checkoutSessionId: string | null = null;
+    let checkoutBlocker: string | null = null;
+
+    if (!keyStatus.configured) {
+      checkoutBlocker = keyStatus.reason;
+      await repo.appendAudit({
+        datasetId,
+        actorAccountId: buyerAccountId,
+        action: "purchase_pending",
+        reason: `Pending test checkout (no session); amountCents=${amountCents}; ref=${intent.externalRef}; blocker=${checkoutBlocker}`,
+        fromStatus: dataset.status,
+        toStatus: dataset.status,
+      });
+    } else {
+      try {
+        const session = await createMarketplaceCheckoutSession({
+          purchaseId: intent.id,
+          buyerAccountId,
+          datasetId,
+          datasetTitle: dataset.title,
+          amountCents,
+          externalRef: intent.externalRef || externalRef,
+        });
+        checkoutUrl = session.checkoutUrl;
+        checkoutSessionId = session.sessionId;
+        await repo.appendAudit({
+          datasetId,
+          actorAccountId: buyerAccountId,
+          action: "purchase_pending",
+          reason: `Pending Stripe test checkout; amountCents=${amountCents}; ref=${intent.externalRef}; session=${checkoutSessionId}`,
+          fromStatus: dataset.status,
+          toStatus: dataset.status,
+        });
+      } catch (e) {
+        checkoutBlocker = (e as { code?: string }).code || "checkout_session_failed";
+        await repo.appendAudit({
+          datasetId,
+          actorAccountId: buyerAccountId,
+          action: "purchase_pending",
+          reason: `Pending test checkout (session failed); amountCents=${amountCents}; ref=${intent.externalRef}; blocker=${checkoutBlocker}`,
+          fromStatus: dataset.status,
+          toStatus: dataset.status,
+        });
+      }
+    }
+
+    return {
+      ...intent,
+      revenueShare: marketplaceRevenueSharePolicy(),
+      mode: "stripe_test" as const,
+      checkoutUrl,
+      checkoutSessionId,
+      checkoutBlocker,
+    };
   }
 
   // ledger mode — grants entitlement without card capture (test / controlled environments only)

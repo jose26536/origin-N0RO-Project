@@ -4,8 +4,10 @@
 
 import { existsSync } from "node:fs";
 import { marketplacePurchaseMode, marketplacePurchasesEnabled } from "./commerce";
+import { marketplaceConnectReadiness } from "./connect";
 import { sellerUploadsOpen } from "./policy";
 import { isMarketplaceProductionRuntime, shouldUsePrismaMarketplace } from "./repository";
+import { marketplaceStripeSecretKey } from "./stripe-checkout";
 import { marketplaceRoot, assertMarketplaceStorageConfigured } from "./storage";
 import { marketplaceWebhookSecret } from "./webhook";
 
@@ -18,6 +20,9 @@ export type MarketplaceHealth = {
   storageRootConfigured: boolean;
   storageRootExists: boolean;
   webhookSecretConfigured: boolean;
+  stripeTestKeyConfigured: boolean;
+  stripeTestKeyBlocker: string | null;
+  connectPayoutsEnabled: false;
   productionRuntime: boolean;
   blockers: string[];
 };
@@ -52,9 +57,17 @@ export function getMarketplaceHealth(env: NodeJS.ProcessEnv = process.env): Mark
   const purchasesEnabled = marketplacePurchasesEnabled(env);
   const purchaseMode = marketplacePurchaseMode(env);
   const webhookSecretConfigured = Boolean(marketplaceWebhookSecret(env));
+  const keyStatus = marketplaceStripeSecretKey(env);
+  const stripeTestKeyConfigured = keyStatus.configured;
+  const stripeTestKeyBlocker = keyStatus.configured ? null : keyStatus.reason;
   if (purchasesEnabled && purchaseMode === "stripe_test" && !webhookSecretConfigured) {
     blockers.push("marketplace_webhook_unconfigured");
   }
+  if (purchasesEnabled && purchaseMode === "stripe_test" && !stripeTestKeyConfigured) {
+    blockers.push("marketplace_stripe_test_key_unconfigured");
+  }
+  // Connect readiness is informational; payouts stay off.
+  void marketplaceConnectReadiness(env);
 
   return {
     ok: blockers.length === 0,
@@ -65,6 +78,9 @@ export function getMarketplaceHealth(env: NodeJS.ProcessEnv = process.env): Mark
     storageRootConfigured,
     storageRootExists,
     webhookSecretConfigured,
+    stripeTestKeyConfigured,
+    stripeTestKeyBlocker,
+    connectPayoutsEnabled: false,
     productionRuntime: isMarketplaceProductionRuntime(env),
     blockers,
   };

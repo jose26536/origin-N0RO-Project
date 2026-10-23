@@ -559,16 +559,31 @@ export async function handleMarketplacePurchasePost(request: NextRequest, datase
   const body = (await request.json().catch(() => ({}))) as { termsAccepted?: boolean };
   try {
     const intent = await attemptPurchase(gated.accountId, datasetId, Boolean(body.termsAccepted), deps);
+    const mode = String(intent.mode || "");
+    const checkoutUrl = typeof intent.checkoutUrl === "string" ? intent.checkoutUrl : null;
+    const message =
+      mode === "stripe_test"
+        ? checkoutUrl
+          ? "Stripe test Checkout Session created. Complete payment to unlock download and Data API."
+          : "Purchase pending payment. Stripe test Checkout is not fully configured yet."
+        : "Purchase completed (ledger entitlement). Download and Data API are unlocked for this dataset.";
     return json(200, {
       ok: true,
       requestId,
       purchase: intent,
-      message: "Purchase completed (ledger entitlement). Download and Data API are unlocked for this dataset.",
+      checkoutUrl,
+      message,
     });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
     const status =
-      code === "not_for_sale" ? 404 : code === "purchase_disabled" ? 403 : code === "terms_required" ? 400 : 400;
+      code === "not_for_sale"
+        ? 404
+        : code === "purchase_disabled"
+          ? 403
+          : code === "terms_required" || code === "price_required"
+            ? 400
+            : 400;
     return json(status, {
       ok: false,
       requestId,
@@ -1008,13 +1023,62 @@ export async function handleMarketplaceSellerSalesGet(request: NextRequest) {
   }
   try {
     const report = await sellerSalesReport(gated.accountId, deps);
-    return json(200, { ok: true, requestId, ...report });
+    const { getSellerConnectStatus } = await import("./connect");
+    const connect = await getSellerConnectStatus(gated.accountId, deps);
+    return json(200, { ok: true, requestId, ...report, connect });
   } catch (e) {
     const code = (e as { code?: string }).code || "error";
     return json(
       code === "seller_not_approved" || code === "seller_uploads_closed" ? 403 : 400,
       { ok: false, requestId, code, message: safeErrorMessage(e) },
     );
+  }
+}
+
+export async function handleMarketplaceSellerConnectPost(request: NextRequest) {
+  const requestId = resolveRequestId(request.headers.get("x-request-id"));
+  const deps = resolveDeps(requestId);
+  if (deps instanceof NextResponse) return deps;
+  const gated = await requireMarketplaceProfile(["seller", "admin"], deps);
+  if (!gated.ok) {
+    return json(gateStatus(gated.code), {
+      ok: false,
+      requestId,
+      code: gated.code,
+      message: gateMessage(gated.code),
+    });
+  }
+  const body = (await request.json().catch(() => ({}))) as { action?: string };
+  const action = String(body.action || "start").toLowerCase();
+  try {
+    const { startSellerConnectOnboarding, refreshSellerConnectStatus, getSellerConnectStatus } =
+      await import("./connect");
+    if (action === "refresh" || action === "status") {
+      const status =
+        action === "refresh"
+          ? await refreshSellerConnectStatus(gated.accountId, deps)
+          : await getSellerConnectStatus(gated.accountId, deps);
+      return json(200, { ok: true, requestId, connect: status, payoutsEnabled: false });
+    }
+    const started = await startSellerConnectOnboarding(gated.accountId, deps);
+    return json(200, {
+      ok: true,
+      requestId,
+      ...started,
+      message:
+        "Stripe Connect test onboarding link created. N0RO payouts remain disabled until explicit A7/A8 approval.",
+    });
+  } catch (e) {
+    const code = (e as { code?: string }).code || "error";
+    const status =
+      code === "seller_not_approved" || code === "seller_uploads_closed"
+        ? 403
+        : code === "platform_live_key_refused_for_marketplace" ||
+            code === "marketplace_live_key_refused" ||
+            code === "stripe_unconfigured"
+          ? 503
+          : 400;
+    return json(status, { ok: false, requestId, code, message: safeErrorMessage(e) });
   }
 }
 

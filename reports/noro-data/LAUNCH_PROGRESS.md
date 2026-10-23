@@ -51,7 +51,9 @@ Uses `NORO_MARKETPLACE_ALLOW_MEMORY=1` for smoke only (no dedicated Postgres yet
 ## Approvals used
 
 A2-S, A2-P, A3, A4, A5, A6 — recorded from user deploy request (2026-10-23).  
-**Still PENDING:** A1 (Stripe test webhook secret), A7 live payments, A8 payouts, A9 legal, A10 drills, SUP.
+**Still PENDING:** A1 (Stripe test webhook secret + marketplace `sk_test_` key), A7 live payments, A8 payouts, A9 legal, A10 drills, SUP, first real seller intro, interactive Google login PASS.
+
+**2026-10-23 production-readiness code:** marketplace Stripe Checkout Session creator (test-key only), Connect Express onboarding prep (payouts still off), seller invitation pack (`FIRST_REAL_SELLER_ONBOARDING.md`), status (`PRODUCTION_READINESS_STATUS.md`). Live marketplace charges remain refused.
 
 ## What users can do now
 

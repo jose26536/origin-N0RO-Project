@@ -132,7 +132,16 @@ Payouts/settlement are **not integrated**. Seller sales report returns `payoutSt
 | `NORO_MARKETPLACE_PURCHASES_ENABLED` | `0` | Keep off until checkout authorized |
 | `NORO_MARKETPLACE_PURCHASE_MODE` | unset/`ledger` | `stripe_test` for pending+webhook; `live` rejected |
 | `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` | unset | Required for stripe_test webhook verification |
+| `NORO_MARKETPLACE_STRIPE_SECRET_KEY` | unset | Dedicated `sk_test_…` for marketplace Checkout + Connect prep. Live keys refused. Falls back to platform `STRIPE_SECRET_KEY` only when that key is already test. |
 | `NORO_DATA_ROOT` | `/data` on Fly | Required in production |
+
+### Stripe test Checkout Sessions
+
+When `PURCHASE_MODE=stripe_test` and a marketplace-safe test key is present, `POST …/datasets/:id/purchase` creates a PENDING intent **and** a Stripe Checkout Session (`checkoutUrl` in the JSON response). The Seller Workspace redirects the browser to that URL. Entitlement is granted only after the signed webhook fulfills `checkout.session.completed`.
+
+### Stripe Connect prep (payouts still off)
+
+`POST /api/noro-data/marketplace/seller/connect` with `{ "action": "start" | "refresh" | "status" }` creates/refreshes an Express Account Link in **test** mode for approved sellers. `payoutsEnabled` remains `false` until A7/A8.
 
 ## Do not
 

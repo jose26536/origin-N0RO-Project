@@ -1,0 +1,87 @@
+# N0RO Marketplace — production readiness status
+
+Recorded **2026-10-23** (Africa/Casablanca). Production Fly app `n0ro` **v94** at start of this workstream; redeploy version recorded after safe deploy below.
+
+## Status table
+
+| Workstream | Configured | Real test | Blocked / pending |
+|---|---|---|---|
+| **Google OAuth** | **configured** — `/auth/google` → Supabase → Google; callback `https://www.n0ro.com/auth/callback`; site URL `https://www.n0ro.com` | **Provider reached: YES** (Playwright → Google “Sign in” for `fxyyzhqnznxudpvqluev.supabase.co`; screenshot `screens/09-prod-google-oauth-provider.png`). **Full login PASS: NO** (interactive Google account required) | Operator must complete one real Google browser sign-in → Seller Workspace (`/data/marketplace`), then logout + return |
+| **Stripe Checkout (test)** | **code ready** — creates Checkout Sessions only with `sk_test_`; live keys refused | **test checkout: NO** (prod has `sk_live_` only; no `NORO_MARKETPLACE_STRIPE_SECRET_KEY`) | Provide `sk_test_…` + webhook secret; then set `PURCHASE_MODE=stripe_test` |
+| **Stripe webhook** | Endpoint live: `POST /api/noro-data/marketplace/checkout/webhook` | **webhook: local PASS** (signed/idempotent suites); **prod secret: missing** | Set `NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET` from Stripe **test** Dashboard endpoint |
+| **Stripe Connect onboarding** | **code ready** (Express Account Link, test-only) | **onboarding: NO** (needs test key) | Same test key; Connect platform enabled in Stripe |
+| **Test payout** | **disabled by design** (`payoutsEnabled: false`) | **not run** — will not invent payout evidence | Requires A7 + A8 explicit approval after test checkout proof |
+| **Real seller** | Process + invitation pack ready | **registered ✗** | Need your intro / contact for seller #1 — see `FIRST_REAL_SELLER_ONBOARDING.md` |
+| Rights / upload / approve / publish | Pipeline + admin gates in production | **no real dataset** | After seller #1 joins |
+
+## Production health (pre-deploy probe)
+
+```json
+{
+  "purchasesEnabled": true,
+  "purchaseMode": "ledger",
+  "sellerUploadsOpen": true,
+  "durableStore": "prisma",
+  "webhookSecretConfigured": false,
+  "blockers": []
+}
+```
+
+Notes:
+
+- Marketplace remains **ledger** (no card capture). Live marketplace mode is hard-refused in code.
+- Platform `STRIPE_SECRET_KEY` is `sk_live_` with `NORO_STRIPE_LIVE_CHECKOUT_ENABLED=true` for **non-marketplace** billing products. Marketplace intentionally **does not** use that live key.
+- `externalRef` column is present on `NoroDataMarketplacePurchaseIntent`.
+
+## Operator actions required (exact)
+
+### Google
+
+1. Confirm Supabase Auth → URL config includes:
+   - Site URL: `https://www.n0ro.com`
+   - Redirect allow list: `https://www.n0ro.com/auth/callback` (and `https://n0ro.com/auth/callback` if used)
+2. Confirm Google Cloud OAuth client authorized JavaScript origins / redirect URIs for Supabase callback host `https://fxyyzhqnznxudpvqluev.supabase.co`
+3. Complete one real Google sign-in in a browser to Seller Workspace; confirm session persists; logout; sign in again.
+
+### Stripe test (safe activation sequence)
+
+1. In Stripe Dashboard (**Test mode**), create Restricted or Secret key `sk_test_…`.
+2. Add webhook endpoint: `https://www.n0ro.com/api/noro-data/marketplace/checkout/webhook`  
+   Events: `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`.
+3. Set Fly secrets (do **not** enable live marketplace charges):
+
+```bash
+fly secrets set -a n0ro \
+  NORO_MARKETPLACE_STRIPE_SECRET_KEY="sk_test_..." \
+  NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET="whsec_..." \
+  NORO_MARKETPLACE_PURCHASE_MODE="stripe_test"
+```
+
+4. Smoke: buyer purchase → Checkout URL → pay with Stripe test card `4242…` → webhook → COMPLETED entitlement → download.
+5. Seller Connect: `POST /api/noro-data/marketplace/seller/connect` → complete Stripe-hosted onboarding in **test**.
+6. **Stop.** Do not enable live keys or real payouts until you explicitly approve A7/A8 after reviewing results.
+
+### Stripe requirements & expected fees (before real payouts)
+
+| Requirement | Detail |
+|---|---|
+| Platform account | Complete Stripe business profile, bank account, beneficial ownership |
+| Connect | Enable Stripe Connect (Express recommended) |
+| Seller KYC | Collected by Stripe-hosted onboarding (identity, business, bank) |
+| Legal | Marketplace ToS, seller agreement, privacy policy, chargeback/refund policy |
+| Tax | 1099-K / local reporting path via Stripe or counsel |
+| Approvals | A7 live payments + A8 payouts in `LAUNCH_APPROVALS.md` |
+| Platform fee | Example **15%** (`noroBps=1500`) — not final commercial rate |
+| Stripe fees | Typically **~2.9% + $0.30** USD per card charge; Connect/payout fees per Stripe country pricing — confirm in Dashboard |
+| Reconciliation | `COMPLETED` − `REFUNDED` − dispute holds = transferable balance |
+
+### First real seller
+
+See `FIRST_REAL_SELLER_ONBOARDING.md`. Send the invitation (or introduce the seller). Do not treat synthetic pilot accounts as inventory.
+
+## Safety constraints preserved
+
+- No live marketplace charges enabled.
+- No real payouts executed or claimed.
+- No fabricated sellers/datasets.
+- Unrelated Fly resources untouched.

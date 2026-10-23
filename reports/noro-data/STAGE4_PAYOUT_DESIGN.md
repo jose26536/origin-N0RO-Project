@@ -1,7 +1,7 @@
-# Stage 4 — payout design (PREPARE ONLY — do not implement)
+# Stage 4 — payout design (PREPARE + test Connect onboarding; no live payouts)
 
-**Status:** Draft for finance/legal review. Execution requires **A7** (live payments) and **A8** (payout provider) in `LAUNCH_APPROVALS.md`.  
-**RC context:** `marketplace-rc1` @ `bcb5db4`. Current product shows `payoutStatus: not_integrated` and “Payouts are not yet available.”
+**Status:** Test-mode Connect onboarding code is available (`src/lib/noro-data/marketplace/connect.ts`, `POST /api/noro-data/marketplace/seller/connect`). Live payouts / transfers remain **disabled** until **A7** + **A8** in `LAUNCH_APPROVALS.md`.  
+**RC context:** `marketplace-rc1` @ `bcb5db4`. Product still reports `payoutStatus: not_integrated` / `payoutsEnabled: false`.
 
 ## Goals
 
@@ -29,6 +29,12 @@
 3. Live webhook endpoint with signature verification, validated via Stripe CLI in **test** mode first.
 4. Finance sign-off on reconciliation: sum(COMPLETED) − sum(REFUNDED) = provider transferable balance (modulo holds).
 
-## Explicitly out of scope for this launch loop
+## In scope now (test only)
 
-Implementing Connect onboarding, payout jobs, or live charge capture.
+- Express account create + Account Link for approved sellers when `NORO_MARKETPLACE_STRIPE_SECRET_KEY=sk_test_…` is set.
+- Status tracking via marketplace audit (`connect_*` actions).
+- Checkout Sessions for buyers in `stripe_test` mode (separate from payouts).
+
+## Explicitly out of scope until A7/A8
+
+Live charge capture for marketplace, automatic transfers/payout jobs, or claiming banking verification success without Stripe-hosted completion.
