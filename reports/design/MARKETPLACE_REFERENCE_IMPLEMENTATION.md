@@ -86,12 +86,21 @@ Validation: password length, confirm password, terms checkbox on sign-up.
 | `04-seller-overview.png` | Seller dashboard (zero metrics) |
 | `05-seller-create-dataset-step1.png` | Upload wizard step 1 (details) |
 | `06-seller-upload-step2.png` | Upload wizard step 2 (file) |
+| `15-marketplace-dataset-purchase.png` | Dataset detail + purchase (fixture listing in test only) |
 
 Regenerate:
 
 ```bash
 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3010 npx playwright test -c playwright.design.config.ts
 ```
+
+## Walkthrough videos
+
+| File | Contents |
+|------|----------|
+| `reports/design/demos/demo_landing_page.mp4` | Landing `/` hero + scroll |
+| `reports/design/demos/demo_marketplace_dashboard.mp4` | Marketplace browse + seller dashboard (mock session for capture) |
+| `reports/design/demos/marketplace_demo_01_auth.mp4` | Marketplace auth split → sign-in |
 
 ## Remaining issues
 
