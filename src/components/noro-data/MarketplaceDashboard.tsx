@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useState, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { AuthGate } from "./AuthGate";
-import { NdBadge, NdButton, NdInput } from "./ui";
 import { useNoroSession } from "./session";
 
 type Tab = "sell" | "buy" | "admin" | "account";
@@ -31,18 +30,6 @@ function friendlyError(json: Record<string, unknown>, fallback = "Something went
   }
   if (code === "unauthorized") return "Your session expired. Refresh and sign in again.";
   if (code === "forbidden") return "Your marketplace role cannot do that yet.";
-  if (code === "seller_not_approved") {
-    return "Your seller account is awaiting N0RO approval. You can save your profile, but uploads stay locked until an admin verifies you.";
-  }
-  if (code === "seller_uploads_closed") {
-    return "Seller uploads are closed right now. Ask N0RO for an invite.";
-  }
-  if (code === "withdraw_required") {
-    return "Withdraw the published listing before deleting private files.";
-  }
-  if (code === "seller_dataset_quota" || code === "seller_storage_quota" || code === "rate_limited") {
-    return String(json.message || "Quota or rate limit reached. Try again later or remove unused datasets.");
-  }
   return String(json.message || code || fallback);
 }
 
@@ -59,12 +46,36 @@ function centsFromDollars(dollars: string) {
 }
 
 const SELLER_STEPS: Array<{ id: SellerStep; title: string; blurb: string }> = [
-  { id: 1, title: "Describe dataset", blurb: "Name, meaning, origin, and licence" },
-  { id: 2, title: "Import data", blurb: "CSV, JSON, Excel, or HTTPS API" },
-  { id: 3, title: "Agent pipeline", blurb: "Inspect → clean → match → enrich → gate" },
-  { id: 4, title: "Quality decision", blurb: "Accept the report or send it back" },
-  { id: 5, title: "List & rights", blurb: "Price, delivery, attestation, publish gates" },
+  { id: 1, title: "Describe", blurb: "Name, origin, licence" },
+  { id: 2, title: "Import", blurb: "File or HTTPS API" },
+  { id: 3, title: "Pipeline", blurb: "Six-agent pass" },
+  { id: 4, title: "Quality", blurb: "Accept or reprocess" },
+  { id: 5, title: "List", blurb: "Price, rights, gates" },
 ];
+
+const NAV: Array<{ id: Tab; label: string; hint: string }> = [
+  { id: "account", label: "Account", hint: "01" },
+  { id: "sell", label: "Sell", hint: "02" },
+  { id: "buy", label: "Buy", hint: "03" },
+  { id: "admin", label: "Admin", hint: "04" },
+];
+
+function Field({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={`nx-mkt__field${className ? ` ${className}` : ""}`}>
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
 
 function MarketplaceInner() {
   const { snap } = useNoroSession();
@@ -74,7 +85,6 @@ function MarketplaceInner() {
   const [datasets, setDatasets] = useState<Array<Record<string, unknown>>>([]);
   const [catalog, setCatalog] = useState<Array<Record<string, unknown>>>([]);
   const [queue, setQueue] = useState<Array<Record<string, unknown>>>([]);
-  const [sellerProfiles, setSellerProfiles] = useState<Array<Record<string, unknown>>>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,12 +92,6 @@ function MarketplaceInner() {
   const [dragOver, setDragOver] = useState(false);
   const [adminReason, setAdminReason] = useState("Reviewed with documented rationale");
   const [priceDollars, setPriceDollars] = useState("100.00");
-  const [sellerApproval, setSellerApproval] = useState<{
-    approved: boolean;
-    code?: string;
-    message?: string;
-  } | null>(null);
-  const [lifecycleReason, setLifecycleReason] = useState("Seller requested withdrawal of this listing");
 
   const [form, setForm] = useState({
     role: "seller",
@@ -147,89 +151,19 @@ function MarketplaceInner() {
 
   const refreshSeller = useCallback(async () => {
     const { res, json } = await api("/api/noro-data/marketplace/seller/datasets");
-    if (res.ok && json.ok) {
-      setDatasets((json.datasets as Array<Record<string, unknown>>) || []);
-      const approval = json.sellerApproval as
-        | { approved: boolean; code?: string; message?: string }
-        | undefined;
-      setSellerApproval(approval ?? null);
-    } else if (json.code === "profile_required") {
-      setDatasets([]);
-      setSellerApproval(null);
-    }
+    if (res.ok && json.ok) setDatasets((json.datasets as Array<Record<string, unknown>>) || []);
+    else if (json.code === "profile_required") setDatasets([]);
   }, []);
 
-  async function lifecycle(action: "withdraw" | "delete" | "resubmit") {
-    if (!selectedId) {
-      setError("Select a dataset first.");
-      return;
-    }
-    if (!lifecycleReason.trim() || lifecycleReason.trim().length < 8) {
-      setError("Provide a reason (at least 8 characters) for this lifecycle action.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const { res, json } = await api(`/api/noro-data/marketplace/datasets/${selectedId}/lifecycle`, {
-      method: "POST",
-      body: JSON.stringify({ action, reason: lifecycleReason }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError(friendlyError(json as Record<string, unknown>));
-      return;
-    }
-    if (action === "resubmit") {
-      setMessage("Ready to re-import on the same dataset (no duplicate listing).");
-      setSellerStep(2);
-      await refreshSeller();
-      return;
-    }
-    setMessage(action === "withdraw" ? "Listing withdrawn from catalog." : "Dataset deleted and private files removed.");
-    setSelectedId(null);
-    setDetail(null);
-    await refreshSeller();
-  }
-
-  async function verifySeller(accountId: string, status: "VERIFIED" | "REJECTED" | "PENDING") {
-    setBusy(true);
-    setError(null);
-    const { res, json } = await api(`/api/noro-data/marketplace/admin/sellers/${accountId}`, {
-      method: "POST",
-      body: JSON.stringify({ status, reason: adminReason }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError(friendlyError(json as Record<string, unknown>, "Seller verification failed"));
-      return;
-    }
-    setMessage(`Seller ${accountId.slice(0, 12)}… → ${status}`);
-    await refreshAdmin();
-  }
-
   const refreshCatalog = useCallback(async () => {
-    const { res, json } = await api("/api/noro-data/marketplace/catalog");
-    if (res.ok && json.ok) {
-      setCatalog((json.listings as Array<Record<string, unknown>>) || []);
-      return;
-    }
-    setCatalog([]);
-    setError(friendlyError(json as Record<string, unknown>, "Could not load catalog"));
+    const { json } = await api("/api/noro-data/marketplace/catalog");
+    if (json.ok) setCatalog((json.listings as Array<Record<string, unknown>>) || []);
   }, []);
 
   const refreshAdmin = useCallback(async () => {
     const { res, json } = await api("/api/noro-data/marketplace/admin/queue");
-    if (res.ok && json.ok) {
-      setQueue((json.queue as Array<Record<string, unknown>>) || []);
-      setSellerProfiles(
-        ((json.profiles as Array<Record<string, unknown>>) || []).filter(
-          (p) => String(p.role) === "seller",
-        ),
-      );
-    } else {
-      setQueue([]);
-      setSellerProfiles([]);
-    }
+    if (res.ok && json.ok) setQueue((json.queue as Array<Record<string, unknown>>) || []);
+    else setQueue([]);
   }, []);
 
   useEffect(() => {
@@ -591,640 +525,728 @@ function MarketplaceInner() {
     | undefined;
   const ds = detail?.dataset as Record<string, unknown> | undefined;
 
+  const mast =
+    tab === "account"
+      ? {
+          title: hasProfile ? "Marketplace account" : "Set up your account",
+          lede: hasProfile
+            ? "Keep seller or buyer identity accurate. Role and verification control what you can publish or purchase."
+            : "One short profile unlocks Sell, Buy, and Admin. English only — under a minute.",
+        }
+      : tab === "sell"
+        ? {
+            title: "Seller workspace",
+            lede: "Private storage → six-agent Clean · Match · Enrich · Score · Audit → owner quality → rights-gated publish.",
+          }
+        : tab === "buy"
+          ? {
+              title: "Catalog",
+              lede: "Published listings only. Purchase unlocks CSV/JSON download and the attributable Data API.",
+            }
+          : {
+              title: "Review queue",
+              lede: "Legal approval and quality WARN acceptance are separate. Publish only when both gates pass.",
+            };
+
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-5 py-16 text-sm text-[#A8AABC]">
-        Loading marketplace workspace…
+      <div className="nx-mkt">
+        <div className="nx-mkt__loading">Loading marketplace workspace…</div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-5 py-10 text-white">
-      <header className="space-y-3 border-b border-white/10 pb-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9B8CFF]">
-          N0RO Data Marketplace
-        </p>
-        <h1 className="text-[2rem] font-semibold tracking-[-0.03em] sm:text-[2.35rem]">
-          Sell clean data products
-        </h1>
-        <p className="max-w-2xl text-[15px] leading-relaxed text-[#A8AABC]">
-          Private storage, a six-agent Clean · Match · Enrich · Score · Audit pipeline, owner quality
-          review, then publish only after quality and rights approval. Signed in as{" "}
-          <span className="text-[#F8F9FB]">{snap?.account.email}</span>.
-        </p>
-        <p className="text-sm text-[#6E7281]">
-          Revenue example (not final): $100 sale → owner $85 / N0RO $15.{" "}
-          <Link href="/company-data" className="text-[#9B8CFF] hover:text-white">
-            Company Data
-          </Link>
-        </p>
-      </header>
-
-      <nav className="flex flex-wrap gap-2" aria-label="Marketplace sections">
-        {(
-          [
-            ["account", "Account"],
-            ["sell", "Sell"],
-            ["buy", "Buy"],
-            ["admin", "Admin"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => void selectTab(key)}
-            className={`rounded-lg border px-4 py-2 text-sm transition-colors ${
-              tab === key
-                ? "border-[#7C5CFF] bg-[#7C5CFF]/15 text-white"
-                : "border-white/10 text-[#A8AABC] hover:border-white/25 hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      {message ? (
-        <p className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
-          {message}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="rounded-lg border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-100" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {tab === "account" && (
-        <section className="space-y-5 rounded-2xl border border-white/10 bg-[#12141C] p-6 sm:p-8">
-          <div>
-            <h2 className="text-xl font-semibold">Marketplace account</h2>
-            <p className="mt-1 text-sm text-[#A8AABC]">
-              {hasProfile
-                ? `Role: ${String(profile?.role)} · Verification: ${String(profile?.verificationStatus || "UNVERIFIED")}`
-                : "Create your seller or buyer profile to continue. This takes under a minute."}
+    <div className="nx-mkt">
+      <div className="nx-mkt__shell">
+        <aside className="nx-mkt__rail">
+          <div className="nx-mkt__brand">
+            <span className="nx-mkt__brand-mark">N0RO</span>
+            <div className="nx-mkt__brand-title">Marketplace</div>
+            <p className="nx-mkt__brand-sub">
+              Institutional data products with a gated agent pipeline.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm text-[#D4D7E3]">
-              I want to
-              <select
-                className="mt-1.5 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-white"
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value })}
+
+          <nav className="nx-mkt__nav" aria-label="Marketplace sections">
+            {NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="nx-mkt__nav-btn"
+                aria-current={tab === item.id ? "page" : undefined}
+                onClick={() => void selectTab(item.id)}
               >
-                <option value="seller">Sell datasets</option>
-                <option value="buyer">Buy datasets</option>
-              </select>
-            </label>
-            {(
-              [
-                ["displayName", "Display name", "Alex Rivera"],
-                ["organization", "Organization", "Acme Data Co"],
-                ["country", "Country", "United States"],
-                ["businessContact", "Business email", "you@company.com"],
-                ["website", "Website (optional)", "https://"],
-                ["businessType", "Business type", "data_provider"],
-              ] as const
-            ).map(([key, label, placeholder]) => (
-              <label key={key} className="text-sm text-[#D4D7E3]">
-                {label}
-                <NdInput
-                  className="mt-1.5"
-                  placeholder={placeholder}
-                  value={String(form[key])}
-                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                />
-              </label>
+                <span>{item.label}</span>
+                <span className="nx-mkt__nav-hint">{item.hint}</span>
+              </button>
             ))}
-          </div>
-          <NdButton disabled={busy} onClick={() => void saveProfile()}>
-            {hasProfile ? "Update account" : "Create account & continue"}
-          </NdButton>
-        </section>
-      )}
+          </nav>
 
-      {tab === "sell" && (
-        <section className="space-y-6">
-          {sellerApproval && !sellerApproval.approved ? (
-            <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-50" role="status">
-              {sellerApproval.message ||
-                "Seller uploads locked until an administrator verifies your account."}
-            </p>
-          ) : null}
-          <ol className="grid gap-2 sm:grid-cols-5">
-            {SELLER_STEPS.map((step) => {
-              const active = sellerStep === step.id;
-              const done = sellerStep > step.id;
-              return (
-                <li key={step.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSellerStep(step.id)}
-                    className={`w-full rounded-xl border px-3 py-3 text-left transition-colors ${
-                      active
-                        ? "border-[#7C5CFF] bg-[#7C5CFF]/12"
-                        : done
-                          ? "border-emerald-500/30 bg-emerald-500/5"
-                          : "border-white/10 bg-[#12141C]"
-                    }`}
-                  >
-                    <div className="text-[11px] uppercase tracking-[0.14em] text-[#6E7281]">
-                      Step {step.id}
-                    </div>
-                    <div className="mt-1 text-sm font-medium text-[#F8F9FB]">{step.title}</div>
-                    <div className="mt-0.5 text-xs text-[#6E7281]">{step.blurb}</div>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-
-          <div className="rounded-2xl border border-white/10 bg-[#12141C] p-6 sm:p-8">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold">Your inventory</h2>
-              {selectedId ? <NdBadge tone="ok">Selected {selectedId.slice(0, 18)}…</NdBadge> : null}
+          <div className="nx-mkt__rail-meta">
+            <strong>{snap?.account.email}</strong>
+            {hasProfile ? (
+              <>
+                Role {String(profile?.role)} · {String(profile?.verificationStatus || "UNVERIFIED")}
+              </>
+            ) : (
+              <>No marketplace profile yet</>
+            )}
+            <div style={{ marginTop: "0.65rem" }}>
+              Example split $100 → owner $85 / N0RO $15.{" "}
+              <Link href="/company-data" style={{ color: "var(--nx-mkt-accent)" }}>
+                Company Data
+              </Link>
             </div>
-            <ul className="mb-8 space-y-2">
-              {datasets.map((d) => (
-                <li key={String(d.id)}>
+          </div>
+        </aside>
+
+        <main className="nx-mkt__main">
+          <header className="nx-mkt__mast">
+            <div>
+              <h1>{mast.title}</h1>
+              <p>{mast.lede}</p>
+            </div>
+            <div className="nx-mkt__mast-aside">
+              <b>SESSION</b>
+              {snap?.account.email}
+            </div>
+          </header>
+
+          {(message || error) && (
+            <div className="nx-mkt__banners">
+              {message ? <p className="nx-mkt__banner nx-mkt__banner--ok">{message}</p> : null}
+              {error ? (
+                <p className="nx-mkt__banner nx-mkt__banner--err" role="alert">
+                  {error}
+                </p>
+              ) : null}
+            </div>
+          )}
+
+          {tab === "account" && (
+            <div className="nx-mkt__body">
+              <section className="nx-mkt__canvas">
+                <h2>{hasProfile ? "Update profile" : "Create profile"}</h2>
+                <p className="nx-mkt__lede">
+                  {hasProfile
+                    ? `Current role: ${String(profile?.role)}. Verification: ${String(profile?.verificationStatus || "UNVERIFIED")}.`
+                    : "Choose seller or buyer, then continue into the workspace."}
+                </p>
+                <div className="nx-mkt__fields nx-mkt__fields--2">
+                  <Field label="I want to">
+                    <select
+                      className="nx-mkt__select"
+                      value={form.role}
+                      onChange={(e) => setForm({ ...form, role: e.target.value })}
+                    >
+                      <option value="seller">Sell datasets</option>
+                      <option value="buyer">Buy datasets</option>
+                    </select>
+                  </Field>
+                  <Field label="Display name">
+                    <input
+                      className="nx-mkt__input"
+                      placeholder="Alex Rivera"
+                      value={form.displayName}
+                      onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Organization">
+                    <input
+                      className="nx-mkt__input"
+                      placeholder="Acme Data Co"
+                      value={form.organization}
+                      onChange={(e) => setForm({ ...form, organization: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Country">
+                    <input
+                      className="nx-mkt__input"
+                      placeholder="United States"
+                      value={form.country}
+                      onChange={(e) => setForm({ ...form, country: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Business email">
+                    <input
+                      className="nx-mkt__input"
+                      placeholder="you@company.com"
+                      value={form.businessContact}
+                      onChange={(e) => setForm({ ...form, businessContact: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Website (optional)">
+                    <input
+                      className="nx-mkt__input"
+                      placeholder="https://"
+                      value={form.website}
+                      onChange={(e) => setForm({ ...form, website: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Business type" className="sm:col-span-2">
+                    <input
+                      className="nx-mkt__input"
+                      placeholder="data_provider"
+                      value={form.businessType}
+                      onChange={(e) => setForm({ ...form, businessType: e.target.value })}
+                    />
+                  </Field>
+                </div>
+                <div className="nx-mkt__actions">
                   <button
                     type="button"
-                    onClick={() => void loadDetail(String(d.id))}
-                    className={`w-full rounded-xl border px-4 py-3 text-left transition-colors ${
-                      selectedId === d.id
-                        ? "border-[#7C5CFF] bg-[#7C5CFF]/10"
-                        : "border-white/10 hover:border-white/25"
-                    }`}
+                    className="nx-mkt__btn nx-mkt__btn--primary"
+                    disabled={busy}
+                    onClick={() => void saveProfile()}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium">{String(d.title)}</span>
-                      <span className="text-xs text-[#6E7281]">
-                        {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
-                      </span>
-                    </div>
-                    {String(d.status) === "SCANNING" ? (
-                      <div className="mt-1 text-xs text-amber-200/90" role="status">
-                        Processing in progress…
-                      </div>
-                    ) : null}
-                    {d.coverageSummary ? (
-                      <div className="mt-1 text-xs text-[#A8AABC]">{String(d.coverageSummary)}</div>
-                    ) : null}
+                    {hasProfile ? "Update account" : "Create account & continue"}
                   </button>
-                </li>
-              ))}
-              {!datasets.length ? (
-                <li className="text-sm text-[#6E7281]">No datasets yet. Start with step 1 below.</li>
-              ) : null}
-            </ul>
-
-            {selectedId ? (
-              <div className="mb-8 space-y-3 rounded-xl border border-white/10 p-4">
-                <h3 className="text-sm font-medium text-[#F8F9FB]">Withdraw or delete</h3>
-                <p className="text-xs text-[#6E7281]">
-                  Withdraw removes a listing from the catalog and revokes buyer downloads. Delete
-                  removes private files (published listings must be withdrawn first).
-                </p>
-                <NdInput
-                  value={lifecycleReason}
-                  onChange={(e) => setLifecycleReason(e.target.value)}
-                  placeholder="Reason (required)"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <NdButton variant="secondary" disabled={busy} onClick={() => void lifecycle("withdraw")}>
-                    Withdraw listing
-                  </NdButton>
-                  <NdButton variant="secondary" disabled={busy} onClick={() => void lifecycle("delete")}>
-                    Delete dataset &amp; files
-                  </NdButton>
-                  <NdButton
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setLifecycleReason("Resubmitting after requested changes");
-                      void lifecycle("resubmit");
-                    }}
-                  >
-                    Resubmit after changes
-                  </NdButton>
                 </div>
-                <p className="text-xs text-[#6E7281]">
-                  Payouts are not yet available. Sales reports show ledger totals only.
-                </p>
-              </div>
-            ) : null}
+              </section>
+            </div>
+          )}
 
-            {sellerStep === 1 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">1 · Describe the dataset</h3>
-                <p className="text-sm text-[#A8AABC]">
-                  Tell buyers what this is, where it came from, and the licence you offer.
-                </p>
-                <div className="grid gap-3">
-                  <NdInput
-                    placeholder="Dataset name"
-                    value={draft.title}
-                    onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                  />
-                  <textarea
-                    className="min-h-28 rounded-xl border border-white/10 bg-black/30 px-3.5 py-3 text-sm text-white outline-none placeholder:text-[#6E7281] focus:border-[#7C5CFF]"
-                    placeholder="What it represents"
-                    value={draft.represents}
-                    onChange={(e) => setDraft({ ...draft, represents: e.target.value })}
-                  />
-                  <NdInput
-                    placeholder="Origin / source"
-                    value={draft.origin}
-                    onChange={(e) => setDraft({ ...draft, origin: e.target.value })}
-                  />
-                  <NdInput
-                    placeholder="Licence name"
-                    value={draft.licenceName}
-                    onChange={(e) => setDraft({ ...draft, licenceName: e.target.value })}
-                  />
-                  <label className="text-sm text-[#D4D7E3]">
-                    Proposed price (USD)
-                    <NdInput
-                      className="mt-1.5"
-                      inputMode="decimal"
-                      placeholder="100.00"
-                      value={priceDollars}
-                      onChange={(e) => setPriceDollars(e.target.value)}
-                    />
-                  </label>
-                  <label className="flex items-center gap-2 text-sm text-[#A8AABC]">
-                    <input
-                      type="checkbox"
-                      checked={draft.hasShareSellRights}
-                      onChange={(e) => setDraft({ ...draft, hasShareSellRights: e.target.checked })}
-                    />
-                    I have the right to share and sell this data (formal attestation comes later)
-                  </label>
-                </div>
-                <NdButton disabled={busy} onClick={() => void createDataset()}>
-                  Create draft & continue to import
-                </NdButton>
-              </div>
-            )}
-
-            {sellerStep === 2 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">2 · Import into private storage</h3>
-                <p className="text-sm text-[#A8AABC]">
-                  CSV, JSON, or Excel (.xlsx), max 25MB. Or pull a public HTTPS JSON/CSV feed. Files
-                  stay private until published.
-                </p>
-                {!selectedId ? (
-                  <p className="text-sm text-amber-100">Create a draft in step 1 first.</p>
-                ) : (
-                  <>
-                    <label
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setDragOver(true);
-                      }}
-                      onDragLeave={() => setDragOver(false)}
-                      onDrop={onDrop}
-                      className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-12 text-center transition-colors ${
-                        dragOver
-                          ? "border-[#7C5CFF] bg-[#7C5CFF]/10"
-                          : "border-white/20 bg-black/20 hover:border-white/40"
-                      }`}
+          {tab === "sell" && (
+            <div className="nx-mkt__body nx-mkt__body--split">
+              <aside>
+                <p className="nx-mkt__section-label">Inventory</p>
+                <div className="nx-mkt__inventory">
+                  {datasets.map((d) => (
+                    <button
+                      key={String(d.id)}
+                      type="button"
+                      className="nx-mkt__inv-item"
+                      aria-current={selectedId === d.id ? "true" : undefined}
+                      onClick={() => void loadDetail(String(d.id))}
                     >
-                      <span className="text-sm font-medium text-[#F8F9FB]">
-                        Drop a file here, or click to browse
-                      </span>
-                      <span className="mt-1 text-xs text-[#6E7281]">.csv · .json · .xlsx</span>
-                      <input
-                        className="sr-only"
-                        type="file"
-                        accept=".csv,.json,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void uploadFile(f);
-                        }}
-                      />
-                    </label>
-                    <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                      <NdInput
-                        placeholder="HTTPS API URL"
-                        value={apiUrl}
-                        onChange={(e) => setApiUrl(e.target.value)}
-                      />
-                      <NdInput
-                        placeholder="Optional bearer token"
-                        value={apiToken}
-                        onChange={(e) => setApiToken(e.target.value)}
-                      />
-                      <NdButton
-                        disabled={busy || !apiUrl.trim()}
-                        variant="secondary"
-                        onClick={() => void connectApiSource()}
-                      >
-                        Connect API
-                      </NdButton>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {sellerStep === 3 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">3 · Agent pipeline results</h3>
-                {!pipeline ? (
-                  <p className="text-sm text-[#A8AABC]">Import data in step 2 to run the agents.</p>
-                ) : (
-                  <>
-                    <p className="text-sm text-[#A8AABC]">
-                      Version {pipeline.version}: {pipeline.originalRowCount.toLocaleString()} →{" "}
-                      {pipeline.processedRowCount.toLocaleString()} rows (−
-                      {pipeline.duplicatesRemoved} duplicates, +{pipeline.enrichmentAdded}{" "}
-                      enrichments). Original upload preserved.
-                    </p>
-                    <ul className="space-y-2">
-                      {pipeline.agents.map((a) => (
-                        <li key={a.name} className="rounded-xl border border-white/10 px-4 py-3">
-                          <div className="text-sm font-medium text-[#F8F9FB]">{a.name}</div>
-                          <div className="mt-1 text-xs text-[#A8AABC]">{a.summary}</div>
-                          <div className="mt-1 text-xs text-[#6E7281]">
-                            {a.findings.slice(0, 2).join(" · ")}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                    <NdButton onClick={() => setSellerStep(4)}>Continue to quality decision</NdButton>
-                  </>
-                )}
-              </div>
-            )}
-
-            {sellerStep === 4 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">4 · Quality decision</h3>
-                {pipeline ? (
-                  <>
-                    <p className="text-sm text-[#A8AABC]">
-                      Remaining {pipeline.processedRowCount.toLocaleString()} · removed{" "}
-                      {pipeline.duplicatesRemoved} duplicates · enrichment{" "}
-                      {pipeline.enrichmentAdded}. Current decision:{" "}
-                      <strong className="text-white">{pipeline.ownerDecision}</strong>
-                    </p>
-                    {ds?.statusReason ? (
-                      <p className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-sm text-amber-50">
-                        {String(ds.statusReason)}
-                      </p>
-                    ) : null}
-                    <div className="flex flex-wrap gap-2">
-                      <NdButton disabled={busy} onClick={() => void ownerQuality("accept")}>
-                        Accept quality report
-                      </NdButton>
-                      <NdButton
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() => void ownerQuality("reprocess")}
-                      >
-                        Send back to processing
-                      </NdButton>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm text-[#A8AABC]">Run the pipeline first.</p>
-                )}
-              </div>
-            )}
-
-            {sellerStep === 5 && (
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <h3 className="text-lg font-semibold">5 · Product listing</h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="text-sm text-[#D4D7E3]">
-                      Price (USD)
-                      <NdInput
-                        className="mt-1.5"
-                        value={priceDollars}
-                        onChange={(e) => setPriceDollars(e.target.value)}
-                      />
-                    </label>
-                    <label className="text-sm text-[#D4D7E3]">
-                      Pricing model
-                      <select
-                        className="mt-1.5 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm"
-                        value={productForm.pricingModel}
-                        onChange={(e) =>
-                          setProductForm({ ...productForm, pricingModel: e.target.value })
-                        }
-                      >
-                        <option value="one_time">One-time sale</option>
-                        <option value="subscription">Subscription</option>
-                      </select>
-                    </label>
-                    <NdInput
-                      placeholder="Licence"
-                      value={productForm.licenceName}
-                      onChange={(e) =>
-                        setProductForm({ ...productForm, licenceName: e.target.value })
-                      }
-                    />
-                    <NdInput
-                      placeholder="Buyer permissions"
-                      value={productForm.buyerPermissions}
-                      onChange={(e) =>
-                        setProductForm({ ...productForm, buyerPermissions: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-4 text-sm text-[#A8AABC]">
-                    {(
-                      [
-                        ["deliveryCsv", "CSV download"],
-                        ["deliveryJson", "JSON download"],
-                        ["deliveryApi", "API access"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <label key={key} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={productForm[key]}
-                          onChange={(e) =>
-                            setProductForm({ ...productForm, [key]: e.target.checked })
-                          }
-                        />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                  <NdButton disabled={busy} onClick={() => void saveProduct()}>
-                    Save product listing
-                  </NdButton>
-                </div>
-
-                <div className="space-y-3 border-t border-white/10 pt-6">
-                  <h3 className="text-lg font-semibold">Rights attestation</h3>
-                  <p className="text-sm text-[#A8AABC]">
-                    AI cannot decide legal sellability alone. Submit attestation for human review.
-                    Publish requires both quality and rights approval.
-                  </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <NdInput
-                      placeholder="Source name"
-                      value={rightsForm.sourceName}
-                      onChange={(e) => setRightsForm({ ...rightsForm, sourceName: e.target.value })}
-                    />
-                    <NdInput
-                      placeholder="Licence"
-                      value={rightsForm.licenceName}
-                      onChange={(e) => setRightsForm({ ...rightsForm, licenceName: e.target.value })}
-                    />
-                    <NdInput
-                      placeholder="Ownership authority"
-                      value={rightsForm.ownershipAuthority}
-                      onChange={(e) =>
-                        setRightsForm({ ...rightsForm, ownershipAuthority: e.target.value })
-                      }
-                    />
-                    <label className="flex items-center gap-2 text-sm text-[#A8AABC]">
-                      <input
-                        type="checkbox"
-                        checked={rightsForm.containsPersonalData}
-                        onChange={(e) =>
-                          setRightsForm({ ...rightsForm, containsPersonalData: e.target.checked })
-                        }
-                      />
-                      Contains personal data
-                    </label>
-                  </div>
-                  <NdButton disabled={busy} variant="secondary" onClick={() => void submitRights()}>
-                    Submit rights attestation
-                  </NdButton>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {tab === "buy" && (
-        <section className="rounded-2xl border border-white/10 bg-[#12141C] p-6 sm:p-8">
-          <h2 className="text-xl font-semibold">Catalog</h2>
-          <p className="mt-2 text-sm text-[#A8AABC]">
-            Published listings only. Purchase unlocks CSV/JSON download and the attributable Data API
-            at /api/noro-data/marketplace/v1/datasets/[id]/records.
-          </p>
-          <ul className="mt-6 space-y-4">
-            {catalog.map((l) => (
-              <li key={String(l.id)} className="rounded-xl border border-white/10 p-4">
-                <h3 className="text-lg font-medium">{String(l.title)}</h3>
-                <p className="mt-1 text-sm text-[#A8AABC]">{String(l.description)}</p>
-                <p className="mt-2 text-xs text-[#6E7281]">{String(l.coverageSummary)}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <NdButton disabled={busy} onClick={() => void tryPurchase(String(l.id))}>
-                    Purchase
-                  </NdButton>
-                  <NdButton
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => void tryDownload(String(l.id))}
-                  >
-                    Download CSV
-                  </NdButton>
-                </div>
-              </li>
-            ))}
-            {!catalog.length ? (
-              <li className="text-sm text-[#6E7281]">No published datasets yet.</li>
-            ) : null}
-          </ul>
-        </section>
-      )}
-
-      {tab === "admin" && (
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-[#12141C] p-6 sm:p-8">
-          <h2 className="text-xl font-semibold">Review queue</h2>
-          <p className="text-sm text-[#A8AABC]">
-            Legal approval and quality WARN acceptance are separate. Publish only when both gates
-            pass. Seller uploads require verification first.
-          </p>
-          <label className="block text-sm text-[#D4D7E3]">
-            Decision reason (required, 8+ characters)
-            <NdInput
-              className="mt-1.5"
-              value={adminReason}
-              onChange={(e) => setAdminReason(e.target.value)}
-            />
-          </label>
-          <div className="rounded-xl border border-white/10 p-4">
-            <h3 className="text-sm font-medium">Seller verification</h3>
-            <ul className="mt-3 space-y-3">
-              {sellerProfiles.map((p) => (
-                <li key={String(p.accountId)} className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm">
-                    <div className="font-medium">{String(p.displayName || p.organization)}</div>
-                    <div className="text-xs text-[#6E7281]">
-                      {String(p.accountId).slice(0, 16)}… · {String(p.verificationStatus)}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(["VERIFIED", "PENDING", "REJECTED"] as const).map((status) => (
-                      <NdButton
-                        key={status}
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() => void verifySeller(String(p.accountId), status)}
-                      >
-                        {status}
-                      </NdButton>
-                    ))}
-                  </div>
-                </li>
-              ))}
-              {!sellerProfiles.length ? (
-                <li className="text-sm text-[#6E7281]">No seller profiles yet.</li>
-              ) : null}
-            </ul>
-          </div>
-          <ul className="space-y-3">
-            {queue.map((d) => (
-              <li key={String(d.id)} className="rounded-xl border border-white/10 p-4">
-                <div className="font-medium">{String(d.title)}</div>
-                <div className="text-xs text-[#6E7281]">
-                  {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(
-                    [
-                      "approve",
-                      "accept_quality_warn",
-                      "request_evidence",
-                      "request_changes",
-                      "reject",
-                      "publish",
-                      "suspend",
-                      "unpublish",
-                      "takedown",
-                    ] as const
-                  ).map((a) => (
-                    <NdButton
-                      key={a}
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => void adminAction(String(d.id), a)}
-                    >
-                      {a}
-                    </NdButton>
+                      <div className="nx-mkt__inv-title">{String(d.title)}</div>
+                      <div className="nx-mkt__inv-meta">
+                        {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
+                      </div>
+                      {d.coverageSummary ? (
+                        <div className="nx-mkt__inv-meta" style={{ marginTop: "0.35rem" }}>
+                          {String(d.coverageSummary)}
+                        </div>
+                      ) : null}
+                    </button>
                   ))}
+                  {!datasets.length ? (
+                    <div className="nx-mkt__empty">No datasets yet. Start with Describe.</div>
+                  ) : null}
                 </div>
-              </li>
-            ))}
-            {!queue.length ? (
-              <li className="text-sm text-[#6E7281]">Queue empty or admin access required.</li>
-            ) : null}
-          </ul>
-        </section>
-      )}
+              </aside>
+
+              <div className="nx-mkt__work">
+                <div className="nx-mkt__progress" role="tablist" aria-label="Seller pipeline">
+                  {SELLER_STEPS.map((step) => {
+                    const state =
+                      sellerStep === step.id ? "active" : sellerStep > step.id ? "done" : "idle";
+                    return (
+                      <button
+                        key={step.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={sellerStep === step.id}
+                        className="nx-mkt__step"
+                        data-state={state}
+                        onClick={() => setSellerStep(step.id)}
+                        title={step.blurb}
+                      >
+                        <span className="nx-mkt__step-num">0{step.id}</span>
+                        <span className="nx-mkt__step-title">{step.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <section className="nx-mkt__canvas">
+                  {sellerStep === 1 && (
+                    <>
+                      <h2>Describe the dataset</h2>
+                      <p className="nx-mkt__lede">
+                        Tell buyers what this is, where it came from, and the licence you offer.
+                      </p>
+                      <div className="nx-mkt__fields">
+                        <Field label="Dataset name">
+                          <input
+                            className="nx-mkt__input"
+                            placeholder="EU B2B SaaS contacts Q1"
+                            value={draft.title}
+                            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                          />
+                        </Field>
+                        <Field label="What it represents">
+                          <textarea
+                            className="nx-mkt__textarea"
+                            placeholder="Verified company records with domain, size, and industry…"
+                            value={draft.represents}
+                            onChange={(e) => setDraft({ ...draft, represents: e.target.value })}
+                          />
+                        </Field>
+                        <div className="nx-mkt__fields nx-mkt__fields--2" style={{ marginTop: 0 }}>
+                          <Field label="Origin / source">
+                            <input
+                              className="nx-mkt__input"
+                              placeholder="First-party CRM export"
+                              value={draft.origin}
+                              onChange={(e) => setDraft({ ...draft, origin: e.target.value })}
+                            />
+                          </Field>
+                          <Field label="Licence name">
+                            <input
+                              className="nx-mkt__input"
+                              placeholder="Commercial licence"
+                              value={draft.licenceName}
+                              onChange={(e) => setDraft({ ...draft, licenceName: e.target.value })}
+                            />
+                          </Field>
+                          <Field label="Proposed price (USD)">
+                            <input
+                              className="nx-mkt__input"
+                              inputMode="decimal"
+                              placeholder="100.00"
+                              value={priceDollars}
+                              onChange={(e) => setPriceDollars(e.target.value)}
+                            />
+                          </Field>
+                        </div>
+                        <label className="nx-mkt__check">
+                          <input
+                            type="checkbox"
+                            checked={draft.hasShareSellRights}
+                            onChange={(e) =>
+                              setDraft({ ...draft, hasShareSellRights: e.target.checked })
+                            }
+                          />
+                          I have the right to share and sell this data (formal attestation comes later)
+                        </label>
+                      </div>
+                      <div className="nx-mkt__actions">
+                        <button
+                          type="button"
+                          className="nx-mkt__btn nx-mkt__btn--primary"
+                          disabled={busy}
+                          onClick={() => void createDataset()}
+                        >
+                          Create draft & continue
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {sellerStep === 2 && (
+                    <>
+                      <h2>Import into private storage</h2>
+                      <p className="nx-mkt__lede">
+                        CSV, JSON, or Excel (.xlsx), max 25MB — or pull a public HTTPS JSON/CSV feed.
+                        Files stay private until published.
+                      </p>
+                      {!selectedId ? (
+                        <p className="nx-mkt__lede" style={{ color: "var(--nx-mkt-warn)" }}>
+                          Create a draft in Describe first.
+                        </p>
+                      ) : (
+                        <div className="nx-mkt__fields">
+                          <label
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setDragOver(true);
+                            }}
+                            onDragLeave={() => setDragOver(false)}
+                            onDrop={onDrop}
+                            className="nx-mkt__drop"
+                            data-active={dragOver ? "true" : "false"}
+                          >
+                            <strong>Drop a file here, or click to browse</strong>
+                            <span>.csv · .json · .xlsx</span>
+                            <input
+                              className="sr-only"
+                              type="file"
+                              accept=".csv,.json,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void uploadFile(f);
+                              }}
+                            />
+                          </label>
+                          <div className="nx-mkt__fields nx-mkt__fields--2" style={{ marginTop: 0 }}>
+                            <Field label="HTTPS API URL">
+                              <input
+                                className="nx-mkt__input"
+                                placeholder="https://api.example.com/export.json"
+                                value={apiUrl}
+                                onChange={(e) => setApiUrl(e.target.value)}
+                              />
+                            </Field>
+                            <Field label="Optional bearer token">
+                              <input
+                                className="nx-mkt__input"
+                                placeholder="Token"
+                                value={apiToken}
+                                onChange={(e) => setApiToken(e.target.value)}
+                              />
+                            </Field>
+                          </div>
+                          <div className="nx-mkt__actions" style={{ marginTop: 0 }}>
+                            <button
+                              type="button"
+                              className="nx-mkt__btn nx-mkt__btn--secondary"
+                              disabled={busy || !apiUrl.trim()}
+                              onClick={() => void connectApiSource()}
+                            >
+                              Connect API
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {sellerStep === 3 && (
+                    <>
+                      <h2>Agent pipeline results</h2>
+                      {!pipeline ? (
+                        <p className="nx-mkt__lede">Import data to run the agents.</p>
+                      ) : (
+                        <>
+                          <p className="nx-mkt__lede">
+                            Version {pipeline.version}: {pipeline.originalRowCount.toLocaleString()} →{" "}
+                            {pipeline.processedRowCount.toLocaleString()} rows (−
+                            {pipeline.duplicatesRemoved} duplicates, +{pipeline.enrichmentAdded}{" "}
+                            enrichments). Original upload preserved.
+                          </p>
+                          <div style={{ marginTop: "1rem" }}>
+                            {pipeline.agents.map((a) => (
+                              <div key={a.name} className="nx-mkt__agent">
+                                <div className="nx-mkt__agent-name">{a.name}</div>
+                                <div className="nx-mkt__agent-sum">{a.summary}</div>
+                                <div className="nx-mkt__agent-find">
+                                  {a.findings.slice(0, 2).join(" · ")}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="nx-mkt__actions">
+                            <button
+                              type="button"
+                              className="nx-mkt__btn nx-mkt__btn--primary"
+                              onClick={() => setSellerStep(4)}
+                            >
+                              Continue to quality
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {sellerStep === 4 && (
+                    <>
+                      <h2>Quality decision</h2>
+                      {pipeline ? (
+                        <>
+                          <p className="nx-mkt__lede">
+                            Remaining {pipeline.processedRowCount.toLocaleString()} · removed{" "}
+                            {pipeline.duplicatesRemoved} duplicates · enrichment{" "}
+                            {pipeline.enrichmentAdded}. Current decision:{" "}
+                            <strong style={{ color: "var(--nx-mkt-ink)" }}>
+                              {pipeline.ownerDecision}
+                            </strong>
+                          </p>
+                          {ds?.statusReason ? (
+                            <p
+                              className="nx-mkt__banner"
+                              style={{
+                                marginTop: "1rem",
+                                borderColor: "rgba(245, 185, 66, 0.28)",
+                                background: "rgba(245, 185, 66, 0.08)",
+                                color: "#ffe8b0",
+                              }}
+                            >
+                              {String(ds.statusReason)}
+                            </p>
+                          ) : null}
+                          <div className="nx-mkt__actions">
+                            <button
+                              type="button"
+                              className="nx-mkt__btn nx-mkt__btn--primary"
+                              disabled={busy}
+                              onClick={() => void ownerQuality("accept")}
+                            >
+                              Accept quality report
+                            </button>
+                            <button
+                              type="button"
+                              className="nx-mkt__btn nx-mkt__btn--secondary"
+                              disabled={busy}
+                              onClick={() => void ownerQuality("reprocess")}
+                            >
+                              Send back to processing
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="nx-mkt__lede">Run the pipeline first.</p>
+                      )}
+                    </>
+                  )}
+
+                  {sellerStep === 5 && (
+                    <>
+                      <h2>Product listing</h2>
+                      <p className="nx-mkt__lede">
+                        Price and delivery modes. Publish still requires quality and rights approval.
+                      </p>
+                      <div className="nx-mkt__fields nx-mkt__fields--2">
+                        <Field label="Price (USD)">
+                          <input
+                            className="nx-mkt__input"
+                            value={priceDollars}
+                            onChange={(e) => setPriceDollars(e.target.value)}
+                          />
+                        </Field>
+                        <Field label="Pricing model">
+                          <select
+                            className="nx-mkt__select"
+                            value={productForm.pricingModel}
+                            onChange={(e) =>
+                              setProductForm({ ...productForm, pricingModel: e.target.value })
+                            }
+                          >
+                            <option value="one_time">One-time sale</option>
+                            <option value="subscription">Subscription</option>
+                          </select>
+                        </Field>
+                        <Field label="Licence">
+                          <input
+                            className="nx-mkt__input"
+                            placeholder="Licence"
+                            value={productForm.licenceName}
+                            onChange={(e) =>
+                              setProductForm({ ...productForm, licenceName: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Buyer permissions">
+                          <input
+                            className="nx-mkt__input"
+                            placeholder="Buyer permissions"
+                            value={productForm.buyerPermissions}
+                            onChange={(e) =>
+                              setProductForm({ ...productForm, buyerPermissions: e.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
+                      <div
+                        className="nx-mkt__fields"
+                        style={{ marginTop: "0.85rem", gap: "0.45rem" }}
+                      >
+                        {(
+                          [
+                            ["deliveryCsv", "CSV download"],
+                            ["deliveryJson", "JSON download"],
+                            ["deliveryApi", "API access"],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <label key={key} className="nx-mkt__check">
+                            <input
+                              type="checkbox"
+                              checked={productForm[key]}
+                              onChange={(e) =>
+                                setProductForm({ ...productForm, [key]: e.target.checked })
+                              }
+                            />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                      <div className="nx-mkt__actions">
+                        <button
+                          type="button"
+                          className="nx-mkt__btn nx-mkt__btn--primary"
+                          disabled={busy}
+                          onClick={() => void saveProduct()}
+                        >
+                          Save product listing
+                        </button>
+                      </div>
+
+                      <hr className="nx-mkt__divider" />
+
+                      <h3>Rights attestation</h3>
+                      <p className="nx-mkt__lede">
+                        AI cannot decide legal sellability alone. Submit attestation for human review.
+                      </p>
+                      <div className="nx-mkt__fields nx-mkt__fields--2">
+                        <Field label="Source name">
+                          <input
+                            className="nx-mkt__input"
+                            value={rightsForm.sourceName}
+                            onChange={(e) =>
+                              setRightsForm({ ...rightsForm, sourceName: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Licence">
+                          <input
+                            className="nx-mkt__input"
+                            value={rightsForm.licenceName}
+                            onChange={(e) =>
+                              setRightsForm({ ...rightsForm, licenceName: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label="Ownership authority">
+                          <input
+                            className="nx-mkt__input"
+                            value={rightsForm.ownershipAuthority}
+                            onChange={(e) =>
+                              setRightsForm({ ...rightsForm, ownershipAuthority: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <label className="nx-mkt__check" style={{ alignSelf: "end" }}>
+                          <input
+                            type="checkbox"
+                            checked={rightsForm.containsPersonalData}
+                            onChange={(e) =>
+                              setRightsForm({
+                                ...rightsForm,
+                                containsPersonalData: e.target.checked,
+                              })
+                            }
+                          />
+                          Contains personal data
+                        </label>
+                      </div>
+                      <div className="nx-mkt__actions">
+                        <button
+                          type="button"
+                          className="nx-mkt__btn nx-mkt__btn--secondary"
+                          disabled={busy}
+                          onClick={() => void submitRights()}
+                        >
+                          Submit rights attestation
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              </div>
+            </div>
+          )}
+
+          {tab === "buy" && (
+            <div className="nx-mkt__body">
+              <section className="nx-mkt__canvas">
+                <h2>Published listings</h2>
+                <p className="nx-mkt__lede">
+                  Purchase unlocks download and{" "}
+                  <code style={{ color: "var(--nx-mkt-accent)", fontSize: "12px" }}>
+                    /api/noro-data/marketplace/v1/datasets/[id]/records
+                  </code>
+                  .
+                </p>
+                <div className="nx-mkt__catalog" style={{ marginTop: "1.25rem" }}>
+                  {catalog.map((l) => (
+                    <article key={String(l.id)} className="nx-mkt__listing">
+                      <div>
+                        <h3>{String(l.title)}</h3>
+                        <p>{String(l.description)}</p>
+                        <div className="nx-mkt__listing-meta">{String(l.coverageSummary)}</div>
+                      </div>
+                      <div className="nx-mkt__listing-actions">
+                        <button
+                          type="button"
+                          className="nx-mkt__btn nx-mkt__btn--primary"
+                          disabled={busy}
+                          onClick={() => void tryPurchase(String(l.id))}
+                        >
+                          Purchase
+                        </button>
+                        <button
+                          type="button"
+                          className="nx-mkt__btn nx-mkt__btn--secondary"
+                          disabled={busy}
+                          onClick={() => void tryDownload(String(l.id))}
+                        >
+                          Download CSV
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                  {!catalog.length ? (
+                    <div className="nx-mkt__empty" style={{ paddingLeft: 0 }}>
+                      No published datasets yet.
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {tab === "admin" && (
+            <div className="nx-mkt__body">
+              <section className="nx-mkt__canvas">
+                <h2>Human review</h2>
+                <p className="nx-mkt__lede">
+                  Every decision needs a written reason (8+ characters). Publish only after quality and
+                  legal gates both pass.
+                </p>
+                <div className="nx-mkt__fields" style={{ maxWidth: "32rem" }}>
+                  <Field label="Decision reason">
+                    <input
+                      className="nx-mkt__input"
+                      value={adminReason}
+                      onChange={(e) => setAdminReason(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div style={{ marginTop: "1rem" }}>
+                  {queue.map((d) => (
+                    <div key={String(d.id)} className="nx-mkt__admin-row">
+                      <div className="nx-mkt__inv-title">{String(d.title)}</div>
+                      <div className="nx-mkt__inv-meta">
+                        {String(d.status)} · Q:{String(d.qualityStatus)} · L:{String(d.legalStatus)}
+                      </div>
+                      <div className="nx-mkt__admin-actions">
+                        {(
+                          [
+                            "approve",
+                            "accept_quality_warn",
+                            "request_evidence",
+                            "reject",
+                            "publish",
+                            "suspend",
+                            "unpublish",
+                          ] as const
+                        ).map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            className="nx-mkt__btn nx-mkt__btn--secondary"
+                            disabled={busy}
+                            onClick={() => void adminAction(String(d.id), a)}
+                          >
+                            {a.replaceAll("_", " ")}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {!queue.length ? (
+                    <div className="nx-mkt__empty" style={{ paddingLeft: 0 }}>
+                      Queue empty or admin access required.
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

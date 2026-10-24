@@ -40,6 +40,7 @@ export function AuthGate({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (loading) {
     return <p className="px-6 py-16 text-[13px] text-[#9b98a8]">Checking session…</p>;
@@ -60,6 +61,140 @@ export function AuthGate({
     }
     router.refresh();
     router.push(customerReturnPath(typeof json.redirectTo === "string" ? json.redirectTo : returnTo));
+  }
+
+  const marketplaceGate = returnPath === "/data/marketplace" || returnTo.startsWith("/data/marketplace");
+
+  if (marketplaceGate) {
+    return (
+      <div className="nx-mkt">
+        <div className="nx-mkt__shell" style={{ maxWidth: 720, gridTemplateColumns: "1fr" }}>
+          <main className="nx-mkt__main" style={{ paddingTop: "2.5rem", paddingBottom: "3rem" }}>
+            <header className="nx-mkt__mast">
+              <div>
+                <div
+                  className="mb-3 flex items-center gap-2.5"
+                  style={{ marginBottom: "0.55rem" }}
+                >
+                  <NoroLogoMark size={28} />
+                  <div className="nx-mkt__brand-mark">N0RO MARKETPLACE</div>
+                </div>
+                <h1>{mode === "signup" ? "Enter the marketplace" : "Welcome back"}</h1>
+                <p>
+                  One identity for gated data products — private import, agent pipeline, and
+                  rights-approved publish.
+                </p>
+              </div>
+              <div className="nx-mkt__mast-aside">
+                <b>ACCESS</b>
+                Sign in required
+              </div>
+            </header>
+
+            <section className="nx-mkt__canvas" style={{ marginTop: "1.5rem" }}>
+              <a
+                href={`/auth/google?next=${encodeURIComponent(returnTo)}`}
+                className="nx-mkt__btn nx-mkt__btn--secondary"
+                style={{ width: "100%", textDecoration: "none" }}
+              >
+                Continue with Google
+              </a>
+              <p
+                className="nx-mkt__lede"
+                style={{ marginTop: "0.85rem", textAlign: "center", fontSize: "12.5px" }}
+              >
+                or use email and password
+              </p>
+              <form
+                className="nx-mkt__fields"
+                style={{ marginTop: "1rem" }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submit();
+                }}
+              >
+                <div style={{ display: "flex", gap: "1rem", fontSize: "13px" }}>
+                  <button
+                    type="button"
+                    className="nx-mkt__nav-btn"
+                    style={{ width: "auto", paddingInline: 0 }}
+                    aria-current={mode === "signin" ? "page" : undefined}
+                    onClick={() => setMode("signin")}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    className="nx-mkt__nav-btn"
+                    style={{ width: "auto", paddingInline: 0 }}
+                    aria-current={mode === "signup" ? "page" : undefined}
+                    onClick={() => setMode("signup")}
+                  >
+                    Create account
+                  </button>
+                </div>
+                <label className="nx-mkt__field">
+                  <span>Work email</span>
+                  <input
+                    className="nx-mkt__input"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                  />
+                </label>
+                <label className="nx-mkt__field">
+                  <span>Password (8+ characters)</span>
+                  <div className="nx-mkt__password">
+                    <input
+                      className="nx-mkt__input"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter password"
+                    />
+                    <button
+                      type="button"
+                      className="nx-mkt__password-toggle"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </label>
+                {mode === "signup" ? (
+                  <p className="nx-mkt__lede" style={{ fontSize: "12px", marginTop: "-0.25rem" }}>
+                    After sign-up you will choose buyer or seller and complete a short marketplace
+                    profile — no long registration form.
+                  </p>
+                ) : null}
+                {error ? (
+                  <p className="nx-mkt__banner nx-mkt__banner--err" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                <div className="nx-mkt__actions">
+                  <button
+                    type="submit"
+                    className="nx-mkt__btn nx-mkt__btn--primary"
+                    style={{ width: "100%" }}
+                    disabled={busy}
+                  >
+                    {mode === "signup" ? "Create account" : "Enter marketplace"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </main>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -133,15 +268,25 @@ export function AuthGate({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
           />
-          <NdInput
-            type="password"
-            required
-            minLength={8}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password (8+ characters)"
-          />
+          <div className="relative">
+            <NdInput
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={8}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password (8+ characters)"
+            />
+            <button
+              type="button"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[#9b98a8] hover:text-[#F8F9FB]"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
           {error ? <p className="text-sm text-[#ff5c7a]">{error}</p> : null}
           <NdButton type="submit" disabled={busy} className="w-full">
             {mode === "signup" ? "Start free" : "Enter workspace"}

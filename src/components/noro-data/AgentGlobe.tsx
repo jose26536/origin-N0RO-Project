@@ -172,38 +172,39 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
 
     function draw(p: GlobePhase, since: number, t: number) {
       const cx = w / 2, cy = h / 2;
-      const R = Math.min(w, h) * 0.33;
+      // Larger sphere so the landing hero reads as a real visual, not a dark void.
+      const R = Math.min(w, h) * 0.4;
       const [cr, cg, cb] = PHASE_RGB[p];
       const rgb = `${cr},${cg},${cb}`;
       const working = p === "understand" || p === "search" || p === "reflect" || p === "apply";
       ctx!.clearRect(0, 0, w, h);
 
-      const halo = ctx!.createRadialGradient(cx, cy, R * 0.7, cx, cy, R * 1.9);
-      halo.addColorStop(0, `rgba(${rgb},${working ? 0.2 : 0.13})`);
-      halo.addColorStop(0.5, `rgba(${rgb},0.04)`);
+      const halo = ctx!.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 2.05);
+      halo.addColorStop(0, `rgba(${rgb},${working ? 0.42 : 0.32})`);
+      halo.addColorStop(0.45, `rgba(${rgb},0.12)`);
       halo.addColorStop(1, "rgba(0,0,0,0)");
       ctx!.fillStyle = halo;
       ctx!.fillRect(0, 0, w, h);
 
       const body = ctx!.createRadialGradient(cx - R * 0.4, cy - R * 0.45, R * 0.05, cx, cy, R * 1.05);
-      body.addColorStop(0, "rgba(58,60,98,0.55)");
-      body.addColorStop(0.55, "rgba(16,18,34,0.7)");
-      body.addColorStop(1, "rgba(6,7,14,0.35)");
+      body.addColorStop(0, "rgba(92,96,150,0.85)");
+      body.addColorStop(0.45, "rgba(28,32,62,0.88)");
+      body.addColorStop(1, "rgba(10,12,28,0.55)");
       ctx!.beginPath();
       ctx!.arc(cx, cy, R * 1.01, 0, Math.PI * 2);
       ctx!.fillStyle = body;
       ctx!.fill();
 
       const rotated = rings.map(r => r.map(v => rotate(v, spin)));
-      rotated.forEach(r => polyline(r, cx, cy, R, "200,205,255", 0.09, 0.025));
+      rotated.forEach(r => polyline(r, cx, cy, R, "210,216,255", 0.28, 0.08));
 
       const breathe = p === "understand" ? 1 + Math.sin(t * 3.2) * 0.012 : 1;
       const bandY = p === "search" ? Math.sin(since * 1.3) * 0.92 : 2;
       for (let i = 0; i < POINTS; i++) {
         const v = rotate(pts[i]!, spin);
         const q = project([v[0] * breathe, v[1] * breathe, v[2] * breathe], cx, cy, R);
-        let a = q.z > 0 ? 0.1 + Math.pow(q.z, 1.3) * 0.75 : 0.03 + (1 + q.z) * 0.05;
-        let size = (0.6 + Math.max(0, q.z) * 1.0) * sizeK[i]!;
+        let a = q.z > 0 ? 0.28 + Math.pow(q.z, 1.2) * 0.85 : 0.08 + (1 + q.z) * 0.1;
+        let size = (0.85 + Math.max(0, q.z) * 1.35) * sizeK[i]!;
         let col = tint[i]!;
         if (p === "search" && q.z > -0.2) {
           const d = Math.abs(pts[i]![1] - bandY);
@@ -219,37 +220,37 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
       }
 
       const rim = ctx!.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-      rim.addColorStop(0, `rgba(${rgb},0.5)`);
-      rim.addColorStop(0.5, "rgba(255,255,255,0.06)");
-      rim.addColorStop(1, `rgba(${rgb},0.25)`);
+      rim.addColorStop(0, `rgba(${rgb},0.85)`);
+      rim.addColorStop(0.5, "rgba(255,255,255,0.22)");
+      rim.addColorStop(1, `rgba(${rgb},0.55)`);
       ctx!.beginPath();
       ctx!.arc(cx, cy, R * 1.015, 0, Math.PI * 2);
       ctx!.strokeStyle = rim;
-      ctx!.lineWidth = 1;
+      ctx!.lineWidth = 1.5;
       ctx!.stroke();
 
-      const RR = R * 1.24;
+      const RR = R * 1.22;
       for (let k = 0; k < 120; k++) {
         const a = (k / 120) * Math.PI * 2 + ringSpin * 0.25;
         const long = k % 10 === 0;
-        const r1 = RR, r2 = RR + (long ? 9 : 4);
+        const r1 = RR, r2 = RR + (long ? 10 : 5);
         ctx!.beginPath();
         ctx!.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
         ctx!.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
-        ctx!.strokeStyle = `rgba(226,229,246,${long ? 0.22 : 0.08})`;
+        ctx!.strokeStyle = `rgba(226,229,246,${long ? 0.4 : 0.16})`;
         ctx!.lineWidth = 1;
         ctx!.stroke();
       }
       ctx!.beginPath();
       ctx!.arc(cx, cy, RR - 6, 0, Math.PI * 2);
-      ctx!.strokeStyle = "rgba(226,229,246,0.05)";
+      ctx!.strokeStyle = "rgba(226,229,246,0.14)";
       ctx!.stroke();
       if (working) {
         const a0 = ringSpin * 1.4;
         ctx!.beginPath();
         ctx!.arc(cx, cy, RR - 6, a0, a0 + Math.PI * 0.35);
-        ctx!.strokeStyle = `rgba(${rgb},0.85)`;
-        ctx!.lineWidth = 1.5;
+        ctx!.strokeStyle = `rgba(${rgb},0.95)`;
+        ctx!.lineWidth = 2;
         ctx!.lineCap = "round";
         ctx!.stroke();
         ctx!.lineCap = "butt";
@@ -269,8 +270,8 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
           const path: Vec[] = [];
           for (let s = 0; s <= steps; s++) path.push(rotate(slerp(from, to, (s / steps) * head, lift), spin));
           const dim = p === "reflect" && !isKept;
-          const strength = dim ? 0.12 : p === "idle" || p === "done" ? 0.32 : 0.7;
-          polyline(path, cx, cy, R, dim ? "255,130,160" : rgb, strength, strength * 0.12, p === "apply" ? 1.2 : 1);
+          const strength = dim ? 0.18 : p === "idle" || p === "done" ? 0.55 : 0.85;
+          polyline(path, cx, cy, R, dim ? "255,130,160" : rgb, strength, strength * 0.18, p === "apply" ? 1.4 : 1.15);
           if (p === "search" && head > 0.02) {
             const q = project(path[path.length - 1]!, cx, cy, R);
             if (q.z > 0) {
@@ -291,15 +292,15 @@ export function AgentGlobe({ phase, keptRatio = 1 }: { phase: GlobePhase; keptRa
         const isKept = k / NODES < keptRef.current;
         const dim = p === "reflect" && !isKept;
         const pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + k);
-        const r = (idx === hub && p === "apply" ? 4 : 2) * q.s;
+        const r = (idx === hub && p === "apply" ? 4.5 : 2.4) * q.s;
         const c = dim ? "255,130,160" : rgb;
         ctx!.beginPath();
-        ctx!.arc(q.x, q.y, r + 6 * pulse * (dim ? 0.2 : 1), 0, Math.PI * 2);
-        ctx!.fillStyle = `rgba(${c},${(dim ? 0.04 : 0.12) * fade})`;
+        ctx!.arc(q.x, q.y, r + 8 * pulse * (dim ? 0.25 : 1), 0, Math.PI * 2);
+        ctx!.fillStyle = `rgba(${c},${(dim ? 0.08 : 0.22) * fade})`;
         ctx!.fill();
         ctx!.beginPath();
         ctx!.arc(q.x, q.y, r, 0, Math.PI * 2);
-        ctx!.fillStyle = dim ? `rgba(${c},${0.35 * fade})` : `rgba(244,246,255,${0.95 * fade})`;
+        ctx!.fillStyle = dim ? `rgba(${c},${0.5 * fade})` : `rgba(244,246,255,${0.98 * fade})`;
         ctx!.fill();
       });
     }
