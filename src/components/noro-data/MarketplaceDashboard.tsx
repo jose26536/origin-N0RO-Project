@@ -7,6 +7,7 @@ import { useNoroSession } from "./session";
 
 type Tab = "sell" | "buy" | "admin" | "account";
 type SellerStep = 1 | 2 | 3 | 4 | 5;
+type BuyPane = "overview" | "discover" | "library";
 
 async function api(path: string, init?: RequestInit) {
   const res = await fetch(path, {
@@ -77,9 +78,41 @@ function Field({
   );
 }
 
+function SellerStepHeader({
+  step,
+  title,
+  blurb,
+}: {
+  step: SellerStep;
+  title: string;
+  blurb: string;
+}) {
+  const meta = SELLER_STEPS.find((s) => s.id === step);
+  const progress = Math.round((step / SELLER_STEPS.length) * 100);
+  return (
+    <>
+      <div className="nx-mkt__step-head">
+        <div>
+          <h2>{title}</h2>
+          <p className="nx-mkt__lede">{blurb}</p>
+        </div>
+        <span className="nx-mkt__step-badge">
+          Step 0{step} · {meta?.title ?? "Pipeline"}
+        </span>
+      </div>
+      <div className="nx-mkt__pipeline" aria-hidden>
+        <div className="nx-mkt__pipeline-bar">
+          <span style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+    </>
+  );
+}
+
 function MarketplaceInner() {
   const { snap } = useNoroSession();
   const [tab, setTab] = useState<Tab>("account");
+  const [buyPane, setBuyPane] = useState<BuyPane>("overview");
   const [sellerStep, setSellerStep] = useState<SellerStep>(1);
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null);
   const [datasets, setDatasets] = useState<Array<Record<string, unknown>>>([]);
@@ -525,6 +558,12 @@ function MarketplaceInner() {
     | undefined;
   const ds = detail?.dataset as Record<string, unknown> | undefined;
 
+  const publishedCount = datasets.filter((d) => String(d.status) === "PUBLISHED").length;
+  const inPipelineCount = datasets.filter((d) => {
+    const s = String(d.status);
+    return s && s !== "PUBLISHED" && s !== "DRAFT";
+  }).length;
+
   const mast =
     tab === "account"
       ? {
@@ -631,19 +670,29 @@ function MarketplaceInner() {
                 <p className="nx-mkt__lede">
                   {hasProfile
                     ? `Current role: ${String(profile?.role)}. Verification: ${String(profile?.verificationStatus || "UNVERIFIED")}.`
-                    : "Choose seller or buyer, then continue into the workspace."}
+                    : "Choose how you will use the marketplace, then complete a short professional profile."}
                 </p>
+                <div className="nx-mkt__role-cards" role="group" aria-label="Marketplace intent">
+                  <button
+                    type="button"
+                    className="nx-mkt__role-card"
+                    aria-pressed={form.role === "seller"}
+                    onClick={() => setForm({ ...form, role: "seller" })}
+                  >
+                    <strong>Sell datasets</strong>
+                    <p>Private import, six-agent pipeline, rights attestation, and human approval before publish.</p>
+                  </button>
+                  <button
+                    type="button"
+                    className="nx-mkt__role-card"
+                    aria-pressed={form.role === "buyer"}
+                    onClick={() => setForm({ ...form, role: "buyer" })}
+                  >
+                    <strong>Buy datasets</strong>
+                    <p>Browse published listings, purchase under licence, and access download or Data API entitlements.</p>
+                  </button>
+                </div>
                 <div className="nx-mkt__fields nx-mkt__fields--2">
-                  <Field label="I want to">
-                    <select
-                      className="nx-mkt__select"
-                      value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value })}
-                    >
-                      <option value="seller">Sell datasets</option>
-                      <option value="buyer">Buy datasets</option>
-                    </select>
-                  </Field>
                   <Field label="Display name">
                     <input
                       className="nx-mkt__input"
@@ -709,6 +758,23 @@ function MarketplaceInner() {
 
           {tab === "sell" && (
             <div className="nx-mkt__body nx-mkt__body--split">
+              <div className="nx-mkt__metrics" style={{ gridColumn: "1 / -1" }}>
+                <div className="nx-mkt__metric">
+                  <b>Inventory</b>
+                  <strong>{datasets.length}</strong>
+                  <span>Private datasets in your seller workspace</span>
+                </div>
+                <div className="nx-mkt__metric">
+                  <b>Published</b>
+                  <strong>{publishedCount}</strong>
+                  <span>Live catalogue listings you operate</span>
+                </div>
+                <div className="nx-mkt__metric">
+                  <b>In pipeline</b>
+                  <strong>{inPipelineCount}</strong>
+                  <span>Import, quality, or rights review in progress</span>
+                </div>
+              </div>
               <aside>
                 <p className="nx-mkt__section-label">Inventory</p>
                 <div className="nx-mkt__inventory">
@@ -763,10 +829,11 @@ function MarketplaceInner() {
                 <section className="nx-mkt__canvas">
                   {sellerStep === 1 && (
                     <>
-                      <h2>Describe the dataset</h2>
-                      <p className="nx-mkt__lede">
-                        Tell buyers what this is, where it came from, and the licence you offer.
-                      </p>
+                      <SellerStepHeader
+                        step={1}
+                        title="Describe the dataset"
+                        blurb="Tell buyers what this is, where it came from, and the licence you offer."
+                      />
                       <div className="nx-mkt__fields">
                         <Field label="Dataset name">
                           <input
@@ -837,11 +904,11 @@ function MarketplaceInner() {
 
                   {sellerStep === 2 && (
                     <>
-                      <h2>Import into private storage</h2>
-                      <p className="nx-mkt__lede">
-                        CSV, JSON, or Excel (.xlsx), max 25MB — or pull a public HTTPS JSON/CSV feed.
-                        Files stay private until published.
-                      </p>
+                      <SellerStepHeader
+                        step={2}
+                        title="Import into private storage"
+                        blurb="CSV, JSON, or Excel (.xlsx), max 25MB — or pull a public HTTPS JSON/CSV feed. Files stay private until published."
+                      />
                       {!selectedId ? (
                         <p className="nx-mkt__lede" style={{ color: "var(--nx-mkt-warn)" }}>
                           Create a draft in Describe first.
@@ -859,7 +926,7 @@ function MarketplaceInner() {
                             data-active={dragOver ? "true" : "false"}
                           >
                             <strong>Drop a file here, or click to browse</strong>
-                            <span>.csv · .json · .xlsx</span>
+                            <span>Private storage · .csv · .json · .xlsx · max 25MB</span>
                             <input
                               className="sr-only"
                               type="file"
@@ -905,9 +972,13 @@ function MarketplaceInner() {
 
                   {sellerStep === 3 && (
                     <>
-                      <h2>Agent pipeline results</h2>
+                      <SellerStepHeader
+                        step={3}
+                        title="Agent pipeline results"
+                        blurb="Automated inspection only — owner quality acceptance and human legal review remain mandatory."
+                      />
                       {!pipeline ? (
-                        <p className="nx-mkt__lede">Import data to run the agents.</p>
+                        <p className="nx-mkt__lede">Import data to run the six-agent pipeline.</p>
                       ) : (
                         <>
                           <p className="nx-mkt__lede">
@@ -943,7 +1014,11 @@ function MarketplaceInner() {
 
                   {sellerStep === 4 && (
                     <>
-                      <h2>Quality decision</h2>
+                      <SellerStepHeader
+                        step={4}
+                        title="Quality decision"
+                        blurb="Review automated findings and accept or send back for reprocessing. This is not legal rights verification."
+                      />
                       {pipeline ? (
                         <>
                           <p className="nx-mkt__lede">
@@ -994,10 +1069,11 @@ function MarketplaceInner() {
 
                   {sellerStep === 5 && (
                     <>
-                      <h2>Product listing</h2>
-                      <p className="nx-mkt__lede">
-                        Price and delivery modes. Publish still requires quality and rights approval.
-                      </p>
+                      <SellerStepHeader
+                        step={5}
+                        title="Listing, rights & submission"
+                        blurb="Price and delivery modes. Publish still requires quality acceptance and human rights approval."
+                      />
                       <div className="nx-mkt__fields nx-mkt__fields--2">
                         <Field label="Price (USD)">
                           <input
@@ -1140,50 +1216,120 @@ function MarketplaceInner() {
 
           {tab === "buy" && (
             <div className="nx-mkt__body">
-              <section className="nx-mkt__canvas">
-                <h2>Published listings</h2>
-                <p className="nx-mkt__lede">
-                  Purchase unlocks download and{" "}
-                  <code style={{ color: "var(--nx-mkt-accent)", fontSize: "12px" }}>
-                    /api/noro-data/marketplace/v1/datasets/[id]/records
-                  </code>
-                  .
-                </p>
-                <div className="nx-mkt__catalog" style={{ marginTop: "1.25rem" }}>
-                  {catalog.map((l) => (
-                    <article key={String(l.id)} className="nx-mkt__listing">
-                      <div>
-                        <h3>{String(l.title)}</h3>
-                        <p>{String(l.description)}</p>
-                        <div className="nx-mkt__listing-meta">{String(l.coverageSummary)}</div>
-                      </div>
-                      <div className="nx-mkt__listing-actions">
-                        <button
-                          type="button"
-                          className="nx-mkt__btn nx-mkt__btn--primary"
-                          disabled={busy}
-                          onClick={() => void tryPurchase(String(l.id))}
-                        >
-                          Purchase
-                        </button>
-                        <button
-                          type="button"
-                          className="nx-mkt__btn nx-mkt__btn--secondary"
-                          disabled={busy}
-                          onClick={() => void tryDownload(String(l.id))}
-                        >
-                          Download CSV
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                  {!catalog.length ? (
-                    <div className="nx-mkt__empty" style={{ paddingLeft: 0 }}>
-                      No published datasets yet.
+              <nav className="nx-mkt__subnav" aria-label="Buyer workspace">
+                {(
+                  [
+                    ["overview", "Overview"],
+                    ["discover", "Discover"],
+                    ["library", "Purchased"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="nx-mkt__subnav-btn"
+                    aria-current={buyPane === id ? "page" : undefined}
+                    onClick={() => setBuyPane(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+
+              {buyPane === "overview" && (
+                <section className="nx-mkt__canvas">
+                  <h2>Buyer overview</h2>
+                  <p className="nx-mkt__lede">
+                    Browse published listings, purchase under licence, then download or call the attributable Data API.
+                  </p>
+                  <div className="nx-mkt__metrics" style={{ marginTop: "1.15rem" }}>
+                    <div className="nx-mkt__metric">
+                      <b>Catalogue</b>
+                      <strong>{catalog.length}</strong>
+                      <span>Published datasets available to purchase</span>
                     </div>
-                  ) : null}
-                </div>
-              </section>
+                    <div className="nx-mkt__metric">
+                      <b>Your role</b>
+                      <strong style={{ fontSize: "1.05rem" }}>{String(profile?.role || "buyer")}</strong>
+                      <span>Verification: {String(profile?.verificationStatus || "UNVERIFIED")}</span>
+                    </div>
+                    <div className="nx-mkt__metric">
+                      <b>Purchases</b>
+                      <strong>—</strong>
+                      <span>Use Purchased after checkout to access downloads (shown when entitled)</span>
+                    </div>
+                  </div>
+                  <div className="nx-mkt__actions">
+                    <button
+                      type="button"
+                      className="nx-mkt__btn nx-mkt__btn--primary"
+                      onClick={() => setBuyPane("discover")}
+                    >
+                      Browse catalogue
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {buyPane === "discover" && (
+                <section className="nx-mkt__canvas">
+                  <h2>Published listings</h2>
+                  <p className="nx-mkt__lede">
+                    Purchase unlocks download and{" "}
+                    <code style={{ color: "var(--nx-mkt-accent)", fontSize: "12px" }}>
+                      /api/noro-data/marketplace/v1/datasets/[id]/records
+                    </code>
+                    .
+                  </p>
+                  <div className="nx-mkt__catalog" style={{ marginTop: "1.25rem" }}>
+                    {catalog.map((l) => (
+                      <article key={String(l.id)} className="nx-mkt__listing">
+                        <div>
+                          <h3>{String(l.title)}</h3>
+                          <p>{String(l.description)}</p>
+                          <div className="nx-mkt__listing-meta">{String(l.coverageSummary)}</div>
+                        </div>
+                        <div className="nx-mkt__listing-actions">
+                          <button
+                            type="button"
+                            className="nx-mkt__btn nx-mkt__btn--primary"
+                            disabled={busy}
+                            onClick={() => void tryPurchase(String(l.id))}
+                          >
+                            Purchase
+                          </button>
+                          <button
+                            type="button"
+                            className="nx-mkt__btn nx-mkt__btn--secondary"
+                            disabled={busy}
+                            onClick={() => void tryDownload(String(l.id))}
+                          >
+                            Download CSV
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                    {!catalog.length ? (
+                      <div className="nx-mkt__empty" style={{ paddingLeft: 0 }}>
+                        No published datasets yet. When sellers publish approved listings, they will appear here.
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+              )}
+
+              {buyPane === "library" && (
+                <section className="nx-mkt__canvas">
+                  <h2>Purchased datasets</h2>
+                  <p className="nx-mkt__lede">
+                    Download and API access appear here after a completed purchase on your account. NORO does not
+                    invent purchase history.
+                  </p>
+                  <div className="nx-mkt__empty" style={{ marginTop: "1.25rem", border: "1px dashed var(--nx-mkt-line)", borderRadius: "10px" }}>
+                    No purchased datasets yet. Complete checkout on a listing, then return here for download access.
+                  </div>
+                </section>
+              )}
             </div>
           )}
 

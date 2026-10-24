@@ -89,7 +89,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.12, ease: [0.4, 0, 0.2, 1] }}
           >
-            <AiNativeAskBar onGlobePhase={setGlobePhase} />
+            <AiNativeAskBar className="w-full max-w-none lg:mx-0" onGlobePhase={setGlobePhase} />
           </motion.div>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
             <Link href={HERO.primaryHref} className="noro-btn noro-btn-secondary min-w-[160px]">

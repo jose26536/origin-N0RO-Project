@@ -68,42 +68,53 @@ export function AuthGate({
   if (marketplaceGate) {
     return (
       <div className="nx-mkt">
-        <div className="nx-mkt__shell" style={{ maxWidth: 720, gridTemplateColumns: "1fr" }}>
-          <main className="nx-mkt__main" style={{ paddingTop: "2.5rem", paddingBottom: "3rem" }}>
-            <header className="nx-mkt__mast">
-              <div>
-                <div
-                  className="mb-3 flex items-center gap-2.5"
-                  style={{ marginBottom: "0.55rem" }}
-                >
-                  <NoroLogoMark size={28} />
-                  <div className="nx-mkt__brand-mark">N0RO MARKETPLACE</div>
-                </div>
-                <h1>{mode === "signup" ? "Enter the marketplace" : "Welcome back"}</h1>
-                <p>
-                  One identity for gated data products — private import, agent pipeline, and
-                  rights-approved publish.
-                </p>
+        <div className="nx-mkt__auth-shell">
+          <div className="nx-mkt__auth-card">
+            <header className="nx-mkt__auth-hero">
+              <div className="flex items-center gap-2.5">
+                <NoroLogoMark size={32} />
+                <div className="nx-mkt__brand-mark">N0RO MARKETPLACE</div>
               </div>
-              <div className="nx-mkt__mast-aside">
-                <b>ACCESS</b>
-                Sign in required
-              </div>
+              <h1 style={{ margin: "0.85rem 0 0", fontSize: "1.65rem", fontWeight: 650, letterSpacing: "-0.03em" }}>
+                {mode === "signup" ? "Create your marketplace access" : "Sign in to the marketplace"}
+              </h1>
+              <p className="nx-mkt__lede" style={{ marginTop: "0.45rem" }}>
+                One identity for gated data products — private import, six-agent pipeline, and
+                rights-approved publish. Human review remains mandatory for legal sellability.
+              </p>
             </header>
 
-            <section className="nx-mkt__canvas" style={{ marginTop: "1.5rem" }}>
+            <div className="nx-mkt__auth-body">
+              <div className="nx-mkt__auth-tabs" role="tablist" aria-label="Authentication mode">
+                <button
+                  type="button"
+                  className="nx-mkt__auth-tab"
+                  role="tab"
+                  aria-current={mode === "signin" ? "page" : undefined}
+                  onClick={() => setMode("signin")}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="nx-mkt__auth-tab"
+                  role="tab"
+                  aria-current={mode === "signup" ? "page" : undefined}
+                  onClick={() => setMode("signup")}
+                >
+                  Sign up
+                </button>
+              </div>
+
               <a
                 href={`/auth/google?next=${encodeURIComponent(returnTo)}`}
                 className="nx-mkt__btn nx-mkt__btn--secondary"
-                style={{ width: "100%", textDecoration: "none" }}
+                style={{ width: "100%", textDecoration: "none", justifyContent: "center" }}
               >
                 Continue with Google
               </a>
-              <p
-                className="nx-mkt__lede"
-                style={{ marginTop: "0.85rem", textAlign: "center", fontSize: "12.5px" }}
-              >
-                or use email and password
+              <p className="nx-mkt__lede" style={{ marginTop: "0.85rem", textAlign: "center", fontSize: "12.5px" }}>
+                or use work email and password
               </p>
               <form
                 className="nx-mkt__fields"
@@ -113,26 +124,6 @@ export function AuthGate({
                   void submit();
                 }}
               >
-                <div style={{ display: "flex", gap: "1rem", fontSize: "13px" }}>
-                  <button
-                    type="button"
-                    className="nx-mkt__nav-btn"
-                    style={{ width: "auto", paddingInline: 0 }}
-                    aria-current={mode === "signin" ? "page" : undefined}
-                    onClick={() => setMode("signin")}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    className="nx-mkt__nav-btn"
-                    style={{ width: "auto", paddingInline: 0 }}
-                    aria-current={mode === "signup" ? "page" : undefined}
-                    onClick={() => setMode("signup")}
-                  >
-                    Create account
-                  </button>
-                </div>
                 <label className="nx-mkt__field">
                   <span>Work email</span>
                   <input
@@ -190,8 +181,8 @@ export function AuthGate({
                   </button>
                 </div>
               </form>
-            </section>
-          </main>
+            </div>
+          </div>
         </div>
       </div>
     );
