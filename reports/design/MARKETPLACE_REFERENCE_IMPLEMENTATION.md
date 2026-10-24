@@ -71,7 +71,7 @@ Validation: password length, confirm password, terms checkbox on sign-up.
 |-------|--------|
 | `npm run test:marketplace` | 80/80 pass |
 | `npm run build` | Pass |
-| `npx playwright test -c playwright.design.config.ts` | 4/4 pass (2026-10-24) |
+| `npx playwright test -c playwright.design.config.ts` | 5/5 pass (2026-10-24) |
 
 ## Screenshots (reference UI captures)
 

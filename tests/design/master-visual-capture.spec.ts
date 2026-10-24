@@ -164,6 +164,57 @@ test("03 seller + buyer authenticated workspaces", async ({ page }) => {
   await page.screenshot({ path: path.join(OUT, "12-buyer-overview.png"), fullPage: true });
 });
 
+test("05 buyer dataset detail and purchase panel", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockAuthSession(page);
+  await mockBuyerWorkspace(page);
+  await page.route("**/api/noro-data/marketplace/catalog**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        purchaseEnabled: true,
+        returned: 1,
+        listings: [
+          {
+            id: "ds_design_capture",
+            title: "Design Capture Sample Dataset",
+            description: "Fixture listing for visual capture only.",
+            category: "business",
+            checkoutPriceCents: 29900,
+            proposedPriceCents: 29900,
+          },
+        ],
+      }),
+    });
+  });
+  await page.route("**/api/noro-data/marketplace/datasets/ds_design_capture**", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        dataset: {
+          id: "ds_design_capture",
+          title: "Design Capture Sample Dataset",
+          description: "Fixture listing for visual capture only.",
+        },
+        product: { priceCents: 29900 },
+        seller: { displayName: "Design Capture", organization: "NORO QA" },
+      }),
+    });
+  });
+  await page.goto(`${BASE}/data/marketplace`);
+  await expect(page.getByRole("heading", { name: "Marketplace" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "View" }).click();
+  await expect(page.getByRole("heading", { name: "Design Capture Sample Dataset" })).toBeVisible({
+    timeout: 10_000,
+  });
+  await page.screenshot({ path: path.join(OUT, "15-marketplace-dataset-purchase.png"), fullPage: true });
+});
+
 test("04 onboarding profile (buyer/seller selection)", async ({ page }) => {
   await mockAuthSession(page);
   await page.route("**/api/noro-data/marketplace/profile", async (route) => {
