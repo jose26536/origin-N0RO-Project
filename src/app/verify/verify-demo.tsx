@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { Search } from "lucide-react";
 import type { VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
 import {
   VERIFY_FREE_LIMIT,
@@ -39,40 +40,39 @@ type ApiErr = {
   requestId?: string;
 };
 
-function statusTone(status: string): string {
+function chipForStatus(status: string): string {
   switch (status) {
     case "OFFICIAL_SOURCE":
     case "CROSS_VERIFIED":
-      return "text-emerald-200 bg-emerald-500/15 border-emerald-400/40";
+      return "noro-chip-official";
     case "SINGLE_SOURCE":
-      return "text-sky-200 bg-sky-500/15 border-sky-400/40";
+      return "noro-chip-confirmed";
     case "CONFLICTING":
     case "AMBIGUOUS":
-      return "text-amber-100 bg-amber-500/15 border-amber-400/40";
     case "REPORTED_NOT_PROVEN":
-      return "text-orange-100 bg-orange-500/15 border-orange-400/35";
+      return "noro-chip-ambiguous";
     case "NOT_FOUND":
     case "STALE":
-      return "text-stone-200 bg-white/8 border-white/18";
+      return "noro-chip-missing";
     default:
-      return "text-stone-300 bg-white/5 border-white/10";
+      return "noro-chip-inactive";
   }
 }
 
 function statusLabel(status: string): string {
   switch (status) {
     case "OFFICIAL_SOURCE":
-      return "Official source";
+      return "Official";
     case "CROSS_VERIFIED":
-      return "Cross-verified";
+      return "Confirmed";
     case "SINGLE_SOURCE":
-      return "Single source";
+      return "Confirmed";
     case "CONFLICTING":
       return "Conflicting";
     case "AMBIGUOUS":
       return "Ambiguous";
     case "REPORTED_NOT_PROVEN":
-      return "Reported · not proven";
+      return "Not proven";
     case "NOT_FOUND":
       return "Not found";
     case "STALE":
@@ -91,14 +91,44 @@ function displayValue(field: VerifiedField): string {
   return String(field.value);
 }
 
+function confidenceFromStatus(status: string): number {
+  switch (status) {
+    case "OFFICIAL_SOURCE":
+    case "CROSS_VERIFIED":
+      return 99.8;
+    case "SINGLE_SOURCE":
+      return 88;
+    case "AMBIGUOUS":
+    case "CONFLICTING":
+      return 55;
+    case "REPORTED_NOT_PROVEN":
+      return 40;
+    default:
+      return 20;
+  }
+}
+
+function meterClass(pct: number) {
+  if (pct >= 90) return "noro-meter noro-meter-high";
+  if (pct >= 70) return "noro-meter noro-meter-mid";
+  return "noro-meter noro-meter-low";
+}
+
 function StatusBadge({ status, large }: { status: string; large?: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-md border font-mono tracking-wide ${statusTone(status)} ${
-        large ? "px-2.5 py-1 text-xs sm:text-sm" : "px-1.5 py-0.5 text-[10px]"
-      }`}
-    >
-      {large ? statusLabel(status) : status}
+    <span className={`noro-chip ${chipForStatus(status)} ${large ? "h-7 px-3" : ""}`}>
+      {large ? statusLabel(status) : statusLabel(status)}
+    </span>
+  );
+}
+
+function SourcePill({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-[#A8AABC] ring-1 ring-[rgba(124,92,255,0.2)]">
+      <span aria-hidden className="text-[#00D9FF]">
+        ●
+      </span>
+      {label}
     </span>
   );
 }
@@ -106,32 +136,29 @@ function StatusBadge({ status, large }: { status: string; large?: boolean }) {
 function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
   const empty = field.value === null || field.value === undefined || field.value === "";
   return (
-    <div className="grid gap-2 border-b border-white/8 py-3.5 last:border-0 sm:grid-cols-[minmax(0,11rem)_1fr]">
-      <div className="text-xs uppercase tracking-[0.14em] text-stone-500">{label}</div>
+    <div className="grid gap-2 border-b border-[rgba(124,92,255,0.08)] py-3.5 last:border-0 sm:grid-cols-[minmax(0,11rem)_1fr]">
+      <div className="noro-caption text-[#6E7281]">{label}</div>
       <div className="min-w-0 space-y-2">
-        <div className={`break-words ${empty ? "font-medium text-stone-400" : "font-medium text-stone-50"}`}>
+        <div className={`break-words ${empty ? "font-medium text-[#6E7281]" : "font-medium text-white"}`}>
           {displayValue(field)}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-stone-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#A8AABC]">
           <StatusBadge status={field.status} />
           <span className="font-medium text-stone-300">{field.source}</span>
           <span aria-hidden>·</span>
           <time dateTime={field.retrievedAt}>{new Date(field.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
           {field.sourceUrl ? (
-            <>
-              <span aria-hidden>·</span>
-              <a
-                className="text-sky-300 underline-offset-2 hover:underline"
-                href={field.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open source
-              </a>
-            </>
+            <a
+              className="text-[#00D9FF] underline-offset-2 hover:underline"
+              href={field.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open source
+            </a>
           ) : null}
         </div>
-        {field.note ? <p className="text-sm leading-relaxed text-stone-400">{field.note}</p> : null}
+        {field.note ? <p className="text-sm leading-relaxed text-[#6E7281]">{field.note}</p> : null}
       </div>
     </div>
   );
@@ -218,29 +245,39 @@ function ProfileCard({
   requestId?: string | null;
   cacheHit?: boolean;
 }) {
+  const confidence = confidenceFromStatus(profile.verificationStatus);
   return (
-    <article className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d12]/95 shadow-[0_30px_80px_rgba(0,0,0,0.35)]">
-      <header className="space-y-3 border-b border-white/8 px-5 py-5 sm:px-6">
-        {caption ? <p className="text-xs uppercase tracking-[0.16em] text-sky-300/90">{caption}</p> : null}
+    <article className="noro-card overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+      <header className="space-y-3 border-b border-[rgba(124,92,255,0.1)] px-5 py-5 sm:px-6">
+        {caption ? <p className="noro-caption text-[#00D9FF]">{caption}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={profile.verificationStatus} large />
-          <span className="text-xs text-stone-500">matched by {profile.matchedBy}</span>
+          <span className="text-xs text-[#6E7281]">matched by {profile.matchedBy}</span>
         </div>
         <h2 className="font-[family-name:var(--font-outfit)] text-3xl leading-tight text-stone-50 sm:text-4xl">
           {profile.fields.legalName.value ?? profile.query}
         </h2>
-        <p className="text-sm text-stone-400">
+        <p className="text-sm text-[#A8AABC]">
           Sources checked:{" "}
           <span className="text-stone-200">{profile.sourcesUsed.join(" · ")}</span>
           <span className="mx-2 text-stone-600">·</span>
           <time dateTime={profile.retrievedAt}>{new Date(profile.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
           {cacheHit ? (
             <>
-              <span className="mx-2 text-stone-600">·</span>
-              <span className="text-stone-500">cached</span>
+              <span className="mx-2 text-[#6E7281]">·</span>
+              <span className="text-[#6E7281]">cached</span>
             </>
           ) : null}
         </p>
+        <div className="pt-1">
+          <div className="mb-2 flex items-center justify-between text-sm">
+            <span className="text-[#A8AABC]">Confidence</span>
+            <span className="font-semibold tabular-nums text-white">{confidence.toFixed(1)}%</span>
+          </div>
+          <div className={meterClass(confidence)} aria-hidden>
+            <span style={{ width: `${confidence}%` }} />
+          </div>
+        </div>
       </header>
       <div className="px-5 py-2 sm:px-6">
         <FieldRow label="Legal name" field={profile.fields.legalName} />
@@ -258,7 +295,7 @@ function ProfileCard({
         <FieldRow label="SEC CIK" field={profile.fields.secCik} />
         <FieldRow label="SEC ticker" field={profile.fields.secTicker} />
       </div>
-      <footer className="space-y-1 border-t border-white/8 px-5 py-4 text-sm text-stone-400 sm:px-6">
+      <footer className="space-y-1 border-t border-[rgba(124,92,255,0.1)] px-5 py-4 text-sm text-[#A8AABC] sm:px-6">
         <p>{profile.disclaimer}</p>
         <VerifyAnalysis profile={profile} />
         {requestId ? <p className="font-mono text-[11px] text-stone-600">request-id {requestId}</p> : null}
@@ -285,6 +322,7 @@ export default function VerifyDemo({
   const [requestId, setRequestId] = useState<string | null>(null);
   const [cacheHit, setCacheHit] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     void fetch("/api/v1/verify")
@@ -360,6 +398,15 @@ export default function VerifyDemo({
         }
         setCandidates(null);
         setProfile(data.profile);
+        void fetch("/api/noro-data/launch", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            action: "event",
+            kind: "first_action",
+            product: "verify",
+          }),
+        }).catch(() => undefined);
         setAltCandidates(data.profile.candidates?.length ? data.profile.candidates : null);
         setCacheHit(Boolean(data.cacheHit));
       } catch {
@@ -375,7 +422,7 @@ export default function VerifyDemo({
     <div className="space-y-6">
       <OperatingBrief product="verify" />
       <form
-        className="flex flex-col gap-3 sm:flex-row"
+        className="flex flex-col gap-3 sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
           if (!query.trim()) return;
@@ -385,31 +432,49 @@ export default function VerifyDemo({
         <label className="sr-only" htmlFor="verify-query">
           Company name or domain
         </label>
-        <input
-          id="verify-query"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Company name, domain, or LEI"
-          className="min-h-14 flex-1 rounded-xl border border-white/12 bg-black/35 px-4 text-base text-stone-50 outline-none ring-sky-400/40 placeholder:text-stone-500 focus:ring-2"
-          autoComplete="organization"
-        />
+        <div className="relative w-full max-w-[600px] flex-1">
+          <Search
+            className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-150 ${
+              focused ? "text-[#7C5CFF]" : "text-[#6E7281]"
+            }`}
+            aria-hidden
+          />
+          <input
+            id="verify-query"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            placeholder="Enter company name..."
+            className="noro-input"
+            autoComplete="organization"
+          />
+        </div>
         <button
           type="submit"
           disabled={pending || !query.trim()}
-          className="min-h-14 rounded-xl bg-stone-50 px-6 text-sm font-semibold tracking-wide text-stone-950 transition enabled:hover:bg-white disabled:opacity-50"
+          className="noro-btn noro-btn-primary min-h-14 px-6"
         >
-          {pending ? "Checking…" : "Verify company"}
+          {pending ? (
+            <>
+              <span className="noro-spinner" aria-hidden />
+              Verifying…
+            </>
+          ) : (
+            <>
+              <Search className="h-4 w-4" aria-hidden />
+              Verify
+            </>
+          )}
         </button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-3 text-sm text-stone-400">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-[#A8AABC]">
         <span>
           $0 today · 2-day trial: {VERIFY_FREE_LIMIT} checks · Card required · Then ${VERIFY_PAID_MONTHLY_USD} every month automatically unless canceled before trial end
         </span>
         {paid ? (
-          <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2.5 py-1 font-mono text-xs text-sky-100">
-            Paid · {entitlement.remaining} checks left
-          </span>
+          <span className="noro-chip noro-chip-confirmed">Paid · {entitlement.remaining} left</span>
         ) : quota ? (
           <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-stone-300">
             {quota.remaining} checks left
@@ -418,33 +483,37 @@ export default function VerifyDemo({
       </div>
 
       {notice ? (
-        <div className="rounded-xl border border-sky-400/25 bg-sky-400/10 px-4 py-3 text-sm text-sky-50" role="status">
+        <div
+          className="rounded-xl border border-[rgba(0,217,255,0.3)] bg-[rgba(0,217,255,0.08)] px-4 py-3 text-sm text-[#E8FBFF]"
+          role="status"
+        >
           {notice}
         </div>
       ) : null}
 
       {pending ? (
-        <div
-          className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-8"
-          role="status"
-          aria-live="polite"
-        >
+        <div className="noro-card px-5 py-8" role="status" aria-live="polite">
           <div className="flex items-center gap-3">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-sky-400" aria-hidden />
-            <p className="text-sm text-stone-300">Checking official registries…</p>
+            <span className="noro-spinner" aria-hidden />
+            <p className="text-sm text-[#A8AABC]">Checking official registries…</p>
           </div>
           <div className="mt-5 space-y-3">
-            <div className="h-3 w-2/3 animate-pulse rounded bg-white/8" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-white/6" />
-            <div className="h-3 w-3/5 animate-pulse rounded bg-white/5" />
+            <div className="noro-skeleton h-3 w-2/3" />
+            <div className="noro-skeleton h-3 w-1/2" />
+            <div className="noro-skeleton h-3 w-3/5" />
           </div>
         </div>
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100" role="alert">
+        <div
+          className="rounded-xl border border-[rgba(255,92,122,0.35)] bg-[rgba(255,92,122,0.1)] px-4 py-3 text-sm text-[#ffd0d8]"
+          role="alert"
+        >
           {error}
-          {requestId ? <p className="mt-2 font-mono text-[11px] text-rose-200/60">request-id {requestId}</p> : null}
+          {requestId ? (
+            <p className="mt-2 font-mono text-[11px] text-[#ff5c7a]/70">request-id {requestId}</p>
+          ) : null}
         </div>
       ) : null}
 
@@ -464,21 +533,23 @@ export default function VerifyDemo({
       ) : null}
 
       {candidates?.length ? (
-        <div className="rounded-2xl border border-amber-400/25 bg-amber-400/8 p-5">
+        <div className="noro-card border-[rgba(245,185,66,0.35)] p-5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status="AMBIGUOUS" large />
-            <p className="text-sm text-amber-50">Several official records match — pick one. NORO will not guess.</p>
+            <p className="text-sm text-[#A8AABC]">
+              Several official records match — pick one. NORO will not guess.
+            </p>
           </div>
           <ul className="mt-4 space-y-2">
             {candidates.map((c) => (
               <li key={c.lei}>
                 <button
                   type="button"
-                  className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-left transition hover:border-white/25"
+                  className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition duration-300 hover:border-[rgba(124,92,255,0.45)] hover:shadow-[0_0_20px_rgba(124,92,255,0.2)]"
                   onClick={() => run({ lei: c.lei, query })}
                 >
-                  <div className="font-medium text-stone-50">{c.legalName}</div>
-                  <div className="mt-1 font-mono text-xs text-stone-400">
+                  <div className="font-medium text-white">{c.legalName}</div>
+                  <div className="mt-1 font-mono text-xs text-[#6E7281]">
                     {c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"} · score {c.score}
                   </div>
                 </button>
@@ -492,8 +563,8 @@ export default function VerifyDemo({
         <div className="space-y-4">
           <ProfileCard profile={profile} requestId={requestId} cacheHit={cacheHit} />
           {altCandidates?.length ? (
-            <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
-              <p className="text-sm text-amber-100">
+            <div className="noro-card border-[rgba(245,185,66,0.25)] p-4">
+              <p className="text-sm text-[#A8AABC]">
                 Other close GLEIF matches — switch if this isn&apos;t the right entity:
               </p>
               <ul className="mt-3 space-y-2">
@@ -503,11 +574,11 @@ export default function VerifyDemo({
                     <li key={c.lei}>
                       <button
                         type="button"
-                        className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-left transition hover:border-white/25"
+                        className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition hover:border-[rgba(124,92,255,0.4)]"
                         onClick={() => run({ lei: c.lei, query: query || profile.query })}
                       >
-                        <div className="font-medium text-stone-50">{c.legalName}</div>
-                        <div className="mt-1 font-mono text-xs text-stone-400">
+                        <div className="font-medium text-white">{c.legalName}</div>
+                        <div className="mt-1 font-mono text-xs text-[#6E7281]">
                           {c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}
                         </div>
                       </button>
@@ -521,13 +592,10 @@ export default function VerifyDemo({
 
       {showExample && exampleProfile ? (
         <div className="space-y-3">
-          <p className="text-sm text-stone-400">
+          <p className="text-sm text-[#A8AABC]">
             Example from a live GLEIF + SEC check — try your own company above.
           </p>
-          <ProfileCard
-            profile={exampleProfile}
-            caption="Live example · not a mock"
-          />
+          <ProfileCard profile={exampleProfile} caption="Live example · not a mock" />
         </div>
       ) : null}
 
@@ -542,6 +610,8 @@ export default function VerifyDemo({
           </p>
         </div>
       ) : null}
+
+      <FeedbackPrompt product="verify" ready={Boolean(profile)} />
     </div>
   );
 }

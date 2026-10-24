@@ -167,6 +167,10 @@ export default function HeroSection() {
       <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center" aria-hidden>
         <span className="h-8 w-px bg-gradient-to-b from-transparent via-[#A855F7]/60 to-transparent" />
       </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center" aria-hidden>
+        <span className="h-8 w-px bg-gradient-to-b from-transparent via-[#A855F7]/60 to-transparent" />
+      </div>
     </section>
   );
 }

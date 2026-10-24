@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
+import { AiNativeBadge } from "./AiNativeBadge";
 import { NdButton } from "./ui";
 import { CompanyRow, EmptyState } from "./ds";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NdDialog } from "@/components/noro-data/ui";
 
 type Payload = {
@@ -90,10 +90,57 @@ type Payload = {
   };
 };
 
+type LaunchWindow = {
+  window: string;
+  REAL_VISITORS: number;
+  SIGNED_IN_USERS: number;
+  ACTIVATED_USERS: number;
+  RETURNING_USERS: number;
+  VERIFY_USERS: number;
+  API_USERS: number;
+  INTELLIGENCE_USERS: number;
+  LEADS_USERS: number;
+  TRIAL_CHECKOUT_STARTS: number;
+  TRIALS_STARTED: number;
+  PAID_USERS: number;
+  MRR: number | null;
+  FEEDBACK_RESPONSES: number;
+  AVERAGE_RATING: number | null;
+  "1_STAR": number;
+  "2_STAR": number;
+  "3_STAR": number;
+  "4_STAR": number;
+  "5_STAR": number;
+};
+
 export function OperatorConsole({ initial }: { initial: Payload }) {
   const [data, setData] = useState<Payload>(initial);
   const [reply, setReply] = useState<Record<string, string>>({});
   const [killTarget, setKillTarget] = useState<{ target: string; on: boolean } | null>(null);
+  const [launch, setLaunch] = useState<{
+    last24h: LaunchWindow;
+    last7d: LaunchWindow;
+    allTime: LaunchWindow;
+  } | null>(null);
+
+  useEffect(() => {
+    const key = (process.env.NEXT_PUBLIC_NORO_OPERATOR_KEY ?? "").trim();
+    // Operator page is already gated server-side; refresh launch snapshot via same-origin cookie session is unavailable —
+    // fetch without key shows DENIED; surface empty until operator key header is present in browser tooling.
+    void fetch("/api/noro-data/launch", {
+      headers: key ? { "x-noro-operator-key": key } : {},
+    })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const json = (await r.json()) as {
+          last24h: LaunchWindow;
+          last7d: LaunchWindow;
+          allTime: LaunchWindow;
+        };
+        setLaunch(json);
+      })
+      .catch(() => undefined);
+  }, []);
 
   async function post(body: Record<string, unknown>) {
     const res = await fetch("/api/noro-data/operator", {
@@ -142,6 +189,47 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             value={`${Math.round((m.cacheHitRatio ?? 0) * 1000) / 10}%`}
           />
         </div>
+
+        <section className="mb-8 rounded-2xl border border-violet-400/25 bg-violet-500/[0.06] p-5">
+          <h2 className="text-sm font-semibold text-violet-200">Public launch dashboard</h2>
+          <p className="mt-1 text-[12px] text-stone-500">
+            Real visitors / activation / feedback. Internal/test traffic excluded when marked. MRR only
+            from real Stripe payments — never invented.
+          </p>
+          {launch ? (
+            <div className="mt-4 grid gap-4 lg:grid-cols-3">
+              {([launch.last24h, launch.last7d, launch.allTime] as LaunchWindow[]).map((w) => (
+                <div key={w.window} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400">
+                    {w.window === "24h" ? "Last 24h" : w.window === "7d" ? "Last 7 days" : "All time"}
+                  </p>
+                  <dl className="mt-3 space-y-1 text-[12px] text-stone-300">
+                    <div className="flex justify-between gap-2"><dt>REAL_VISITORS</dt><dd>{w.REAL_VISITORS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>SIGNED_IN_USERS</dt><dd>{w.SIGNED_IN_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>ACTIVATED_USERS</dt><dd>{w.ACTIVATED_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>RETURNING_USERS</dt><dd>{w.RETURNING_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>VERIFY_USERS</dt><dd>{w.VERIFY_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>API_USERS</dt><dd>{w.API_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>INTELLIGENCE_USERS</dt><dd>{w.INTELLIGENCE_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>LEADS_USERS</dt><dd>{w.LEADS_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>TRIAL_CHECKOUT_STARTS</dt><dd>{w.TRIAL_CHECKOUT_STARTS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>TRIALS_STARTED</dt><dd>{w.TRIALS_STARTED}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>PAID_USERS</dt><dd>{w.PAID_USERS}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>MRR</dt><dd>{w.MRR == null ? "—" : `$${w.MRR}`}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>FEEDBACK_RESPONSES</dt><dd>{w.FEEDBACK_RESPONSES}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>AVERAGE_RATING</dt><dd>{w.AVERAGE_RATING == null ? "—" : w.AVERAGE_RATING.toFixed(2)}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>1–5★</dt><dd>{w["1_STAR"]}/{w["2_STAR"]}/{w["3_STAR"]}/{w["4_STAR"]}/{w["5_STAR"]}</dd></div>
+                  </dl>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-[12px] text-stone-500">
+              Launch telemetry loads when operator key is available in this browser session. Data is
+              written by public visit/feedback beacons regardless.
+            </p>
+          )}
+        </section>
 
         <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

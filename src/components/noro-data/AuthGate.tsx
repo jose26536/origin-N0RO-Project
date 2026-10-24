@@ -43,7 +43,11 @@ export function AuthGate({
   const [showPassword, setShowPassword] = useState(false);
 
   if (loading) {
-    return <p className="px-6 py-16 text-[13px] text-[#9b98a8]">Checking session…</p>;
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-6">
+        <div className="noro-spinner" aria-label="Loading" />
+      </div>
+    );
   }
   if (sessionUnavailable) return <div className="px-6 py-16"><p className="text-[13px] text-[#9b98a8]" role="status">Your session could not be checked. Retry without signing in again.</p><NdButton className="mt-4" variant="secondary" onClick={() => void refresh()}>Retry session</NdButton></div>;
   if (snap) return <>{children}</>;
@@ -59,6 +63,16 @@ export function AuthGate({
       setError(String(json.error ?? "Could not authenticate"));
       return;
     }
+    void fetch("/api/noro-data/launch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "event",
+        kind: "sign_in",
+        product: product ?? "workspace",
+        accountRef: email,
+      }),
+    }).catch(() => undefined);
     router.refresh();
     router.push(customerReturnPath(typeof json.redirectTo === "string" ? json.redirectTo : returnTo));
   }
