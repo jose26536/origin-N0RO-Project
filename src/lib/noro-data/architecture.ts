@@ -20,7 +20,6 @@ export const PRODUCT_ROUTE_MAP = {
     value: "Verified company data through one API, with evidence, provenance and confidence.",
     href: "/data/api",
     homePrompt: "Generate the API request for OpenAI company profile with sources.",
-    accent: "#2E7FFF",
     nav: [
       { href: "/data/api", label: "Overview", tab: "overview" },
       { href: "/data/api?tab=playground", label: "Playground", tab: "playground" },

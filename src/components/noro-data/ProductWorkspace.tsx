@@ -76,6 +76,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const [acted, setActed] = useState(false);
 
   useEffect(() => {
     if (product !== "leads") return;
@@ -339,6 +340,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       <p className="mt-10 text-[12px] text-[#6b7280]">{spec.value}</p>
+      <FeedbackPrompt product={product} ready={acted} />
     </>
   );
 }

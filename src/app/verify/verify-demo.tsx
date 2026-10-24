@@ -11,6 +11,7 @@ import {
 import { AiAnalysisPanel, type AiResult } from "@/components/noro-data/NoroAi";
 import { OperatingBrief } from "@/components/noro-data/OperatingBrief";
 import { noroConsole } from "@/components/noro-data/session";
+import { FeedbackPrompt } from "@/components/noro-data/FeedbackPrompt";
 
 type Quota = { used: number; remaining: number; paywall: boolean; kind?: string };
 
