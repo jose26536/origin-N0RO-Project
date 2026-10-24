@@ -2,7 +2,7 @@ import NavBar from "./_components/nav-bar";
 import HeroSection from "./_components/hero-section";
 import LandingMetrics from "./_components/landing-metrics";
 import DataNetworkVisual from "./_components/data-network-visual";
-import ProductAccess from "./_components/product-access";
+import ReferenceProductsSection from "./_components/reference-products-section";
 import NoroPaySection from "./_components/noro-pay-section";
 import PricingSection from "./_components/pricing-section";
 import CtaBlock from "./_components/cta-block";
@@ -15,7 +15,7 @@ export default function MarketingPage() {
       <NavBar />
       <main>
         <HeroSection />
-        <ProductAccess />
+        <ReferenceProductsSection />
         <PublicMetricsProvider>
           <LandingMetrics />
           <DataNetworkVisual />
