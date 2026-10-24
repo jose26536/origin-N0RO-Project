@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { MarketplaceDashboard } from "@/components/noro-data/MarketplaceDashboard";
+import { MarketplaceReferenceApp } from "@/components/noro-data/marketplace/MarketplaceReferenceApp";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -13,12 +13,12 @@ export default function MarketplacePage() {
   return (
     <Suspense
       fallback={
-        <div className="nx-mkt">
-          <div className="nx-mkt__loading">Loading marketplace…</div>
+        <div className="mp-ref flex min-h-dvh items-center justify-center">
+          <p className="text-sm text-slate-500">Loading marketplace…</p>
         </div>
       }
     >
-      <MarketplaceDashboard />
+      <MarketplaceReferenceApp />
     </Suspense>
   );
 }

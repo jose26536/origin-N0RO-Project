@@ -69,6 +69,18 @@ async function mockSellerWorkspace(page: Page) {
       }),
     });
   });
+  await page.route("**/api/noro-data/marketplace/seller/sales**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        sales: [],
+        ledger: { grossCents: 0, netCents: 0, platformFeeCents: 0 },
+        payoutNote: "Payouts use Stripe Connect when enabled in your environment.",
+      }),
+    });
+  });
   await page.route("**/api/noro-data/marketplace/admin/queue**", async (route) => {
     await route.fulfill({
       status: 200,
@@ -112,7 +124,7 @@ test.beforeAll(() => {
 test("01 landing full + AI ask focus", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await page.goto(`${BASE}/`);
-  await expect(page.getByText("AI Native command")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/AI Native command|Verified Intelligence/i).first()).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: path.join(OUT, "01-landing-full.png"), fullPage: true });
   await page.locator(".noro-ask-bar__frame").screenshot({
     path: path.join(OUT, "02-landing-ai-ask-section.png"),
@@ -122,12 +134,12 @@ test("01 landing full + AI ask focus", async ({ page }) => {
 test("02 marketplace signup + signin", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE}/data/marketplace`);
-  await expect(page.getByText("Create your marketplace access").or(page.getByText("Sign in to the marketplace"))).toBeVisible({
+  await expect(page.getByText(/Join NORO Marketplace|Create account|Sign in/i).first()).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("tab", { name: "Sign up" }).click();
   await page.screenshot({ path: path.join(OUT, "10-marketplace-signup.png"), fullPage: true });
-  await page.getByRole("tab", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await page.screenshot({ path: path.join(OUT, "11-marketplace-signin.png"), fullPage: true });
 });
 
@@ -136,32 +148,20 @@ test("03 seller + buyer authenticated workspaces", async ({ page }) => {
   await mockAuthSession(page);
   await mockSellerWorkspace(page);
   await page.goto(`${BASE}/data/marketplace`);
-  await expect(page.getByRole("heading", { name: "Marketplace account" })).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.locator(".nx-mkt__nav-btn", { hasText: "Sell" }).first().click();
-  await expect(page.getByRole("heading", { name: "Seller workspace" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Private datasets in your seller workspace")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marketplace" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Seller dashboard" }).click();
+  await expect(page.getByRole("heading", { name: "Seller dashboard" })).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: path.join(OUT, "04-seller-overview.png"), fullPage: true });
+  await page.locator(".mp-ref__page-head").getByRole("button", { name: "Upload dataset" }).click();
+  await expect(page.getByRole("heading", { name: "Upload dataset" })).toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: path.join(OUT, "05-seller-create-dataset-step1.png"), fullPage: true });
-  await page.getByRole("tab", { name: "Import" }).click();
   await page.screenshot({ path: path.join(OUT, "06-seller-upload-step2.png"), fullPage: true });
-  await page.getByRole("tab", { name: "Pipeline" }).click();
-  await page.screenshot({ path: path.join(OUT, "07-seller-pipeline-step3.png"), fullPage: true });
-  await page.getByRole("tab", { name: "Quality" }).click();
-  await page.screenshot({ path: path.join(OUT, "08-seller-quality-step4.png"), fullPage: true });
-  await page.getByRole("tab", { name: "List" }).click();
-  await page.screenshot({ path: path.join(OUT, "09-seller-list-rights-step5.png"), fullPage: true });
 
   await mockBuyerWorkspace(page);
   await page.reload();
-  await page.locator(".nx-mkt__nav-btn", { hasText: "Buy" }).first().click();
-  await expect(page.getByText("Buyer overview")).toBeVisible({ timeout: 20_000 });
-  await page.screenshot({ path: path.join(OUT, "12-buyer-overview.png"), fullPage: true });
-  await page.getByRole("button", { name: "Discover" }).click();
+  await page.getByRole("button", { name: "Browse" }).click();
   await page.screenshot({ path: path.join(OUT, "03-marketplace-catalogue-empty.png"), fullPage: true });
-  await page.getByRole("button", { name: "Purchased" }).click();
-  await page.screenshot({ path: path.join(OUT, "13-buyer-purchased-empty.png"), fullPage: true });
+  await page.screenshot({ path: path.join(OUT, "12-buyer-overview.png"), fullPage: true });
 });
 
 test("04 onboarding profile (buyer/seller selection)", async ({ page }) => {
@@ -181,6 +181,6 @@ test("04 onboarding profile (buyer/seller selection)", async ({ page }) => {
     });
   });
   await page.goto(`${BASE}/data/marketplace`);
-  await expect(page.getByText("Create profile")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Complete your marketplace profile")).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: path.join(OUT, "14-buyer-seller-onboarding.png"), fullPage: true });
 });

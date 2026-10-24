@@ -40,6 +40,10 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const accent = productMeta?.accent ?? "#7C5CFF";
   const marketplaceFullBleed = pathname.startsWith("/data/marketplace");
 
+  if (marketplaceFullBleed) {
+    return <div className="min-h-dvh w-full">{children}</div>;
+  }
+
   return (
     <div className="nd-root noro-shell flex min-h-dvh bg-[var(--bg-primary)] text-[var(--text-primary)]">
       <aside
@@ -144,7 +148,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {!marketplaceFullBleed ? (
         <header className="noro-shell-topbar sticky top-0 z-40 border-b backdrop-blur-xl">
           <div className="flex h-[4.25rem] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3 lg:hidden">
@@ -221,14 +224,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
         </header>
-        ) : null}
-        <div
-          className={
-            marketplaceFullBleed ? "flex min-h-0 flex-1 flex-col" : "noro-shell-main flex-1 p-4 sm:p-8"
-          }
-        >
-          {children}
-        </div>
+        <div className="noro-shell-main flex-1 p-4 sm:p-8">{children}</div>
       </div>
     </div>
   );
