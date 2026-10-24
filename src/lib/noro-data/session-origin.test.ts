@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {canonicalSessionPage} from './session-origin';
+const base={method:'GET',host:'n0ro.com',pathname:'/',search:'',accept:'text/html',rsc:null,configured:'https://www.n0ro.com'};
+for(const path of ['/','/api','/data','/data/api','/data/intelligence','/data/leads','/verify','/auth/google','/auth/callback','/intelligence','/leads'])test(`browser ${path} stays on the canonical cookie host`,()=>{const r=canonicalSessionPage({...base,pathname:path,search:'?tab=campaigns'});assert.equal(r?.origin,'https://www.n0ro.com');assert.equal(r?.pathname,path);assert.equal(r?.search,'?tab=campaigns');});
+test('already canonical, localhost and untrusted hosts never redirect',()=>{for(const host of ['www.n0ro.com','localhost:3210','evil.invalid','n0ro.com.evil.invalid','n0ro.com:8443',null])assert.equal(canonicalSessionPage({...base,host}),null);});
+test('API endpoints, webhooks and assets retain their existing host behavior',()=>{for(const pathname of ['/api/noro-data/console','/api/v1/verify','/api/webhooks/smartlead','/api/health','/_next/static/file.js','/favicon.ico','/icon.png'])assert.equal(canonicalSessionPage({...base,pathname}),null);});
+test('POST and non-browser GET never forward credentials through a redirect',()=>{assert.equal(canonicalSessionPage({...base,method:'POST'}),null);assert.equal(canonicalSessionPage({...base,accept:'application/json'}),null);assert.equal(canonicalSessionPage({...base,accept:null}),null);});
+test('Next client navigation shares the same canonical-host rule',()=>{assert.equal(canonicalSessionPage({...base,accept:'*/*',rsc:'1',pathname:'/data/api'})?.origin,base.configured);});
+test('configuration cannot select an untrusted origin',()=>{for(const configured of ['http://www.n0ro.com','https://evil.invalid','https://www.n0ro.com:8443','invalid'])assert.equal(canonicalSessionPage({...base,configured}),null);});
+test('path and query cannot change the canonical redirect authority',()=>{const r=canonicalSessionPage({...base,pathname:'/data',search:'?next=https://evil.invalid'});assert.equal(r?.origin,base.configured);assert.equal(r?.search,'?next=https://evil.invalid');});

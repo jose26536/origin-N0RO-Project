@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { AskAiProvider } from "@/components/noro-data/AskAiAssistant";
-import { LaunchBeacon } from "@/components/noro-data/LaunchBeacon";
+import { LaunchVisit } from "@/components/noro-data/LaunchVisit";
 import { SessionProvider } from "@/components/noro-data/session";
 
 const geistSans = Geist({
@@ -25,7 +25,6 @@ const outfit = Outfit({
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -59,7 +58,7 @@ export default function RootLayout({
       <body className="min-h-dvh bg-[#0A0E1F] text-[#F8F9FB]">
         <SessionProvider><BehaviorBeacon />
           <AskAiProvider>
-            <LaunchBeacon />
+            <LaunchVisit />
             {children}
           </AskAiProvider>
         </SessionProvider>

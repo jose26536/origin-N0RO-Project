@@ -54,25 +54,50 @@ export async function getBillingContract(id: string) {
   return read(await database(), id);
 }
 
-export async function createBillingContract(input: Pick<BillingContract, "accountId" | "mode" | "product" | "plan" | "amountCents" | "credits" | "priceId" | "productId">) {
+export async function createBillingContract(input: Pick<BillingContract, "accountId" | "mode" | "product" | "plan" | "amountCents" | "credits" | "priceId" | "productId" | "checkoutReturnTo">, reusePending = false) {
   const contract: BillingContract = { ...input, id: `bc_${randomUUID()}`, createdAt: Date.now(), lastEventCreated: 0, periodStart: 0, periodEnd: 0, terminal: false, suspended: false, status: "opening", settled: [] };
   const check = (others: BillingContract[]) => {
     if (input.plan === "launch_trial" && others.some(c => c.trialStartedAt || c.settled.length)) throw new Error("trial_already_used");
+    if (reusePending && input.product !== "credits") {
+      if (others.some(c => !c.terminal && c.subscriptionId)) throw new Error("billing_subscription_exists");
+      const pending = others.filter(c => !c.terminal && !c.subscriptionId).sort((a,b) => b.createdAt - a.createdAt)[0];
+      if (pending) {
+        if (pending.plan !== input.plan || pending.amountCents !== input.amountCents ||
+            (input.priceId && pending.priceId && pending.priceId !== input.priceId) ||
+            (input.productId && pending.productId && pending.productId !== input.productId)) throw new Error("billing_binding_mismatch");
+        return pending;
+      }
+    }
     if (input.product !== "credits" && others.some((c) => !c.terminal &&
         (c.subscriptionId || c.createdAt > Date.now() - 86_400_000))) throw new Error("billing_subscription_exists");
   };
   if (!shouldUsePrismaStore()) return serial(async () => {
     if (!await getStore().getAccount(input.accountId)) throw new Error("billing_account_missing");
-    check([...memory.values()].filter((c) => c.accountId === input.accountId && c.mode === input.mode && c.product === input.product));
+    const pending = check([...memory.values()].filter((c) => c.accountId === input.accountId && c.mode === input.mode && c.product === input.product));
+    if (pending) return structuredClone(pending);
     memory.set(contract.id, structuredClone(contract));
     return contract;
   });
   return (await database()).$transaction(async (tx) => {
     await accountLock(tx, input.accountId);
     const rows = await tx.$queryRaw<ContractRow[]>`SELECT * FROM "NoroDataBillingContract" WHERE "accountId" = ${input.accountId} AND "mode" = ${input.mode} AND "product" = ${input.product}`;
-    check(rows.map((r) => JSON.parse(r.details)));
+    const pending = check(rows.map((r) => JSON.parse(r.details)));
+    if (pending) return pending;
     await tx.$executeRaw`INSERT INTO "NoroDataBillingContract" ("id", "accountId", "mode", "product", "details") VALUES (${contract.id}, ${contract.accountId}, ${contract.mode}, ${contract.product}, ${JSON.stringify(contract)})`;
     return contract;
+  });
+}
+
+/** Only a provider-confirmed expired, unactivated Checkout may be retired. */
+export async function retireExpiredCheckout(id: string, accountId: string, sessionId: string) {
+  const retire = (c: BillingContract | undefined) => {
+    if (!c || c.accountId !== accountId || c.sessionId !== sessionId || c.subscriptionId || c.trialStartedAt || c.settled.length) throw new Error("billing_binding_mismatch");
+    c.terminal = true; c.status = "checkout_expired";
+  };
+  if (!shouldUsePrismaStore()) return serial(async () => { retire(memory.get(id)); });
+  await (await database()).$transaction(async tx => {
+    await accountLock(tx, accountId);
+    const c = await read(tx, id); retire(c); await write(tx, c!);
   });
 }
 

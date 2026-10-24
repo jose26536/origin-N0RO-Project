@@ -1,0 +1,21 @@
+{
+  "source": "https://dos.sunbiz.org/data-definitions/cor.html",
+  "recordLength": 1440,
+  "fields": {
+    "corporationNumber": { "start": 1, "length": 12 },
+    "corporationName": { "start": 13, "length": 192 },
+    "status": { "start": 205, "length": 1 },
+    "filingType": { "start": 206, "length": 15 },
+    "address1": { "start": 221, "length": 42 },
+    "address2": { "start": 263, "length": 42 },
+    "city": { "start": 305, "length": 28 },
+    "state": { "start": 333, "length": 2 },
+    "zip": { "start": 335, "length": 10 },
+    "country": { "start": 345, "length": 2 },
+    "fileDate": { "start": 473, "length": 8 },
+    "feiNumber": { "start": 481, "length": 14 },
+    "lastTransactionDate": { "start": 496, "length": 8 },
+    "stateCountry": { "start": 504, "length": 2 }
+  },
+  "notes": "1-based start positions per official Corporate File Definitions. Officer fields omitted from NORO import (entity-level only)."
+}

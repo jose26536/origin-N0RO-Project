@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { beforeEach, afterEach, it, mock } from "node:test";
+import { getKnowledgeStore, resetKnowledgeStore } from "./intelligence";
+import { getOwnedCorpus, resetOwnedCorpus } from "./owned-network/corpus";
+import { continuousEntity, continuousWatchlist, leadSignalFactors } from "./continuous";
+import { intelligenceAlerts } from "./alerts";
+import { askNoro } from "./owned-network/agents/ask";
+import { resetOrchestrator } from "./owned-network/agents/orchestrator";
+import { getStore, resetStore } from "./store";
+import { resetRuntime } from "./runtime";
+import { handleIntelligence } from "./intelligence-http";
+import { saveIcp } from "./leads/icp";
+import { discoverLeads } from "./leads/discover";
+import { applyBillingObservation, bindCheckout, createBillingContract, resetBillingMemory } from "./billing-repository";
+import { LAUNCH_OFFERS } from "./launch-offers";
+import { LIVE_LAUNCH_CATALOG } from "./launch-catalog";
+const now = () => Date.now();
+beforeEach(() => { resetKnowledgeStore(); resetOwnedCorpus(); resetOrchestrator(); resetStore(); resetRuntime(); resetBillingMemory(); });
+afterEach(() => mock.restoreAll());
+function company(name="Acme") { return getOwnedCorpus().ingest({ sourceId:"wikidata",externalId:name,name,domain:`${name.toLowerCase()}.example`,website:null,country:"DE",industry:"Software",identifiers:{wikidata:name},observedAt:new Date(now()-10000).toISOString(),raw:{},costUsd:0,contentHash:name }); }
+function observations(id:string, metric="vacancies", values=[1,3], source="wikidata") {
+ const graph=getKnowledgeStore(); return values.map((value,i)=>graph.appendSnapshot({entityId:id,metric,value,observedAt:new Date(now()-9000+i*1000).toISOString(),source,provenance:`source-record-${i}`,confidence:i ? .6:.8}));
+}
+function watch(account:string,id:string) { const graph=getKnowledgeStore();const w=graph.createWatchlist(account,"Watch");graph.addWatchItem(w.id,account,id,"company");return w; }
+async function account(product:"intelligence"|"leads"="intelligence") {
+ const store=getStore();const row=await store.createAccount(`${Math.random()}@example.com`); const key=await store.issueKey(row.id,"fixture",["*"]);await store.grant(row.id,10,"fixture");
+ const c=await createBillingContract({accountId:row.id,mode:"test",product,plan:"launch",amountCents:LAUNCH_OFFERS[product].monthlyUsd*100,credits:0,...LIVE_LAUNCH_CATALOG[product]});const sessionId=`cs_${c.id}`;await bindCheckout(c.id,sessionId,c.priceId!,c.productId!);const start=Math.floor(now()/1000)-30;
+ await applyBillingObservation({eventId:`evt_${c.id}`,eventType:"invoice.paid",created:start,mode:"test",accountId:row.id,contractId:c.id,sessionId,customerId:"cus_fixture",subscriptionId:`sub_${c.id}`,status:"active",paymentId:`in_${c.id}`,periodStart:start,periodEnd:start+2592000,amountCents:c.amountCents});return {store,row,key};
+}
+it("observes existing corpus snapshots without acquiring a provider",()=>{const c=company();const r=continuousEntity(c.id);assert.ok(r.history.length>=2);assert.equal(r.STATUS,"AVAILABLE");assert.equal(r.normalizedChanges.length,0);});
+it("compares actual previous and current values deterministically",()=>{const c=company();observations(c.id);const r=continuousEntity(c.id);assert.equal(r.normalizedChanges[0].previousValue,1);assert.equal(r.normalizedChanges[0].currentValue,3);});
+it("generates evidence-supported hiring metric signals only from a change",()=>{const c=company();observations(c.id);const r=continuousEntity(c.id);assert.equal(r.verifiedSignals[0].kind,"hiring_metric_change");assert.equal(r.verifiedSignals[0].verificationStatus,"EVIDENCE_SUPPORTED");});
+it("preserves evidence and provenance",()=>{const c=company();const input=observations(c.id);const r=continuousEntity(c.id).verifiedSignals[0];assert.deepEqual(r.evidence,input.map(i=>i.snapshot));assert.deepEqual(r.provenance,["source-record-0","source-record-1"]);});
+it("preserves conservative confidence, timestamp and freshness",()=>{const c=company();observations(c.id);const r=continuousEntity(c.id).verifiedSignals[0];assert.equal(r.confidence,.6);assert.ok(r.freshness.ageSeconds>=0);assert.equal(r.freshness.observedAt,r.observedAt);assert.ok(r.detectedAt);});
+it("unchanged values and first observations do not fabricate signals",()=>{const c=company();observations(c.id,"metric",[1,1]);assert.equal(continuousEntity(c.id).verifiedSignals.length,0);});
+it("backfills never create backwards changes",()=>{const c=company();const graph=getKnowledgeStore();observations(c.id,"metric",[3]);const older=graph.appendSnapshot({entityId:c.id,metric:"metric",value:1,observedAt:new Date(now()-20000).toISOString(),source:"wikidata",provenance:"older",confidence:.8});assert.equal(older.change?.kind,"NEW");assert.equal(continuousEntity(c.id).verifiedSignals.length,0);});
+it("different independent source values are not a temporal change",()=>{const c=company();observations(c.id,"metric",[1],"wikidata");observations(c.id,"metric",[100],"sec-edgar");assert.equal(continuousEntity(c.id).verifiedSignals.length,0);});
+it("watchlists and alert feeds are isolated by account",()=>{const c=company();observations(c.id);watch("A",c.id);assert.equal(continuousWatchlist("A").length,1);assert.deepEqual(continuousWatchlist("B"),[]);assert.equal(intelligenceAlerts("A").length,1);assert.deepEqual(intelligenceAlerts("B"),[]);});
+it("alerts require a watched, recent, evidenced change and never deliver externally",()=>{const c=company();observations(c.id);assert.deepEqual(intelligenceAlerts("A"),[]);watch("A",c.id);const a=intelligenceAlerts("A");assert.equal(a[0].deliveredExternally,false);assert.equal(a[0].channel,"in_app");assert.equal(intelligenceAlerts("A",now()+8*86400000).length,0);assert.equal(intelligenceAlerts("A")[0].id,a[0].id);});
+it("Brain explains real changes and their limited significance",async()=>{const c=company();observations(c.id);const a=await askNoro({sessionId:"p05",text:"What changed about Acme?",product:"intelligence"});assert.equal(a.results.length,1);assert.ok(a.brain.synthesis.includes("vacancies changed from 1 to 3"));assert.ok(a.brain.synthesis.includes("does not establish hiring plans"));});
+it("Brain restricts watched research to the authenticated account",async()=>{const c=company();observations(c.id);watch("A",c.id);const a=await askNoro({sessionId:"p05",accountId:"B",text:"Which watched companies changed recently?",product:"intelligence"});assert.equal(a.results.length,0);});
+it("Leads exposes signal evidence and supports opt-in qualification/ranking",async()=>{const a=await account("leads");const c=company();company("Other");observations(c.id);const icp=await saveIcp(a.store,a.row.id,{name:"ICP",filters:{industry:"Software",country:"DE"}});const r=await discoverLeads({store:a.store,accountId:a.row.id,requestId:"req",input:{icpId:icp.id,signalRequired:true,rankBySignals:true}});assert.equal(r.body.data?.companies.length,1);assert.equal(r.body.data?.companies[0].id,c.id);assert.equal(r.body.data?.companies[0].signalFactors.evidenceSupportedSignalCount,1);assert.equal(leadSignalFactors(c.id).signals[0].kind,"hiring_metric_change");});
+it("unavailable data/providers stay blocked without network calls",()=>{mock.method(globalThis,"fetch",async()=>{throw Error("no network");});const r=continuousEntity("missing");assert.equal(r.STATUS,"BLOCKED");assert.equal(r.PROVIDER_REQUIRED,"YES");assert.deepEqual(r.verifiedSignals,[]);});
+it("missing provenance, prohibited sources and mismatched change values are rejected",()=>{const c=company();const input=observations(c.id);const graph=getKnowledgeStore();input[1].snapshot!.provenance="";assert.equal(continuousEntity(c.id).verifiedSignals.length,0);input[1].snapshot!.provenance="valid";graph.changes.find(v=>v.metric==="vacancies"&&v.fromSnapshotId)!.toValue=999;assert.equal(continuousEntity(c.id).verifiedSignals.length,0);observations(c.id,"private_metric",[1,9],"noro-fetch");assert.ok(!continuousEntity(c.id).history.some(s=>s.metric==="private_metric"));});
+it("continuous API is additive, canonical, authenticated and accounted once",async()=>{const a=await account();const c=company();observations(c.id);watch(a.row.id,c.id);const before=(await a.store.getAccount(a.row.id))!.creditBalance;const result=await handleIntelligence({store:a.store,authorization:`Bearer ${a.key.plaintextOnce}`,resource:"continuous",method:"GET",input:{},clientRequestId:"req_p05"});assert.equal(result.status,200);const b=result.body as Record<string,any>;assert.equal(b.canonical.metadata.requestId,"req_p05");assert.equal(b.canonical.metadata.provider,"noro-store");assert.deepEqual(b.canonical.metadata.provenance,b.provenance);assert.equal(b.data.alerts.length,1);assert.equal((await a.store.getAccount(a.row.id))!.creditBalance,before-1);assert.equal((await handleIntelligence({store:a.store,resource:"continuous",method:"GET",input:{}})).status,401);});
+it("profile fingerprint changes cannot be presented as growth",()=>{const c=company();observations(c.id,"profile_hash",[1,99]);const s=continuousEntity(c.id).verifiedSignals[0];assert.equal(s.kind,"profile_change");assert.equal(s.kind!=="observed_metric_change",true);assert.ok(s.explanation.whyItMatters.includes("individual changed fields are not available"));});

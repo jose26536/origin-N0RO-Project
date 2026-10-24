@@ -13,6 +13,11 @@ import { resolveRequestId } from "./http";
 import { flattenNormalized, ProviderRouter } from "./router";
 import type { NoroDataStore } from "./store";
 import type { DataProvider, GatewayResponse } from "./types";
+import { launchQuotaContext, withLaunchQuota } from "./launch-quota";
+
+function allowanceDenied(requestId: string): GatewayResponse {
+  return { ok: false, requestId, code: "insufficient_credits", message: "API allowance exhausted or product trial required.", fabricated: false };
+}
 
 export type GatewayDeps = {
   store: NoroDataStore;
@@ -107,6 +112,9 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
+      // Replays cannot bypass a canceled or expired product entitlement.
+      const quota = await launchQuotaContext(account.id, "api");
+      if (quota.limit === 0) return allowanceDenied(id);
       if (opts.idempotencyKey) {
         const cached = await deps.store.getIdempotentResponse(account.id, opts.idempotencyKey);
         if (cached && cached.ok === true) {
@@ -137,13 +145,9 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
-      const { consumeLaunchQuota } = await import("./launch-quota");
-      if (!(await consumeLaunchQuota(deps.store, account.id, "api"))) {
-        return { ok: false, requestId: id, code: "insufficient_credits", message: "API allowance exhausted.", fabricated: false };
-      }
-
       // The launch API includes stored company search; acquisition remains separately funded.
       if (spec.id === "companies.search" && !opts.input.confirmPaid && !opts.input.confirm && !opts.input.premium) {
+        const result = await withLaunchQuota<GatewayResponse>(deps.store, quota, async () => {
         const { runB2b } = await import("./b2b");
         const started = Date.now();
         const routed = await runB2b({ spec, input: { ...opts.input, storeOnly: true }, router: deps.router, data: deps.store.data });
@@ -157,6 +161,8 @@ export function createGateway(deps: GatewayDeps) {
         const body: GatewayResponse = { ok: true, requestId: id, capability: spec.id, data: flat.data, fieldProvenance: flat.fieldProvenance, meta: { provider: routed.providerId, cached: true, creditsCharged: 0, creditBalance: account.creditBalance, freshnessSlaSeconds: spec.freshnessSlaSeconds, commerciallyRedistributable: spec.commerciallyRedistributable, origin: routed.origin, source: routed.source } };
         if (opts.idempotencyKey) await deps.store.putIdempotentResponse(account.id, opts.idempotencyKey, body as unknown as Record<string, unknown>);
         return body;
+        });
+        return result ?? allowanceDenied(id);
       }
 
       const peekable = !["content.search", "search.multi", "social.search", "sim.paid"].includes(
@@ -275,6 +281,7 @@ export function createGateway(deps: GatewayDeps) {
         };
       }
 
+      return (await withLaunchQuota<GatewayResponse>(deps.store, quota, async () => {
       const reserved = await deps.store.reserveCredits({
         accountId: account.id,
         credits: quote.credits,
@@ -446,6 +453,7 @@ export function createGateway(deps: GatewayDeps) {
         await deps.store.putIdempotentResponse(account.id, opts.idempotencyKey, body as unknown as Record<string, unknown>);
       }
       return body;
+      })) ?? allowanceDenied(id);
     },
   };
 }

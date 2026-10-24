@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion } from "framer-motion";
+import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const PRODUCT_WORDS = [
@@ -16,7 +16,7 @@ const RADIUS = 168;
 
 /** Orbital system — logo stays fixed; rings, labels, and signals move. */
 export default function HeroOrbit() {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
   const wordRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const [active, setActive] = useState<"inner" | "mid" | "outer" | null>(null);
 

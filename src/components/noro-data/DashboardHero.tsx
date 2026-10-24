@@ -20,27 +20,17 @@ export function DashboardHero({
         <div className="min-w-0 max-w-2xl">
           <div className="flex flex-wrap items-center gap-3">
             <div
-              className="flex h-12 w-12 items-center justify-center rounded-2xl border"
-              style={{
-                borderColor: `${accent}40`,
-                background: `linear-gradient(145deg, ${accent}20, rgba(5,6,9,0.9))`,
-                boxShadow: `0 0 28px ${accent}18`,
-              }}
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-black/30"
             >
-              <NoroLogoMark size={32} />
+              <NoroLogoMark size={28} />
             </div>
-            <span className="text-[15px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">N0RO</p>
+              <p className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]" style={{ color: accent }}>
+                {product}
+              </p>
+            </div>
             <AiNativeBadge size="sm" />
-            <span
-              className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
-              style={{
-                color: accent,
-                background: `${accent}14`,
-                border: `1px solid ${accent}40`,
-              }}
-            >
-              {product}
-            </span>
           </div>
           <h1 className="noro-type-h1 mt-5 text-[1.85rem] sm:text-[2.35rem]">{title}</h1>
           <p className="noro-type-body-l mt-2 max-w-xl text-[1rem] text-[#D4D7E3]">{subtitle}</p>

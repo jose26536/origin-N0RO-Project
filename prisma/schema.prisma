@@ -1448,3 +1448,451 @@ model NoroDataUnsubscribeToken {
   @@index([accountId])
   @@index([expiresAt])
 }
+
+// Store intelligence: raw evidence and immutable observations are separate from current projections.
+model NoroDataCommerceStore {
+  id        String @id
+  accountId String
+  domain    String
+  name      String
+  sourceUrl String
+  current   Json
+  updatedAt DateTime
+  canonicalDomain String?
+  domainEntityId String?
+  platform String @default("shopify")
+  discoveredAt DateTime @default(now())
+  discoverySource String @default("manual-public-import")
+  firstObservedAt DateTime?
+  lastObservedAt DateTime?
+  lastSuccessfulCrawlAt DateTime?
+  nextCrawlAt DateTime @default(now())
+  monitoringStatus String @default("ACTIVE")
+  crawlStatus String @default("IDLE")
+  crawlFailureReason String?
+  crawlInterval Int @default(86400)
+  provider String @default("shopify-storefront-public")
+  createdAt DateTime @default(now())
+  products NoroDataCommerceProduct[]
+  snapshots NoroDataCommerceSnapshot[]
+  evidence NoroDataCommerceEvidence[]
+  @@unique([id, accountId])
+  @@unique([accountId, domain])
+  @@index([accountId, name])
+  @@unique([accountId, canonicalDomain])
+  @@index([monitoringStatus, nextCrawlAt])
+}
+model NoroDataCommerceCrawlLease {
+  id String @id
+  accountId String
+  storeId String
+  token String
+  expiresAt DateTime
+  @@index([expiresAt], map: "commerce_crawl_lease_expiry")
+}
+model NoroDataCommerceIngestBatch {
+  id String @id
+  accountId String
+  ingestId String
+  ordinal Int
+  contentHash String
+  payload Json
+  createdAt DateTime @default(now())
+  @@unique([accountId, ingestId, ordinal])
+}
+model NoroDataCommerceEvidencePart {
+  id String @id
+  accountId String
+  ingestId String
+  evidenceId String
+  ordinal Int
+  contentHash String
+  metadata Json
+  body String
+  @@unique([accountId, ingestId, evidenceId, ordinal])
+}
+model NoroDataCommerceStoreAlias {
+  id String @id
+  accountId String
+  storeId String
+  domain String
+  evidenceIds String[]
+  @@unique([accountId, domain])
+}
+model NoroDataCommerceProduct {
+  id        String @id
+  accountId String
+  storeId   String
+  sourceId  String
+  title     String
+  category  String
+  currency  String?
+  price     Decimal? @db.Decimal(24, 8)
+  active    Boolean @default(true)
+  current   Json
+  store NoroDataCommerceStore @relation(fields: [storeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@unique([accountId, storeId, sourceId])
+  @@index([accountId, storeId, active])
+  @@index([accountId, category, currency, price])
+}
+model NoroDataCommerceSnapshot {
+  id         String @id
+  accountId  String
+  storeId    String
+  observedAt DateTime
+  complete   Boolean
+  completeness String @default("UNKNOWN")
+  catalog    Json
+  changes    Json
+  store NoroDataCommerceStore @relation(fields: [storeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  evidence NoroDataCommerceEvidence[]
+  @@unique([id, accountId, storeId])
+  @@unique([accountId, storeId, observedAt])
+  @@index([accountId, storeId, observedAt])
+}
+model NoroDataCommerceEvidence {
+  id          String @id
+  accountId   String
+  storeId     String
+  snapshotId  String
+  sourceUrl   String
+  fetchedAt   DateTime
+  contentHash String
+  contentType String
+  body        String
+  store NoroDataCommerceStore @relation(fields: [storeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  snapshot NoroDataCommerceSnapshot @relation(fields: [snapshotId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([accountId, snapshotId])
+}
+
+// Commerce monitoring only. Existing billing/auth/product models remain unchanged.
+model NoroDataCommerceJob {
+  id String @id
+  accountId String
+  storeId String
+  state String @default("QUEUED")
+  dueAt DateTime
+  attempts Int @default(0)
+  leaseToken String?
+  leaseUntil DateTime?
+  createdAt DateTime @default(now())
+  finishedAt DateTime?
+  @@unique([accountId, storeId])
+  @@index([state, dueAt])
+}
+model NoroDataCommerceAttempt {
+  id String @id
+  accountId String
+  storeId String
+  jobId String
+  number Int
+  startedAt DateTime
+  finishedAt DateTime?
+  status String
+  failureReason String?
+  completeness String @default("UNKNOWN")
+  @@index([accountId, storeId, startedAt])
+}
+model NoroDataCommerceObservation {
+  id String @id
+  accountId String
+  storeId String
+  entityId String
+  entityType String
+  snapshotId String
+  observedAt DateTime
+  value Json
+  sourceUrl String
+  method String
+  evidenceIds String[]
+  confidence Float
+  reliability String
+  completeness String
+  createdAt DateTime @default(now())
+  @@unique([id, accountId, storeId])
+  @@index([accountId, entityId, observedAt])
+  @@index([accountId, storeId, observedAt])
+}
+model NoroDataCommerceChange {
+  id String @id
+  accountId String
+  storeId String
+  entityId String
+  eventType String
+  previousValue Json
+  newValue Json
+  detectedAt DateTime
+  beforeObservationId String?
+  afterObservationId String
+  evidenceIds String[]
+  ruleId String
+  ruleVersion String
+  @@index([accountId, storeId, detectedAt])
+  @@index([accountId, entityId, detectedAt])
+}
+model NoroDataCommerceDiscoveryEvidence {
+  id String @id
+  accountId String
+  storeId String
+  sourceUrl String
+  fetchedAt DateTime
+  contentHash String
+  contentType String
+  body String
+  method String
+  @@index([accountId, storeId])
+}
+
+// Phase 2.5: immutable comparability and company-resolution assessments.
+model NoroDataCommerceAssessment {
+  id String @id
+  accountId String
+  storeId String
+  kind String
+  observedAt DateTime
+  payload Json
+  evidenceIds String[]
+  @@index([accountId, storeId, kind, observedAt])
+}
+
+// Phase 2: store-scoped factual intelligence. Domain/company IDs reference the existing graph.
+model NoroDataCommerceSignal {
+  signalId String @id
+  accountId String
+  storeId String
+  domainId String?
+  companyId String?
+  signalType String
+  signalVersion String
+  ruleVersion String
+  policyVersion String
+  generatedAt DateTime
+  windowStart DateTime
+  windowEnd DateTime
+  validFrom DateTime
+  validUntil DateTime?
+  status String
+  confidence String
+  severity String
+  featureValues Json
+  observationIds String[]
+  eventIds String[]
+  evidenceIds String[]
+  explanationFacts String[]
+  signalFingerprint String @unique
+  supersedesId String?
+  createdAt DateTime
+  updatedAt DateTime
+  @@index([accountId, storeId, status, windowEnd])
+  @@index([accountId, companyId, status])
+}
+
+/// Scratch / registry-corpus company identity (not contact product).
+/// Applied on local registry DBs; do not migrate to production without approval.
+model NoroRegistryCompany {
+  id                String    @id
+  jurisdiction      String
+  companyNumber     String
+  legalName         String
+  nameNormalised    String
+  status            String
+  companyType       String
+  incorporationDate String?
+  registeredAddress String
+  facts             String    @default("{}")
+  flags             String    @default("{}")
+  inConservative    Boolean
+  source            String
+  sourceUrl         String
+  licenceId         String
+  snapshotDate      String
+  datasetTags       String[]  @default([])
+  country           String    @default("GB")
+  sourceCode        String    @default("uk_ch")
+  sourceRecordId    String?
+  lastSeenAt        DateTime?
+  recordStatus      String    @default("active")
+  updatedAt         DateTime  @default(now()) @updatedAt
+
+  @@unique([jurisdiction, companyNumber])
+  @@index([companyNumber])
+  @@index([nameNormalised])
+  @@index([nameNormalised(ops: raw("gin_trgm_ops"))], type: Gin, map: "NoroRegistryCompany_nameNormalised_trgm")
+  @@index([country, sourceCode])
+  @@index([sourceCode, sourceRecordId])
+  @@index([recordStatus])
+}
+
+model NoroRegistryPreviousName {
+  id             String  @id
+  companyId      String
+  seq            Int
+  changeDate     String?
+  name           String
+  nameNormalised String
+
+  @@index([companyId])
+  @@index([nameNormalised])
+  @@index([nameNormalised(ops: raw("gin_trgm_ops"))], type: Gin, map: "NoroRegistryPreviousName_nameNormalised_trgm")
+}
+
+/// Separate contact product layer — never implied by entity existence.
+/// Status values: DISCOVERED | SOURCE_CONFIRMED | SYNTAX_VALID | MAILBOX_VERIFIED | UNVERIFIED
+model NoroRegistryContact {
+  id                 String    @id
+  companyId          String
+  contactType        String
+  value              String
+  status             String    @default("UNVERIFIED")
+  verifiedAt         DateTime?
+  sourceCode         String
+  sourceUrl          String?
+  sourceRecordId     String?
+  licenceId          String
+  retrievedAt        DateTime
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([companyId])
+  @@index([contactType, status])
+  @@unique([companyId, contactType, value])
+}
+
+/// Data Marketplace — seller/buyer profiles (NoroData* for Fly SQL apply gate).
+model NoroDataMarketplaceProfile {
+  id                   String   @id @default(cuid())
+  accountId            String   @unique
+  role                 String
+  displayName          String
+  organization         String
+  country              String
+  businessContact      String
+  website              String?
+  businessType         String
+  verificationStatus   String   @default("UNVERIFIED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  datasets NoroDataMarketplaceDataset[]
+
+  @@index([role])
+}
+
+model NoroDataMarketplaceDataset {
+  id                          String    @id @default(cuid())
+  ownerAccountId              String
+  owner                       NoroDataMarketplaceProfile @relation(fields: [ownerAccountId], references: [accountId], onDelete: Cascade)
+  title                       String
+  description                 String
+  status                      String
+  qualityStatus               String    @default("PENDING")
+  legalStatus                 String    @default("PENDING")
+  qualityWarnAccepted         Boolean   @default(false)
+  qualityWarnAcceptedAt       DateTime?
+  qualityWarnAcceptedBy       String?
+  qualityWarnAcceptedReason   String?
+  statusReason                String    @default("")
+  proposedPriceCents          Int?
+  currency                    String    @default("USD")
+  commissionBps               Int       @default(2000)
+  schemaJson                  String    @default("[]")
+  coverageSummary             String    @default("")
+  limitations                 String    @default("")
+  attributionNotice           String    @default("")
+  independentlyVerifiedFields Boolean   @default(false)
+  rightsJson                  String?
+  rowCount                    Int?
+  publishedAt                 DateTime?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
+
+  imports  NoroDataMarketplaceImport[]
+  evidence NoroDataMarketplaceEvidence[]
+  audits   NoroDataMarketplaceAudit[]
+
+  @@index([ownerAccountId, status])
+  @@index([status])
+}
+
+model NoroDataMarketplaceImport {
+  id               String   @id @default(cuid())
+  datasetId        String
+  dataset          NoroDataMarketplaceDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  ownerAccountId   String
+  status           String
+  originalFilename String
+  mimeType         String
+  byteSize         Int
+  storageKey       String
+  estimatedRows    Int?
+  processedRows    Int      @default(0)
+  errorMessage     String?
+  fieldMappingJson String   @default("{}")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([datasetId])
+  @@index([ownerAccountId])
+}
+
+model NoroDataMarketplaceScanReport {
+  id          String   @id @default(cuid())
+  datasetId   String
+  kind        String
+  reportJson  String
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([datasetId, kind])
+  @@index([datasetId, kind])
+}
+
+model NoroDataMarketplaceEvidence {
+  id               String   @id @default(cuid())
+  datasetId        String
+  dataset          NoroDataMarketplaceDataset @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  ownerAccountId   String
+  label            String
+  originalFilename String
+  mimeType         String
+  byteSize         Int
+  storageKey       String
+  createdAt        DateTime @default(now())
+
+  @@index([datasetId])
+  @@index([ownerAccountId])
+}
+
+model NoroDataMarketplaceAudit {
+  id             String   @id @default(cuid())
+  /// Dataset id when applicable; may be null for profile-level audit rows.
+  datasetId      String?
+  dataset        NoroDataMarketplaceDataset? @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  actorAccountId String
+  action         String
+  reason         String
+  fromStatus     String?
+  toStatus       String?
+  createdAt      DateTime @default(now())
+
+  @@index([datasetId, createdAt])
+  @@index([actorAccountId])
+}
+
+model NoroDataMarketplacePurchaseIntent {
+  id               String   @id @default(cuid())
+  datasetId        String
+  buyerAccountId   String
+  status           String
+  termsAcceptedAt  DateTime?
+  amountCents      Int?
+  /// Opaque Stripe/session/webhook correlation id — never a filesystem path.
+  externalRef      String?
+  createdAt        DateTime @default(now())
+
+  @@index([buyerAccountId])
+  @@index([datasetId])
+  @@index([externalRef])
+}
+

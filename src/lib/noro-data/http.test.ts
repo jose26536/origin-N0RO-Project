@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it, beforeEach } from "node:test";
 import { createGateway } from "./gateway";
@@ -44,6 +45,7 @@ function mockFx(): DataProvider {
 async function issueHttpKey(email = "http@example.com") {
   const store = getStore();
   const account = await store.createAccount(email);
+  await entitleTestAccount(store, account.id, "api");
   const issued = await store.issueKey(account.id, "primary", ["*"]);
   return { store, account, secret: issued.plaintextOnce!, key: issued };
 }
@@ -97,7 +99,9 @@ describe("NORO Data V1 HTTP + security", () => {
   it("isolates two accounts and rotates a key", async () => {
     const store = createMemoryStore();
     const a = await store.createAccount("a@example.com");
+    await entitleTestAccount(store, a.id, "api");
     const b = await store.createAccount("b@example.com");
+    await entitleTestAccount(store, b.id, "api");
     const keyA = await store.issueKey(a.id, "a", ["*"]);
     const keyB = await store.issueKey(b.id, "b", ["*"]);
     const gw = createGateway({
@@ -233,6 +237,7 @@ describe("NORO Data V1 HTTP + security", () => {
   it("maps upstream HTTP failures without leaking secrets", async () => {
     const store = getStore();
     const account = await store.createAccount("up@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "k", ["*"]);
     const secret = key.plaintextOnce!;
     const statuses = [401, 429, 500] as const;
@@ -263,6 +268,7 @@ describe("NORO Data V1 HTTP + security", () => {
   it("treats extract timeouts as fail-closed upstream errors", async () => {
     const store = getStore();
     const account = await store.createAccount("timeout@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "k", ["*"]);
     const web = createNoroFetchProvider({
       skipDns: true,
@@ -336,6 +342,7 @@ describe("NORO Data live Frankfurter", () => {
     resetRuntime();
     const store = getStore();
     const account = await store.createAccount("live@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "live", ["*"]);
     const runtime = getRuntime();
     const res = await runtime.gateway.handle({
@@ -360,6 +367,7 @@ describe("NORO Data live Frankfurter", () => {
     resetRuntime();
     const store = getStore();
     const account = await store.createAccount("convert@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "live", ["*"]);
     const res = await handleV1Post({
       authorization: `Bearer ${key.plaintextOnce}`,
@@ -385,6 +393,7 @@ describe("NORO Data live Frankfurter", () => {
     resetRuntime();
     const store = getStore();
     const account = await store.createAccount("web@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "live", ["*"]);
     const res = await handleV1Post({
       authorization: `Bearer ${key.plaintextOnce}`,

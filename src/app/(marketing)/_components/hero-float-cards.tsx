@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion } from "framer-motion";
+import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
 
 /** Decorative glass panels — real NORO product concepts only, no fake metrics. */
 const CARDS = [
@@ -28,7 +28,7 @@ const CARDS = [
 ] as const;
 
 export default function HeroFloatCards() {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30 hidden lg:block" aria-hidden>

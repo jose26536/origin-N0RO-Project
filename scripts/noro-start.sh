@@ -1,14 +1,7 @@
 #!/bin/sh
-# Fail-open: additive NoroData DDL must never prevent Next from binding :8080.
+# Fail closed: never serve an image whose required account/billing schema is missing.
+set -eu
 cd /app
-
-if [ -f /app/scripts/apply-noro-data-sql.js ]; then
-  echo "[noro-start] applying additive NoroData SQL (IF NOT EXISTS)"
-  if node /app/scripts/apply-noro-data-sql.js; then
-    echo "[noro-start] NoroData SQL ok"
-  else
-    echo "[noro-start] NoroData SQL skipped (non-fatal); continuing to next start"
-  fi
-fi
+node --import tsx /app/scripts/apply-noro-data-sql.js --check-only
 
 exec npx next start -H 0.0.0.0 -p 8080

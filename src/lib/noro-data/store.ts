@@ -41,7 +41,8 @@ export type HoldRecord = {
 };
 
 export type NoroDataStore = {
-  createAccount(email: string, opts?: { external?: boolean }): Promise<AccountRecord>;
+  createAccount(email: string, opts?: { external?: boolean; passwordHash?: string; rejectExisting?: boolean }): Promise<AccountRecord>;
+  linkVerifiedIdentity(subject: string, email: string): Promise<{ account: AccountRecord; created: boolean }>;
   issueKey(accountId: string, name: string, scopes: string[]): Promise<ApiKeyRecord>;
   findKey(plaintext: string): Promise<ApiKeyRecord | undefined>;
   findActiveKey(accountId: string): Promise<ApiKeyRecord | undefined>;
@@ -146,12 +147,19 @@ export function createMemoryStore(): NoroDataStore {
   const paymentRows: PaymentRecord[] = [];
   const webhookEvents: WebhookEventRecord[] = [];
   const passwordHashes = new Map<string, string>();
+  const identityAccounts = new Map<string, string>();
   const holds = new Map<string, HoldRecord>();
   const idempotency = new Map<string, Record<string, unknown>>();
   const data = createMemoryDataLayer();
 
   const store: NoroDataStore = {
-    async createAccount(email: string, opts?: { external?: boolean }) {
+    async createAccount(email: string, opts?: { external?: boolean; passwordHash?: string; rejectExisting?: boolean }) {
+      const normalized = email.trim().toLowerCase();
+      const existing = [...accounts.values()].find(a => a.email === normalized);
+      if (existing) {
+        if (opts?.rejectExisting) throw new Error("account_exists");
+        return existing;
+      }
       const account: AccountRecord = {
         id: id("acct"),
         email: email.trim().toLowerCase(),
@@ -169,6 +177,7 @@ export function createMemoryStore(): NoroDataStore {
         verifyPeriodEnd: null,
       };
       accounts.set(account.id, account);
+      if (opts?.passwordHash) passwordHashes.set(account.id, opts.passwordHash);
       ledger.push({
         id: id("led"),
         accountId: account.id,
@@ -177,6 +186,20 @@ export function createMemoryStore(): NoroDataStore {
         createdAt: now(),
       });
       return account;
+    },
+
+    async linkVerifiedIdentity(subject, email) {
+      const bound = identityAccounts.get(subject);
+      if (bound) {
+        const account = accounts.get(bound);
+        if (!account) throw new Error("identity_account_missing");
+        return { account, created: false };
+      }
+      const normalized = email.trim().toLowerCase();
+      const existing = [...accounts.values()].find(a => a.email === normalized);
+      const account = existing ?? await store.createAccount(normalized, { external: true });
+      identityAccounts.set(subject, account.id);
+      return { account, created: !existing };
     },
 
     async issueKey(accountId: string, name: string, scopes: string[]) {

@@ -1,0 +1,33 @@
+# Staging Fly config for marketplace smoke (synthetic data only).
+# Deploy: fly deploy -a n0ro-mp-staging -c fly.staging.toml
+
+app = 'n0ro-mp-staging'
+primary_region = 'lhr'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  HOSTNAME = '0.0.0.0'
+  NODE_ENV = 'production'
+  NORO_DATA_ROOT = '/data'
+  PORT = '8080'
+  NORO_MARKETPLACE_PURCHASES_ENABLED = '0'
+  NORO_MARKETPLACE_SELLER_UPLOADS_OPEN = '0'
+
+[[mounts]]
+  source = 'n0ro_mp_staging_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+[[vm]]
+  memory = '512mb'
+  cpu_kind = 'shared'
+  cpus = 1

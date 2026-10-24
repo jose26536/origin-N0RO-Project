@@ -7,21 +7,24 @@ import { useNoroSession } from "./session";
 export function BillingConfirmation() {
   const { refresh } = useNoroSession();
   const [message, setMessage] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [pending, setPending] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get("session_id");
     if (!sessionId && params.get("billing") !== "managed") return;
     let alive = true;
+    setPending(false);
     void fetch("/api/noro-data/billing/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sessionId ? { sessionId } : { sync: true }) })
       .then(async response => {
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error("pending");
         await refresh();
-        if (alive) setMessage("Subscription confirmed. Your billing dates and allowance are shown below.");
-      }).catch(() => { if (alive) setMessage("Subscription confirmation is pending. Refresh shortly; do not start another checkout."); });
+        if (alive) setMessage(data.sync?.checked === 0 ? "No subscriptions were available to reconcile. Your current billing state is shown below." : "Subscription confirmed. Your billing dates and allowance are shown below.");
+      }).catch(() => { if (alive) { setPending(true); setMessage("Subscription confirmation is pending. Retry confirmation; do not start another checkout."); } });
     return () => { alive = false; };
-  }, [refresh]);
-  return message ? <p className="mt-3 text-sm" role="status">{message}</p> : null;
+  }, [refresh, retry]);
+  return message ? <div className="mt-3 text-sm"><p role="status">{message}</p>{pending && <button className="noro-btn noro-btn-secondary mt-2" onClick={() => setRetry(n => n + 1)}>Retry confirmation</button>}</div> : null;
 }
 
 export function BillingControls({ product }: { product: LaunchProduct }) {

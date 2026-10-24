@@ -18,19 +18,86 @@ type Hit = {
   freshness?: string;
   sources: string[];
   whyMatched: string[];
+  evidence?: Array<{ sourceId: string; externalId: string; observedAt: string }>;
+  verificationStatus?: string;
+  uncertainty?: string[];
   signals?: Array<{ kind: string; value: number | null }>;
 };
 
+export type AiAnalysisView =
+  | { status: "GENERATED"; label: string; model: string; summary: string; claims: { text: string; evidenceIds: string[] }[]; questions: string[]; limitations: string[] }
+  | { status: "UNAVAILABLE"; label: string; reason: string };
+
 export type AiResult = {
+  brain?: {
+    STATUS: string; objective: string;
+    executions: Array<{ stage: string; status: string; errors: string[] }>;
+    errors: Array<{ code: string }>;
+  };
   summary?: string;
+  summaryKind?: string;
+  uncertainty?: string;
   results?: Hit[];
   coverage?: { searched?: number; matched: number };
   inventedRows?: boolean;
   people?: { note: string; premiumRequired?: boolean };
+  analysis?: AiAnalysisView;
+  evidenceFacts?: Array<{ id: string; kind: string; text: string; source: string }>;
 };
+
+const UNAVAILABLE_COPY: Record<string, string> = {
+  ai_not_enabled: "AI analysis is not enabled for this workspace yet. The summary above is generated deterministically from stored records, not by an AI model.",
+  no_evidence: "No stored evidence was found, so no AI analysis was attempted.",
+  ai_daily_limit: "The daily AI analysis limit was reached. The evidence summary above is still accurate.",
+  ai_provider_error: "The AI provider failed. The evidence summary above is still accurate; nothing was invented.",
+  intelligence_plan_required: "AI analysis uses your NORO Intelligence allowance. Start the Intelligence trial or upgrade to add it. Nothing was charged.",
+  ai_output_rejected: "The AI response could not be grounded in the cited evidence, so it was discarded.",
+};
+
+export function AiAnalysisPanel({ analysis, facts }: { analysis: AiAnalysisView; facts?: AiResult["evidenceFacts"] }) {
+  if (analysis.status === "UNAVAILABLE") {
+    return (
+      <div className="noro-intel-layer noro-intel-layer--muted">
+        <p className="noro-intel-layer__kicker">AI analysis · unavailable</p>
+        <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">{UNAVAILABLE_COPY[analysis.reason] ?? "AI analysis is unavailable."}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="noro-intel-layer noro-intel-layer--ai">
+      <p className="noro-intel-layer__kicker">AI-generated analysis · {analysis.model}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-[var(--text-primary)]">{analysis.summary}</p>
+      {analysis.claims.length ? (
+        <ul className="mt-3 space-y-2.5 text-[13px] text-[var(--text-secondary)]">
+          {analysis.claims.map((c, i) => (
+            <li key={i} className="border-l-2 border-[var(--accent-cyan)]/35 pl-3">
+              <span>{c.text}</span>
+              <span className="mt-1 block font-mono text-[11px] text-[var(--text-muted)]">Cites {c.evidenceIds.join(", ")}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {analysis.questions.length ? (
+        <div className="mt-3">
+          <p className="noro-intel-layer__kicker">Open questions</p>
+          <p className="text-[12px] text-[var(--text-muted)]">{analysis.questions.join(" · ")}</p>
+        </div>
+      ) : null}
+      {analysis.limitations.length ? (
+        <div className="mt-3">
+          <p className="noro-intel-layer__kicker">Limitations</p>
+          <p className="text-[12px] text-amber-100/75">{analysis.limitations.join(" · ")}</p>
+        </div>
+      ) : null}
+      {facts?.length ? <p className="mt-3 text-[11px] text-[var(--text-muted)]">{facts.length} fact{facts.length === 1 ? "" : "s"} available for citation.</p> : null}
+      <p className="mt-3 text-[11px] text-[var(--text-muted)]">Verify against sources before decisions. Inference is never sold as registry fact.</p>
+    </div>
+  );
+}
 
 export function NoroAi({
   product,
+  initialQuery,
   busy,
   onAsk,
   onOpen,
@@ -41,6 +108,7 @@ export function NoroAi({
   onApi,
 }: {
   product: NoroProductId;
+  initialQuery?: string;
   busy?: boolean;
   onAsk: (q: string) => Promise<AiResult | null>;
   onOpen?: (hit: Hit) => void;
@@ -51,93 +119,111 @@ export function NoroAi({
   onApi?: (hit: Hit) => void;
 }) {
   const spec = PRODUCT_ROUTE_MAP[product];
-  const [q, setQ] = useState<string>(spec.homePrompt);
-  const [stream, setStream] = useState("");
+  const [q, setQ] = useState<string>(initialQuery?.trim().slice(0, 2000) || spec.homePrompt);
   const [result, setResult] = useState<AiResult | null>(null);
 
   async function run() {
     const text = q.trim();
     if (!text) return;
-    setStream("");
     setResult(null);
     const json = await onAsk(text);
     if (!json) return;
-    const summary = json.summary ?? "";
-    let i = 0;
-    const tick = () => {
-      i += 3;
-      setStream(summary.slice(0, i));
-      if (i < summary.length) requestAnimationFrame(tick);
-      else setResult(json);
-    };
-    if (summary) tick();
-    else setResult(json);
+    setResult(json);
   }
 
+  const matched = result?.coverage?.matched ?? result?.results?.length ?? 0;
+  const searched = result?.coverage?.searched;
+
   return (
-    <section className="noro-panel rounded-2xl p-4 sm:p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="noro-ai-orb" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[12px] font-bold tracking-[-0.02em] text-[#F8F9FB]">NORO</p>
-            <p className="noro-caption" style={{ color: spec.accent }}>
-              {spec.name}
-            </p>
-            <AiNativeBadge size="sm" />
-          </div>
-          <p className="mt-1 text-[13px] text-[#A8AABC]">{spec.subtitle}</p>
+    <section className="noro-command-surface">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">N0RO command</p>
+          <h2 className="mt-1 text-[1.15rem] font-semibold tracking-tight text-[var(--text-primary)]">{spec.name}</h2>
+          <p className="mt-1 max-w-xl text-[13px] text-[var(--text-secondary)]">Ask the evidence graph. Deterministic summary first; grounded AI only when enabled and useful.</p>
         </div>
-      </div>
+        {result ? (
+          <p className="font-mono text-[12px] tabular-nums text-[var(--text-muted)]">
+            {matched} match{matched === 1 ? "" : "es"}
+            {searched != null ? ` · ${searched} searched` : ""}
+          </p>
+        ) : null}
+      </header>
+
       <form
-        className="mt-4"
+        className="mt-5"
         onSubmit={(e) => {
           e.preventDefault();
           void run();
         }}
       >
+        <label className="sr-only" htmlFor={`noro-ask-${product}`}>Question</label>
         <textarea
+          id={`noro-ask-${product}`}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          rows={4}
-          className="w-full max-w-[700px] resize-y rounded-xl border border-[rgba(124,92,255,0.16)] bg-[rgba(10,14,39,0.72)] px-4 py-3 text-[15px] text-white outline-none transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#7C5CFF] focus:shadow-[0_0_20px_rgba(124,92,255,0.3)]"
-          placeholder={
-            product === "intelligence"
-              ? "E.g., What's Apple's revenue model?"
-              : spec.homePrompt
-          }
+          rows={3}
+          className="noro-command-surface__input"
+          placeholder={spec.homePrompt}
         />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[12px] text-[#6E7281]">Answers cite stored companies only. Empty stays empty.</p>
-          <NdButton type="submit" disabled={busy}>
-            {busy ? "Reading graph…" : "Ask"}
+          <p className="text-[12px] text-[var(--text-muted)]">Empty stays empty. No invented companies, contacts, or metrics.</p>
+          <NdButton type="submit" disabled={busy || !q.trim()}>
+            {busy ? "Reading evidence…" : "Ask"}
           </NdButton>
         </div>
       </form>
-      {stream || result ? (
-        <div className="mt-5 rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] p-4">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="noro-chip noro-chip-confirmed">AI Intelligence</span>
-            <span className="noro-chip noro-chip-active">Confidence high</span>
+
+      {result ? (
+        <div className="mt-6 space-y-4">
+          <div className="noro-intel-layer noro-intel-layer--fact">
+            <p className="noro-intel-layer__kicker">Verified / stored evidence · not AI-written</p>
+            <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--text-primary)]">{result.summary || "No deterministic summary was produced."}</p>
+            {result.summaryKind ? <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">{result.summaryKind}</p> : null}
           </div>
-          <p className="whitespace-pre-wrap text-[1rem] leading-[1.6] text-white">
-            {stream || result?.summary}
-          </p>
-          {result?.inventedRows ? (
-            <p className="mt-3 text-[13px] text-rose-200">NORO AI will not invent rows.</p>
+
+          {result.analysis ? <AiAnalysisPanel analysis={result.analysis} facts={result.evidenceFacts} /> : null}
+
+          {result.uncertainty ? (
+            <div className="noro-intel-layer noro-intel-layer--warn">
+              <p className="noro-intel-layer__kicker">Unknown / uncertainty</p>
+              <p className="mt-1 text-[13px] text-amber-100/85">{result.uncertainty}</p>
+            </div>
           ) : null}
-          {result?.people?.premiumRequired ? (
-            <p className="mt-3 text-[13px] text-[#9b98a8]">{result.people.note}</p>
+
+          {result.brain ? (
+            <details className="noro-intel-layer noro-intel-layer--muted">
+              <summary className="cursor-pointer text-[13px] text-[var(--text-secondary)]">
+                Research trace · {result.brain.STATUS} · {result.brain.objective}
+              </summary>
+              <ol className="mt-2 space-y-1 text-[12px] text-[var(--text-muted)]">
+                {result.brain.executions.map((step, i) => (
+                  <li key={`${step.stage}-${i}`}>{step.stage}: {step.status}{step.errors.length ? ` · ${step.errors.join(", ")}` : ""}</li>
+                ))}
+              </ol>
+              {result.brain.errors.length ? (
+                <p className="mt-2 text-[12px] text-amber-100/80">Evidence gaps: {result.brain.errors.map(e => e.code).join(" · ")}</p>
+              ) : null}
+            </details>
           ) : null}
-          {result && (result.results?.length ?? 0) === 0 ? (
+
+          {result.inventedRows ? (
+            <p className="text-[13px] text-rose-200">N0RO will not invent rows.</p>
+          ) : null}
+          {result.people?.premiumRequired ? (
+            <p className="text-[13px] text-[var(--text-muted)]">{result.people.note}</p>
+          ) : null}
+
+          {(result.results?.length ?? 0) === 0 ? (
             <EmptyState
               title="No stored matches"
               body="The graph was searched. Nothing was invented to fill this view."
             />
           ) : null}
-          <div className="mt-4 space-y-2">
-            {(result?.results ?? []).map((hit) => (
-              <div key={hit.id} className="rounded-xl border border-white/[0.06] p-3">
+
+          <div className="space-y-2">
+            {(result.results ?? []).map((hit) => (
+              <article key={hit.id} className="noro-intel-hit">
                 <CompanyRow
                   id={hit.id}
                   name={hit.name}
@@ -148,40 +234,27 @@ export function NoroAi({
                   sources={hit.sources}
                   freshness={hit.freshness}
                 />
-                <p className="mt-2 text-[12px] text-[#9b98a8]">{hit.whyMatched.join(" · ")}</p>
+                <p className="mt-2 text-[12px] text-[var(--text-muted)]">{hit.whyMatched.join(" · ")}</p>
+                <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">
+                  Verification: {hit.verificationStatus ?? "Unknown"} · Last checked: {hit.freshness ?? "Unknown"} · Confidence: {Math.round(hit.confidence * 100)}%
+                </p>
+                <p className="mt-2 text-[12px] text-amber-100/75">
+                  Uncertainty: {hit.uncertainty?.length ? hit.uncertainty.join(" · ") : "No issues recorded; absence of a recorded conflict does not prove agreement."}
+                </p>
+                <ul className="mt-2 space-y-1 font-mono text-[11px] text-[var(--text-muted)]">
+                  {(hit.evidence ?? []).map((e, i) => (
+                    <li key={i}>Source: {e.sourceId} · Record: {e.externalId} · Observed: {e.observedAt}</li>
+                  ))}
+                </ul>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {onOpen ? (
-                    <NdButton variant="secondary" onClick={() => onOpen(hit)}>
-                      Open company
-                    </NdButton>
-                  ) : null}
-                  {onSave ? (
-                    <NdButton variant="ghost" onClick={() => onSave(hit)}>
-                      Save list
-                    </NdButton>
-                  ) : null}
-                  {onPeople ? (
-                    <NdButton variant="ghost" onClick={() => onPeople(hit)}>
-                      Find people
-                    </NdButton>
-                  ) : null}
-                  {onWatch ? (
-                    <NdButton variant="ghost" onClick={() => onWatch(hit)}>
-                      Watch
-                    </NdButton>
-                  ) : null}
-                  {onCampaign ? (
-                    <NdButton variant="ghost" onClick={() => onCampaign(hit)}>
-                      Create campaign
-                    </NdButton>
-                  ) : null}
-                  {onApi ? (
-                    <NdButton variant="ghost" onClick={() => onApi(hit)}>
-                      Open API request
-                    </NdButton>
-                  ) : null}
+                  {onOpen ? <NdButton variant="secondary" onClick={() => onOpen(hit)}>Open company</NdButton> : null}
+                  {onSave ? <NdButton variant="ghost" onClick={() => onSave(hit)}>Save list</NdButton> : null}
+                  {onPeople ? <NdButton variant="ghost" onClick={() => onPeople(hit)}>Find people</NdButton> : null}
+                  {onWatch ? <NdButton variant="ghost" onClick={() => onWatch(hit)}>Watch</NdButton> : null}
+                  {onCampaign ? <NdButton variant="ghost" onClick={() => onCampaign(hit)}>Create campaign</NdButton> : null}
+                  {onApi ? <NdButton variant="ghost" onClick={() => onApi(hit)}>Open API request</NdButton> : null}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </div>

@@ -6,6 +6,7 @@ import { CREDIT_PACKS, PORTFOLIO_POLICY } from "@/lib/noro-data/policy";
 import { billingStatus, launchBillingSnapshot } from "@/lib/noro-data/billing";
 import { intelligencePlanById, INTELLIGENCE_PLANS, NORO_PRODUCTS } from "@/lib/noro-data/products";
 import { parseDataSession, SESSION_COOKIE } from "@/lib/noro-data/account-auth";
+import { aiNativeRuntimeStatus } from "@/lib/noro-data/ai/runtime-status";
 
 export { SESSION_COOKIE };
 
@@ -85,5 +86,6 @@ export async function consoleSnapshot(accountId: string) {
       plans: INTELLIGENCE_PLANS,
     },
     products: NORO_PRODUCTS,
+    aiNative: aiNativeRuntimeStatus(),
   };
 }

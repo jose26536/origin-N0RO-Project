@@ -1,0 +1,18 @@
+import type {Signal} from './types';
+import {whyNow,limitations} from './signals';
+export const SYSTEM_PROMPT='Explain ONLY supplied prepared facts. Never invent facts, metrics, missing history, causal relationships or commercial conclusions. Never change confidence, severity, signalType or featureValues. AI is not evidence. Reference only supplied evidence IDs. Use UNKNOWN where unsupported.';
+export type Explanation={summary:string;whatChanged:string[];whyItMayMatter:string;recommendedQuestions:string[];possibleActions:string[];evidenceReferences:string[];limitations:string[];confidenceExplanation:string;adapter:string};
+// Constrained, provider-independent output: AI may select prepared factual sentences and
+// approved review questions/actions. It cannot introduce unvalidated free-form factual prose.
+export type ExplanationSelection={factIndexes:number[];questionIndexes:number[];actionIndexes:number[];evidenceReferences:string[]};
+export interface ExplanationProvider { name:string; select(input:{systemPrompt:string;facts:string[];questions:string[];actions:string[];evidenceIds:string[]}):Promise<ExplanationSelection> }
+const questions=['Which observed products changed?','Does the source evidence still support this change?','Which decision maker could review these verified changes?'];
+const actions=['Review the source evidence.','Review the store’s product and change history.'];
+export async function explainSignal(signal:Signal,provider?:ExplanationProvider):Promise<Explanation>{
+ const w=whyNow(signal);let selection:ExplanationSelection={factIndexes:signal.explanationFacts.map((_,i)=>i),questionIndexes:[0,1],actionIndexes:[0,1],evidenceReferences:signal.evidenceIds};
+ if(provider){let raw:ExplanationSelection;try{raw=await provider.select({systemPrompt:SYSTEM_PROMPT,facts:[...signal.explanationFacts],questions:[...questions],actions:[...actions],evidenceIds:[...signal.evidenceIds]});}catch{return {...await explainSignal(signal),adapter:'DETERMINISTIC_FALLBACK_AI_UNAVAILABLE',limitations:[...limitations,'AI provider unavailable; deterministic facts are shown.']};}if(Object.keys(raw).some(k=>!['factIndexes','questionIndexes','actionIndexes','evidenceReferences'].includes(k)))throw Error('AI attempted factual mutation');selection=raw;}
+ const pick=(indexes:number[],values:string[])=>{if(!Array.isArray(indexes)||indexes.some(i=>!Number.isInteger(i)||i<0||i>=values.length))throw Error('Unsupported AI claim');return indexes.map(i=>values[i]);};
+ if(!Array.isArray(selection.evidenceReferences)||selection.evidenceReferences.some(id=>!signal.evidenceIds.includes(id))||!selection.evidenceReferences.length||signal.evidenceIds.some(id=>!selection.evidenceReferences.includes(id)))throw Error('Unsupported AI evidence');
+ const changed=pick(selection.factIndexes,signal.explanationFacts);if(!changed.length)throw Error('Unsupported AI empty explanation');
+ return {summary:changed.join(' '),whatChanged:changed,whyItMayMatter:w.headline,recommendedQuestions:pick(selection.questionIndexes,questions),possibleActions:pick(selection.actionIndexes,actions),evidenceReferences:selection.evidenceReferences,limitations,confidenceExplanation:signal.confidence==='HIGH'?'All supporting observations are complete, reference evidence and use the same source method. This supports timestamped facts, not current performance.':signal.confidence==='MEDIUM'?'Referenced observations support the facts, but completeness or source compatibility limits confidence.':'Comparable observation or evidence support is limited.',adapter:provider?.name??'DETERMINISTIC_FALLBACK_NO_AI'};
+}

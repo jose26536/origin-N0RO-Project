@@ -25,8 +25,10 @@ describe("NORO AI-native product architecture", () => {
       NORO_PRODUCTS.some((p) => p.nav.some((n) => /ask noro/i.test(n.label))),
       false,
     );
-    assert.ok(PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Campaigns"));
-    assert.ok(PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Inbox"));
+    assert.ok(!PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Campaigns"));
+    assert.ok(!PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "Inbox"));
+    assert.ok(!PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.label === "People"));
+    assert.ok(PRODUCT_ROUTE_MAP.leads.nav.some((n) => n.href === "/data/leads/shopify"));
     assert.ok(PRODUCT_ROUTE_MAP.api.nav.some((n) => n.label === "Playground"));
   });
 
@@ -35,7 +37,8 @@ describe("NORO AI-native product architecture", () => {
     assert.equal(productFromWorkspacePath("/data/api"), "api");
     assert.equal(productFromWorkspacePath("/data/docs"), "api");
     assert.equal(productFromWorkspacePath("/data/intelligence"), "intelligence");
-    assert.equal(architectureProduct("leads").value.includes("conversations"), true);
+    assert.equal(architectureProduct("leads").href, "/data/leads");
+    assert.ok(architectureProduct("leads").value.length > 0);
   });
 
   it("never invents AI summaries", () => {

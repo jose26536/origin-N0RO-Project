@@ -38,6 +38,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         ? VERIFY_PRODUCT
         : null;
   const accent = productMeta?.accent ?? "#7C5CFF";
+  const marketplaceFullBleed = pathname.startsWith("/data/marketplace");
+
+  if (marketplaceFullBleed) {
+    return <div className="min-h-dvh w-full">{children}</div>;
+  }
 
   return (
     <div className="nd-root noro-shell flex min-h-dvh bg-[var(--bg-primary)] text-[var(--text-primary)]">
@@ -190,11 +195,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-2 sm:gap-3">
               <AskAiTrigger />
               <AiNativeBadge size="sm" className="hidden md:inline-flex" />
-              {session?.snap ? (
-                <span className="hidden rounded-full border border-[rgba(124,92,255,0.22)] bg-[rgba(124,92,255,0.08)] px-3 py-1 text-[12px] text-[#D4D7E3] lg:inline">
-                  {session.snap.account.creditBalance.toLocaleString()} credits
-                </span>
-              ) : (
+              {session?.snap ? null : (
                 <Link href="/data" className="noro-btn noro-btn-ghost text-[12px]">
                   Sign in
                 </Link>

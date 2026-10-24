@@ -31,15 +31,18 @@ export async function POST(request: NextRequest) {
     planId?: string;
     product?: string;
     productId?: string;
+    returnTo?: string;
   };
   if (body.product && body.productId && body.product !== body.productId) return NextResponse.json({ ok: false, code: "unknown_product" }, { status: 400 });
   body.product ??= body.productId;
   if (body.product && isLaunchProduct(body.product)) {
     let result;
-    try { result = await createLaunchCheckout({ accountId, origin: request.nextUrl.origin, product: body.product }); }
+    try { result = await createLaunchCheckout({ accountId, origin: request.nextUrl.origin, product: body.product, returnTo: body.returnTo }); }
     catch (error) { const code = error instanceof Error && ["trial_already_used", "billing_subscription_exists"].includes(error.message) ? error.message : "checkout_unavailable"; return NextResponse.json({ ok: false, code }, { status: 409 }); }
-    if (result.ok && billingStatus().mode === "live") await countLaunchEvent("TRIAL_CHECKOUT_STARTS", request.headers.get("x-noro-proof") === "1" || !isRealLaunchAccount((await store.getAccount(accountId))!));
-    if (result.ok && billingStatus().mode === "live") await observeBehavior(request, "checkout_start", body.product, "trial", accountId);
+    if (result.ok && !("alreadyEntitled" in result && result.alreadyEntitled) && billingStatus().mode === "live") {
+      await countLaunchEvent("TRIAL_CHECKOUT_STARTS", request.headers.get("x-noro-proof") === "1" || !isRealLaunchAccount((await store.getAccount(accountId))!));
+      await observeBehavior(request, "checkout_start", body.product, "trial", accountId);
+    }
     return NextResponse.json(result, { status: result.ok ? 200 : 503 });
   }
   if (body.product || body.planId) return NextResponse.json({ ok: false, code: "unknown_product" }, { status: 400 });

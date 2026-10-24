@@ -173,37 +173,50 @@ export function createPrismaStore(client: PrismaClient = defaultPrisma): NoroDat
   const store: NoroDataStore = {
     async createAccount(email, opts) {
       const normalized = email.trim().toLowerCase();
-      const existing = await client.noroDataAccount.findUnique({
-        where: { email: normalized },
+      return client.$transaction(async tx => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('noro-account-email'), hashtext(${normalized}))`;
+        const existing = await tx.noroDataAccount.findUnique({ where: { email: normalized } });
+        if (existing) {
+          if (opts?.rejectExisting) throw new Error("account_exists");
+          return toAccount(existing);
+        }
+        const account = await tx.noroDataAccount.create({ data: {
+          id: id("acct"), email: normalized, passwordHash: opts?.passwordHash ?? null,
+          plan: "sandbox", creditBalance: PORTFOLIO_POLICY.freeTierCredits, external: opts?.external ?? true,
+        } });
+        await tx.noroDataLedger.create({ data: {
+          id: id("led"), accountId: account.id, delta: account.creditBalance, reason: "free_tier_grant",
+        } });
+        return toAccount(account);
       });
-      if (existing) return toAccount(existing);
-      const base = {
-        id: id("acct"),
-        email: normalized,
-        plan: "sandbox",
-        creditBalance: PORTFOLIO_POLICY.freeTierCredits,
-        killSwitch: false,
-        expansionFlag: null,
-        paidCentsLifetime: 0,
-        external: opts?.external ?? true,
-      };
-      let account;
-      try {
-        account = await client.noroDataAccount.create({
-          data: { ...base, preferredProduct: null, intelligencePlan: "trial" },
-        });
-      } catch {
-        account = await client.noroDataAccount.create({ data: base });
-      }
-      await client.noroDataLedger.create({
-        data: {
-          id: id("led"),
-          accountId: account.id,
-          delta: account.creditBalance,
-          reason: "free_tier_grant",
-        },
+    },
+
+    async linkVerifiedIdentity(subject, email) {
+      const normalized = email.trim().toLowerCase();
+      const bindingId = `auth:supabase:v1:${subject}`;
+      return client.$transaction(async tx => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('noro-supabase-subject'), hashtext(${subject}))`;
+        const binding = await tx.noroDataIdempotency.findUnique({ where: { id: bindingId } });
+        if (binding) {
+          const account = await tx.noroDataAccount.findUnique({ where: { id: binding.accountId } });
+          if (!account) throw new Error("identity_account_missing");
+          return { account: toAccount(account), created: false };
+        }
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('noro-account-email'), hashtext(${normalized}))`;
+        let account = await tx.noroDataAccount.findUnique({ where: { email: normalized } });
+        const created = !account;
+        if (!account) {
+          account = await tx.noroDataAccount.create({ data: {
+            id: id("acct"), email: normalized, external: true, creditBalance: PORTFOLIO_POLICY.freeTierCredits,
+          } });
+          await tx.noroDataLedger.create({ data: {
+            id: id("led"), accountId: account.id, delta: account.creditBalance, reason: "free_tier_grant",
+          } });
+        }
+        // Reserved namespace in the existing durable store; no new schema or tokens.
+        await tx.noroDataIdempotency.create({ data: { id: bindingId, accountId: account.id, body: '{"kind":"supabase_identity_v1"}' } });
+        return { account: toAccount(account), created };
       });
-      return toAccount(account);
     },
 
     async issueKey(accountId, name, scopes) {

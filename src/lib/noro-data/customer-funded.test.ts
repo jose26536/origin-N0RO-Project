@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
@@ -184,6 +185,7 @@ describe("HARD SAFETY: insufficient NORO credits never call a paid provider", ()
   it("returns PAYMENT_REQUIRED / INSUFFICIENT_CREDITS and fetchCount stays 0", async () => {
     const store = createMemoryStore();
     const account = await store.createAccount("broke@example.com");
+    await entitleTestAccount(store, account.id, "api");
     await store.forceCreditBalance(account.id, 0);
     const key = await store.issueKey(account.id, "k", ["*"]);
     const counter = { n: 0 };
@@ -229,6 +231,7 @@ describe("HARD SAFETY: insufficient NORO credits never call a paid provider", ()
   it("does not call the provider when balance is positive but below the required charge", async () => {
     const store = createMemoryStore();
     const account = await store.createAccount("short@example.com");
+    await entitleTestAccount(store, account.id, "api");
     await store.forceCreditBalance(account.id, 5);
     const key = await store.issueKey(account.id, "k", ["*"]);
     const counter = { n: 0 };
@@ -260,6 +263,7 @@ describe("NORO Store is a reusable data asset, not a per-customer proxy", () => 
     const secrets: string[] = [];
     for (let i = 0; i < 100; i += 1) {
       const account = await store.createAccount(`reuse-${i}@example.com`);
+      await entitleTestAccount(store, account.id, "api");
       const key = await store.issueKey(account.id, "k", ["*"]);
       secrets.push(key.plaintextOnce!);
     }
@@ -314,6 +318,7 @@ describe("NORO Store is a reusable data asset, not a per-customer proxy", () => 
   it("does not fabricate Apollo results when the plan blocks discovery", async () => {
     const store = createMemoryStore();
     const account = await store.createAccount("apollo@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const key = await store.issueKey(account.id, "k", ["*"]);
     const apollo = { n: 0 };
     const cs = { n: 0 };

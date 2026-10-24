@@ -11,6 +11,7 @@ export type BillingContract = {
   priceId?: string;
   productId?: string;
   sessionId?: string;
+  checkoutReturnTo?: string;
   customerId?: string;
   subscriptionId?: string;
   createdAt: number;

@@ -1,0 +1,48 @@
+{
+  "kind": "stripe_test_e2e",
+  "verdict": "BLOCKED_PREFLIGHT",
+  "recordedAt": "2026-10-24T14:02:00Z",
+  "fly": {
+    "app": "n0ro",
+    "version": 97,
+    "machineId": "80e9e05f1e4518",
+    "image": "deployment-01M5N85A9MFT7E0WMC8SB9XPAA"
+  },
+  "preflight": {
+    "purchaseMode": "ledger",
+    "purchasesEnabled": true,
+    "payoutsEnabled": false,
+    "platformStripeKeyPrefix": "sk_live_",
+    "marketplaceSecretKeyPrefix": "whsec_",
+    "marketplaceSecretKeyIsSkTest": false,
+    "marketplaceSecretKeyIsWhsec": true,
+    "marketplaceWebhookSecretPresent": false,
+    "marketplaceStripeSecretsFlyStatus": "Staged_not_deployed",
+    "readyForStripeTestCheckout": false,
+    "stripeTestKeyConfigured": false,
+    "stripeTestKeyBlocker": "marketplace_key_unrecognized",
+    "webhookSecretConfigured": false,
+    "liveMarketplaceChargesEnabled": false,
+    "liveMarketplacePayoutsEnabled": false
+  },
+  "phases": {
+    "1_preflight": "FAIL",
+    "2_enable_stripe_test": "BLOCKED",
+    "3_buyer_journey": "BLOCKED",
+    "3_checkout_session": "BLOCKED",
+    "3_webhook_completed": "BLOCKED",
+    "3_idempotency": "BLOCKED",
+    "3_entitlement": "BLOCKED",
+    "3_download_authorized": "BLOCKED",
+    "3_download_denied_other_buyer": "BLOCKED",
+    "3_seller_balance_commission": "BLOCKED",
+    "3_expired_checkout": "BLOCKED",
+    "3_refund": "BLOCKED",
+    "3_dispute": "BLOCKED",
+    "4_connect": "BLOCKED",
+    "5_cleanup": "N/A"
+  },
+  "syntheticRecordsCreated": [],
+  "secretsPrinted": false,
+  "nextOperatorAction": "fly secrets deploy -a n0ro  OR  re-set NORO_MARKETPLACE_STRIPE_SECRET_KEY=sk_test_… and NORO_MARKETPLACE_STRIPE_WEBHOOK_SECRET=whsec_… then deploy; resume E2E"
+}

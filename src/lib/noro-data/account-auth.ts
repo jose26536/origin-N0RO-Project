@@ -54,6 +54,11 @@ export function issueDataSession(accountId: string) {
   return `${TOKEN_PREFIX}${payload}.${hmac(payload)}`;
 }
 
+/** Unprivileged destination reference; neither a credential nor a public account ID. */
+export function accountControlReference(accountId: string) {
+  return `DESTINATION_${createHmac("sha256", authSecret()).update(`publication-destination-v1:${accountId}`).digest("hex").slice(0, 32)}`;
+}
+
 export function parseDataSession(token: string | null | undefined): string | null {
   if (!token) return null;
   const value = token.trim();

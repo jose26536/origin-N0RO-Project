@@ -1,8 +1,16 @@
 /** Shared product navigation identity for marketing + workspace shells. */
 
-export type ProductNavKey = "verify" | "api" | "intelligence" | "leads" | "docs";
+export type ProductNavKey =
+  | "verify"
+  | "api"
+  | "intelligence"
+  | "leads"
+  | "commerce"
+  | "marketplace"
+  | "docs";
 
 export const PRODUCT_NAV = [
+  { key: "commerce" as const, label: "Commerce", href: "/commerce", accent: "#A890FF", subtitle: "Ecommerce Monitoring" },
   {
     key: "verify" as const,
     label: "Verify",
@@ -30,6 +38,13 @@ export const PRODUCT_NAV = [
     href: "/data/leads",
     accent: "#00D9FF",
     subtitle: "Qualified B2B Prospects",
+  },
+  {
+    key: "marketplace" as const,
+    label: "Marketplace",
+    href: "/data/marketplace",
+    accent: "#F0ABFC",
+    subtitle: "Data Marketplace · Trust Scanner",
   },
   {
     key: "docs" as const,

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {observedCatalogCount} from './signals';
+import type {Observation} from './types';
+const anchor=(ids?:unknown)=>({snapshotId:'snapshot',entityType:'store',value:ids===undefined?{}:{observedProductIds:ids}}) as Observation;
+const product=(id:string)=>({snapshotId:'snapshot',entityType:'product',value:{id}}) as Observation;
+test('explicit immutable catalog identity list gives exact count with partial payload publication',()=>assert.equal(observedCatalogCount('snapshot',[anchor(['a','b','c']),product('a')]),3));
+test('duplicate/malformed lists never invent a denominator',()=>{for(const value of [['a','a'],['a',null],5,['']])assert.throws(()=>observedCatalogCount('snapshot',[anchor(value)]),/Invalid/);});
+test('conflicting product identity rejected',()=>assert.throws(()=>observedCatalogCount('snapshot',[anchor(['a']),product('other')]),/conflict/));
+test('legacy exact product observations retain existing count; absent products yields zero',()=>{assert.equal(observedCatalogCount('snapshot',[anchor(),product('a'),product('b')]),2);assert.equal(observedCatalogCount('snapshot',[anchor()]),0);});

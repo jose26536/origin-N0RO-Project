@@ -1,3 +1,4 @@
+import { LaunchOffer } from "@/components/noro-data/LaunchOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import VerifyDemo from "./verify-demo";
@@ -114,6 +115,7 @@ export default function VerifyLandingPage() {
             </span>
           </p>
           <div id="verify-box" className="mx-auto mt-10 max-w-[700px] scroll-mt-24">
+            <LaunchOffer product="verify" />
             <VerifyDemo exampleProfile={exampleProfile} />
           </div>
         </section>
@@ -197,8 +199,8 @@ export default function VerifyLandingPage() {
                 source and confidence on every field.
               </p>
               <p className="mt-2 text-xs text-[#6E7281]">
-                Soft preview allowance of {VERIFY_FREE_LIMIT} checks may still be available in-product
-                before checkout; the subscription trial requires a card.
+                In-product you may get up to {VERIFY_FREE_LIMIT} registry checks before subscribing; card
+                required for the 2-day trial and for paid allowance after that.
               </p>
               <a href="/data/billing?product=verify#verify" className="noro-btn noro-btn-primary mt-5">
                 Start Free Trial

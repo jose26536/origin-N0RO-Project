@@ -11,15 +11,15 @@ export type ProductNavItem = {
 export const PRODUCT_ROUTE_MAP = {
   api: {
     id: "api" as const,
-    name: "API",
     shortName: "API",
     title: "Developer Intelligence API",
     subtitle: "Production endpoints. One key. Full provenance on every response.",
+    accent: "#2E7FFF",
+    name: "NORO API",
     audience: "Developers, AI agents, applications",
-    value: "Ship verified company intelligence into your product in minutes.",
+    value: "Verified company data through one API, with evidence, provenance and confidence.",
     href: "/data/api",
     homePrompt: "Generate the API request for OpenAI company profile with sources.",
-    accent: "#2E7FFF",
     nav: [
       { href: "/data/api", label: "Overview", tab: "overview" },
       { href: "/data/api?tab=playground", label: "Playground", tab: "playground" },
@@ -31,37 +31,35 @@ export const PRODUCT_ROUTE_MAP = {
   },
   leads: {
     id: "leads" as const,
-    name: "Leads",
     shortName: "Leads",
     title: "Qualified B2B Prospects",
     subtitle: "Evidence-backed matches. Qualification before outreach — never spam.",
-    audience: "Sales, growth, founders, agencies, recruiters",
-    value: "Find companies you can defend, then move them into pipeline.",
-    href: "/data/leads",
-    homePrompt: "Find Series A SaaS companies in the US matching enterprise ICP.",
     accent: "#00D9FF",
+    name: "NORO Leads",
+    audience: "Sales, growth, founders, agencies, recruiters",
+    value: "Find companies that match your ICP and see exactly why they qualify.",
+    href: "/data/leads",
+    homePrompt: "Find 10 software companies in the United States.",
     nav: [
       { href: "/data/leads", label: "Discover", tab: "discover" },
-      { href: "/data/leads?tab=people", label: "People", tab: "people" },
+      { href: "/data/leads/shopify", label: "Shopify storefronts" },
       { href: "/data/leads?tab=companies", label: "Companies", tab: "companies" },
       { href: "/data/leads?tab=lists", label: "Lists", tab: "lists" },
-      { href: "/data/leads?tab=campaigns", label: "Campaigns", tab: "campaigns" },
-      { href: "/data/leads?tab=inbox", label: "Inbox", tab: "inbox" },
       { href: "/data/leads?tab=pipeline", label: "Pipeline", tab: "pipeline" },
       { href: "/data/sources", label: "Sources" },
     ] satisfies ProductNavItem[],
   },
   intelligence: {
     id: "intelligence" as const,
-    name: "Intelligence",
     shortName: "Intel",
     title: "AI Research Command",
     subtitle: "Ask the graph. Grounded answers with sources — never invented rows.",
-    audience: "Founders, analysts, investors, strategy and research teams",
-    value: "Understand companies, markets, and change with inspectable evidence.",
-    href: "/data/intelligence",
-    homePrompt: "What is Apple's revenue model, with official sources?",
     accent: "#7C5CFF",
+    name: "NORO Intelligence",
+    audience: "Founders, analysts, investors, strategy and research teams",
+    value: "Ask a company question. Get the answer with the evidence attached.",
+    href: "/data/intelligence",
+    homePrompt: "What evidence do you have about Microsoft?",
     nav: [
       { href: "/data/intelligence", label: "Research", tab: "research" },
       { href: "/data/intelligence?tab=companies", label: "Companies", tab: "companies" },
@@ -95,6 +93,8 @@ export const DOCS_PRODUCT = {
 } as const;
 
 export const SHARED_NAV: ProductNavItem[] = [
+  { href: "/data/stores", label: "Stores" },
+  { href: "/data/products", label: "Products" },
   { href: "/data/companies", label: "Companies" },
   { href: "/data/billing", label: "Billing" },
   { href: "/data/account", label: "Account" },
@@ -117,7 +117,7 @@ export function architectureProduct(id: NoroProductId) {
 
 export function productFromWorkspacePath(pathname: string): NoroProductId | null {
   if (pathname.startsWith("/data/leads")) return "leads";
-  if (pathname.startsWith("/data/intelligence")) return "intelligence";
+  if (pathname.startsWith("/data/intelligence") || pathname.startsWith("/data/stores") || pathname.startsWith("/data/products")) return "intelligence";
   if (
     pathname.startsWith("/data/api") ||
     pathname.startsWith("/data/docs") ||
@@ -151,6 +151,6 @@ export function groundedAiSummary(opts: {
       ? "prospects"
       : opts.product === "api"
         ? "records you can request"
-        : "companies with stored history";
+        : "company records";
   return `From the owned NORO graph, ${opts.matched.toLocaleString()} ${verb} match this request: ${shown.join(", ")}${extra}. Every card below is a stored canonical company.`;
 }

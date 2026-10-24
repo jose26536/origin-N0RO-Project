@@ -202,10 +202,10 @@ export async function runB2b(opts: {
     const { persistPerson, listPeople } = await import("./owned-network/people");
     const q = query.toLowerCase();
     const storedPeople = listPeople().filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
+      (p) => licenseForProvider(p.sourceId).redistributionPermitted && (
+        (q.length > 0 && p.name.toLowerCase().includes(q)) ||
         (p.companyId && p.companyId === String(opts.input.companyId ?? "")) ||
-        (p.email && p.email.toLowerCase() === q),
+        (p.email && p.email.toLowerCase() === q)),
     );
     if (storedPeople.length && !opts.input.refresh) {
       knowledge.recordStoreHit();
@@ -235,47 +235,18 @@ export async function runB2b(opts: {
         origin: "DERIVED",
       };
     }
-    const apollo = opts.router.get("apollo");
-    const cs = opts.router.get("coresignal");
-    const provider = apollo ?? cs;
-    if (!provider) {
-      return {
-        result: {
-          ok: false,
-          code: "provider_unconfigured",
-          message: "No premium people provider is configured.",
-          retryable: false,
-        },
-        providerId: "apollo",
-        cached: false,
-        origin: "UPSTREAM",
-      };
-    }
-    const fetched = await provider.fetch({
-      ...opts.input,
-      action: opts.spec.id === "contacts.enrich" ? "contacts.enrich" : "people.enrich",
-    });
-    if (!fetched.ok) {
-      return { result: fetched, providerId: provider.id, cached: false, origin: "UPSTREAM" };
-    }
-    const fields = flattenNormalized(fetched).data;
-    const name = String(fields.name ?? fields.fullName ?? "");
-    if (name) {
-      persistPerson({
-        companyId: String(opts.input.companyId ?? "") || null,
-        name,
-        title: typeof fields.title === "string" ? fields.title : null,
-        email: typeof fields.email === "string" ? fields.email : null,
-        phone: typeof fields.phone === "string" ? fields.phone : null,
-        sourceId: provider.id,
-        externalId: String(fields.providerId ?? name),
-      });
-    }
+    const { acquireEnrichment, normalizeEnrichment } = await import("./enrichment");
+    const acquired = await acquireEnrichment(opts.router, opts.spec.id, opts.input, confirmPaid);
+    if (!acquired.result.ok) return { result: acquired.result, providerId: acquired.providerId, cached: false, origin: "UPSTREAM" };
+    const fields = flattenNormalized(acquired.result);
+    const entities = normalizeEnrichment(acquired.providerId, opts.spec.id, { ...fields.data, fieldProvenance: fields.fieldProvenance });
+    // Retain adapter fields and accounting; provider contacts stay transient under existing TTL policies.
     return {
-      result: success({ ...fields, guessed: false, origin: "REFRESH" }, fetched.costUsd, fetched.quotaUnits ?? 0),
-      providerId: provider.id,
-      cached: false,
-      origin: "REFRESH",
+      result: { ...acquired.result, normalized: { fields: { ...acquired.result.normalized.fields,
+        enrichment: { provenance: "raw", value: { entities, availability: acquired.availability, provider: acquired.providerId, providerCalls: 1 } },
+        guessed: { provenance: "raw", value: false }, origin: { provenance: "raw", value: "REFRESH" },
+      } } },
+      providerId: acquired.providerId, cached: false, origin: "REFRESH",
     };
   }
 
@@ -434,6 +405,9 @@ export async function runB2b(opts: {
         result: success({
           query,
           people: storeHits.filter((e) => e.type === "person"),
+          ids: [],
+          count: storeHits.filter((e) => e.type === "person").length,
+          availability,
           origin: "STORE_HIT",
         }),
         providerId: "noro-store",
@@ -445,44 +419,80 @@ export async function runB2b(opts: {
     const apollo = opts.router.get("apollo");
     let ids: string[] = [];
     let origin: StoreOrigin = "STORE_HIT";
-    if (cs) {
+    let providerId = "noro-store";
+    let source = "NORO Data Store";
+    let apolloResult: Extract<ProviderFetchResult, { ok: true }> | undefined;
+    let apolloPeople: Record<string, unknown>[] = [];
+    let quotaUnits = 0;
+    const storeOnly = opts.input.storeOnly === true || opts.input.storeOnly === "true";
+    if (cs && !storeOnly) {
       const searched = await cs.fetch({ ...opts.input, action: "people.search" });
       if (searched.ok) {
         const fields = flattenNormalized(searched).data;
         ids = Array.isArray(fields.ids) ? (fields.ids as string[]) : [];
         origin = "REFRESH";
+        providerId = cs.id;
+        source = "Coresignal";
+        quotaUnits = searched.quotaUnits ?? 0;
         knowledge.recordProviderCall(0);
       } else {
         availability.push({ source: "coresignal", status: searched.code, reason: searched.message });
       }
     }
-    if (apollo && confirmPaid && opts.input.storeOnly !== true && opts.input.storeOnly !== "true") {
+    if (apollo && confirmPaid && !storeOnly) {
       const ap = await apollo.fetch({ ...opts.input, action: "people.search" });
       if (!ap.ok) {
         availability.push({ source: "apollo", status: ap.code, reason: ap.message });
       } else {
+        apolloResult = ap;
+        const fields = flattenNormalized(ap).data;
+        const observedAt = new Date().toISOString();
+        apolloPeople = (Array.isArray(fields.people) ? fields.people : [])
+          .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object" && !Array.isArray(row))
+          .map((row) => ({
+            ...row,
+            email: typeof row.email === "string" ? row.email : null,
+            phone: typeof row.phone === "string" ? row.phone : null,
+            guessed: false,
+            provenance: {
+              sourceId: apollo.id,
+              externalId: typeof row.providerId === "string" ? row.providerId : null,
+              observedAt,
+              storagePolicy: licenseForProvider(apollo.id).storagePolicy,
+              attribution: fields.attribution ?? null,
+            },
+          }));
         origin = "REFRESH";
+        providerId = apollo.id;
+        source = "Apollo.io";
+        quotaUnits += ap.quotaUnits ?? 0;
+        knowledge.recordProviderCall(ap.costUsd);
       }
     } else {
       availability.push({
         source: "apollo",
-        status: "confirm_required",
-        reason: "Apollo people search is plan-gated and customer-funded. Not called without confirmPaid.",
+        status: !apollo ? "provider_unconfigured" : storeOnly ? "store_only" : "confirm_required",
+        reason: !apollo ? "Apollo provider is not registered." : storeOnly ? "Store-only discovery. Provider was not called." : "Apollo people search is plan-gated and customer-funded. Not called without confirmPaid.",
       });
     }
-    return {
-      result: success({
+    const result = success({
         query,
         ids,
-        count: ids.length,
-        people: storeHits.filter((e) => e.type === "person"),
+        count: ids.length + apolloPeople.length,
+        people: [...storeHits.filter((e) => e.type === "person"), ...apolloPeople],
         availability,
         note: "Discovery only. Employee collect/enrich is on demand and customer-funded. Contacts are not bulk-stored.",
-      }),
-      providerId: "coresignal",
+      }, apolloResult?.costUsd ?? 0, quotaUnits);
+    result.costKind = apolloResult?.costKind ?? "FACT";
+    result.quotaBucket = apolloResult?.quotaBucket;
+    return {
+      result,
+      providerId,
       cached: origin === "STORE_HIT",
       origin,
-      source: "Coresignal",
+      source,
+      quotaUnits,
+      attribution: apolloResult ? String(flattenNormalized(apolloResult).data.attribution ?? "Source: Apollo.io") : null,
     };
   }
 

@@ -4,6 +4,10 @@ import { isValidLei, normalizeLei } from "../v4/acquire/gleif/lei";
 import { scoreCandidate } from "./score";
 import { getCachedVerify, setCachedVerify, verifyCacheKey } from "./cache";
 import type { FieldStatus, VerifiedField, VerifiedProfile, VerifyCandidate } from "./types";
+import {
+  lookupRegistryForVerify,
+  type RegistryVerifyCandidate,
+} from "../company-data/verify-bridge";
 
 const GLEIF_SOURCE = "GLEIF";
 const GLEIF_BASE = "https://api.gleif.org/api/v1";
@@ -208,16 +212,30 @@ export type VerifyRunInput = {
 };
 
 export type VerifyRunResult =
-  | { ok: true; kind: "profile"; profile: VerifiedProfile; cacheHit?: boolean }
+  | {
+      ok: true;
+      kind: "profile";
+      profile: VerifiedProfile;
+      /** Optional local US registry matches — SOURCE_ATTRIBUTED identity only, never mailbox-verified. */
+      registryCandidates?: RegistryVerifyCandidate[];
+      cacheHit?: boolean;
+    }
   | {
       ok: true;
       kind: "ambiguous";
       query: string;
       candidates: VerifyCandidate[];
       retrievedAt: string;
+      registryCandidates?: RegistryVerifyCandidate[];
       cacheHit?: boolean;
     }
-  | { ok: false; code: string; message: string; cacheHit?: boolean };
+  | {
+      ok: false;
+      code: string;
+      message: string;
+      registryCandidates?: RegistryVerifyCandidate[];
+      cacheHit?: boolean;
+    };
 
 export async function runVerify(input: VerifyRunInput): Promise<VerifyRunResult> {
   const fetchImpl = input.fetchImpl ?? fetch;
@@ -365,10 +383,12 @@ async function runVerifyUncached(opts: {
     }
   }
   if (!flats.length) {
+    const registry = await lookupRegistryForVerify({ query: nameQuery });
     return {
       ok: false,
       code: "not_found",
       message: "No official GLEIF legal-name match for that query. Try a fuller legal name or an LEI.",
+      registryCandidates: registry.candidates,
     };
   }
 
@@ -384,6 +404,8 @@ async function runVerifyUncached(opts: {
     (candidates.length === 1 && top.score >= 30) ||
     (Boolean(second) && top.score >= 35 && top.score - second!.score >= 25);
 
+  const registry = await lookupRegistryForVerify({ query: nameQuery });
+
   if (!clearWinner) {
     return {
       ok: true,
@@ -391,6 +413,7 @@ async function runVerifyUncached(opts: {
       query,
       candidates: candidates.slice(0, 5),
       retrievedAt,
+      registryCandidates: registry.candidates,
     };
   }
 
@@ -408,5 +431,5 @@ async function runVerifyUncached(opts: {
     profile.verificationStatus = "AMBIGUOUS";
     profile.candidates = candidates.slice(0, 5);
   }
-  return { ok: true, kind: "profile", profile };
+  return { ok: true, kind: "profile", profile, registryCandidates: registry.candidates };
 }

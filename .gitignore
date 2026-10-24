@@ -40,4 +40,18 @@ next-env.d.ts
 *.db
 *.db-journal
 /prisma/dev.db
+
+# local NORO runtime data
 .noro-data/
+
+# Local registry dump / Mac restore scratch (may contain connection notes — never commit)
+.registry-scratch-backup/
+*.dump
+noro_registry_test*.zip
+
+# Internal company-data research, raw extracts, and acquisition tooling (never publish)
+reports/noro-company-data/
+scripts/registry/
+.noro-registry-private/
+test-results/
+playwright-report/

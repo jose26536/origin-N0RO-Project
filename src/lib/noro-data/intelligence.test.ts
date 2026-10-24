@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it, beforeEach } from "node:test";
 import {
@@ -174,6 +175,7 @@ describe("intelligence HTTP", () => {
   async function customer() {
     const store = createMemoryStore();
     const account = await store.createAccount("intel@example.com");
+    await entitleTestAccount(store, account.id, "intelligence");
     const key = await store.issueKey(account.id, "k", ["*"]);
     const knowledge = resetKnowledgeStore();
     ingestFxRates(knowledge, {
@@ -236,6 +238,7 @@ describe("intelligence HTTP", () => {
   it("isolates watchlists across customers", async () => {
     const a = await customer();
     const bAccount = await a.store.createAccount("other@example.com");
+    await entitleTestAccount(a.store, bAccount.id, "intelligence");
     const bKey = await a.store.issueKey(bAccount.id, "b", ["*"]);
     await handleIntelligence({
       store: a.store,
@@ -278,6 +281,7 @@ describe("intelligence HTTP", () => {
   it("does not rank pairs with a single observation", async () => {
     const store = createMemoryStore();
     const account = await store.createAccount("thin@example.com");
+    await entitleTestAccount(store, account.id, "intelligence");
     const key = await store.issueKey(account.id, "k", ["*"]);
     const knowledge = resetKnowledgeStore();
     ingestFxRates(knowledge, {

@@ -1,0 +1,14 @@
+import {PrismaClient} from '@prisma/client';
+import {readFile,writeFile} from 'node:fs/promises';
+import {PublicReader} from '../src/lib/noro-data/commerce/public-fetch';
+import {attachCanonicalAlias} from '../src/lib/noro-data/leads/phase3/company';
+import {EvidenceArchive} from '../src/lib/noro-data/leads/phase3/storage';
+import type {Evidence} from '../src/lib/noro-data/commerce/types';
+const url=process.env.NORO_COMMERCE_TEST_DATABASE_URL;if(!url||new URL(url).hostname!=='127.0.0.1'||new URL(url).pathname!=='/noro_phase1dfix')throw Error('Local DB only');
+async function main(){const db=new PrismaClient({datasources:{db:{url}}});try{const file='docs/noro-leads-phase3-company-resolution.json';const result=JSON.parse(await readFile(file,'utf8'));const archive=new EvidenceArchive('/private/tmp/noro-phase3/alias-evidence');for(const r of result.records.filter((r:any)=>r.requestedDomain!==r.canonicalDomain)){const reader=new PublicReader(undefined,undefined,undefined,1000,8_000_000,24_000_000);let failure=null;try{await reader.read('https://'+r.requestedDomain);try{await reader.read('https://'+r.canonicalDomain+'/products.json?limit=1');}catch{}
+ const snapshot=await db.noroDataCommerceSnapshot.findFirst({where:{accountId:r.accountId,storeId:r.storeId},orderBy:{observedAt:'desc'},select:{id:true,catalog:true}});const c=snapshot?.catalog as any;const ids=[c?.storeEvidenceId,...(c?.identity?.evidenceIds??[])].filter(Boolean);const existing=await db.noroDataCommerceEvidence.findMany({where:{accountId:r.accountId,storeId:r.storeId,snapshotId:snapshot?.id,id:{in:ids}}});const saved:Evidence[]=existing.map(e=>({id:e.id,url:e.sourceUrl,body:e.body,sha256:e.contentHash,contentType:e.contentType,fetchedAt:e.fetchedAt.toISOString()}));
+ // Reuse the actual HTTP status from the saved source metadata, never assume success.
+ const parts=await db.noroDataCommerceEvidencePart.findMany({where:{accountId:r.accountId,ingestId:snapshot?.id,evidenceId:{in:ids},ordinal:0},select:{evidenceId:true,metadata:true}});for(const e of saved){const metadata=parts.find(p=>p.evidenceId===e.id)?.metadata as any;if(metadata){e.status=metadata.status;e.headers=metadata.headers;e.responseCompleteness=metadata.responseCompleteness;}}
+ r.alias=await attachCanonicalAlias(db,r.accountId,r.storeId,[...reader.allEvidence(),...saved]);for(const e of reader.allEvidence())await archive.put(r.accountId,e.body);
+ }catch(e){failure=String(e);r.alias={confirmed:false,reason:failure};}r.aliasRetestedAt=new Date().toISOString();r.aliasEvidence=reader.allEvidence().map(e=>({sourceUrl:e.url,hash:e.sha256,httpStatus:e.status,retrievedAt:e.fetchedAt}));console.log(JSON.stringify({domain:r.requestedDomain,alias:r.alias,failure}));}await writeFile(file,JSON.stringify(result,null,2));}finally{await db.$disconnect();}}
+main().catch(e=>{console.error(String(e));process.exitCode=1;});

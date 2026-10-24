@@ -12,21 +12,35 @@ import { useNoroSession } from "./session";
 
 export function AuthGate({
   product,
+  returnPath,
   children,
 }: {
   product?: NoroProductId;
+  /** Explicit post-auth destination when pathname/query are missing (e.g. marketplace). */
+  returnPath?: string;
   children: React.ReactNode;
 }) {
-  const { snap, post, loading } = useNoroSession();
+  const { snap, post, loading, sessionUnavailable, refresh } = useNoroSession();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const returnTo = customerReturnPath(searchParams.get("returnTo") ?? searchParams.get("next") ?? `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`, product ? PRODUCT_ROUTE_MAP[product].href : "/dashboard");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const fallback = customerReturnPath(
+    returnPath ?? (product ? PRODUCT_ROUTE_MAP[product].href : null),
+    product ? PRODUCT_ROUTE_MAP[product].href : "/dashboard",
+  );
+  const here = pathname
+    ? `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`
+    : null;
+  const returnTo = customerReturnPath(
+    searchParams.get("returnTo") ?? searchParams.get("next") ?? here,
+    fallback,
+  );
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (loading) {
     return (
@@ -35,6 +49,7 @@ export function AuthGate({
       </div>
     );
   }
+  if (sessionUnavailable) return <div className="px-6 py-16"><p className="text-[13px] text-[#9b98a8]" role="status">Your session could not be checked. Retry without signing in again.</p><NdButton className="mt-4" variant="secondary" onClick={() => void refresh()}>Retry session</NdButton></div>;
   if (snap) return <>{children}</>;
 
   const spec = product ? PRODUCT_ROUTE_MAP[product] : null;
@@ -42,7 +57,7 @@ export function AuthGate({
   async function submit() {
     setBusy(true);
     setError(null);
-    const json = await post({ action: mode, email, password, product });
+    const json = await post({ action: mode, email, password, product, returnTo });
     setBusy(false);
     if (!json.ok) {
       setError(String(json.error ?? "Could not authenticate"));
@@ -59,7 +74,132 @@ export function AuthGate({
       }),
     }).catch(() => undefined);
     router.refresh();
-    router.push(returnTo);
+    router.push(customerReturnPath(typeof json.redirectTo === "string" ? json.redirectTo : returnTo));
+  }
+
+  const marketplaceGate = returnPath === "/data/marketplace" || returnTo.startsWith("/data/marketplace");
+
+  if (marketplaceGate) {
+    return (
+      <div className="nx-mkt">
+        <div className="nx-mkt__auth-shell">
+          <div className="nx-mkt__auth-card">
+            <header className="nx-mkt__auth-hero">
+              <div className="flex items-center gap-2.5">
+                <NoroLogoMark size={32} />
+                <div className="nx-mkt__brand-mark">N0RO MARKETPLACE</div>
+              </div>
+              <h1 style={{ margin: "0.85rem 0 0", fontSize: "1.65rem", fontWeight: 650, letterSpacing: "-0.03em" }}>
+                {mode === "signup" ? "Create your marketplace access" : "Sign in to the marketplace"}
+              </h1>
+              <p className="nx-mkt__lede" style={{ marginTop: "0.45rem" }}>
+                One identity for gated data products — private import, six-agent pipeline, and
+                rights-approved publish. Human review remains mandatory for legal sellability.
+              </p>
+            </header>
+
+            <div className="nx-mkt__auth-body">
+              <div className="nx-mkt__auth-tabs" role="tablist" aria-label="Authentication mode">
+                <button
+                  type="button"
+                  className="nx-mkt__auth-tab"
+                  role="tab"
+                  aria-current={mode === "signin" ? "page" : undefined}
+                  onClick={() => setMode("signin")}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="nx-mkt__auth-tab"
+                  role="tab"
+                  aria-current={mode === "signup" ? "page" : undefined}
+                  onClick={() => setMode("signup")}
+                >
+                  Sign up
+                </button>
+              </div>
+
+              <a
+                href={`/auth/google?next=${encodeURIComponent(returnTo)}`}
+                className="nx-mkt__btn nx-mkt__btn--secondary"
+                style={{ width: "100%", textDecoration: "none", justifyContent: "center" }}
+              >
+                Continue with Google
+              </a>
+              <p className="nx-mkt__lede" style={{ marginTop: "0.85rem", textAlign: "center", fontSize: "12.5px" }}>
+                or use work email and password
+              </p>
+              <form
+                className="nx-mkt__fields"
+                style={{ marginTop: "1rem" }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submit();
+                }}
+              >
+                <label className="nx-mkt__field">
+                  <span>Work email</span>
+                  <input
+                    className="nx-mkt__input"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                  />
+                </label>
+                <label className="nx-mkt__field">
+                  <span>Password (8+ characters)</span>
+                  <div className="nx-mkt__password">
+                    <input
+                      className="nx-mkt__input"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter password"
+                    />
+                    <button
+                      type="button"
+                      className="nx-mkt__password-toggle"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </label>
+                {mode === "signup" ? (
+                  <p className="nx-mkt__lede" style={{ fontSize: "12px", marginTop: "-0.25rem" }}>
+                    After sign-up you will choose buyer or seller and complete a short marketplace
+                    profile — no long registration form.
+                  </p>
+                ) : null}
+                {error ? (
+                  <p className="nx-mkt__banner nx-mkt__banner--err" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                <div className="nx-mkt__actions">
+                  <button
+                    type="submit"
+                    className="nx-mkt__btn nx-mkt__btn--primary"
+                    style={{ width: "100%" }}
+                    disabled={busy}
+                  >
+                    {mode === "signup" ? "Create account" : "Enter marketplace"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -90,6 +230,7 @@ export function AuthGate({
         </p>
       </div>
 
+      <p className="mt-4 text-sm text-[#A8AABC]">Create your account, then choose a card-required 2-day trial: $0 today, followed by automatic monthly billing unless you cancel before trial end.</p>
       <p className="mt-4 text-[13px] text-[#6E7281]">
         Or{" "}
         <a href="/demo" className="text-[#7C5CFF] underline-offset-2 hover:underline">
@@ -132,15 +273,25 @@ export function AuthGate({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
           />
-          <NdInput
-            type="password"
-            required
-            minLength={8}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password (8+ characters)"
-          />
+          <div className="relative">
+            <NdInput
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={8}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password (8+ characters)"
+            />
+            <button
+              type="button"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[#9b98a8] hover:text-[#F8F9FB]"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
           {error ? <p className="text-sm text-[#ff5c7a]">{error}</p> : null}
           <NdButton type="submit" disabled={busy} className="w-full">
             {mode === "signup" ? "Start free" : "Enter workspace"}

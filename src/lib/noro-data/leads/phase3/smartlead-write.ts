@@ -1,0 +1,27 @@
+import {contentHash} from '../../canonical';
+import {digest as approvalDigest} from '../../outreach/service';
+import type {CampaignRecord} from '../../gtm';
+import {OutreachRepository} from '../../outreach/repository';
+import {emptyPhase3} from './types';
+export type SmartleadCommand={action:'create'|'import'|'start'|'pause'|'state'|'stats';campaignId?:string;name?:string;leadIds?:string[]};
+export type FixtureSmartleadTransport=(method:string,path:string,body:unknown)=>Promise<Record<string,unknown>>;
+// No live transport is constructed in Phase 3. Explicit fixture dependency is the only write path.
+export class SmartleadWriteAdapter{
+ readonly reality:'FIXTURE_ONLY'|'BLOCKED';
+ constructor(private repository:OutreachRepository,private fixtureTransport?:FixtureSmartleadTransport,private campaignSource?:(accountId:string,id:string)=>Promise<CampaignRecord|null>){this.reality=fixtureTransport?'FIXTURE_ONLY':'BLOCKED';}
+ async execute(accountId:string,command:SmartleadCommand,approval:{digest:string;confirm:boolean;icpApproved:boolean;killSwitch:boolean;readiness:boolean},key:string){
+  if(!this.fixtureTransport)throw Error('smartlead_real_writes_phase3_blocked');if(!key||key.length>200||approval.killSwitch||!approval.confirm||!approval.readiness||!approval.icpApproved||approval.digest!==contentHash(command))throw Error('smartlead_readiness_or_digest_gate');if(command.action==='create'&&(!command.name?.trim()||command.name.length>200))throw Error('invalid_campaign_name');if(command.campaignId&&!/^\d+$/.test(command.campaignId))throw Error('invalid_campaign_id');if(!['create','import','start','pause','state','stats'].includes(command.action))throw Error('invalid_smartlead_command');
+  return this.repository.transaction(accountId,async(state,checkpoint)=>{state.phase3??=emptyPhase3();const digest=contentHash(command),old=state.phase3.operations[key];if(old){if(old.digest!==digest)throw Error('idempotency_conflict');if(old.status!=='SUCCEEDED')throw Error('provider_outcome_unknown_no_automatic_retry');return old.result;}
+   const campaign=command.campaignId;if(command.action!=='create'&&!campaign)throw Error('campaign_required');if(campaign&&state.disabledCampaigns.includes(campaign)&&command.action!=='pause')throw Error('campaign_killed');const ids=command.leadIds??[];const leads=state.phase3.leads.filter(l=>ids.includes(l.leadId));if(command.action==='import'){if(!ids.length||ids.length>10||new Set(ids).size!==ids.length||leads.length!==ids.length||leads.some(l=>l.accountId!==accountId||l.status!=='OUTREACH_READY'||l.reality!=='REAL'||!l.email||l.emailVerificationStatus!=='VERIFIED'||state.suppressions.some(s=>s.email===l.email||s.email===l.domain||s.email==='@'+l.domain)))throw Error('approved_verified_leads_required');}
+   if(command.action==='start'){
+    const current=await this.campaignSource?.(accountId,campaign!);if(!current||current.accountId!==accountId||current.id!==campaign)throw Error('owned_campaign_source_required');
+    const campaignHash=approvalDigest({id:current.id,listId:current.listId,steps:current.steps,timezone:current.timezone,sendWindow:current.sendWindow});
+    const approvals=state.approvals.filter(a=>a.accountId===accountId&&a.campaignId===campaign&&a.authorizeSend);const messages=approvals.flatMap(a=>{const selected=a.messageIds.map(id=>state.messages.find(m=>m.id===id&&m.accountId===accountId&&m.campaignId===campaign));if(selected.some(m=>!m))throw Error('approval_message_missing');const contents=selected.map(m=>({id:m!.id,campaignId:m!.campaignId,recipient:m!.recipient,subject:m!.subject,body:m!.body,sender:m!.sender,target:m!.target,evidence:m!.evidence,step:m!.step,waitHours:m!.waitHours}));if(a.campaignDigest!==campaignHash||a.digest!==approvalDigest(contents))throw Error('approval_stale');return selected;});
+    if(!messages.length||messages.some(m=>!m||!!m.contactExpiredAt||!m.recipient||m.step>=3||!['APPROVED','QUEUED'].includes(m.status)||state.suppressions.some(s=>s.email===m.recipient))||messages.length>30||new Set(messages.map(m=>m!.recipient)).size>10||new Set(state.events.filter(e=>e.accountId===accountId&&e.kind==='OUTREACH_SENT'&&Date.parse(e.at)>Date.now()-86400000).map(e=>e.messageId)).size>=10)throw Error('existing_pilot_approval_and_caps_required');
+   }
+   const path=command.action==='create'?'/campaigns/create':command.action==='import'?`/campaigns/${campaign}/leads`:['start','pause'].includes(command.action)?`/campaigns/${campaign}/status`:command.action==='stats'?`/campaigns/${campaign}/analytics`:`/campaigns/${campaign}`;
+   const method=command.action==='state'||command.action==='stats'?'GET':command.action==='start'||command.action==='pause'?'PATCH':'POST';const body=command.action==='create'?{name:command.name}:command.action==='import'?{lead_list:leads.map(l=>({email:l.email,company_name:l.companyId})),settings:{ignore_global_block_list:false,ignore_unsubscribe_list:false,ignore_community_bounce_list:false,ignore_duplicate_leads_in_other_campaign:false}}:command.action==='start'?{status:'START'}:command.action==='pause'?{status:'PAUSED'}:null;
+   state.phase3.operations[key]={digest,status:'PENDING'};await checkpoint();try{const response=await this.fixtureTransport!(method,path,body);state.phase3.operations[key]={digest,status:'SUCCEEDED',result:response};return response;}catch{state.phase3.operations[key]={digest,status:'UNKNOWN'};await checkpoint();throw Error('provider_outcome_unknown_no_automatic_retry');}
+  });
+ }
+}

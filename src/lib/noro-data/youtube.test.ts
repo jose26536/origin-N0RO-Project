@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { runAcquisition } from "./acquisition-agent";
@@ -105,7 +106,9 @@ function mockYoutube(counter: { urls: string[] }): DataProvider {
 async function twoCustomers() {
   const store = createMemoryStore();
   const a = await store.createAccount("yt-a@example.com");
+  await entitleTestAccount(store, a.id, "api");
   const b = await store.createAccount("yt-b@example.com");
+  await entitleTestAccount(store, b.id, "api");
   const keyA = await store.issueKey(a.id, "a", ["*"]);
   const keyB = await store.issueKey(b.id, "b", ["*"]);
   return { store, keyA: keyA.plaintextOnce!, keyB: keyB.plaintextOnce! };

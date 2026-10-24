@@ -4,7 +4,8 @@ import { CREDIT_PACKS } from "./policy";
 import { intelligencePlanById } from "./products";
 import type Stripe from "stripe";
 import { getStore } from "./store";
-import { applyBillingObservation, bindBillingCustomer, bindCheckout, createBillingContract, getBillingContract, getBillingCustomer, launchContracts } from "./billing-repository";
+import { applyBillingObservation, bindBillingCustomer, bindCheckout, createBillingContract, getBillingContract, getBillingCustomer, launchContracts, retireExpiredCheckout, activeLaunchContract } from "./billing-repository";
+import { productReturnPath } from "./trial-onboarding";
 import type { BillingContract, BillingMode, BillingObservation } from "./billing-state";
 import {
   LIVE_VERIFY_PRICE_ID,
@@ -126,7 +127,7 @@ export async function validateLiveLaunchCatalog(stripe: Pick<Stripe, "prices">) 
 
 async function createCheckout(input: {
   accountId: string; origin: string; product: "verify" | "api" | "intelligence" | "leads" | "credits";
-  plan: string; amountCents: number; credits: number; name: string;
+  plan: string; amountCents: number; credits: number; name: string; returnTo?: string;
 }, client?: Stripe) {
   const status = billingStatus();
   if (!status.configured) return fail(status.blocked ?? "stripe_unconfigured", status.notice);
@@ -160,10 +161,34 @@ async function createCheckout(input: {
         price.currency !== "usd" || price.unit_amount !== input.amountCents ||
         price.recurring?.interval !== "month" || price.recurring.interval_count !== 1) return fail("price_mapping_invalid");
   }
-  const contract = await createBillingContract({ accountId: input.accountId, mode, product: input.product,
-    plan: input.plan, amountCents: input.amountCents, credits: input.credits, priceId, productId });
+  const trial = input.plan === "launch_trial";
+  const launch = trial || input.plan === "launch_paid";
+  const contractInput = { accountId: input.accountId, mode, product: input.product,
+    plan: input.plan, amountCents: input.amountCents, credits: input.credits, priceId, productId,
+    checkoutReturnTo: launch ? productReturnPath(input.product as LaunchProduct, input.returnTo) : undefined };
+  let contract = await createBillingContract(contractInput, launch);
+  // Stripe may prune idempotency keys after 24h. An old uncertain, unbound request
+  // must be reconciled, never replayed as an accidentally second subscription.
+  if (!contract.sessionId && contract.createdAt < Date.now() - 23 * 60 * 60 * 1000) return fail("checkout_reconciliation_required");
+  if (contract.sessionId && launch) {
+    const previous = await checkedSession(stripe, contract);
+    if (previous.mode !== "subscription" || previous.payment_method_collection !== "always") return fail("trial_card_required");
+    if (previous.status === "open" && previous.url) {
+      if (ref(previous.customer) !== customerId) return fail("customer_binding_invalid");
+      return { ok: true as const, url: previous.url, sessionId: previous.id, id: previous.id, mode, product: input.name, amountUsd: input.amountCents / 100, priceId: contract.priceId!, resumed: true };
+    }
+    if (previous.status === "complete") {
+      const result = await reconcileStripeEvent({ id: `confirm:${previous.id}`, type: "checkout.session.completed", created: Math.floor(Date.now()/1000), livemode: previous.livemode, data: { object: previous } } as unknown as Stripe.Event, stripe, input.accountId);
+      if (!result.ok || !await activeLaunchContract(input.accountId, input.product)) return fail("subscription_confirmation_pending");
+      return { ok: true as const, url: `${publicSiteOrigin(input.origin)}${productReturnPath(input.product as LaunchProduct, input.returnTo)}`, mode, alreadyEntitled: true };
+    }
+    if (previous.status !== "expired" || previous.subscription || ref(previous.customer) !== customerId) return fail("checkout_recovery_unavailable");
+    await retireExpiredCheckout(contract.id, input.accountId, previous.id);
+    contract = await createBillingContract(contractInput, true);
+  }
   const metadata = { noro_contract_id: contract.id, noro_account_id: input.accountId, noro_product: input.product };
   const origin = publicSiteOrigin(input.origin);
+  const returnQuery = launch ? `&product=${input.product}&returnTo=${encodeURIComponent(contract.checkoutReturnTo ?? LAUNCH_OFFERS[input.product as LaunchProduct].href)}` : "";
   const landing = "/data/billing";
   const subscription = input.product !== "credits";
   const session = await stripe.checkout.sessions.create({
@@ -174,14 +199,14 @@ async function createCheckout(input: {
     metadata,
     ...(subscription ? {
       payment_method_collection: "always",
-      subscription_data: { metadata, ...(input.plan === "launch_trial" ? {
+      subscription_data: { metadata, ...(trial ? {
         trial_period_days: 2,
         trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } },
       } : {}) },
-      custom_text: { submit: { message: input.plan === "launch_trial" ? `$0 today. 2-day free trial, then $${input.amountCents / 100} every month automatically unless you cancel before the trial ends. Manage or cancel in NORO Billing.` : `$${input.amountCents / 100} every month.` } },
+      custom_text: { submit: { message: trial ? `$0 today. 2-day free trial, then $${input.amountCents / 100} every month automatically unless you cancel before the trial ends. Manage or cancel in NORO Billing.` : `$${input.amountCents / 100} every month.` } },
     } : { payment_intent_data: { metadata } }),
-    success_url: `${origin}${landing}?billing=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}${landing}?billing=cancel`,
+    success_url: `${origin}${landing}?billing=success&session_id={CHECKOUT_SESSION_ID}${returnQuery}`,
+    cancel_url: `${origin}${landing}?billing=cancel${returnQuery}`,
     line_items: [{ quantity: 1, ...(priceId ? { price: priceId } : { price_data: {
       currency: "usd", unit_amount: input.amountCents,
       ...(subscription ? { recurring: { interval: "month" as const } } : {}),
@@ -192,12 +217,16 @@ async function createCheckout(input: {
   const line = session.line_items?.data[0];
   if (!session.url || !line?.price || session.livemode !== (mode === "live")) throw new Error("checkout_mapping_missing");
   await bindCheckout(contract.id, session.id, line.price.id, ref(line.price.product));
-  return { ok: true as const, url: session.url, sessionId: session.id, id: session.id, mode, product: input.name, amountUsd: input.amountCents / 100, priceId: line.price.id, ...(input.plan === "launch_trial" ? { trial_period_days: 2, payment_method_collection: "always" as const } : {}) };
+  return { ok: true as const, url: session.url, sessionId: session.id, id: session.id, mode, product: input.name, amountUsd: input.amountCents / 100, priceId: line.price.id, ...(trial ? { trial_period_days: 2, payment_method_collection: "always" as const } : {}) };
 }
 
-export async function createLaunchCheckout(opts: { accountId: string; origin: string; product: LaunchProduct }, client?: Stripe) {
+export async function createLaunchCheckout(opts: { accountId: string; origin: string; product: LaunchProduct; returnTo?: string }, client?: Stripe) {
+  if (await activeLaunchContract(opts.accountId, opts.product)) return { ok: true as const, url: `${publicSiteOrigin(opts.origin)}${productReturnPath(opts.product, opts.returnTo)}`, alreadyEntitled: true };
+  const contracts = await launchContracts(opts.accountId);
+  const trialUsed = Boolean(contracts.some((row) => row.product === opts.product && (row.trialStartedAt || row.settled.length)));
+  const plan = trialUsed ? "launch_paid" : "launch_trial";
   const offer = LAUNCH_OFFERS[opts.product];
-  return createCheckout({ ...opts, plan: "launch_trial", amountCents: offer.monthlyUsd * 100, credits: 0, name: offer.name }, client);
+  return createCheckout({ ...opts, plan, amountCents: offer.monthlyUsd * 100, credits: 0, name: offer.name }, client);
 }
 
 export async function createVerifyCheckout(opts: { accountId: string; origin: string }) {
@@ -347,7 +376,10 @@ export async function confirmCheckoutSession(sessionId: string, expectedAccountI
   const stripe = await stripeClient();
   const session = await stripe.checkout.sessions.retrieve(sessionId);
   // Confirmation shares the same semantic invoice/payment dedupe as webhook delivery.
-  return reconcileStripeEvent({ id: `confirm:${session.id}`, type: "checkout.session.completed", created: Math.floor(Date.now() / 1000), livemode: session.livemode, data: { object: session } } as unknown as Stripe.Event, stripe, expectedAccountId);
+  const result = await reconcileStripeEvent({ id: `confirm:${session.id}`, type: "checkout.session.completed", created: Math.floor(Date.now() / 1000), livemode: session.livemode, data: { object: session } } as unknown as Stripe.Event, stripe, expectedAccountId);
+  // A valid but still-open/unbound Checkout is not a confirmed subscription.
+  if (result.ok && 'ignored' in result) return fail("subscription_confirmation_pending");
+  return result;
 }
 
 export async function handleStripeWebhook(rawBody: string, signature: string | null, client?: Stripe) {
@@ -383,6 +415,6 @@ export async function launchBillingSnapshot(accountId: string) {
   return Object.fromEntries(await Promise.all((Object.keys(LAUNCH_OFFERS) as LaunchProduct[]).map(async product => {
     const c = contracts.filter(c => c.product === product && c.subscriptionId).sort((a,b) => b.createdAt - a.createdAt)[0];
     const usage = await launchUsage(getStore(), accountId, product);
-    return [product, { ...usage, status: !c ? "NOT_STARTED" : c.terminal || c.cancelAtPeriodEnd ? "CANCELED" : c.status === "trialing" ? "TRIAL" : c.status === "active" && usage.limit > 0 ? "ACTIVE" : "PAST_DUE", trialEnds: c?.trialEnd ? new Date(c.trialEnd * 1000).toISOString() : null, nextCharge: c && !c.terminal && !c.cancelAtPeriodEnd && ["trialing", "active"].includes(c.status) ? new Date((c.status === "trialing" ? c.trialEnd! : c.periodEnd) * 1000).toISOString() : null, price: LAUNCH_OFFERS[product].monthlyUsd, canManage: Boolean(c?.customerId), trialUsed: Boolean(contracts.some(row => row.product === product && (row.trialStartedAt || row.settled.length))) }];
+    return [product, { ...usage, status: !c ? "NOT_STARTED" : c.terminal || c.cancelAtPeriodEnd ? "CANCELED" : c.status === "trialing" ? "TRIAL" : c.status === "active" && usage.limit > 0 ? "ACTIVE" : "PAST_DUE", trialEnds: c?.trialEnd ? new Date(c.trialEnd * 1000).toISOString() : null, nextCharge: c && !c.terminal && !c.cancelAtPeriodEnd && ["trialing", "active"].includes(c.status) ? new Date((c.status === "trialing" ? c.trialEnd! : c.periodEnd) * 1000).toISOString() : null, price: LAUNCH_OFFERS[product].monthlyUsd, canManage: Boolean(c?.customerId && !c.terminal), trialUsed: Boolean(contracts.some(row => row.product === product && (row.trialStartedAt || row.settled.length))) }];
   })));
 }

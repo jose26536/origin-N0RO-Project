@@ -89,8 +89,8 @@ export function defaultSequence(): SequenceStep[] {
 
 /** Merge-variable draft only. Does not invent recipient facts, verification, or a send. */
 export function aiAssistedSequenceDraft(companyHint?: string): SequenceStep[] {
-  const hint = companyHint?.trim();
-  const about = hint ? ` ${hint}` : " {{company}}";
+  void companyHint;
+  const about = " {{company}}";
   return [
     {
       id: id("step"),
@@ -105,7 +105,7 @@ export function aiAssistedSequenceDraft(companyHint?: string): SequenceStep[] {
       type: "email",
       waitHours: 0,
       subject: "Following up · {{company}}",
-      body: "Hi {{first_name}},\n\nLooping back on {{company}}. Stop-on-reply is on. Nothing is sent until a sender is connected.",
+      body: "Hi {{first_name}},\n\nFollowing up on my introduction to {{company}}. Would a short conversation be useful?",
     },
   ];
 }
@@ -260,49 +260,10 @@ export async function sendCampaign(
       error: string;
     }
 > {
-  const campaigns = await listCampaigns(store, accountId);
-  const idx = campaigns.findIndex((c) => c.id === campaignId);
-  const campaign = idx >= 0 ? campaigns[idx]! : null;
-  const firstEmail = campaign?.steps.find((s) => s.type === "email");
-  const result = await sendWithConfiguredProvider({
-    to: recipient?.to ?? "",
-    subject: recipient?.subject ?? firstEmail?.subject ?? "",
-    body: recipient?.body ?? firstEmail?.body ?? "",
-  });
-  if (!result.ok) {
-    if (campaign) {
-      campaigns[idx] = {
-        ...campaign,
-        lastError: result.error,
-      };
-      await saveCampaigns(store, accountId, campaigns);
-    }
-    return {
-      ok: false,
-      code: SENDER_CONFIGURATION_REQUIRED,
-      campaign,
-      error: result.error,
-    };
-  }
-  const next: CampaignRecord = {
-    ...campaign!,
-    status: "SENT",
-    sentAt: now(),
-    senderConnected: true,
-    lastError: null,
-  };
-  campaigns[idx] = next;
-  await saveCampaigns(store, accountId, campaigns);
-  const events = await listDeliveryEvents(store, accountId);
-  events.unshift({
-    id: id("evt"),
-    campaignId,
-    type: "sent",
-    at: now(),
-    messageId: result.messageId,
-  });
-  await store.putIdempotentResponse(accountId, eventsKey(accountId), { events });
-  return { ok: true, campaign: next, messageId: result.messageId };
+  // Legacy entry point cannot bypass the P0.8 approval/queue/compliance workflow.
+  const campaign = (await listCampaigns(store, accountId)).find(c=>c.id===campaignId) ?? null;
+  void recipient;
+  return { ok:false, code:SENDER_CONFIGURATION_REQUIRED, campaign, error:"Use the controlled outreach draft, explicit approval and queue workflow. Legacy direct sending is disabled." };
 }
 
 export async function listInbox(store: NoroDataStore, accountId: string): Promise<InboxThread[]> {

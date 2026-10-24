@@ -1,10 +1,10 @@
 "use client";
 
-import { useReducedMotion } from "framer-motion";
+import { useHydratedReducedMotion } from "./use-hydrated-reduced-motion";
 
 /** Radar floor + cinematic bloom under the fixed 3D NORO mark. */
 export default function HeroPlatform() {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
 
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>

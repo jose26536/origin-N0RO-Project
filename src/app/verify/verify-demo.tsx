@@ -8,12 +8,15 @@ import {
   VERIFY_PAID_CHECKS,
   VERIFY_PAID_MONTHLY_USD,
 } from "@/lib/noro-data/verify/types";
+import { AiAnalysisPanel, type AiResult } from "@/components/noro-data/NoroAi";
+import { OperatingBrief } from "@/components/noro-data/OperatingBrief";
+import { noroConsole } from "@/components/noro-data/session";
 import { FeedbackPrompt } from "@/components/noro-data/FeedbackPrompt";
 
 type Quota = { used: number; remaining: number; paywall: boolean; kind?: string };
 
 type Entitlement =
-  | { kind: "free"; used: number; remaining: number; paywall: boolean }
+  | { kind: "free" | "trial" | "locked"; used: number; remaining: number; paywall: boolean }
   | { kind: "paid"; remaining: number; periodEnd?: string | null };
 
 type ApiOk =
@@ -142,8 +145,9 @@ function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#A8AABC]">
           <StatusBadge status={field.status} />
-          <SourcePill label={field.source} />
-          <time dateTime={field.retrievedAt}>{new Date(field.retrievedAt).toLocaleString()}</time>
+          <span className="font-medium text-stone-300">{field.source}</span>
+          <span aria-hidden>·</span>
+          <time dateTime={field.retrievedAt}>{new Date(field.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
           {field.sourceUrl ? (
             <a
               className="text-[#00D9FF] underline-offset-2 hover:underline"
@@ -157,6 +161,76 @@ function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
         </div>
         {field.note ? <p className="text-sm leading-relaxed text-[#6E7281]">{field.note}</p> : null}
       </div>
+    </div>
+  );
+}
+
+function VerifyAnalysis({ profile }: { profile: VerifiedProfile }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const [ask, setAsk] = useState<AiResult | null>(null);
+  const lei = profile.fields.lei.value ? String(profile.fields.lei.value) : undefined;
+  const intelligenceHref = `/data/intelligence?q=${encodeURIComponent(`What evidence do you have about ${profile.fields.legalName.value ?? profile.query}?`)}`;
+
+  async function analyze() {
+    setBusy(true);
+    setError(null);
+    const json = await noroConsole({
+      action: "verify_analysis",
+      ...(lei ? { lei } : { query: profile.query }),
+    });
+    setBusy(false);
+    if (!json.ok) {
+      setError({ message: String(json.error ?? "Analysis unavailable"), code: json.code });
+      return;
+    }
+    const payload = json.result as { ask?: AiResult } | undefined;
+    setAsk(payload?.ask ?? null);
+  }
+
+  return (
+    <div className="mt-4 space-y-3 border-t border-white/8 pt-4">
+      <p className="text-sm text-stone-400">
+        Registry facts above are deterministic from official sources. NORO AI analysis is optional and cites only stored evidence — not a rewrite of the registry check.
+      </p>
+      <p className="text-xs text-stone-500">Uses 1 Intelligence ask, charged only when an AI analysis is produced.</p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void analyze()}
+        className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-2 text-sm font-medium text-violet-100 transition enabled:hover:bg-violet-500/25 disabled:opacity-50"
+      >
+        {busy ? "Analyzing…" : "Analyze with NORO AI"}
+      </button>
+      {error ? (
+        <p className="text-sm text-rose-200" role="alert">
+          {error.message}
+          {error.code === "no_session" || error.code === "unauthorized" ? (
+            <>
+              {" "}
+              <a href="/auth?next=/verify" className="text-sky-300 underline-offset-2 hover:underline">Sign in</a>
+            </>
+          ) : null}
+          {error.code === "intelligence_plan_required" ? (
+            <>
+              {" "}
+              <a href="/data/billing?product=intelligence#intelligence" className="text-violet-300 underline-offset-2 hover:underline">
+                Start Intelligence trial or manage billing
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {ask?.summary ? (
+        <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Evidence summary · not AI-written</p>
+          <p className="mt-2 text-sm leading-relaxed text-stone-200">{ask.summary}</p>
+        </div>
+      ) : null}
+      {ask?.analysis ? <AiAnalysisPanel analysis={ask.analysis} facts={ask.evidenceFacts} /> : null}
+      <p>
+        <a href={intelligenceHref} className="text-violet-300 hover:text-violet-200">Open in Intelligence →</a>
+      </p>
     </div>
   );
 }
@@ -181,14 +255,14 @@ function ProfileCard({
           <StatusBadge status={profile.verificationStatus} large />
           <span className="text-xs text-[#6E7281]">matched by {profile.matchedBy}</span>
         </div>
-        <h2 className="text-[2rem] font-semibold leading-[1.3] text-white">
+        <h2 className="font-[family-name:var(--font-outfit)] text-3xl leading-tight text-stone-50 sm:text-4xl">
           {profile.fields.legalName.value ?? profile.query}
         </h2>
         <p className="text-sm text-[#A8AABC]">
           Sources checked:{" "}
-          <span className="text-white">{profile.sourcesUsed.join(" · ")}</span>
-          <span className="mx-2 text-[#6E7281]">·</span>
-          <time dateTime={profile.retrievedAt}>{new Date(profile.retrievedAt).toLocaleString()}</time>
+          <span className="text-stone-200">{profile.sourcesUsed.join(" · ")}</span>
+          <span className="mx-2 text-stone-600">·</span>
+          <time dateTime={profile.retrievedAt}>{new Date(profile.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
           {cacheHit ? (
             <>
               <span className="mx-2 text-[#6E7281]">·</span>
@@ -224,7 +298,8 @@ function ProfileCard({
       </div>
       <footer className="space-y-1 border-t border-[rgba(124,92,255,0.1)] px-5 py-4 text-sm text-[#A8AABC] sm:px-6">
         <p>{profile.disclaimer}</p>
-        {requestId ? <p className="font-mono text-[11px] text-[#6E7281]">request-id {requestId}</p> : null}
+        <VerifyAnalysis profile={profile} />
+        {requestId ? <p className="font-mono text-[11px] text-stone-600">request-id {requestId}</p> : null}
       </footer>
     </article>
   );
@@ -263,16 +338,26 @@ export default function VerifyDemo({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const exampleQuery = params.get("company");
+    if (exampleQuery) setQuery(exampleQuery.slice(0, 200));
     const billing = params.get("billing");
     if (billing === "success") {
-      setNotice("Checkout completed — if you signed in, paid checks refresh on the next verify.");
-      void fetch("/api/v1/verify")
+      setNotice("Confirming checkout…");
+      const sessionId = params.get("session_id");
+      void fetch("/api/noro-data/billing/confirm", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId }),
+      }).then(async (response) => {
+        const result = await response.json() as { ok?: boolean };
+        if (!response.ok || !result.ok) throw new Error("confirmation_failed");
+        setNotice("Checkout confirmed.");
+        return fetch("/api/v1/verify");
+      })
         .then((r) => r.json())
         .then((data: { quota?: Quota; entitlement?: Entitlement }) => {
           if (data.quota) setQuota(data.quota);
           if (data.entitlement) setEntitlement(data.entitlement);
         })
-        .catch(() => undefined);
+        .catch(() => setError("Checkout confirmation is pending. Sign in and retry; your allowance will update after Stripe verifies your card and subscription."));
     } else if (billing === "cancel") {
       setNotice("Checkout canceled — you can upgrade anytime from pricing.");
     }
@@ -336,6 +421,7 @@ export default function VerifyDemo({
 
   return (
     <div className="space-y-6">
+      <OperatingBrief product="verify" />
       <form
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
         onSubmit={(e) => {
@@ -386,13 +472,14 @@ export default function VerifyDemo({
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-[#A8AABC]">
         <span>
-          Preview: {VERIFY_FREE_LIMIT} checks · Then ${VERIFY_PAID_MONTHLY_USD}/mo · 2-day trial · card
-          required
+          $0 today · 2-day trial: {VERIFY_FREE_LIMIT} checks · Card required · Then ${VERIFY_PAID_MONTHLY_USD} every month automatically unless canceled before trial end
         </span>
         {paid ? (
           <span className="noro-chip noro-chip-confirmed">Paid · {entitlement.remaining} left</span>
         ) : quota ? (
-          <span className="noro-chip noro-chip-inactive">{quota.remaining} free left</span>
+          <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-stone-300">
+            {quota.remaining} checks left
+          </span>
         ) : null}
       </div>
 
@@ -432,55 +519,14 @@ export default function VerifyDemo({
       ) : null}
 
       {paywall ? (
-        <div className="noro-card border-[rgba(245,185,66,0.35)] p-5 text-sm text-[#fff4d6]">
-          <p className="font-medium text-white">You&apos;ve used your {VERIFY_FREE_LIMIT} preview checks.</p>
-          <p className="mt-1 text-[#A8AABC]">
-            Start a 2-day free trial (card required, $0 today). Then ${VERIFY_PAID_MONTHLY_USD}/month
-            for {VERIFY_PAID_CHECKS} checks unless canceled.
+        <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-4 text-sm text-amber-50">
+          <p className="font-medium">A Verify trial or active subscription with remaining allowance is required.</p>
+          <p className="mt-1 text-amber-100/80">
+            NORO Verify is ${VERIFY_PAID_MONTHLY_USD}/month for {VERIFY_PAID_CHECKS} checks per billing period.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="noro-btn noro-btn-primary"
-              onClick={() => {
-                void fetch("/api/noro-data/launch", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({
-                    action: "event",
-                    kind: "trial_checkout_start",
-                    product: "verify",
-                  }),
-                }).catch(() => undefined);
-                void fetch("/api/noro-data/billing/checkout", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ product: "verify" }),
-                })
-                  .then(async (r) => {
-                    const data = (await r.json()) as {
-                      ok?: boolean;
-                      url?: string;
-                      message?: string;
-                      code?: string;
-                    };
-                    if (data.ok && data.url) {
-                      window.location.href = data.url;
-                      return;
-                    }
-                    setError(
-                      data.message ||
-                        (data.code === "no_session"
-                          ? "Sign in at /data first, then return here to upgrade."
-                          : "Checkout unavailable right now."),
-                    );
-                  })
-                  .catch(() => setError("Checkout unavailable right now."));
-              }}
-            >
-              Start Free Trial — ${VERIFY_PAID_MONTHLY_USD}/mo
-            </button>
-            <a href="#pricing" className="noro-btn noro-btn-secondary">
+            <a href="/data/billing?product=verify#verify" className="inline-flex rounded-lg bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-950">Start free trial / Manage billing</a>
+            <a href="#pricing" className="inline-flex rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-amber-50">
               See pricing
             </a>
           </div>
@@ -555,9 +601,11 @@ export default function VerifyDemo({
       ) : null}
 
       {!pending && !hasSearched && !showExample ? (
-        <div className="rounded-2xl border border-dashed border-[rgba(124,92,255,0.2)] bg-[rgba(17,22,41,0.4)] px-5 py-16 text-center">
-          <p className="text-[2rem] font-semibold text-white">Enter a company name to verify</p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#A8AABC]">
+        <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-5 py-8 text-center">
+          <p className="font-[family-name:var(--font-outfit)] text-2xl text-stone-200">
+            Enter a company name to verify
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
             Results show legal identity with source and retrieval date on every field — including honest
             not-found and not-proven states.
           </p>

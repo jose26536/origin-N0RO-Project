@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createGateway } from "./gateway";
@@ -53,6 +54,7 @@ describe("request id correlation", () => {
   it("gateway echoes clientRequestId on unauthorized and success", async () => {
     const store = createMemoryStore();
     const account = await store.createAccount("corr@example.com");
+    await entitleTestAccount(store, account.id, "api");
     const issued = await store.issueKey(account.id, "corr", ["*"]);
     const gw = createGateway({ store, router: new ProviderRouter([mockFx()]) });
     const mid = "11111111-2222-3333-4444-555555555555";

@@ -1,0 +1,12 @@
+✔ TEST-ONLY Postgres: audited identity + active signal + Wikidata CEO + Hunter-verified contact reaches one persisted DRAFT, and expiry removes the contact (1798.730578ms)
+✔ TEST-ONLY Postgres: Wikidata decision maker reaches PERSON_FOUND and still stops before email, verification and draft (2233.39479ms)
+✔ TEST-ONLY Postgres: eligible linked company reaches the draft gate and stops honestly without a real verified contact (2030.380372ms)
+✔ TEST-ONLY Postgres: mission storefronts link only through audited Commerce identity and feed Leads research without drafts (1528.164315ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5935.281008

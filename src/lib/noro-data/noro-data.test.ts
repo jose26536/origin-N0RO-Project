@@ -1,3 +1,4 @@
+import { entitleTestAccount } from "./test-helpers/launch-entitlement";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createGateway } from "./gateway";
@@ -72,6 +73,7 @@ function fail(code = "upstream_failure"): ProviderFetchResult {
 async function seeded() {
   const store = createMemoryStore();
   const account = await store.createAccount("dev@example.com");
+  await entitleTestAccount(store, account.id, "api");
   const key = await store.issueKey(account.id, "test", ["*"]);
   return { store, account, secret: key.plaintextOnce! };
 }

@@ -1,0 +1,39 @@
+{
+  "kind": "LIVE public research screening (read-only; no database write; no catalogue crawl; person names omitted)",
+  "ranAt": "2026-10-13",
+  "sources": [
+    "Wikidata SPARQL + wbgetentities via scripts/noro-wikidata-people.ts --probe-domain (CC0)",
+    "Storefront homepage + same-domain legal links through PublicReader (robots.txt enforced, 1 request/s/host, User-Agent N0roCommerce/1.0), extractLegalFacts + resolveLegalIdentity"
+  ],
+  "gateRequirements": {
+    "identity": "RESOLVED only when >= 2 distinct official same-domain pages name the same legal operator (confidence >= 0.9)",
+    "decisionMaker": "Wikidata organisation whose official website (P856) is exactly the store domain, with a current non-deprecated CEO (P169, no end date) or founder (P112) who is a living human",
+    "platform": "Shopify storefront (the only Commerce crawl provider)"
+  },
+  "wikidataScreened": 69,
+  "wikidataFound": ["allbirds.com", "gymshark.com", "kyliecosmetics.com", "glossier.com", "rarebeauty.com", "awaytravel.com", "toms.com", "feastables.com", "nothing.tech", "teenage.engineering", "gorjana.com"],
+  "wikidataOtherOutcomes": {
+    "NO_CURRENT_DECISION_MAKERS": ["fashionnova.com", "bombas.com", "colourpop.com", "fentybeauty.com", "ridge.com", "deathwishcoffee.com", "liquiddeath.com", "drinkolipop.com", "hexclad.com", "tentree.com", "huel.com", "manscaped.com", "drinkprime.com", "peakdesign.com", "outdoorvoices.com", "everlane.com", "cotopaxi.com", "ugmonk.com", "wildfang.com", "untuckit.com", "analogue.co", "tonyschocolonely.com", "whogivesacrap.org", "popsockets.com", "stanley1913.com", "magicspoon.com", "athleticbrewing.com", "vuoriclothing.com", "aloyoga.com"],
+    "NOT_FOUND": ["kith.com", "rhodeskin.com", "brooklinen.com", "ruggable.com", "mejuri.com", "taylorstitch.com", "puravidabracelets.com", "bulletproof.com", "mvmt.com", "beardbrand.com", "rothys.com", "hismile.com", "tecovas.com", "chubbiesshorts.com", "nomatic.com", "knix.com", "parachutehome.com", "raycon.com", "mackweldon.com", "representclo.com", "mous.co", "lovevery.com", "blendjet.com", "thinx.com", "kettleandfire.com"],
+    "AMBIGUOUS": ["skims.com", "fairphone.com"],
+    "WEBSITE_MISMATCH": ["victoriabeckham.com"],
+    "ERROR": ["ledger.com"]
+  },
+  "legalIdentityChecked": [
+    { "domain": "kyliecosmetics.com", "result": "UNRESOLVED", "reason": "one page names the operator (privacy policy); terms page names none" },
+    { "domain": "www.allbirds.com", "result": "NOT RUN", "reason": "homepage exposes no allowed same-domain legal links; /policies/ disallowed by robots.txt" },
+    { "domain": "www.gymshark.com", "result": "UNRESOLVED", "reason": "one page names the operator (terms of use); apex redirects to a regional checkout host; /policies/ disallowed" },
+    { "domain": "glossier.com", "result": "UNRESOLVED", "reason": "no operator declaration extracted from readable pages" },
+    { "domain": "rarebeauty.com", "result": "UNRESOLVED", "reason": "no operator declaration extracted" },
+    { "domain": "awaytravel.com", "result": "UNRESOLVED", "reason": "/policies/ pages robots-blocked; /pages/ legal pages name no operator" },
+    { "domain": "toms.com", "result": "UNRESOLVED", "reason": "no operator declaration extracted" },
+    { "domain": "feastables.com", "result": "UNRESOLVED", "reason": "only legal links are /policies/ (robots-blocked)" },
+    { "domain": "nothing.tech", "result": "UNRESOLVED", "reason": "no operator declaration extracted (Hydrogen storefront)" },
+    { "domain": "teenage.engineering", "result": "UNRESOLVED", "reason": "not Shopify; no operator declaration extracted" },
+    { "domain": "gorjana.com", "result": "UNRESOLVED", "reason": "one page names the operator (privacy terms); a second corroborating page is missing" }
+  ],
+  "qualifiedCompanies": 0,
+  "catalogueCrawls": 0,
+  "outcome": "NOT MET. No screened company satisfied identity + decision-maker together, so no store was added, no catalogue crawled (an active signal needs two complete crawls with a change) and no Wikidata person was written. Gates were not relaxed.",
+  "requestVolume": "70 Wikidata website lookups over 69 unique domains (plus entity reads for matches); 1 homepage + up to 6 legal pages + robots.txt for each of 11 storefronts; 4 robots.txt and 3 HEAD requests during platform checks"
+}

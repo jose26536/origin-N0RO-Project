@@ -1,26 +1,29 @@
 "use client";
+import { billingRecoveryCopy } from "@/lib/noro-data/billing-recovery-copy";
 
+import { OutreachPanel } from "./OutreachPanel";
 import Link from "next/link";
 import { BillingConfirmation, BillingControls } from "./BillingControls";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { isLaunchProduct } from "@/lib/noro-data/launch-catalog";
+import { productReturnPath } from "@/lib/noro-data/trial-onboarding";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
-import {
-  NORO_SUBSCRIPTIONS,
-  NORO_TRIAL,
-  trialThenPriceLine,
-} from "@/lib/noro-data/commercial-catalog";
+import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
+
 import { aiAssistedSequenceDraft, PIPELINE_COLUMNS, type CampaignRecord, type SequenceStep } from "@/lib/noro-data/gtm";
 import { publicLiveEndpoints } from "@/lib/noro-data/catalog";
 import { AuthGate } from "./AuthGate";
 import { FeedbackPrompt } from "./FeedbackPrompt";
 import { NoroAi, type AiResult } from "./NoroAi";
+import { IcpBuilder } from "./IcpBuilder";
 import { CompanyProfile, type CompanyDetail } from "./CompanyProfile";
 import { PlaygroundPanel } from "./PlaygroundPanel";
 import { useNoroSession } from "./session";
 import { DataPanel, EmptyState } from "./ds";
 import { DashboardHero } from "./DashboardHero";
+import { OperatingBrief } from "./OperatingBrief";
 import { NdButton, NdCode, NdInput } from "./ui";
 
 function tabOf(product: NoroProductId, raw: string | null) {
@@ -31,21 +34,26 @@ function tabOf(product: NoroProductId, raw: string | null) {
     return "overview";
   }
   if (product === "leads") {
-    if (["people", "companies", "lists", "campaigns", "inbox", "pipeline", "billing"].includes(v)) return v;
+    if (["people", "companies", "lists", "campaigns", "inbox", "pipeline", "billing", "usage"].includes(v)) return v;
     if (v === "ask") return "discover";
     return "discover";
   }
-  if (["companies", "signals", "changes", "trends", "watchlists", "history", "billing"].includes(v)) {
+  if (["companies", "signals", "changes", "trends", "watchlists", "history", "billing", "usage"].includes(v)) {
     return v === "history" ? "changes" : v;
   }
   return "research";
 }
 
 export function ProductWorkspace({ product }: { product: NoroProductId }) {
+  const spec = PRODUCT_ROUTE_MAP[product];
   return (
-    <AuthGate product={product}>
-      <WorkspaceInner product={product} />
-    </AuthGate>
+    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
+      <DashboardHero product={spec.name} title={spec.title} subtitle={spec.subtitle} accent={spec.accent} />
+      <OperatingBrief product={product} />
+      <AuthGate product={product}>
+        <WorkspaceInner product={product} />
+      </AuthGate>
+    </main>
   );
 }
 
@@ -67,7 +75,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
     provider: string | null;
   } | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [acted, setActed] = useState(false);
 
   useEffect(() => {
@@ -102,7 +110,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
     const json = await post({ action: "ask", q, product, refine: false });
     setBusy(false);
     if (!json.ok) {
-      setError(String(json.error ?? "Ask failed"));
+      setError({ message: String(json.error ?? "Ask failed"), code: typeof json.code === "string" ? json.code : undefined });
       return null;
     }
     setActed(true);
@@ -151,15 +159,22 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6">
-      <DashboardHero
-        product={spec.name}
-        title={spec.title}
-        subtitle={spec.subtitle}
-        accent={spec.accent}
-      />
-      {snap?.launchUsage?.[product]?.limit === 0 ? <p className="mb-4 text-sm text-[#A8AABC]">Start a card-required 2-day trial: $0 today, then monthly unless canceled. <Link href={`/data/billing?product=${product}#${product}`} className="text-[#7C5CFF] underline">Start Free Trial</Link></p> : null}
-      {error ? <p className="mb-4 text-[13px] text-[#ff5c7a]">{error}</p> : null}
+    <>
+      {snap?.launchUsage?.[product] ? <div className="mb-6 rounded-xl border border-white/10 px-4 py-3 text-sm text-stone-300">{snap.launchUsage[product].period === "month" ? "Monthly" : snap.launchUsage[product].period === "trial" ? "Trial" : "Locked"} {snap.launchUsage[product].unit}: USED {snap.launchUsage[product].used} / LIMIT {snap.launchUsage[product].limit} / REMAINING {snap.launchUsage[product].remaining}<span className="ml-3 text-stone-500">{snap.launchUsage[product].period === "month" ? "Paid billing period" : "Card-required trial"}</span></div> : null}
+      {snap?.launchUsage?.[product]?.limit === 0 ? <div className="mb-6 rounded-xl border border-violet-400/30 p-5"><p>Start a card-required 2-day trial for this product. $0 today, then ${LAUNCH_OFFERS[product].monthlyUsd} every month automatically unless you cancel before trial end.</p><Link className="mt-3 inline-block text-violet-300" href={`/data/billing?product=${product}#${product}`}>Start free trial / Manage billing →</Link></div> : null}
+      {error ? (
+        <p className="mb-4 text-[13px] text-rose-300" role="alert">
+          {error.message}
+          {error.code === "plan_limit" ? (
+            <>
+              {" "}
+              <Link className="text-violet-300 underline-offset-2 hover:underline" href={`/data/billing?product=${product}#${product}`}>
+                Start the trial or manage billing
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       {product === "api" && tab === "overview" ? (
         <ApiQuickstart sample={sample} onAsk={ask} busy={busy} onApi={(hit) => router.push(`/data/api?tab=playground&q=${encodeURIComponent(hit.domain ?? hit.name)}`)} />
@@ -194,33 +209,22 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       {tab === "billing" ? <BillingBoard /> : null}
 
       {product === "leads" && tab === "discover" ? (
+        <>
+        <Link href="/data/leads/shopify" className="noro-btn noro-btn-secondary">Explore source-backed Shopify storefronts</Link>
         <NoroAi
           product="leads"
           busy={busy}
           onAsk={ask}
           onOpen={(hit) => void openCompany(hit.id)}
           onSave={(hit) => void saveHit(hit.id, hit.name)}
-          onPeople={(hit) => router.push(`/data/leads?tab=people&company=${encodeURIComponent(hit.id)}`)}
-          onCampaign={(hit) => void createCampaignFrom(hit.name)}
+
         />
+        <IcpBuilder />
+        </>
       ) : null}
 
       {product === "leads" && tab === "people" ? (
-        <PeoplePanel
-          companyId={searchParams.get("company")}
-          onEnrich={async (confirmPaid) => {
-            const company = searchParams.get("company");
-            return post({
-              action: "premium_enrich",
-              endpoint: "people.enrich",
-              confirmPaid,
-              companyId: company,
-              entityId: company,
-              name: profile?.name,
-              domain: profile?.domain,
-            });
-          }}
-        />
+        <EmptyState title="Contacts are not included" body="NORO Leads qualifies companies from stored evidence. People and paid enrichment are not part of this workspace." />
       ) : null}
 
       {product === "leads" && tab === "companies" ? (
@@ -279,7 +283,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
             body={
               sender?.code === "SENDER_CONFIGURATION_REQUIRED"
                 ? "SENDER_CONFIGURATION_REQUIRED. Replies appear when a connected sender receives mail. No mailbox is configured, so nothing is invented here."
-                : "Replies appear when a connected sender receives mail. Stop-on-reply is on for campaigns."
+                : "Reply tracking requires a configured inbound path and correlated, verified reply events."
             }
           />
         )
@@ -313,6 +317,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       {product === "intelligence" && (tab === "research" || tab === "overview") ? (
         <NoroAi
           product="intelligence"
+          initialQuery={searchParams.get("q") ?? undefined}
           busy={busy}
           onAsk={ask}
           onOpen={(hit) => void openCompany(hit.id)}
@@ -335,12 +340,8 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       <p className="mt-10 text-[12px] text-[#6b7280]">{spec.value}</p>
-      <FeedbackPrompt
-        product={product}
-        ready={acted}
-        accountRef={snap?.account.email ?? null}
-      />
-    </main>
+      <FeedbackPrompt product={product} ready={acted} />
+    </>
   );
 }
 
@@ -355,7 +356,7 @@ function ApiQuickstart({
   busy?: boolean;
   onApi: (hit: { id: string; name: string; domain: string | null }) => void;
 }) {
-  const curl = `curl -X POST https://api.noro.com/verify \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"company":"Apple Inc."}'`;
+  const curl = `curl -sS https://n0ro.com/api/v1/noro-data/companies/search \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"q":"Microsoft","storeOnly":true,"limit":5}'`;
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
@@ -521,60 +522,6 @@ function ListsPanel() {
   );
 }
 
-function PeoplePanel({
-  companyId,
-  onEnrich,
-}: {
-  companyId: string | null;
-  onEnrich: (confirmPaid: boolean) => Promise<{ ok?: boolean; result?: unknown; error?: unknown }>;
-}) {
-  const [estimate, setEstimate] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="space-y-4">
-      <EmptyState
-        title="People are on demand"
-        body="NORO does not guess emails or phone numbers. When a contact is unavailable, that is shown honestly. Paid enrichment is an explicit, customer-funded action."
-      />
-      <DataPanel title="Enrich" kicker={companyId ? `Company ${companyId}` : "No company selected"}>
-        <p className="text-[13px] text-[#9b98a8]">
-          Open a company from Discover, then preview cost before any provider call. Confirming spends prepaid credits.
-        </p>
-        {error ? <p className="mt-2 text-[13px] text-rose-300">{error}</p> : null}
-        {estimate ? (
-          <pre className="mt-3 max-h-56 overflow-auto rounded-lg bg-black/40 p-3 font-mono text-[11px] text-[#c4c2d0]">
-            {estimate}
-          </pre>
-        ) : null}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <NdButton
-            variant="secondary"
-            disabled={!companyId}
-            onClick={async () => {
-              setError(null);
-              const json = await onEnrich(false);
-              setEstimate(JSON.stringify(json.result ?? json, null, 2).slice(0, 4000));
-            }}
-          >
-            Preview enrichment cost
-          </NdButton>
-          <NdButton
-            disabled={!companyId}
-            onClick={async () => {
-              setError(null);
-              const json = await onEnrich(true);
-              if (!json.ok) setError(String(json.error ?? "Enrichment did not run. No contacts were invented."));
-              setEstimate(JSON.stringify(json.result ?? json, null, 2).slice(0, 4000));
-            }}
-          >
-            Confirm paid enrich
-          </NdButton>
-        </div>
-      </DataPanel>
-    </div>
-  );
-}
-
 function CampaignsPanel({
   campaigns,
   lists,
@@ -686,7 +633,6 @@ function SequenceEditor({
     const steps = campaign.steps.map((s, idx) => (idx === i ? { ...s, ...patch } : s));
     onChange({ ...campaign, steps });
   }
-  const sendBlocked = !sender?.senderConnected;
   return (
     <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0e1118] p-4">
       <NdInput value={campaign.name} onChange={(e) => onChange({ ...campaign, name: e.target.value })} />
@@ -739,6 +685,7 @@ function SequenceEditor({
           )}
         </div>
       ))}
+      <OutreachPanel campaignId={campaign.id} />
       {actionNote ? <p className="text-[12px] text-amber-200">{actionNote}</p> : null}
       <div className="flex flex-wrap gap-2">
         <NdButton variant="secondary" onClick={onConnect}>
@@ -748,18 +695,10 @@ function SequenceEditor({
           variant="secondary"
           onClick={() => onChange({ ...campaign, steps: aiAssistedSequenceDraft(campaign.name) })}
         >
-          Draft with NORO AI
+          Insert starter template
         </NdButton>
-        <NdButton variant="secondary" onClick={onSchedule} title={sendBlocked ? "SENDER_CONFIGURATION_REQUIRED" : "Schedule"}>
-          Schedule
-        </NdButton>
-        <NdButton
-          disabled={sendBlocked}
-          title={sendBlocked ? "SENDER_CONFIGURATION_REQUIRED" : "Send"}
-          onClick={onSend}
-        >
-          {sendBlocked ? "SENDER_CONFIGURATION_REQUIRED" : "Send"}
-        </NdButton>
+        <span className="self-center text-[12px] text-[#6b7280]">Fixed template with merge variables, not AI-generated. Evidence-backed drafts come from approved ICP research.</span>
+
       </div>
     </div>
   );
@@ -843,49 +782,108 @@ function IntelResource({ tab }: { tab: string }) {
 }
 
 export function BillingBoard() {
-  const { snap } = useNoroSession();
-  const billing = snap?.billing;
-  const credits = snap?.account.creditBalance;
+  const { snap, refresh } = useNoroSession();
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const activationStarted = useRef(false);
+  const enabled = snap?.billing?.mode === "live" && snap.billing.configured;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    if (!sessionId && params.get("billing") !== "managed") return;
+    let alive = true;
+    void fetch("/api/noro-data/billing/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sessionId ? { sessionId } : { sync: true }) }).then(async response => {
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error("pending");
+      const updated = await refresh();
+      const product = params.get("product");
+      if (alive && product && isLaunchProduct(product) && params.has("returnTo") && updated?.subscriptions?.[product] &&
+          ["TRIAL", "ACTIVE"].includes(updated.subscriptions[product].status) && updated.subscriptions[product].limit > 0) {
+        window.location.assign(productReturnPath(product, params.get("returnTo"))); return;
+      }
+      if (alive) setMessage("Subscription updated. Your allowance and billing dates are shown below.");
+    }).catch(() => { if (alive) setMessage("Subscription confirmation is pending. Refresh this page shortly; do not start another checkout."); });
+    return () => { alive = false; };
+  }, [refresh]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const product = params.get("product");
+    if (!enabled || activationStarted.current || params.get("activate") !== "1" || !product || !isLaunchProduct(product)) return;
+    activationStarted.current = true;
+    // Remove one-shot activation before leaving: cancel/back never loops into Checkout.
+    params.delete("activate");
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}${window.location.hash}`);
+    void billingAction(product);
+  }, [enabled]);
+  async function billingAction(product?: string) {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(`/api/noro-data/billing/${product ? "checkout" : "portal"}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product, returnTo: new URLSearchParams(window.location.search).get("returnTo") }) });
+      const result = await response.json();
+      if (response.ok && result.url) window.location.assign(result.url);
+      else setMessage(billingRecoveryCopy(result.code ?? null));
+    } catch { setMessage("Billing is temporarily unavailable. Please try again shortly."); }
+    finally { setBusy(false); }
+  }
+  const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString() : "—";
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[1.8rem] font-black text-white">Plan and usage</h1>
-        <BillingConfirmation />
-        <p className="mt-2 text-[14px] text-[#9b98a8]">
-          Live Stripe subscription prices. {NORO_TRIAL.disclosure}.
-          {billing?.notice ? ` ${billing.notice}` : ""}
-        </p>
+    <section>
+      <h2 className="text-2xl font-semibold">Your subscriptions</h2>
+      <p className="mt-2 text-stone-400">
+        Card required. $0 today for a 2-day free trial, then the selected monthly price is charged automatically every month unless you cancel before the trial ends. Each subscription includes only its own product. Your first charge date appears after Stripe creates the trial.
+      </p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {Object.entries(LAUNCH_OFFERS).map(([product, offer]) => {
+          const state = snap?.subscriptions?.[product as NoroProductId];
+          const trialUsed = Boolean(state?.trialUsed);
+          const subscribeLabel = trialUsed
+            ? `Subscribe — $${offer.monthlyUsd}/month, charged today`
+            : "Start free trial — $0 today";
+          return (
+            <article key={product} id={product} className="rounded-xl border border-white/10 p-5">
+              <h3 className="text-lg font-semibold">{offer.name}</h3>
+              <p className="mt-3">
+                {offer.free} {offer.unit} during the 2-day trial; then {offer.limit.toLocaleString()} per billing month.
+              </p>
+              <p className="mt-2">PRICE: ${offer.monthlyUsd} every month after trial · $0 today</p>
+              <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                <dt>STATUS</dt>
+                <dd>{state?.status ?? "NOT_STARTED"}</dd>
+                <dt>TRIAL ENDS</dt>
+                <dd>{date(state?.trialEnds)}</dd>
+                <dt>NEXT CHARGE</dt>
+                <dd>{date(state?.nextCharge)}</dd>
+                <dt>USED</dt>
+                <dd>{state?.used ?? 0}</dd>
+                <dt>LIMIT</dt>
+                <dd>{state?.limit ?? 0}</dd>
+                <dt>REMAINING</dt>
+                <dd>{state?.remaining ?? 0}</dd>
+              </dl>
+              {state?.canManage ? (
+                <button disabled={busy} onClick={() => void billingAction()} className="mt-4 rounded-lg border border-white/20 px-4 py-2">
+                  Cancel / Manage billing
+                </button>
+              ) : (
+                <button
+                  disabled={!enabled || busy}
+                  onClick={() => void billingAction(product)}
+                  className="mt-4 rounded-lg bg-violet-500 px-4 py-2 disabled:opacity-50"
+                >
+                  {subscribeLabel}
+                </button>
+              )}
+              {trialUsed && !state?.canManage ? (
+                <p className="mt-2 text-xs text-stone-400">You already used the free trial for this product. Subscribing starts billing today.</p>
+              ) : null}
+              <p className="mt-3 text-xs text-stone-400">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>
+              <Link href={offer.href} className="mt-3 inline-block text-violet-300">Open {offer.name}</Link>
+            </article>
+          );
+        })}
       </div>
-      <DataPanel title="Current account" kicker={snap?.account.planLabel ?? "No plan loaded"}>
-        <p className="text-[13px] text-[#c4c2d0]">
-          {credits == null
-            ? "Billing data unavailable"
-            : credits === 0
-              ? "No usage yet · 0 credits remaining"
-              : `${credits.toLocaleString()} credits remaining`}
-          {" · "}
-          Intelligence plan: {snap?.intelligence?.planId ?? "Billing data unavailable"}
-        </p>
-        <p className="mt-2 text-[12px] text-[#6b7280]">
-          Invoices, payment methods, and cancellation are managed in Stripe Checkout for the active
-          subscription. NORO does not invent MRR, fake invoices, or placeholder usage.
-        </p>
-      </DataPanel>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {NORO_SUBSCRIPTIONS.map((product) => (
-          <DataPanel key={product.id} title={`NORO ${product.name}`} kicker={`$${product.monthlyUsd}/month`}>
-            <BillingControls product={product.id} />
-            <p className="text-[12px] leading-relaxed text-[#c4c2d0]">
-              {trialThenPriceLine(product.monthlyUsd)}
-            </p>
-            <p className="mt-3 text-[12px] text-[#6b7280]">{product.tagline}</p>
-            <Link href={product.href} className="noro-btn noro-btn-secondary mt-4 !min-h-10 w-full text-[12px]">
-              Open workspace
-            </Link>
-          </DataPanel>
-        ))}
-      </div>
-    </div>
+      {message ? <p className="mt-4" role="status">{message}</p> : null}
+    </section>
   );
 }
 
@@ -898,7 +896,7 @@ export function ProductSelector() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO</p>
         <h1 className="mt-3 text-[2.4rem] font-black tracking-tight text-white">Choose how to work.</h1>
         <p className="mt-3 max-w-xl text-[15px] text-[#9b98a8]">
-          Signed in as {snap?.account.email}. One graph. Three products. AI is native in each.
+          Signed in as {snap?.account.email}. Choose API access, a sourced answer, or qualified companies.
         </p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {(["api", "leads", "intelligence"] as const).map((id) => {
@@ -921,7 +919,7 @@ export function ProductSelector() {
           })}
         </div>
         <p className="mt-8 max-w-xl text-[13px] text-[#6b7280]">
-          NORO Pay and NORO Card are coming next in private beta. They are not part of this Data workspace.
+          Start with a company check in NORO Verify, or choose a workspace above.
         </p>
       </main>
     </AuthGate>

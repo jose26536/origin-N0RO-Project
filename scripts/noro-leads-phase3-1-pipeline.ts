@@ -1,0 +1,14 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {PrismaClient} from '@prisma/client';
+import {DatabaseCompanySource} from '../src/lib/noro-data/leads/phase3/company';
+import {LeadPipeline} from '../src/lib/noro-data/leads/phase3/pipeline';
+import {OutreachRepository} from '../src/lib/noro-data/outreach/repository';
+import type {PeopleProvider} from '../src/lib/noro-data/leads/phase3/providers';
+import type {PersonCandidate,CompanyContext} from '../src/lib/noro-data/leads/phase3/types';
+async function main(){const url=process.env.NORO_COMMERCE_TEST_DATABASE_URL;if(!url||new URL(url).hostname!=='127.0.0.1'||new URL(url).pathname!=='/noro_phase1dfix')throw Error('isolated local DB required');const db=new PrismaClient({datasources:{db:{url}}});const proof=JSON.parse(await readFile('docs/noro-leads-phase3-1-proof.json','utf8'));const cohort=JSON.parse(await readFile('docs/noro-leads-phase3-qualified-leads.json','utf8')).records;
+// Research evidence is real, but access does not establish reusable enrichment rights.
+// Existing personAllowed must reject these policies, without weakening its gates.
+const people:PeopleProvider={reality:'REAL',async findDecisionMakers(c:CompanyContext):Promise<PersonCandidate[]>{return proof.people.filter((p:any)=>p.companyId===c.companyId).map((p:any)=>({personId:p.personId,companyId:p.companyId,fullName:p.full_name,title:p.role,seniority:null,roleCategory:p.role,profileUrl:p.source_url,source:'noro-fetch',sourceReference:p.source_url,retrievedAt:p.observed_at,confidence:'HIGH',storagePolicy:'do_not_store',evidenceIds:[p.evidence_id],reality:'REAL',policy:{source:'noro-fetch',rightsConfirmed:false,customerUsePermitted:false,storagePolicy:'do_not_store',expiresAt:null,attribution:p.source_url}}));}};
+const repo=new OutreachRepository('/private/tmp/noro-phase3-1/outreach');const source=new DatabaseCompanySource(db,repo);const pipeline=new LeadPipeline(repo,source,people);const results:any[]=[];
+try{for(const c of cohort){const result=await pipeline.research(c.accountId,c.companyId,[]);results.push({companyId:c.companyId,domain:c.domain,researchPeoplePresented:proof.people.filter((p:any)=>p.companyId===c.companyId).length,rightsBoundary:'BLOCKED_REUSABLE_CONTACT_ENRICHMENT_NOT_CLEARED',...result});}await writeFile('docs/noro-leads-phase3-1-pipeline.json',JSON.stringify({classification:'REAL_LOCAL_PIPELINE_NO_FIXTURES',results,realPipelinePeople:results.flatMap(r=>r.leads).filter(l=>l.personId).length,realQualifiedLeads:results.flatMap(r=>r.leads).filter(l=>['CONTACT_VERIFIED','OUTREACH_READY'].includes(l.status)).length,realOutreachReady:results.flatMap(r=>r.leads).filter(l=>l.status==='OUTREACH_READY').length,emailVerificationProvider:'BLOCKED',fixturesUsed:0,emailsSent:0,productionChanged:false},null,2));}finally{await db.$disconnect();}}
+main().catch(e=>{console.error(e);process.exitCode=1;});

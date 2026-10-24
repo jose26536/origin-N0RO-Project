@@ -1,0 +1,145 @@
+{
+  "run": "after-restart",
+  "at": "2026-10-13T23:43:42.622Z",
+  "base": "http://127.0.0.1:3252",
+  "checks": [
+    {
+      "name": "operator_reads_test_delivery_status",
+      "pass": true,
+      "blockers": [
+        "resend_api_key_missing",
+        "resend_from_missing",
+        "postal_address_required"
+      ],
+      "recordPresent": false,
+      "recipientConfigured": true
+    },
+    {
+      "name": "prepare_disabled_while_unconfigured",
+      "pass": true,
+      "shown": "Not configured: resend_api_key_missing, resend_from_missing, postal_address_required"
+    },
+    {
+      "name": "prepare_refused_server_side_while_unconfigured",
+      "pass": true,
+      "status": 400,
+      "code": "resend_api_key_missing"
+    },
+    {
+      "name": "cross_site_post_refused",
+      "pass": true
+    },
+    {
+      "name": "non_operator_session_denied",
+      "pass": true,
+      "tenant": "974317b61e2e"
+    },
+    {
+      "name": "anonymous_denied",
+      "pass": true
+    },
+    {
+      "name": "api_key_cannot_use_test_delivery",
+      "pass": true
+    },
+    {
+      "name": "mcp_initialize_and_list_tools",
+      "pass": true,
+      "server": {
+        "name": "noro-leads",
+        "version": "1.0.0"
+      },
+      "protocolVersion": "2025-06-18",
+      "tools": [
+        "leads_draft",
+        "leads_company_context",
+        "leads_research",
+        "leads_list",
+        "leads_icp_approve",
+        "leads_suppress",
+        "leads_business_profile",
+        "leads_people",
+        "leads_email_verify",
+        "leads_smartlead_create",
+        "leads_smartlead_import",
+        "leads_smartlead_start",
+        "leads_smartlead_pause"
+      ]
+    },
+    {
+      "name": "mcp_tenant_a_lists_own_leads",
+      "pass": true,
+      "leads": 2,
+      "companies": [
+        "a51feaeadd0e",
+        "066c25133ad5"
+      ]
+    },
+    {
+      "name": "mcp_blocked_tool_reports_blocked",
+      "pass": true
+    },
+    {
+      "name": "mcp_tenant_override_refused",
+      "pass": true
+    },
+    {
+      "name": "mcp_write_requires_confirmation",
+      "pass": true,
+      "httpStatus": 400
+    },
+    {
+      "name": "mcp_tenant_b_sees_no_tenant_a_leads",
+      "pass": true,
+      "leadsB": 0
+    },
+    {
+      "name": "mcp_cross_tenant_read_denied",
+      "pass": true,
+      "httpStatus": 200,
+      "returned": "null",
+      "keys": null
+    },
+    {
+      "name": "mcp_cross_tenant_write_denied",
+      "pass": true,
+      "httpStatus": 404
+    },
+    {
+      "name": "tenant_a_leads_unchanged_after_foreign_write",
+      "pass": true
+    },
+    {
+      "name": "mcp_bad_key_rejected",
+      "pass": true,
+      "error": "Streamable HTTP error: Error POSTing to endpoint: {\"jsonrpc\":\"2.0\",\"id\":0,\"error\":{\"code\":-32001,\"message\":\"unauthorized"
+    },
+    {
+      "name": "mcp_cross_origin_refused",
+      "pass": true
+    },
+    {
+      "name": "revoked_key_rejected",
+      "pass": true
+    },
+    {
+      "name": "retention_sweeper_ran_in_server",
+      "pass": true,
+      "startedAt": "2026-10-13T23:43:33.392Z",
+      "files": 2,
+      "changed": 0
+    },
+    {
+      "name": "sweeper_ran_again_after_restart",
+      "pass": true,
+      "before": "2026-10-13T23:42:22.112Z",
+      "after": "2026-10-13T23:43:33.392Z"
+    },
+    {
+      "name": "test_delivery_state_persisted_across_restart",
+      "pass": true
+    }
+  ],
+  "sweepStartedAt": "2026-10-13T23:43:33.392Z",
+  "result": "PASS"
+}

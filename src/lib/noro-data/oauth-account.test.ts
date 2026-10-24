@@ -27,5 +27,15 @@ test("auth keeps the product, query and hash while rejecting external redirects"
   const path = "/data/billing?product=api#api";
   assert.equal(customerReturnPath(path), path);
   assert.equal(customerReturnPath("/verify?company=NORO"), "/verify?company=NORO");
+  assert.equal(customerReturnPath("/data/marketplace"), "/data/marketplace");
   for (const path of ["https://evil.example", "//evil.example", "/\\evil.example", "/auth/google", "/data\nLocation: evil", "javascript:alert(1)"]) assert.equal(customerReturnPath(path), "/dashboard");
+});
+
+test("OAuth return prefers query next, then cookie, never marketing root", async () => {
+  const { resolveOAuthReturnPath } = await import("./oauth-return");
+  assert.equal(resolveOAuthReturnPath("/data/marketplace", "/data/api"), "/data/marketplace");
+  assert.equal(resolveOAuthReturnPath(null, "/data/marketplace"), "/data/marketplace");
+  assert.equal(resolveOAuthReturnPath("/", "/data/marketplace"), "/data/marketplace");
+  assert.equal(resolveOAuthReturnPath(null, null), "/dashboard");
+  assert.equal(resolveOAuthReturnPath("https://evil.example", null), "/dashboard");
 });

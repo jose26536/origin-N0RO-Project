@@ -1,53 +1,46 @@
 import Link from "next/link";
 import { ArrowRight, Brain, ShieldCheck, Target, Terminal } from "lucide-react";
+import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
 
 const PRODUCTS = [
   {
-    id: "verify",
+    id: "verify" as const,
     name: "Verify",
-    body: "Official identity. Evidence on every field.",
+    body: "Official identity from registries. Evidence on every field — not AI guesses.",
     href: "/verify",
     cta: "Verify a Company",
     icon: ShieldCheck,
-    stat: "99.8%",
-    statLabel: "Peak confidence",
     features: ["Official registries", "Per-field evidence", "Honest not-found"],
     accent: "#00C853",
   },
   {
-    id: "api",
+    id: "api" as const,
     name: "API",
-    body: "Production endpoints. One key. Full provenance.",
+    body: "Production endpoints. One key. Provenance on every response.",
     href: "/data/api",
     cta: "Open API",
     icon: Terminal,
-    stat: "<2m",
-    statLabel: "First useful request",
     features: ["Live endpoints", "Source attribution", "Usage visibility"],
     accent: "#2E7FFF",
   },
   {
-    id: "intel",
+    id: "intelligence" as const,
     name: "Intelligence",
-    body: "Ask the graph. Answers with sources — never guesses.",
+    body: "Ask the graph. Answers and optional AI analysis cite stored evidence.",
     href: "/data/intelligence",
     cta: "Open Intelligence",
     icon: Brain,
-    stat: "Graph",
-    statLabel: "Grounded answers",
-    features: ["Cited responses", "Watchlists", "Change alerts"],
+    features: ["Evidence-backed answers", "Cited AI analysis", "Watchlists & changes"],
     accent: "#7C5CFF",
   },
   {
-    id: "leads",
+    id: "leads" as const,
     name: "Leads",
-    body: "Qualified B2B prospects. Evidence before outreach.",
+    body: "Qualified B2B companies. Evidence before outreach.",
     href: "/data/leads",
     cta: "Open Leads",
     icon: Target,
-    stat: "ICP",
-    statLabel: "Evidence-backed match",
-    features: ["Qualification rigor", "Lists & pipeline", "Bulk export path"],
+    features: ["Qualification rigor", "Lists & pipeline", "Stored match reasons"],
     accent: "#00D9FF",
   },
 ] as const;
@@ -64,6 +57,7 @@ export default function ProductAccess() {
         <div className="mt-14 grid justify-center gap-8 sm:grid-cols-2 xl:grid-cols-4">
           {PRODUCTS.map((product) => {
             const Icon = product.icon;
+            const offer = LAUNCH_OFFERS[product.id];
             return (
               <Link
                 key={product.id}
@@ -85,9 +79,12 @@ export default function ProductAccess() {
                 </h3>
                 <p className="noro-type-body-s mt-2">{product.body}</p>
                 <p className="noro-type-stat mt-4 text-[2rem]" style={{ color: product.accent }}>
-                  {product.stat}
+                  ${offer.monthlyUsd}
+                  <span className="text-base font-normal text-[#6E7281]">/mo</span>
                 </p>
-                <p className="noro-caption mt-1">{product.statLabel}</p>
+                <p className="noro-caption mt-1">
+                  {offer.free} {offer.unit} in 2-day trial · then {offer.limit.toLocaleString()}/month
+                </p>
                 <ul className="mt-auto space-y-1.5 pt-4 text-[13px] text-[#A8AABC]">
                   {product.features.map((f) => (
                     <li key={f}>· {f}</li>

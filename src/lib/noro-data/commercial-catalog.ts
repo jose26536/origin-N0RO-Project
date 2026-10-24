@@ -66,11 +66,10 @@ export const NORO_SUBSCRIPTIONS: readonly NoroSubscriptionProduct[] = [
     monthlyUsd: 39,
     livePriceId: "price_1UKmqrRqPdHqbYeAcjQxMatp",
     accent: "#7C5CFF",
-    popular: true,
     features: [
-      "AI answers with sources",
+      "Answers from stored evidence, with sources",
+      "AI analysis that cites that evidence",
       "Watchlists & change alerts",
-      "Source attribution",
       "Graph-backed research",
     ],
   },
