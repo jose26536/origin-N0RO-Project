@@ -8,6 +8,7 @@ import {
   lookupRegistryForVerify,
   type RegistryVerifyCandidate,
 } from "../company-data/verify-bridge";
+import { loadSavedCompanyForVerify, toSavedCompanyHit, type SavedCompanyHit } from "../company-record/load";
 
 const GLEIF_SOURCE = "GLEIF";
 const GLEIF_BASE = "https://api.gleif.org/api/v1";
@@ -206,6 +207,10 @@ export function defaultVerifyUserAgent(env: NodeJS.ProcessEnv = process.env): st
 export type VerifyRunInput = {
   query?: string;
   lei?: string;
+  /** Official number of a company already saved in the local registry. */
+  companyNumber?: string;
+  country?: string;
+  registry?: string;
   fetchImpl?: VerifyTransport;
   env?: NodeJS.ProcessEnv;
   includeSec?: boolean;
@@ -218,6 +223,13 @@ export type VerifyRunResult =
       profile: VerifiedProfile;
       /** Optional local US registry matches — SOURCE_ATTRIBUTED identity only, never mailbox-verified. */
       registryCandidates?: RegistryVerifyCandidate[];
+      savedCompany?: SavedCompanyHit;
+      cacheHit?: boolean;
+    }
+  | {
+      ok: true;
+      kind: "saved";
+      savedCompany: SavedCompanyHit;
       cacheHit?: boolean;
     }
   | {
@@ -227,6 +239,7 @@ export type VerifyRunResult =
       candidates: VerifyCandidate[];
       retrievedAt: string;
       registryCandidates?: RegistryVerifyCandidate[];
+      savedCompany?: SavedCompanyHit;
       cacheHit?: boolean;
     }
   | {
@@ -234,6 +247,7 @@ export type VerifyRunResult =
       code: string;
       message: string;
       registryCandidates?: RegistryVerifyCandidate[];
+      savedCompany?: SavedCompanyHit;
       cacheHit?: boolean;
     };
 
@@ -244,22 +258,76 @@ export async function runVerify(input: VerifyRunInput): Promise<VerifyRunResult>
   const retrievedAt = nowIso();
   const includeSec = input.includeSec !== false;
   const useCache = !input.fetchImpl; // fixture transports skip cache
-  const cacheKey = verifyCacheKey({ query: input.query, lei: input.lei, includeSec });
+  const cacheKey = verifyCacheKey({
+    query: input.query,
+    lei: input.lei,
+    includeSec,
+    companyNumber: input.companyNumber,
+  });
   if (useCache) {
     const cached = getCachedVerify(cacheKey);
     if (cached) return { ...cached, cacheHit: true };
   }
 
-  const result = await runVerifyUncached({
-    fetchImpl,
-    ua,
-    retrievedAt,
-    includeSec,
-    leiRaw: (input.lei ?? "").trim(),
-    queryRaw: (input.query ?? "").trim(),
-  });
+  const leiRaw = (input.lei ?? "").trim();
+  const queryRaw = (input.query ?? "").trim();
+  const companyNumber = (input.companyNumber ?? "").trim();
+  const result = !leiRaw && !queryRaw && companyNumber
+    ? await loadSavedOnly(input)
+    : await attachSavedCompany(
+        await runVerifyUncached({
+          fetchImpl,
+          ua,
+          retrievedAt,
+          includeSec,
+          leiRaw,
+          queryRaw,
+        }),
+        input,
+      );
   if (useCache) setCachedVerify(cacheKey, result);
   return { ...result, cacheHit: false };
+}
+
+async function loadSavedOnly(input: VerifyRunInput): Promise<VerifyRunResult> {
+  const saved = await loadSavedCompanyForVerify({
+    companyNumber: input.companyNumber,
+    country: input.country,
+    registry: input.registry,
+  });
+  if (!saved.available) {
+    return {
+      ok: false,
+      code: saved.reason,
+      message: "The local company registry could not be read.",
+    };
+  }
+  if (!saved.found) {
+    if (saved.reason === "ambiguous") {
+      return {
+        ok: false,
+        code: "ambiguous_company",
+        message: "More than one saved company has that number. Pass country and registry.",
+      };
+    }
+    return { ok: false, code: "not_found", message: "No saved company for that number." };
+  }
+  return { ok: true, kind: "saved", savedCompany: toSavedCompanyHit(saved) };
+}
+
+async function attachSavedCompany(result: VerifyRunResult, input: VerifyRunInput): Promise<VerifyRunResult> {
+  const query = (input.query ?? "").trim();
+  const lei = (input.lei ?? "").trim() || (isValidLei(query) ? query : "");
+  const companyNumber = (input.companyNumber ?? "").trim();
+  if (!lei && !companyNumber) return result;
+  const saved = await loadSavedCompanyForVerify({
+    lei: lei || undefined,
+    companyNumber: lei ? undefined : companyNumber,
+    country: input.country,
+    registry: input.registry,
+  });
+  if (!saved.available || !saved.found) return result;
+  return { ...result, savedCompany: toSavedCompanyHit(saved) };
 }
 
 async function runVerifyUncached(opts: {

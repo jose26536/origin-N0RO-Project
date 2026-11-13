@@ -57,6 +57,9 @@ export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_D
       if (query.companyNumber) {
         clauses.push(Prisma.sql`"companyNumber" = ${query.companyNumber}`);
       }
+      if (query.lei && /^[A-Z0-9]{20}$/.test(query.lei)) {
+        clauses.push(Prisma.sql`facts LIKE ${`%"lei":"${query.lei}"%`}`);
+      }
       if (query.jurisdiction) {
         clauses.push(Prisma.sql`jurisdiction = ${query.jurisdiction.toUpperCase()}`);
       }
@@ -77,7 +80,7 @@ export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_D
         Prisma.sql`
           SELECT id, jurisdiction, "companyNumber", "legalName", "nameNormalised", status, "companyType",
             "incorporationDate", "registeredAddress", source, "sourceUrl", "licenceId", "snapshotDate",
-            "datasetTags", "updatedAt", country, "sourceCode", "sourceRecordId", "lastSeenAt"
+            "datasetTags", "updatedAt", country, "sourceCode", "sourceRecordId", "lastSeenAt", facts
           FROM "NoroRegistryCompany"
           WHERE ${where}
           ORDER BY "nameNormalised" ASC
@@ -103,7 +106,7 @@ export function createPrismaRegistryRepository(dsn = process.env.NORO_REGISTRY_D
         Prisma.sql`
           SELECT id, jurisdiction, "companyNumber", "legalName", "nameNormalised", status, "companyType",
             "incorporationDate", "registeredAddress", source, "sourceUrl", "licenceId", "snapshotDate",
-            "datasetTags", "updatedAt", country, "sourceCode", "sourceRecordId", "lastSeenAt"
+            "datasetTags", "updatedAt", country, "sourceCode", "sourceRecordId", "lastSeenAt", facts
           FROM "NoroRegistryCompany"
           WHERE ${where}
           LIMIT 1`,

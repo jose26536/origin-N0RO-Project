@@ -10,11 +10,18 @@ type Entry = { expiresAt: number; result: VerifyRunResult };
 const DEFAULT_TTL_MS = 5 * 60_000;
 const store = new Map<string, Entry>();
 
-export function verifyCacheKey(input: { query?: string; lei?: string; includeSec?: boolean }): string {
+export function verifyCacheKey(input: {
+  query?: string;
+  lei?: string;
+  includeSec?: boolean;
+  companyNumber?: string;
+}): string {
   const lei = (input.lei ?? "").trim().toUpperCase();
   const query = (input.query ?? "").trim().toLowerCase();
   const sec = input.includeSec === false ? "0" : "1";
-  return `${lei}|${query}|${sec}`;
+  const base = `${lei}|${query}|${sec}`;
+  const companyNumber = (input.companyNumber ?? "").trim();
+  return companyNumber ? `${base}|${companyNumber}` : base;
 }
 
 export function getCachedVerify(key: string): VerifyRunResult | null {

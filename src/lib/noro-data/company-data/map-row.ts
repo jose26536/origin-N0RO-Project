@@ -20,7 +20,18 @@ type DbRow = {
   sourceCode: string;
   sourceRecordId: string | null;
   lastSeenAt: Date | string | null;
+  facts?: string | null;
 };
+
+function leiFromFacts(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { lei?: unknown };
+    return typeof parsed.lei === "string" && parsed.lei.trim() ? parsed.lei.trim() : null;
+  } catch {
+    return null;
+  }
+}
 
 function parseAddress(raw: string): unknown {
   const t = (raw ?? "").trim();
@@ -50,6 +61,7 @@ export function mapRegistryRow(row: DbRow): RegistryCompany {
     nameNormalised: row.nameNormalised,
     jurisdiction: row.jurisdiction,
     companyNumber: row.companyNumber,
+    lei: leiFromFacts(row.facts),
     country: row.country,
     status: row.status,
     companyType: row.companyType,

@@ -35,17 +35,20 @@ async function postVerify(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const query = typeof body?.query === "string" ? body.query.trim() : "";
   const lei = typeof body?.lei === "string" ? body.lei.trim() : "";
-  if ((!query && !lei) || query.length > 200 || lei.length > 32) return NextResponse.json({ ok: false, code: "invalid_query", message: "Provide a company name or LEI.", requestId }, { status: 400 });
+  const companyNumber = typeof body?.companyNumber === "string" ? body.companyNumber.trim() : "";
+  const country = typeof body?.country === "string" ? body.country.trim() : "";
+  const registry = typeof body?.registry === "string" ? body.registry.trim() : "";
+  if ((!query && !lei && !companyNumber) || query.length > 200 || lei.length > 32 || companyNumber.length > 64) return NextResponse.json({ ok: false, code: "invalid_query", message: "Provide a company name, LEI, or saved company number.", requestId }, { status: 400 });
   const context = await launchQuotaContext(accountId, "verify");
   if (!await consumeLaunchQuota(store, accountId, "verify")) return NextResponse.json({ ok: false, code: "paywall", message: "Start a Verify trial or manage your subscription. The current allowance is unavailable or exhausted.", quota: { remaining: 0, paywall: true }, requestId }, { status: 402 });
   const started = Date.now();
   let result;
-  try { result = await runVerify({ query: query || undefined, lei: lei || undefined }); }
+  try { result = await runVerify({ query: query || undefined, lei: lei || undefined, companyNumber: companyNumber || undefined, country: country || undefined, registry: registry || undefined }); }
   catch { await store.adjustQuota(context.bucket, -1, context.limit); return NextResponse.json({ ok: false, code: "upstream_failure", message: "Verification unavailable. Your allowance was restored.", requestId }, { status: 502 }); }
   if (!result.ok || result.kind === "ambiguous") await store.adjustQuota(context.bucket, -1, context.limit);
   const usage = await launchUsage(store, accountId, "verify");
   const quota = { ...usage, kind: usage.period === "month" ? "paid" : usage.period, paywall: usage.remaining === 0 };
-  if (!result.ok) return NextResponse.json({ ok: false, code: result.code, message: result.message, quota, requestId }, { status: result.code === "not_found" ? 404 : 502 });
+  if (!result.ok) return NextResponse.json({ ok: false, code: result.code, message: result.message, savedCompany: result.savedCompany, quota, requestId }, { status: result.code === "not_found" ? 404 : result.code === "ambiguous_company" ? 409 : 502 });
   if (result.kind === "ambiguous") return NextResponse.json({ ...result, quota, requestId });
   const excluded = request.headers.get("x-noro-proof") === "1" || !isRealLaunchAccount(account) || request.cookies.has("noro_op") || request.cookies.get("noro_internal")?.value === "1";
   await countLaunchEvent("VERIFY_RUNS", excluded);
