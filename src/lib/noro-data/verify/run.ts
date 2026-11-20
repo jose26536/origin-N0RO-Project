@@ -12,6 +12,7 @@ import { loadSavedCompanyForVerify, toSavedCompanyHit, type SavedCompanyHit } fr
 import {
   checkFromProfile,
   openRegistryVerifyCheckStore,
+  saveVerifyCheckWithRetry,
   viewOf,
   type StoredVerifyCheck,
   type StoredVerifyView,
@@ -224,6 +225,8 @@ export type VerifyRunInput = {
   includeSec?: boolean;
   /** Local store for a saved GLEIF check. Tests pass a memory store. */
   recordStore?: VerifyCheckStore;
+  /** Ask GLEIF again and keep the previous retrieval time on the saved record. */
+  refresh?: boolean;
 };
 
 export type VerifyRunResult =
@@ -271,13 +274,45 @@ export async function runVerify(input: VerifyRunInput): Promise<VerifyRunResult>
   const ua = defaultVerifyUserAgent(env);
   const retrievedAt = nowIso();
   const includeSec = input.includeSec !== false;
-  const useCache = !input.fetchImpl; // fixture transports skip cache
+  const useCache = !input.fetchImpl && !input.refresh;
   const store = input.recordStore ?? (await openRegistryVerifyCheckStore(env));
   const leiHint = leiHintOf(input.lei, input.query);
-  if (store && leiHint) {
+  if (store && leiHint && !input.refresh) {
     const stored = await store.get(leiHint).catch(() => null);
     if (stored) return { ...resultFromStored(stored), cacheHit: false };
   }
+  const run = () => runVerifyFresh(input, { fetchImpl, env, ua, retrievedAt, includeSec, useCache, store, leiHint });
+  if (store && leiHint) return flightForLei(leiHint, input.refresh === true, run);
+  return run();
+}
+
+const leiFlights = new Map<string, Promise<VerifyRunResult>>();
+
+function flightForLei(lei: string, refresh: boolean, run: () => Promise<VerifyRunResult>): Promise<VerifyRunResult> {
+  const key = `${lei}:${refresh ? "refresh" : "check"}`;
+  const existing = leiFlights.get(key);
+  if (existing) return existing;
+  const flight = run().finally(() => {
+    if (leiFlights.get(key) === flight) leiFlights.delete(key);
+  });
+  leiFlights.set(key, flight);
+  return flight;
+}
+
+async function runVerifyFresh(
+  input: VerifyRunInput,
+  ctx: {
+    fetchImpl: VerifyTransport;
+    env: NodeJS.ProcessEnv;
+    ua: string;
+    retrievedAt: string;
+    includeSec: boolean;
+    useCache: boolean;
+    store: VerifyCheckStore | null;
+    leiHint: string;
+  },
+): Promise<VerifyRunResult> {
+  const { fetchImpl, ua, retrievedAt, includeSec, useCache, store, leiHint } = ctx;
   const cacheKey = verifyCacheKey({
     query: input.query,
     lei: input.lei,
@@ -338,8 +373,9 @@ async function rememberVerifyCheck(
     if (result.ok && result.kind === "profile") {
       const check = checkFromProfile(result.profile);
       if (!check) return result;
-      await store.save(check);
-      return { ...result, storedVerify: viewOf(check, false) };
+      const saved = await saveVerifyCheckWithRetry(store, check);
+      const persisted = saved ? await store.get(check.lei).catch(() => null) : null;
+      return { ...result, storedVerify: { ...viewOf(persisted ?? check, false), saveFailed: !saved } };
     }
     if (!result.ok && result.code === "not_found" && leiHint) {
       const check: StoredVerifyCheck = {
@@ -349,12 +385,14 @@ async function rememberVerifyCheck(
         source: "GLEIF",
         sourceUrl: `https://search.gleif.org/#/record/${encodeURIComponent(leiHint)}`,
         retrievedAt,
+        previousRetrievedAt: null,
         legalName: null,
         message: result.message,
         profile: null,
       };
-      await store.save(check);
-      return { ...result, storedVerify: viewOf(check, false) };
+      const saved = await saveVerifyCheckWithRetry(store, check);
+      const persisted = saved ? await store.get(check.lei).catch(() => null) : null;
+      return { ...result, storedVerify: { ...viewOf(persisted ?? check, false), saveFailed: !saved } };
     }
   } catch {
     return result;

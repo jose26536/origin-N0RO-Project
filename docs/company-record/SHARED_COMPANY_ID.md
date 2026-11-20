@@ -53,6 +53,8 @@ Verify calls this loader. A request that only has a company number returns the s
 
 A GLEIF profile is stored with its source and retrieval time. The next search for that same LEI returns the stored profile, including that source and time, and does not call GLEIF again. A GLEIF miss for that LEI is stored the same way: source GLEIF and the time of the check, with no invented company. Tests pass a memory store. A local registry write runs only when `NORO_VERIFY_RECORD_SAVE=1` and `NORO_REGISTRY_DATABASE_URL` is a loopback database. There is no schema migration and no production write. The Marketplace remains a dataset store. A dataset may cite a shared id. It does not become a company table.
 
+Two checks for the same LEI at the same time share one GLEIF call and one save. A stored record is returned as-is until a caller asks for a new check. That new check keeps the original retrieval time in `previousRetrievedAt` and puts the new time in `retrievedAt`. A failed save is tried once more. If it still fails, the fresh answer is returned with `saveFailed: true` and is not treated as stored.
+
 ## Not in this step
 - Pointing a lead or a commerce store at the id.
 - A Companies House client, API key, or bulk file.

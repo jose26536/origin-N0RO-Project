@@ -8,6 +8,8 @@ export type StoredVerifyCheck = {
   source: string;
   sourceUrl: string | null;
   retrievedAt: string;
+  /** Set when a newer check replaces this record. Null on the first save. */
+  previousRetrievedAt: string | null;
   legalName: string | null;
   message: string | null;
   profile: VerifiedProfile | null;
@@ -18,7 +20,9 @@ export type StoredVerifyView = {
   source: string;
   sourceUrl: string | null;
   retrievedAt: string;
+  previousRetrievedAt: string | null;
   fromStoredRecord: boolean;
+  saveFailed: boolean;
 };
 
 export type VerifyCheckStore = {
@@ -33,7 +37,9 @@ export function createMemoryVerifyCheckStore(): VerifyCheckStore {
       return rows.get(normalizeLei(lei)) ?? null;
     },
     async save(check: StoredVerifyCheck) {
-      rows.set(normalizeLei(check.lei), check);
+      const key = normalizeLei(check.lei);
+      const prior = rows.get(key);
+      rows.set(key, withPreviousDate(prior, check, key));
     },
   };
 }
@@ -50,6 +56,7 @@ export function checkFromProfile(profile: VerifiedProfile): StoredVerifyCheck | 
     source: legal.source,
     sourceUrl: legal.sourceUrl,
     retrievedAt: legal.retrievedAt,
+    previousRetrievedAt: null,
     legalName: typeof legal.value === "string" ? legal.value : null,
     message: null,
     profile,
@@ -62,7 +69,9 @@ export function viewOf(check: StoredVerifyCheck, fromStoredRecord: boolean): Sto
     source: check.source,
     sourceUrl: check.sourceUrl,
     retrievedAt: check.retrievedAt,
+    previousRetrievedAt: check.previousRetrievedAt,
     fromStoredRecord,
+    saveFailed: false,
   };
 }
 
@@ -108,7 +117,8 @@ export async function openRegistryVerifyCheckStore(
         Prisma.sql`SELECT id, facts FROM "NoroRegistryCompany" WHERE facts LIKE ${`%"lei":"${key}"%`} OR id = ${key} LIMIT 1`,
       );
       const prior = parseFacts(existing[0]?.facts);
-      const facts = JSON.stringify({ ...prior, lei: key, verifyCheck: { ...check, lei: key, companyId: key } });
+      const next = withPreviousDate(prior.verifyCheck ?? null, check, key);
+      const facts = JSON.stringify({ ...prior, lei: key, verifyCheck: next });
       if (existing[0]?.id) {
         await db.$executeRaw(
           Prisma.sql`UPDATE "NoroRegistryCompany" SET facts = ${facts}, "sourceUrl" = COALESCE(${check.sourceUrl}, "sourceUrl") WHERE id = ${existing[0].id}`,
@@ -132,9 +142,32 @@ export async function openRegistryVerifyCheckStore(
           ${"{}"}, ${facts}, ${"{}"}, false, ${check.source}, ${check.sourceUrl ?? ""}, ${"gleif-public"},
           ${check.retrievedAt.slice(0, 10)}, ${Prisma.sql`ARRAY[]::text[]`}, ${country}, ${"gleif"}, ${key}, ${"active"}
         )
+        ON CONFLICT (id) DO UPDATE SET
+          facts = EXCLUDED.facts,
+          "sourceUrl" = EXCLUDED."sourceUrl",
+          "snapshotDate" = EXCLUDED."snapshotDate"
       `);
     },
   };
+}
+
+function withPreviousDate(prior: StoredVerifyCheck | null | undefined, check: StoredVerifyCheck, key: string): StoredVerifyCheck {
+  const previousRetrievedAt = prior && prior.retrievedAt !== check.retrievedAt
+    ? prior.retrievedAt
+    : prior?.previousRetrievedAt ?? null;
+  return { ...check, lei: key, companyId: key, previousRetrievedAt };
+}
+
+export async function saveVerifyCheckWithRetry(store: VerifyCheckStore, check: StoredVerifyCheck, attempts = 2): Promise<boolean> {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      await store.save(check);
+      return true;
+    } catch {
+      // One retry covers a transient write. A second failure is reported to the caller.
+    }
+  }
+  return false;
 }
 
 function textOr(value: unknown, fallback: string): string {
