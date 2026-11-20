@@ -47,13 +47,13 @@ Current NY, FL, and SEC imports do not store an LEI. Their shared id is the fall
 - By company number: the row matches `companyNumber`. Pass `country` and `registry` (`NY`, `FL`, `SEC`, or `CH`) when the same number could exist in more than one registry. The loader returns no id rather than guessing.
 - The same fixture loaded twice returns the same shared id. The acceptance fixtures are a New York DOS id `1234567` (`US:NY:1234567`) and an SEC CIK `0000320193` (`US:SEC:0000320193`).
 
-Verify calls this loader. A request that only has a company number returns the saved row and its shared id. A normal GLEIF check still runs when a name or LEI is present. The saved row is attached beside that result. This step does not skip the fresh GLEIF call. That is step 1.3.
+Verify calls this loader. A request that only has a company number returns the saved row and its shared id. A normal GLEIF check still runs when a name or LEI is present and no check has been saved yet.
 
-The Marketplace remains a dataset store. A dataset may cite a shared id. It does not become a company table.
+## Saved check (1.3)
+
+A GLEIF profile is stored with its source and retrieval time. The next search for that same LEI returns the stored profile, including that source and time, and does not call GLEIF again. A GLEIF miss for that LEI is stored the same way: source GLEIF and the time of the check, with no invented company. Tests pass a memory store. A local registry write runs only when `NORO_VERIFY_RECORD_SAVE=1` and `NORO_REGISTRY_DATABASE_URL` is a loopback database. There is no schema migration and no production write. The Marketplace remains a dataset store. A dataset may cite a shared id. It does not become a company table.
 
 ## Not in this step
-
-- Saving the Verify result onto the record.
 - Pointing a lead or a commerce store at the id.
 - A Companies House client, API key, or bulk file.
 - Stripe test or live checkout.

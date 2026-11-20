@@ -9,6 +9,14 @@ import {
   type RegistryVerifyCandidate,
 } from "../company-data/verify-bridge";
 import { loadSavedCompanyForVerify, toSavedCompanyHit, type SavedCompanyHit } from "../company-record/load";
+import {
+  checkFromProfile,
+  openRegistryVerifyCheckStore,
+  viewOf,
+  type StoredVerifyCheck,
+  type StoredVerifyView,
+  type VerifyCheckStore,
+} from "../company-record/verify-check";
 
 const GLEIF_SOURCE = "GLEIF";
 const GLEIF_BASE = "https://api.gleif.org/api/v1";
@@ -214,6 +222,8 @@ export type VerifyRunInput = {
   fetchImpl?: VerifyTransport;
   env?: NodeJS.ProcessEnv;
   includeSec?: boolean;
+  /** Local store for a saved GLEIF check. Tests pass a memory store. */
+  recordStore?: VerifyCheckStore;
 };
 
 export type VerifyRunResult =
@@ -224,12 +234,14 @@ export type VerifyRunResult =
       /** Optional local US registry matches — SOURCE_ATTRIBUTED identity only, never mailbox-verified. */
       registryCandidates?: RegistryVerifyCandidate[];
       savedCompany?: SavedCompanyHit;
+      storedVerify?: StoredVerifyView;
       cacheHit?: boolean;
     }
   | {
       ok: true;
       kind: "saved";
       savedCompany: SavedCompanyHit;
+      storedVerify?: StoredVerifyView;
       cacheHit?: boolean;
     }
   | {
@@ -240,6 +252,7 @@ export type VerifyRunResult =
       retrievedAt: string;
       registryCandidates?: RegistryVerifyCandidate[];
       savedCompany?: SavedCompanyHit;
+      storedVerify?: StoredVerifyView;
       cacheHit?: boolean;
     }
   | {
@@ -248,6 +261,7 @@ export type VerifyRunResult =
       message: string;
       registryCandidates?: RegistryVerifyCandidate[];
       savedCompany?: SavedCompanyHit;
+      storedVerify?: StoredVerifyView;
       cacheHit?: boolean;
     };
 
@@ -258,6 +272,12 @@ export async function runVerify(input: VerifyRunInput): Promise<VerifyRunResult>
   const retrievedAt = nowIso();
   const includeSec = input.includeSec !== false;
   const useCache = !input.fetchImpl; // fixture transports skip cache
+  const store = input.recordStore ?? (await openRegistryVerifyCheckStore(env));
+  const leiHint = leiHintOf(input.lei, input.query);
+  if (store && leiHint) {
+    const stored = await store.get(leiHint).catch(() => null);
+    if (stored) return { ...resultFromStored(stored), cacheHit: false };
+  }
   const cacheKey = verifyCacheKey({
     query: input.query,
     lei: input.lei,
@@ -285,8 +305,61 @@ export async function runVerify(input: VerifyRunInput): Promise<VerifyRunResult>
         }),
         input,
       );
-  if (useCache) setCachedVerify(cacheKey, result);
-  return { ...result, cacheHit: false };
+  const remembered = store ? await rememberVerifyCheck(store, result, leiHint, retrievedAt) : result;
+  if (useCache) setCachedVerify(cacheKey, remembered);
+  return { ...remembered, cacheHit: false };
+}
+
+function leiHintOf(lei?: string, query?: string): string {
+  const raw = (lei || query || "").trim();
+  return isValidLei(raw) ? normalizeLei(raw) : "";
+}
+
+function resultFromStored(stored: StoredVerifyCheck): VerifyRunResult {
+  const storedVerify = viewOf(stored, true);
+  if (stored.outcome === "profile" && stored.profile) {
+    return { ok: true, kind: "profile", profile: stored.profile, storedVerify };
+  }
+  return {
+    ok: false,
+    code: "not_found",
+    message: stored.message || "No GLEIF record for that LEI.",
+    storedVerify,
+  };
+}
+
+async function rememberVerifyCheck(
+  store: VerifyCheckStore,
+  result: VerifyRunResult,
+  leiHint: string,
+  retrievedAt: string,
+): Promise<VerifyRunResult> {
+  try {
+    if (result.ok && result.kind === "profile") {
+      const check = checkFromProfile(result.profile);
+      if (!check) return result;
+      await store.save(check);
+      return { ...result, storedVerify: viewOf(check, false) };
+    }
+    if (!result.ok && result.code === "not_found" && leiHint) {
+      const check: StoredVerifyCheck = {
+        companyId: leiHint,
+        lei: leiHint,
+        outcome: "not_found",
+        source: "GLEIF",
+        sourceUrl: `https://search.gleif.org/#/record/${encodeURIComponent(leiHint)}`,
+        retrievedAt,
+        legalName: null,
+        message: result.message,
+        profile: null,
+      };
+      await store.save(check);
+      return { ...result, storedVerify: viewOf(check, false) };
+    }
+  } catch {
+    return result;
+  }
+  return result;
 }
 
 async function loadSavedOnly(input: VerifyRunInput): Promise<VerifyRunResult> {
