@@ -9,6 +9,7 @@ import {
   type RegistryVerifyCandidate,
 } from "../company-data/verify-bridge";
 import { loadSavedCompanyForVerify, toSavedCompanyHit, type SavedCompanyHit } from "../company-record/load";
+import { createMemoryCompaniesHouseStore, lookupCompaniesHouse, type CompaniesHouseReader, type CompaniesHouseStore } from "../company-record/companies-house";
 import {
   checkFromProfile,
   openRegistryVerifyCheckStore,
@@ -227,6 +228,9 @@ export type VerifyRunInput = {
   recordStore?: VerifyCheckStore;
   /** Ask GLEIF again and keep the previous retrieval time on the saved record. */
   refresh?: boolean;
+  /** Fixture or approved reader. Absent means Companies House is not called. */
+  companiesHouseRead?: CompaniesHouseReader;
+  companiesHouseStore?: CompaniesHouseStore;
 };
 
 export type VerifyRunResult =
@@ -327,6 +331,52 @@ async function runVerifyFresh(
   const leiRaw = (input.lei ?? "").trim();
   const queryRaw = (input.query ?? "").trim();
   const companyNumber = (input.companyNumber ?? "").trim();
+  if ((input.registry ?? "").trim().toUpperCase() === "CH" && companyNumber) {
+    const found = await lookupCompaniesHouse({
+      companyNumber,
+      retrievedAt,
+      read: input.companiesHouseRead,
+      store: input.companiesHouseStore ?? createMemoryCompaniesHouseStore(),
+    });
+    if (!found.ok) {
+      return {
+        ok: false,
+        code: found.reason,
+        message: found.reason === "key_required"
+          ? "Companies House lookup needs an approved API key. No request was sent."
+          : found.reason === "invalid_company_number"
+            ? "That is not a UK company number."
+            : "No Companies House record for that company number.",
+      };
+    }
+    const profile = found.profile;
+    return {
+      ok: true,
+      kind: "saved",
+      savedCompany: {
+        companyId: profile.companyId,
+        matchedBy: "company_number",
+        recordId: profile.companyId,
+        legalName: profile.legalName,
+        companyNumber: profile.companyNumber,
+        country: profile.country,
+        registry: profile.registry,
+        sourceCode: profile.sourceCode,
+        sourceUrl: profile.sourceUrl,
+        licenceId: "companies-house-public",
+        snapshotDate: profile.retrievedAt.slice(0, 10),
+      },
+      storedVerify: {
+        companyId: profile.companyId,
+        source: profile.source,
+        sourceUrl: profile.sourceUrl,
+        retrievedAt: profile.retrievedAt,
+        previousRetrievedAt: null,
+        fromStoredRecord: profile.fromStoredRecord,
+        saveFailed: false,
+      },
+    };
+  }
   const result = !leiRaw && !queryRaw && companyNumber
     ? await loadSavedOnly(input)
     : await attachSavedCompany(
