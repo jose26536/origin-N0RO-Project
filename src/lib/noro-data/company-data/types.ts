@@ -11,6 +11,8 @@ export type RegistryCompany = {
   nameNormalised: string;
   jurisdiction: string;
   companyNumber: string;
+  /** Present when a writer stored `facts.lei`. Current NY, FL, and SEC imports do not. */
+  lei?: string | null;
   country: string;
   status: string;
   companyType: string;
@@ -39,6 +41,8 @@ export type RegistryCompany = {
 export type RegistrySearchQuery = {
   q?: string;
   companyNumber?: string;
+  /** Exact `facts.lei` match. Not a name search. */
+  lei?: string;
   jurisdiction?: string;
   country?: string;
   sourceCode?: string;

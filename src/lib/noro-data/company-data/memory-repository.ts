@@ -9,6 +9,7 @@ export function createMemoryRegistryRepository(seed: RegistryCompany[]): Registr
       let filtered = rows.filter((r) => {
         if (qNorm && !r.nameNormalised.includes(qNorm)) return false;
         if (query.companyNumber && r.companyNumber !== query.companyNumber) return false;
+        if (query.lei && (r.lei ?? "").toUpperCase() !== query.lei.toUpperCase()) return false;
         if (query.jurisdiction && r.jurisdiction.toUpperCase() !== query.jurisdiction.toUpperCase()) return false;
         if (query.country && r.country.toUpperCase() !== query.country.toUpperCase()) return false;
         if (query.sourceCode && r.source.sourceCode !== query.sourceCode) return false;
