@@ -1,15 +1,27 @@
-import { flattenGleifRecord, normalizeName, type GleifFlat } from "../v4/acquire/gleif/extract";
+import { flattenGleifRecord, isLegalFormCompletion, normalizeName, type GleifFlat } from "../v4/acquire/gleif/extract";
 import { GleifListSchema, GleifOneSchema, GleifRecordSchema } from "../v4/acquire/gleif/schema";
 import { isValidLei, normalizeLei } from "../v4/acquire/gleif/lei";
 import { scoreCandidate } from "./score";
 import { getCachedVerify, setCachedVerify, verifyCacheKey } from "./cache";
-import type { FieldStatus, VerifiedField, VerifiedProfile, VerifyCandidate } from "./types";
+import type { FieldStatus, UkCompanyCandidate, VerifiedField, VerifiedProfile, VerifyCandidate } from "./types";
+import { sharedCompanyId } from "../company-record/id";
+import { liveCompaniesHouseClient, type CompaniesHouseSearch } from "../company-record/companies-house-live";
 import {
   lookupRegistryForVerify,
   type RegistryVerifyCandidate,
 } from "../company-data/verify-bridge";
 import { loadSavedCompanyForVerify, toSavedCompanyHit, type SavedCompanyHit } from "../company-record/load";
-import { createMemoryCompaniesHouseStore, lookupCompaniesHouse, type CompaniesHouseReader, type CompaniesHouseStore } from "../company-record/companies-house";
+import {
+  COMPANIES_HOUSE_ATTRIBUTION,
+  COMPANIES_HOUSE_SOURCE,
+  companiesHouseCompanyId,
+  createMemoryCompaniesHouseStore,
+  lookupCompaniesHouse,
+  ukCompanyNumber,
+  type CompaniesHouseProfile,
+  type CompaniesHouseReader,
+  type CompaniesHouseStore,
+} from "../company-record/companies-house";
 import {
   checkFromProfile,
   openRegistryVerifyCheckStore,
@@ -158,17 +170,147 @@ function profileFromFlat(
     sourcesUsed: secCik ? [GLEIF_SOURCE, SEC_SOURCE] : [GLEIF_SOURCE],
     disclaimer:
       "Facts below come from official/open registries (primarily GLEIF). Parent links marked REPORTED_NOT_PROVEN mean GLEIF did not report a parent — NORO does not invent one.",
+    companyId: sharedCompanyId({ lei: flat.lei }),
   };
+}
+
+/** Companies House status words ("active", "voluntary-arrangement") as readable labels. */
+function ukStatusLabel(status: string): string {
+  const words = status.replace(/[-_]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Unknown";
+}
+
+/** A Verify profile built from the official UK register, for companies with no GLEIF record. */
+export function profileFromCompaniesHouse(
+  ch: CompaniesHouseProfile,
+  query: string,
+  matchedBy: VerifiedProfile["matchedBy"],
+  leiNote: string,
+): VerifiedProfile {
+  const t = ch.retrievedAt;
+  const src = ch.sourceUrl;
+  const official: FieldStatus = "OFFICIAL_SOURCE";
+  const known = (value: string | null): FieldStatus => (value ? official : "NOT_FOUND");
+  const noParent = "No LEI, so GLEIF has no parent data. UK ownership (PSC) data is not shown in this version.";
+  const secNote = "SEC EDGAR covers US-registered filers. Not checked for a UK company.";
+  return {
+    query,
+    matchedBy,
+    verificationStatus: official,
+    retrievedAt: t,
+    fields: {
+      legalName: field(ch.legalName, official, COMPANIES_HOUSE_SOURCE, src, t),
+      lei: field(null, "NOT_FOUND", GLEIF_SOURCE, null, t, leiNote),
+      entityStatus: field(ukStatusLabel(ch.status), official, COMPANIES_HOUSE_SOURCE, src, t),
+      registrationStatus: field(
+        ch.incorporatedOn ? `Incorporated ${ch.incorporatedOn}` : null,
+        known(ch.incorporatedOn),
+        COMPANIES_HOUSE_SOURCE,
+        src,
+        t,
+      ),
+      jurisdiction: field("GB", official, COMPANIES_HOUSE_SOURCE, src, t),
+      registeredAddress: field(ch.registeredAddress, known(ch.registeredAddress), COMPANIES_HOUSE_SOURCE, src, t),
+      headquartersAddress: field(null, "NOT_FOUND", COMPANIES_HOUSE_SOURCE, null, t, "Companies House records the registered office only."),
+      registrationAuthority: field("Companies House", official, COMPANIES_HOUSE_SOURCE, src, t),
+      registrationNumber: field(ch.companyNumber, official, COMPANIES_HOUSE_SOURCE, src, t),
+      legalForm: field(ch.companyType, known(ch.companyType), COMPANIES_HOUSE_SOURCE, src, t),
+      parentLei: field(null, "REPORTED_NOT_PROVEN", GLEIF_SOURCE, null, t, noParent),
+      ultimateParentLei: field(null, "REPORTED_NOT_PROVEN", GLEIF_SOURCE, null, t, noParent),
+      secCik: field(null, "NOT_FOUND", SEC_SOURCE, null, t, secNote),
+      secTicker: field(null, "NOT_FOUND", SEC_SOURCE, null, t, secNote),
+    },
+    sourcesUsed: [COMPANIES_HOUSE_SOURCE],
+    disclaimer:
+      "Facts below come from the official UK register (Companies House). This company has no GLEIF record, so parent links are not available.",
+    companyId: ch.companyId,
+    attribution: COMPANIES_HOUSE_ATTRIBUTION,
+  };
+}
+
+function namesAgree(a: string, b: string): boolean {
+  return normalizeName(a) === normalizeName(b) || isLegalFormCompletion(a, b) || isLegalFormCompletion(b, a);
+}
+
+/**
+ * For a GLEIF entity registered in Great Britain, read the same company from Companies House
+ * and mark each compared field as cross-verified or conflicting. Never changes a value.
+ */
+async function crossCheckWithCompaniesHouse(
+  profile: VerifiedProfile,
+  flat: GleifFlat,
+  read: CompaniesHouseReader | undefined,
+  store: CompaniesHouseStore,
+  retrievedAt: string,
+): Promise<VerifiedProfile> {
+  if (!read) return profile;
+  const where = `${flat.jurisdiction ?? ""} ${flat.country ?? ""}`.toUpperCase();
+  if (!/\bGB\b|^GB-|\bGB-/.test(where)) return profile;
+  const number = ukCompanyNumber(flat.companyNumber ?? "");
+  if (!number) return profile;
+  let found;
+  try {
+    found = await lookupCompaniesHouse({ companyNumber: number, retrievedAt, read, store });
+  } catch {
+    return profile;
+  }
+  if (!found.ok) return profile;
+  const ch = found.profile;
+  const nameOk = namesAgree(ch.legalName, flat.name);
+  const gleifActive = String(flat.entityStatus ?? "").toUpperCase() === "ACTIVE";
+  const chActive = ch.status.toLowerCase() === "active";
+  const statusOk = gleifActive === chActive;
+  const f = profile.fields;
+  const next: VerifiedProfile = {
+    ...profile,
+    fields: {
+      ...f,
+      legalName: {
+        ...f.legalName,
+        status: nameOk ? "CROSS_VERIFIED" : "CONFLICTING",
+        note: nameOk
+          ? `Matches Companies House company ${number} ("${ch.legalName}").`
+          : `Companies House company ${number} is named "${ch.legalName}". Check which name is current.`,
+      },
+      entityStatus: {
+        ...f.entityStatus,
+        status: statusOk ? "CROSS_VERIFIED" : "CONFLICTING",
+        note: statusOk
+          ? `Companies House also lists this company as ${ukStatusLabel(ch.status).toLowerCase()}.`
+          : `Companies House lists this company as ${ukStatusLabel(ch.status).toLowerCase()}. GLEIF and Companies House disagree.`,
+      },
+      registrationNumber: {
+        ...f.registrationNumber,
+        status: "CROSS_VERIFIED",
+        note: `Companies House has a record for ${number}.`,
+      },
+      registeredAddress: ch.registeredAddress
+        ? { ...f.registeredAddress, note: `Companies House registered office: ${ch.registeredAddress}.` }
+        : f.registeredAddress,
+    },
+    sourcesUsed: profile.sourcesUsed.includes(COMPANIES_HOUSE_SOURCE)
+      ? profile.sourcesUsed
+      : [...profile.sourcesUsed, COMPANIES_HOUSE_SOURCE],
+    attribution: COMPANIES_HOUSE_ATTRIBUTION,
+  };
+  if (!nameOk || !statusOk) next.verificationStatus = "CONFLICTING";
+  return next;
+}
+
+export function defaultSecUserAgent(env: NodeJS.ProcessEnv = process.env): string {
+  const ua = (env.SEC_USER_AGENT ?? env.NORO_SEC_USER_AGENT ?? "").trim();
+  return ua || "NORO-Verify/1.0 (https://n0ro.com/verify; verify@n0ro.com)";
 }
 
 async function lookupSecByName(
   name: string,
   fetchImpl: VerifyTransport,
+  secUserAgent = defaultSecUserAgent(),
 ): Promise<{ cik: string; ticker: string; title: string } | null> {
   try {
     const res = await fetchImpl("https://www.sec.gov/files/company_tickers.json", {
       headers: {
-        "user-agent": "NORO-Verify/1.0 (https://n0ro.com/verify; verify@n0ro.com)",
+        "user-agent": secUserAgent,
         accept: "application/json",
       },
       signal: AbortSignal.timeout(15_000),
@@ -228,10 +370,15 @@ export type VerifyRunInput = {
   recordStore?: VerifyCheckStore;
   /** Ask GLEIF again and keep the previous retrieval time on the saved record. */
   refresh?: boolean;
-  /** Fixture or approved reader. Absent means Companies House is not called. */
+  /** Fixture or approved reader. Absent means the live client is used when COMPANIES_HOUSE_API_KEY is set. */
   companiesHouseRead?: CompaniesHouseReader;
+  /** Fixture name search. Absent means the live client is used when the key is set. */
+  companiesHouseSearch?: CompaniesHouseSearch;
   companiesHouseStore?: CompaniesHouseStore;
 };
+
+/** Companies House answers are kept for the life of the process so a repeat check sends no request. */
+const sharedCompaniesHouseStore = createMemoryCompaniesHouseStore();
 
 export type VerifyRunResult =
   | {
@@ -266,6 +413,8 @@ export type VerifyRunResult =
       ok: false;
       code: string;
       message: string;
+      /** UK companies with similar names, from Companies House, when GLEIF has no match. */
+      ukCandidates?: UkCompanyCandidate[];
       registryCandidates?: RegistryVerifyCandidate[];
       savedCompany?: SavedCompanyHit;
       storedVerify?: StoredVerifyView;
@@ -317,6 +466,12 @@ async function runVerifyFresh(
   },
 ): Promise<VerifyRunResult> {
   const { fetchImpl, ua, retrievedAt, includeSec, useCache, store, leiHint } = ctx;
+  // A fixture transport or fixture reader means a test run: never open a live Companies House client then.
+  const fixtures = Boolean(input.companiesHouseRead || input.companiesHouseSearch || input.fetchImpl);
+  const live = fixtures ? null : liveCompaniesHouseClient(ctx.env);
+  const chRead = input.companiesHouseRead ?? live?.read;
+  const chSearch = input.companiesHouseSearch ?? live?.search;
+  const chStore = input.companiesHouseStore ?? sharedCompaniesHouseStore;
   const cacheKey = verifyCacheKey({
     query: input.query,
     lei: input.lei,
@@ -332,12 +487,16 @@ async function runVerifyFresh(
   const queryRaw = (input.query ?? "").trim();
   const companyNumber = (input.companyNumber ?? "").trim();
   if ((input.registry ?? "").trim().toUpperCase() === "CH" && companyNumber) {
-    const found = await lookupCompaniesHouse({
-      companyNumber,
-      retrievedAt,
-      read: input.companiesHouseRead,
-      store: input.companiesHouseStore ?? createMemoryCompaniesHouseStore(),
-    });
+    let found: Awaited<ReturnType<typeof lookupCompaniesHouse>>;
+    try {
+      found = await lookupCompaniesHouse({ companyNumber, retrievedAt, read: chRead, store: chStore });
+    } catch {
+      return {
+        ok: false,
+        code: "upstream_failure",
+        message: "Companies House is temporarily unavailable. Try again in a moment.",
+      };
+    }
     if (!found.ok) {
       return {
         ok: false,
@@ -352,7 +511,13 @@ async function runVerifyFresh(
     const profile = found.profile;
     return {
       ok: true,
-      kind: "saved",
+      kind: "profile",
+      profile: profileFromCompaniesHouse(
+        profile,
+        (input.query ?? "").trim() || profile.companyNumber,
+        "COMPANY_NUMBER",
+        "Not checked in GLEIF for this lookup. Many UK companies have no LEI.",
+      ),
       savedCompany: {
         companyId: profile.companyId,
         matchedBy: "company_number",
@@ -383,10 +548,14 @@ async function runVerifyFresh(
         await runVerifyUncached({
           fetchImpl,
           ua,
+          secUa: defaultSecUserAgent(ctx.env),
           retrievedAt,
           includeSec,
           leiRaw,
           queryRaw,
+          chRead,
+          chSearch,
+          chStore,
         }),
         input,
       );
@@ -494,12 +663,18 @@ async function attachSavedCompany(result: VerifyRunResult, input: VerifyRunInput
 async function runVerifyUncached(opts: {
   fetchImpl: VerifyTransport;
   ua: string;
+  secUa: string;
   retrievedAt: string;
   includeSec: boolean;
   leiRaw: string;
   queryRaw: string;
+  chRead?: CompaniesHouseReader;
+  chSearch?: CompaniesHouseSearch;
+  chStore: CompaniesHouseStore;
 }): Promise<VerifyRunResult> {
-  const { fetchImpl, ua, retrievedAt, includeSec, leiRaw, queryRaw } = opts;
+  const { fetchImpl, ua, secUa, retrievedAt, includeSec, leiRaw, queryRaw, chRead, chSearch, chStore } = opts;
+  const crossCheck = (profile: VerifiedProfile, flat: GleifFlat) =>
+    crossCheckWithCompaniesHouse(profile, flat, chRead, chStore, retrievedAt);
 
   // Allow pasting an LEI into the query box.
   const leiFromQuery =
@@ -539,18 +714,15 @@ async function runVerifyUncached(opts: {
     const flat = flattenGleifRecord(parsed.data.data);
     if (!flat) return { ok: false, code: "not_found", message: "Empty GLEIF record." };
     let sec: { cik: string; ticker: string; title: string } | null = null;
-    if (includeSec) sec = await lookupSecByName(flat.name, fetchImpl);
-    return {
-      ok: true,
-      kind: "profile",
-      profile: profileFromFlat((queryRaw || lei).trim() || lei, "LEI", flat, retrievedAt, {
-        secCik: sec?.cik ?? null,
-        secTicker: sec?.ticker ?? null,
-        secNote: sec
-          ? `Matched SEC issuer title "${sec.title}" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI.`
-          : "No close SEC EDGAR issuer title match.",
-      }),
-    };
+    if (includeSec) sec = await lookupSecByName(flat.name, fetchImpl, secUa);
+    const leiProfile = profileFromFlat((queryRaw || lei).trim() || lei, "LEI", flat, retrievedAt, {
+      secCik: sec?.cik ?? null,
+      secTicker: sec?.ticker ?? null,
+      secNote: sec
+        ? `Matched SEC issuer title "${sec.title}" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI.`
+        : "No close SEC EDGAR issuer title match.",
+    });
+    return { ok: true, kind: "profile", profile: await crossCheck(leiProfile, flat) };
   }
 
   const query = queryRaw;
@@ -613,6 +785,19 @@ async function runVerifyUncached(opts: {
   }
   if (!flats.length) {
     const registry = await lookupRegistryForVerify({ query: nameQuery });
+    const uk = await searchUk(nameQuery, query, matchedBy, { chRead, chSearch, chStore, retrievedAt });
+    if (uk.profile) {
+      return { ok: true, kind: "profile", profile: uk.profile, registryCandidates: registry.candidates };
+    }
+    if (uk.candidates.length) {
+      return {
+        ok: false,
+        code: "not_found",
+        message: "No GLEIF match. Companies House has UK companies with similar names. Pick the right one.",
+        ukCandidates: uk.candidates,
+        registryCandidates: registry.candidates,
+      };
+    }
     return {
       ok: false,
       code: "not_found",
@@ -648,17 +833,67 @@ async function runVerifyUncached(opts: {
 
   const winner = flats.find((f) => f.lei === top.lei) ?? flats[0]!;
   let sec: { cik: string; ticker: string; title: string } | null = null;
-  if (includeSec) sec = await lookupSecByName(winner.name, fetchImpl);
-  const profile = profileFromFlat(query, matchedBy, winner, retrievedAt, {
+  if (includeSec) sec = await lookupSecByName(winner.name, fetchImpl, secUa);
+  const named = profileFromFlat(query, matchedBy, winner, retrievedAt, {
     secCik: sec?.cik ?? null,
     secTicker: sec?.ticker ?? null,
     secNote: sec
       ? `Matched SEC issuer title "${sec.title}" by name similarity — SINGLE_SOURCE, not cross-proven to this LEI.`
       : "No close SEC EDGAR issuer title match.",
   });
+  const profile = await crossCheck(named, winner);
   if (candidates.length > 1 && top.score < 50) {
     profile.verificationStatus = "AMBIGUOUS";
     profile.candidates = candidates.slice(0, 5);
   }
   return { ok: true, kind: "profile", profile, registryCandidates: registry.candidates };
+}
+
+/**
+ * Companies House name search, used only when GLEIF has no match.
+ * One legal-name match (exact, or the query plus a legal form such as "Ltd") becomes the profile.
+ * Anything else is offered as candidates. NORO never picks between several companies.
+ */
+async function searchUk(
+  nameQuery: string,
+  query: string,
+  matchedBy: VerifiedProfile["matchedBy"],
+  ctx: {
+    chRead?: CompaniesHouseReader;
+    chSearch?: CompaniesHouseSearch;
+    chStore: CompaniesHouseStore;
+    retrievedAt: string;
+  },
+): Promise<{ profile: VerifiedProfile | null; candidates: UkCompanyCandidate[] }> {
+  if (!ctx.chSearch) return { profile: null, candidates: [] };
+  let hits;
+  try {
+    hits = await ctx.chSearch(nameQuery);
+  } catch {
+    return { profile: null, candidates: [] };
+  }
+  const candidates: UkCompanyCandidate[] = hits.flatMap((hit) => {
+    const companyId = companiesHouseCompanyId(hit.companyNumber);
+    return companyId ? [{ ...hit, companyId }] : [];
+  });
+  const exact = candidates.filter((c) => isLegalFormCompletion(nameQuery, c.legalName));
+  if (exact.length === 1 && ctx.chRead) {
+    try {
+      const found = await lookupCompaniesHouse({
+        companyNumber: exact[0]!.companyNumber,
+        retrievedAt: ctx.retrievedAt,
+        read: ctx.chRead,
+        store: ctx.chStore,
+      });
+      if (found.ok) {
+        return {
+          profile: profileFromCompaniesHouse(found.profile, query, matchedBy, "No GLEIF record matched this name."),
+          candidates: [],
+        };
+      }
+    } catch {
+      // Fall back to offering the candidates.
+    }
+  }
+  return { profile: null, candidates };
 }

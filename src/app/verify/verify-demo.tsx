@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Search } from "lucide-react";
-import type { VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
+import type { UkCompanyCandidate, VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
 import {
   VERIFY_FREE_LIMIT,
   VERIFY_PAID_CHECKS,
@@ -36,6 +36,7 @@ type ApiErr = {
   ok: false;
   code: string;
   message: string;
+  ukCandidates?: UkCompanyCandidate[];
   quota?: Quota;
   priceMonthlyUsd?: number;
   requestId?: string;
@@ -258,6 +259,14 @@ function ProfileCard({
         <h2 className="font-[family-name:var(--font-outfit)] text-3xl leading-tight text-stone-50 sm:text-4xl">
           {profile.fields.legalName.value ?? profile.query}
         </h2>
+        {profile.companyId ? (
+          <p className="text-sm text-[#A8AABC]">
+            NORO company ID{" "}
+            <span className="font-mono text-stone-100" data-testid="verify-company-id">
+              {profile.companyId}
+            </span>
+          </p>
+        ) : null}
         <p className="text-sm text-[#A8AABC]">
           Sources checked:{" "}
           <span className="text-stone-200">{profile.sourcesUsed.join(" · ")}</span>
@@ -298,6 +307,7 @@ function ProfileCard({
       </div>
       <footer className="space-y-1 border-t border-[rgba(124,92,255,0.1)] px-5 py-4 text-sm text-[#A8AABC] sm:px-6">
         <p>{profile.disclaimer}</p>
+        {profile.attribution ? <p className="text-xs text-[#6E7281]">{profile.attribution}</p> : null}
         <VerifyAnalysis profile={profile} />
         {requestId ? <p className="font-mono text-[11px] text-stone-600">request-id {requestId}</p> : null}
       </footer>
@@ -319,6 +329,7 @@ export default function VerifyDemo({
   const [profile, setProfile] = useState<VerifiedProfile | null>(null);
   const [candidates, setCandidates] = useState<VerifyCandidate[] | null>(null);
   const [altCandidates, setAltCandidates] = useState<VerifyCandidate[] | null>(null);
+  const [ukCandidates, setUkCandidates] = useState<UkCompanyCandidate[] | null>(null);
   const [paywall, setPaywall] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [cacheHit, setCacheHit] = useState(false);
@@ -363,11 +374,12 @@ export default function VerifyDemo({
     }
   }, []);
 
-  function run(body: { query?: string; lei?: string }) {
+  function run(body: { query?: string; lei?: string; companyNumber?: string; registry?: string }) {
     setError(null);
     setNotice(null);
     setCandidates(null);
     setAltCandidates(null);
+    setUkCandidates(null);
     setPaywall(false);
     setHasSearched(true);
     startTransition(async () => {
@@ -389,6 +401,7 @@ export default function VerifyDemo({
           if (data.code === "paywall") setPaywall(true);
           setProfile(null);
           setError(data.message);
+          setUkCandidates(data.ukCandidates?.length ? data.ukCandidates : null);
           return;
         }
         if (data.kind === "ambiguous") {
@@ -426,8 +439,15 @@ export default function VerifyDemo({
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!query.trim()) return;
-          run({ query: query.trim() });
+          const text = query.trim();
+          if (!text) return;
+          // A UK company number (8 digits, or 2 letters + 6 digits such as SC123456) goes straight to Companies House.
+          const compact = text.replace(/\s+/g, "").toUpperCase();
+          if (/^(\d{8}|[A-Z]{2}\d{6})$/.test(compact)) {
+            run({ query: text, companyNumber: compact, registry: "CH" });
+            return;
+          }
+          run({ query: text });
         }}
       >
         <label className="sr-only" htmlFor="verify-query">
@@ -446,7 +466,7 @@ export default function VerifyDemo({
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            placeholder="Enter company name..."
+            placeholder="Company name, LEI, or UK company number"
             className="noro-input"
             autoComplete="organization"
           />
@@ -530,6 +550,32 @@ export default function VerifyDemo({
               See pricing
             </a>
           </div>
+        </div>
+      ) : null}
+
+      {ukCandidates?.length ? (
+        <div className="noro-card border-[rgba(245,185,66,0.35)] p-5" data-testid="verify-uk-candidates">
+          <p className="text-sm text-[#A8AABC]">
+            UK companies on Companies House with a similar name. Pick the right one. NORO will not guess.
+          </p>
+          <ul className="mt-4 space-y-2">
+            {ukCandidates.map((c) => (
+              <li key={c.companyId}>
+                <button
+                  type="button"
+                  className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition duration-300 hover:border-[rgba(124,92,255,0.45)]"
+                  onClick={() => run({ query, companyNumber: c.companyNumber, registry: "CH" })}
+                >
+                  <div className="font-medium text-white">{c.legalName}</div>
+                  <div className="mt-1 font-mono text-xs text-[#6E7281]">
+                    {c.companyNumber} · {c.status ?? "—"}
+                    {c.incorporatedOn ? ` · since ${c.incorporatedOn}` : ""}
+                  </div>
+                  {c.addressSnippet ? <div className="mt-1 text-xs text-[#6E7281]">{c.addressSnippet}</div> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
