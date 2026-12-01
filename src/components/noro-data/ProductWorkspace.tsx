@@ -4,6 +4,7 @@ import { billingRecoveryCopy } from "@/lib/noro-data/billing-recovery-copy";
 import { OutreachPanel } from "./OutreachPanel";
 import Link from "next/link";
 import { BillingConfirmation, BillingControls } from "./BillingControls";
+import { checkoutAvailable, isTestBilling, TEST_BILLING_NOTICE } from "@/lib/noro-data/billing-mode";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { isLaunchProduct } from "@/lib/noro-data/launch-catalog";
@@ -786,7 +787,7 @@ export function BillingBoard() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const activationStarted = useRef(false);
-  const enabled = snap?.billing?.mode === "live" && snap.billing.configured;
+  const enabled = checkoutAvailable(snap?.billing);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get("session_id");
@@ -832,6 +833,7 @@ export function BillingBoard() {
       <p className="mt-2 text-stone-400">
         Card required. $0 today for a 2-day free trial, then the selected monthly price is charged automatically every month unless you cancel before the trial ends. Each subscription includes only its own product. Your first charge date appears after Stripe creates the trial.
       </p>
+      {isTestBilling(snap?.billing) ? <p role="note" data-testid="billing-test-mode" className="mt-4 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">{TEST_BILLING_NOTICE}</p> : null}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {Object.entries(LAUNCH_OFFERS).map(([product, offer]) => {
           const state = snap?.subscriptions?.[product as NoroProductId];
