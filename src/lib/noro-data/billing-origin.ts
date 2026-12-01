@@ -7,3 +7,9 @@ export function billingOriginAllowed(request: { headers: Headers; nextUrl: { ori
   const host = request.headers.get("host");
   return Boolean(host && origin === `${request.nextUrl.protocol}//${host}`);
 }
+
+/** Same rule for plain Request handlers (Commerce), which see Fly's internal URL, not n0ro.com. */
+export function sameSiteRequest(request: Request) {
+  const url = new URL(request.url);
+  return billingOriginAllowed({ headers: request.headers, nextUrl: { origin: url.origin, protocol: url.protocol } });
+}
