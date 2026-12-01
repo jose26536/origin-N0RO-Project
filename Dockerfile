@@ -36,6 +36,7 @@ ENV PORT=8080
 ENV HOSTNAME=0.0.0.0
 ENV NORO_DATA_ROOT=/data
 COPY --from=builder /app /app
-RUN chmod +x /app/scripts/noro-start.sh
+# Strip Windows line endings so a deploy from a Windows checkout still boots.
+RUN sed -i 's/\r$//' /app/scripts/*.sh && chmod +x /app/scripts/noro-start.sh
 EXPOSE 8080
 CMD ["/app/scripts/noro-start.sh"]
