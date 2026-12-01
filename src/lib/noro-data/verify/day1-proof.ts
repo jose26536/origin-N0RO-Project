@@ -29,7 +29,11 @@ async function main() {
         r.candidates.slice(0, 3).map((c) => `${c.legalName}/${c.lei}/${c.score}`),
       );
       out.push({ query: q, kind: "ambiguous", candidates: r.candidates.slice(0, 5) });
+    } else if (r.kind === "saved") {
+      console.log("SAVED", q, r.savedCompany.legalName, r.savedCompany.companyNumber);
+      out.push({ query: q, kind: "saved", savedCompany: r.savedCompany });
     } else {
+      // The remaining successful result variant is a verified registry profile.
       const f = r.profile.fields;
       console.log(
         "PROFILE",
