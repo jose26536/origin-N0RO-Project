@@ -172,8 +172,19 @@ export async function applyBillingObservation(event: BillingObservation) {
 
 export function resetBillingMemory() { memory.clear(); receipts.clear(); customers.clear(); }
 
+/**
+ * Contracts are read in the mode Stripe is running in (same rule as stripeMode() in billing.ts,
+ * kept local to avoid an import cycle). A production site on test keys must see its test-mode
+ * trials; live keys still only ever see live contracts.
+ */
+export function contractMode(env: NodeJS.ProcessEnv = process.env): "test" | "live" {
+  if (env.NODE_TEST_CONTEXT) return "test";
+  const key = env.STRIPE_SECRET_KEY?.trim() ?? "";
+  return key.startsWith("sk_test_") || key.startsWith("rk_test_") ? "test" : "live";
+}
+
 export async function launchContracts(accountId: string) {
-  const mode = process.env.NODE_TEST_CONTEXT ? "test" : "live";
+  const mode = contractMode();
   return !shouldUsePrismaStore()
     ? [...memory.values()].filter(c => c.accountId === accountId && c.mode === mode).map(c => structuredClone(c))
     : (await (await database()).noroDataBillingContract.findMany({ where: { accountId, mode } })).map(r => JSON.parse(r.details) as BillingContract);
