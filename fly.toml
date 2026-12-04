@@ -23,10 +23,18 @@ primary_region = 'lhr'
   NORO_MAX_GENERATED_APPS_PER_USER = '2'
   NORO_PRODUCTION_DEPLOY_PROVIDER = 'fly'
   PORT = '8080'
+  # Explicit opt-in read only by the commerce worker process (scripts/noro-commerce-worker.ts).
+  NORO_COMMERCE_WORKER_ENABLED = 'true'
+
+# app: the website (same start command as before). worker: daily Commerce store monitoring.
+[processes]
+  app = '/app/scripts/noro-start.sh'
+  worker = 'node --import tsx /app/scripts/noro-commerce-worker.ts'
 
 [[mounts]]
   source = 'n0ro_data'
   destination = '/data'
+  processes = ['app']
 
 [http_service]
   internal_port = 8080
@@ -52,3 +60,10 @@ primary_region = 'lhr'
   memory = '2gb'
   cpu_kind = 'shared'
   cpus = 2
+  processes = ['app']
+
+[[vm]]
+  memory = '1gb'
+  cpu_kind = 'shared'
+  cpus = 1
+  processes = ['worker']

@@ -48,3 +48,40 @@ test('a brand-new store can be added, then re-observed under the crawl lease', {
     await db.$disconnect();
   }
 });
+
+test('an added store is switched on for daily monitoring and picked up by the worker when due', { skip: !url }, async () => {
+  const db = new PrismaClient({ datasources: { db: { url: url! } } });
+  const account = `monitor-${randomUUID()}`;
+  const domain = `${account}.example`;
+  try {
+    const { storeId } = await observeStore(db, provider(domain, ['10.00']), account, `https://${domain}`, true);
+    const store = await db.noroDataCommerceStore.findFirstOrThrow({ where: { id: storeId, accountId: account } });
+    assert.equal(store.monitoringStatus, 'ACTIVE');
+    const dayMs = 86_400_000;
+    assert.equal(store.nextCrawlAt!.getTime() - store.lastObservedAt!.getTime(), dayMs, 'next check one day after the observation');
+
+    // Not due yet: the worker queues nothing for this account.
+    const { CommerceScheduler } = await import('./scheduler');
+    assert.equal(await new CommerceScheduler(db, () => new Date(store.nextCrawlAt!.getTime() - 1000)).enqueue(10, account), 0);
+    // Due: the worker queues exactly this store.
+    assert.equal(await new CommerceScheduler(db, () => new Date(store.nextCrawlAt!.getTime() + 1000)).enqueue(10, account), 1);
+    assert.equal(await db.noroDataCommerceJob.count({ where: { accountId: account, storeId, state: 'QUEUED' } }), 1);
+  } finally {
+    await db.$disconnect();
+  }
+});
+
+test('a FAILED store is not silently re-enabled by activation', { skip: !url }, async () => {
+  const db = new PrismaClient({ datasources: { db: { url: url! } } });
+  const account = `failed-${randomUUID()}`;
+  const domain = `${account}.example`;
+  try {
+    const { storeId } = await observeStore(db, provider(domain, ['10.00']), account, `https://${domain}`, true);
+    await db.noroDataCommerceStore.updateMany({ where: { id: storeId, accountId: account }, data: { monitoringStatus: 'FAILED' } });
+    const { activateMonitoring } = await import('./observe');
+    assert.equal((await activateMonitoring(db, account, storeId)).count, 0);
+    assert.equal((await db.noroDataCommerceStore.findFirstOrThrow({ where: { id: storeId, accountId: account } })).monitoringStatus, 'FAILED');
+  } finally {
+    await db.$disconnect();
+  }
+});

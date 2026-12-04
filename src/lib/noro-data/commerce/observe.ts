@@ -22,5 +22,20 @@ export async function observeStore(db: PrismaClient, provider: CommerceProvider,
     if (normalizeStoreDomain(catalog.domain) !== domain && catalog.identity?.requestedDomain !== domain) throw new Error('Invalid store identity');
     return new CommerceRepository(db).ingest(accountId, catalog);
   };
-  return existing ? withStoreCrawlLock(db, accountId, existing.id, crawlAndSave) : crawlAndSave();
+  const result = existing ? await withStoreCrawlLock(db, accountId, existing.id, crawlAndSave) : await crawlAndSave();
+  await activateMonitoring(db, accountId, result.storeId);
+  return result;
+}
+
+/**
+ * A store the customer added (or re-snapshotted) is monitored daily by the commerce worker.
+ * Only PAUSED stores are switched on: FAILED stores keep their recorded failure, and ACTIVE
+ * stores keep their schedule. The next check is the one the save already set (observedAt +
+ * crawlInterval, one day by default).
+ */
+export async function activateMonitoring(db: PrismaClient, accountId: string, storeId: string) {
+  return db.noroDataCommerceStore.updateMany({
+    where: { id: storeId, accountId, monitoringStatus: 'PAUSED' },
+    data: { monitoringStatus: 'ACTIVE' },
+  });
 }
