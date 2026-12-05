@@ -144,6 +144,34 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
   check('no page errors (mobile)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await c.close();
 }
+
+// ---------- Route sweep: every page renders without a server error or client page error ----------
+// /internal/proposals and /p/[token] need DATABASE_URL; they are swept only when it is set.
+{
+  const routes = ['/', '/resources', '/verify', '/companies', '/companies/nvidia', '/company-data', '/demo', '/auth', '/unsubscribe', '/start',
+    '/data', '/data/console', '/data/leads', '/data/leads?tab=lists', '/data/leads?tab=pipeline', '/data/leads/shopify',
+    '/data/intelligence', '/data/intelligence?tab=companies', '/data/intelligence?tab=signals', '/data/intelligence?tab=changes', '/data/intelligence?tab=trends', '/data/intelligence?tab=watchlists', '/data/intelligence?tab=sources',
+    '/data/companies', '/data/products', '/data/stores', '/data/api', '/data/api?tab=keys', '/data/api?tab=usage', '/data/api?tab=playground', '/api', '/data/playground',
+    '/data/docs', '/data/docs/intelligence', '/data/sources', '/data/account', '/data/billing', '/data/missions', '/data/outreach/test-delivery', '/internal/data',
+    '/commerce', '/commerce/stores', '/commerce/products', '/commerce/signals', '/data/marketplace', '/dashboard', '/docs', '/intelligence',
+    ...(process.env.DATABASE_URL ? ['/internal/proposals'] : [])];
+  for (const width of [1440, 390]) {
+    const { c, p } = await ctx(width);
+    const bad = [];
+    for (const r of routes) {
+      const errs = []; const onErr = (e) => errs.push(e.message.split('\n')[0]); p.on('pageerror', onErr);
+      const onConsole = (m) => { if (m.type() === 'error' && /hydrat|did not match/i.test(m.text())) errs.push('hydration: ' + m.text().slice(0, 120)); }; p.on('console', onConsole);
+      const res = await p.goto(BASE + r, { waitUntil: 'load', timeout: 120000 }).catch((e) => ({ status: () => 'ERR ' + e.message.split('\n')[0] }));
+      await p.waitForTimeout(1200);
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth).catch(() => 0);
+      p.off('pageerror', onErr); p.off('console', onConsole);
+      const status = res?.status?.();
+      if (typeof status !== 'number' || status >= 500 || errs.length || overflow > 1) bad.push(`${r} status=${status} overflow=${overflow}px ${errs.join(' | ')}`);
+    }
+    check(`route sweep @${width}px (${routes.length} routes, no 5xx / page errors / horizontal overflow)`, bad.length === 0, bad.join('\n  '));
+    await c.close();
+  }
+}
 await b.close();
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);
