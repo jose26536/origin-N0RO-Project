@@ -39,6 +39,14 @@ function subActive(item: { href: string; tab?: string }, pathname: string, tab: 
   return pathname === cleanPath || pathname.startsWith(cleanPath + "/");
 }
 
+/** Workspace routes outside the product and platform nav, for the breadcrumb. */
+const EXTRA_CRUMBS: Record<string, string> = {
+  "/data/missions": "Mission Control",
+  "/data/sources": "Sources",
+  "/data/console": "Operator console",
+  "/data/outreach": "Test delivery",
+};
+
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/data";
   const searchParams = useSearchParams();
@@ -65,11 +73,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     setOpen(false);
   }
 
+  const extra = Object.entries(EXTRA_CRUMBS).find(([prefix]) => pathname.startsWith(prefix))?.[1];
   const crumb = current
     ? current.sub.find((s) => subActive(s, pathname, tab, hash))?.label ?? current.sub[0]?.label
     : platform
       ? PLATFORM_NAV.find((p) => p.key === platform)?.label
-      : "Home";
+      : extra ?? "Home";
 
   const nav = (
     <>
@@ -130,12 +139,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         {session.snap.account.email.slice(0, 1)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12.5px] font-medium text-[var(--fg-1)]">{session.snap.account.email}</span>
-        <span className="block truncate text-[11px] text-[var(--fg-3)]">{session.snap.account.planLabel ?? session.snap.account.plan}</span>
+        <span className="block truncate text-[13px] font-medium text-[var(--fg-1)]">{session.snap.account.email}</span>
+        <span className="block truncate text-[12px] text-[var(--fg-3)]">{session.snap.account.planLabel ?? session.snap.account.plan}</span>
       </span>
       <button
         type="button"
-        className="grid h-7 w-7 place-items-center rounded-md text-[var(--fg-3)] hover:bg-white/5 hover:text-[var(--fg-1)]"
+        className="grid h-7 w-7 place-items-center rounded-lg text-[var(--fg-3)] hover:bg-white/5 hover:text-[var(--fg-1)]"
         aria-label="Sign out"
         title="Sign out"
         onClick={() => void session.signOut()}
@@ -145,8 +154,8 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     </div>
   ) : (
     <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
-      <p className="text-[12.5px] font-medium">Not signed in</p>
-      <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--fg-3)]">Sign in to load your lists, keys and usage.</p>
+      <p className="text-[13px] font-medium">Not signed in</p>
+      <p className="mt-0.5 text-[12px] leading-snug text-[var(--fg-3)]">Sign in to load your lists, keys and usage.</p>
       <Link href={`/data?returnTo=${encodeURIComponent(pathname)}`} className="n-btn n-btn--secondary n-btn--sm mt-2.5 w-full">
         Sign in
       </Link>
@@ -189,7 +198,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <Link href={session?.snap ? "/data" : "/"} className="hidden text-[var(--fg-3)] hover:text-[var(--fg-1)] sm:inline">
                 Workspace
               </Link>
-              {current || platform ? <ChevronRight className="hidden h-3.5 w-3.5 text-[var(--fg-4)] sm:inline" /> : null}
+              <ChevronRight className="hidden h-3.5 w-3.5 text-[var(--fg-4)] sm:inline" />
               {current ? (
                 <>
                   <Link href={current.href} className="font-medium" style={{ color: current.accent }}>

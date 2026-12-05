@@ -307,7 +307,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
               <span className="n-product-icon n-product-icon--lg" style={{ ["--accent" as string]: "#C77DFF" }}><Store strokeWidth={1.8} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-semibold">Shopify storefront discovery</span>
-                <span className="block text-[12.5px] text-[var(--fg-3)]">Prospect commerce brands from source-backed public storefront observations.</span>
+                <span className="block text-[13px] text-[var(--fg-3)]">Prospect commerce brands from source-backed public storefront observations.</span>
               </span>
               <ArrowRight className="h-4 w-4 text-[var(--fg-3)]" />
             </Link>
@@ -365,7 +365,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
               <li key={thread.id} className="n-card p-4">
                 <p className="text-[14px] font-semibold">{thread.companyName}</p>
                 <p className="mt-1 text-[13px] text-[var(--fg-3)]">{thread.snippet}</p>
-                <p className="n-mono mt-2 text-[11px] text-[var(--fg-4)]">{thread.at.slice(0, 19)}</p>
+                <p className="n-mono mt-2 text-[12px] text-[var(--fg-4)]">{thread.at.slice(0, 19)}</p>
               </li>
             ))}
           </ul>
@@ -386,10 +386,10 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
           {PIPELINE_COLUMNS.map((col) => {
             const cards = pipeline.filter((c) => c.column === col.id);
             return (
-              <div key={col.id} className="min-w-[200px] rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
+              <div key={col.id} className="min-w-[200px] rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-[12.5px] font-semibold">{col.label}</p>
-                  <span className="n-mono rounded-md bg-white/5 px-1.5 text-[11px] text-[var(--fg-3)]">{cards.length}</span>
+                  <p className="text-[13px] font-semibold">{col.label}</p>
+                  <span className="n-mono rounded-lg bg-white/5 px-1.5 text-[12px] text-[var(--fg-3)]">{cards.length}</span>
                 </div>
                 <div className="mt-3 min-h-[120px] space-y-2">
                   {cards.map((card) => (
@@ -455,7 +455,7 @@ function UsageStrip({ usage }: { usage: { used: number; limit: number; remaining
   const pct = usage.limit > 0 ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] px-4 py-3">
-      <span className="n-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--fg-3)]">
+      <span className="n-mono text-[12px] uppercase tracking-[0.12em] text-[var(--fg-3)]">
         {usage.period === "month" ? "Billing month" : usage.period === "trial" ? "Trial" : "Locked"} · {usage.unit}
       </span>
       <span className="n-meter w-40 flex-none"><span style={{ width: `${pct}%` }} /></span>
@@ -481,7 +481,7 @@ function IntelExplore() {
         <div className="mt-3 grid gap-1.5">
           {items.map((it) => (
             <Link key={it.tab} href={`/data/intelligence?tab=${it.tab}`} className="group rounded-xl border border-transparent px-3 py-2.5 transition-colors hover:border-[var(--line-1)] hover:bg-white/[0.03]">
-              <span className="flex items-center justify-between text-[13.5px] font-medium">
+              <span className="flex items-center justify-between text-[14px] font-medium">
                 {it.label}
                 <ArrowRight className="h-3.5 w-3.5 text-[var(--fg-4)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--fg-2)]" />
               </span>
@@ -492,10 +492,10 @@ function IntelExplore() {
       </div>
       <div className="n-panel p-4">
         <p className="n-eyebrow">How answers are built</p>
-        <ol className="mt-3 space-y-2.5 text-[12.5px] text-[var(--fg-2)]">
-          <li className="flex gap-2.5"><span className="n-mono text-[11px] text-[#2BD982]">01</span> Stored evidence answers first — never AI-written.</li>
-          <li className="flex gap-2.5"><span className="n-mono text-[11px] text-[#9A82FF]">02</span> Optional AI analysis must cite evidence IDs.</li>
-          <li className="flex gap-2.5"><span className="n-mono text-[11px] text-[#F5B942]">03</span> Gaps and uncertainty are shown, not hidden.</li>
+        <ol className="mt-3 space-y-2.5 text-[13px] text-[var(--fg-2)]">
+          <li className="flex gap-2.5"><span className="n-mono text-[12px] text-[#2BD982]">01</span> Stored evidence answers first — never AI-written.</li>
+          <li className="flex gap-2.5"><span className="n-mono text-[12px] text-[#9A82FF]">02</span> Optional AI analysis must cite evidence IDs.</li>
+          <li className="flex gap-2.5"><span className="n-mono text-[12px] text-[#F5B942]">03</span> Gaps and uncertainty are shown, not hidden.</li>
         </ol>
       </div>
     </aside>
@@ -524,7 +524,7 @@ function ApiQuickstart({
       <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="n-frame overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--line-1)] px-4 py-3">
-            <span className="n-mono text-[11px] text-[var(--fg-3)]">POST /api/v1/noro-data/companies/search</span>
+            <span className="n-mono text-[12px] text-[var(--fg-3)]">POST /api/v1/noro-data/companies/search</span>
             <span className="n-chip n-chip--mono !h-5">live endpoint</span>
           </div>
           <pre className="n-code !rounded-none !border-0 !bg-transparent">{curl}</pre>
@@ -568,7 +568,7 @@ function KeysPanel() {
       title="API keys"
       kicker="noro_"
       action={
-        <NdButton variant="secondary" className="!min-h-0 h-8 px-3 text-[12.5px]" onClick={() => void post({ action: "issue_key", name: "workspace" })}>
+        <NdButton variant="secondary" className="!min-h-0 h-8 px-3 text-[13px]" onClick={() => void post({ action: "issue_key", name: "workspace" })}>
           Issue key
         </NdButton>
       }
@@ -728,7 +728,7 @@ function CampaignsPanel({
                 className="w-full rounded-lg border border-white/[0.08] px-3 py-2 text-left text-[13px] text-white"
               >
                 {c.name}
-                <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
+                <span className="mt-1 block text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
                   {c.status}
                   {c.senderConnected ? "" : " · sender not connected"}
                 </span>
@@ -790,7 +790,7 @@ function SequenceEditor({
     onChange({ ...campaign, steps });
   }
   return (
-    <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0e1118] p-4">
+    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0e1118] p-4">
       <NdInput value={campaign.name} onChange={(e) => onChange({ ...campaign, name: e.target.value })} />
       <label className="block text-[12px] text-[var(--fg-3)]">
         N0RO list
@@ -813,7 +813,7 @@ function SequenceEditor({
       </p>
       {campaign.steps.map((step, i) => (
         <div key={step.id} className="rounded-xl border border-white/[0.06] p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8b8a99]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-3)]">
             {step.type === "wait" ? `Wait ${step.waitHours}h` : `Email ${i + 1}`}
           </p>
           {step.type === "wait" ? (
@@ -1210,8 +1210,8 @@ export function BillingBoard() {
                 <div className="flex items-center gap-3">
                   {nav ? <ProductIcon product={nav.key} size="lg" /> : <span className="n-product-icon n-product-icon--lg" style={{ ["--accent" as string]: "#2E7FFF" }}><CodeXml strokeWidth={1.8} /></span>}
                   <div>
-                    <h3 className="text-[15px] font-semibold">{brandCopy(offer.name)}</h3>
-                    <p className="text-[12.5px] text-[var(--fg-3)]">${offer.monthlyUsd}/month after trial · $0 today</p>
+                    <h3 className="text-[16px] font-semibold">{brandCopy(offer.name)}</h3>
+                    <p className="text-[13px] text-[var(--fg-3)]">${offer.monthlyUsd}/month after trial · $0 today</p>
                   </div>
                 </div>
                 <span className={`n-status ${live ? "n-status--official" : "n-status--missing"}`}>{String(status).replaceAll("_", " ").toLowerCase()}</span>
@@ -1238,7 +1238,7 @@ export function BillingBoard() {
                 <Link href={offer.href} className="n-btn n-btn--ghost n-btn--sm">Open {offer.name.replace(/^NORO /, "")}</Link>
               </div>
               {trialUsed && !state?.canManage ? <p className="n-small mt-2">You already used the free trial for this product. Subscribing starts billing today.</p> : null}
-              <p className="n-mono mt-3 text-[10.5px] text-[var(--fg-4)]">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>
+              <p className="n-mono mt-3 text-[12px] text-[var(--fg-4)]">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>
             </article>
           );
         })}
@@ -1248,27 +1248,26 @@ export function BillingBoard() {
   );
 }
 
+const sentence = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
+
 export function ProductSelector() {
   const { snap, post } = useNoroSession();
   const router = useRouter();
   return (
     <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
       <AuthGate>
-        <div className="relative overflow-hidden rounded-[22px] border border-[var(--line-1)] bg-[var(--ink-2)] p-6 sm:p-9">
-          <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_70%_90%_at_85%_20%,#000,transparent)]" aria-hidden />
-          <div className="pointer-events-none absolute -right-10 -top-10 hidden h-56 w-56 opacity-90 md:block" aria-hidden>
-            <N0roMark size={224} />
-          </div>
-          <div className="relative max-w-xl">
+        <header className="flex items-start gap-4 border-b border-[var(--line-1)] pb-6">
+          <N0roMark size={48} className="hidden flex-none sm:block" />
+          <div className="min-w-0 max-w-xl">
             <p className="n-eyebrow">Workspace</p>
-            <h1 className="mt-3 text-[30px] font-semibold tracking-[-0.035em] sm:text-[36px]">Welcome back.</h1>
-            <p className="mt-2 text-[14px] text-[var(--fg-3)]">Signed in as <span className="text-[var(--fg-1)]">{snap?.account.email}</span>. Pick up where you left off, or start in another product.</p>
+            <h1 className="mt-2 text-[24px] font-semibold tracking-[-0.03em] sm:text-[32px]">Welcome back.</h1>
+            <p className="mt-2 break-words text-[14px] text-[var(--fg-3)]">Signed in as <span className="text-[var(--fg-1)]">{snap?.account.email}</span>. Pick up where you left off, or start in another product.</p>
           </div>
-        </div>
+        </header>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {PRODUCT_NAV.map((p) => {
             const sub = p.key === "commerce" ? undefined : snap?.subscriptions?.[p.key as NoroProductId | "verify"];
-            const status = p.key === "commerce" ? "Included" : sub?.status ? String(sub.status).replaceAll("_", " ").toLowerCase() : "Not started";
+            const status = p.key === "commerce" ? "Included" : sub?.status ? sentence(String(sub.status).replaceAll("_", " ")) : "Not started";
             const preferred = snap?.account.preferredProduct === p.key;
             return (
               <button
@@ -1284,11 +1283,11 @@ export function ProductSelector() {
                   <ProductIcon product={p.key} size="lg" />
                   <span className="flex items-center gap-2">
                     {preferred ? <span className="n-chip n-chip--mono !h-5">Last used</span> : null}
-                    <span className="n-chip n-chip--mono !h-5 capitalize">{status}</span>
+                    <span className="n-chip n-chip--mono !h-5">{status}</span>
                   </span>
                 </div>
-                <p className="mt-6 text-[17px] font-semibold tracking-[-0.02em]">{p.label}</p>
-                <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--fg-3)]">{p.description}</p>
+                <p className="mt-6 text-[16px] font-semibold tracking-[-0.02em]">{p.label}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-[var(--fg-3)]">{p.description}</p>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium" style={{ color: p.accent }}>
                   Open {p.label} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
@@ -1311,7 +1310,7 @@ export function ProductSelector() {
             >
               <span>
                 <span className="block text-[14px] font-semibold">{l.label}</span>
-                <span className="block text-[12.5px] text-[var(--fg-3)]">{l.body}</span>
+                <span className="block text-[13px] text-[var(--fg-3)]">{l.body}</span>
               </span>
               <ArrowUpRight className="h-4 w-4 text-[var(--fg-3)]" />
             </Link>

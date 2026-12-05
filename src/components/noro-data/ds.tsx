@@ -62,7 +62,7 @@ export function SourceBadge({ status }: { status: string }) {
           ? "border-rose-400/30 bg-rose-400/10 text-rose-200"
           : "border-white/10 text-[var(--fg-3)]";
   return (
-    <span className={ndCls("inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]", tone)}>
+    <span className={ndCls("inline-flex rounded-full border px-2 py-0.5 text-[12px] font-semibold uppercase tracking-[0.12em]", tone)}>
       {status}
     </span>
   );
@@ -111,7 +111,7 @@ export function CompanyRow({
     >
       <span>
         <span className="block text-[13px] font-semibold text-white">{name}</span>
-        <span className="mt-0.5 block font-mono text-[11px] text-[var(--fg-4)]">{id}</span>
+        <span className="mt-0.5 block font-mono text-[12px] text-[var(--fg-4)]">{id}</span>
       </span>
       <span className="text-[12px] text-[var(--fg-2)]">{domain || "—"}</span>
       <span className="text-[12px] text-[var(--fg-3)]">
@@ -167,7 +167,7 @@ export function GraphPanel({
   return (
     <div className="n-dots-bg relative overflow-hidden rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] px-4 py-8">
       <div className="flex flex-col items-center gap-5">
-        <div className="rounded-full border border-[#7C5CFF]/50 bg-[#7C5CFF]/15 px-4 py-2 text-[13px] font-semibold text-white shadow-[0_0_24px_rgba(124,92,255,0.3)]">
+        <div className="rounded-full border border-[#7C5CFF]/50 bg-[#7C5CFF]/15 px-4 py-2 text-[13px] font-semibold text-white">
           {center}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
@@ -176,7 +176,7 @@ export function GraphPanel({
               key={edge.id}
               className="rounded-lg border border-[var(--line-2)] bg-[var(--ink-2)] px-3 py-2 text-center"
             >
-              <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--fg-4)]">{edge.rel}</p>
+              <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--fg-4)]">{edge.rel}</p>
               <p className="mt-1 text-[12px] text-white">{edge.label}</p>
             </div>
           ))}
@@ -203,7 +203,7 @@ export function HistoryTimeline({
       {events.map((event) => (
         <li key={event.id} className="n-timeline__item">
           <span className="n-timeline__dot" />
-          <p className="n-mono text-[11px] text-[var(--fg-3)]">{event.at}</p>
+          <p className="n-mono text-[12px] text-[var(--fg-3)]">{event.at}</p>
           <p className="mt-0.5 text-[13px] text-[var(--fg-1)]">{event.title}</p>
           {event.detail ? <p className="text-[12px] text-[var(--fg-3)]">{event.detail}</p> : null}
         </li>
@@ -226,7 +226,7 @@ export function EmptyState({
       <span className="n-empty__icon">
         <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden><rect x="2.5" y="2.5" width="11" height="11" rx="2.5" strokeDasharray="2.5 2" /></svg>
       </span>
-      <p className="text-[14.5px] font-semibold tracking-tight text-[var(--fg-1)]">{title}</p>
+      <p className="text-[16px] font-semibold tracking-tight text-[var(--fg-1)]">{title}</p>
       <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[var(--fg-3)]">{body}</p>
       {actions?.length ? (
         <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -260,7 +260,7 @@ export function CreditIndicator({ credits }: { credits: number }) {
 export function StatusIndicator({ live, label }: { live: boolean; label: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-[12px] text-[var(--fg-3)]">
-      <span className={ndCls("h-1.5 w-1.5 rounded-full", live ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-[var(--fg-4)]")} />
+      <span className={ndCls("h-1.5 w-1.5 rounded-full", live ? "bg-emerald-400" : "bg-[var(--fg-4)]")} />
       {label}
     </span>
   );

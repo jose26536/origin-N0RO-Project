@@ -159,10 +159,10 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
       <div className="mx-auto max-w-7xl px-4 py-8">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
+            <p className="text-[12px] uppercase tracking-[0.18em] text-violet-300">
               Internal only — never exposed externally
             </p>
-            <h1 className="font-display text-[36px]">N0RO Data operator</h1>
+            <h1 className="font-display text-[32px]">N0RO Data operator</h1>
             <p className="text-[13px] text-[var(--fg-4)]">
               Provider health, routing, spend, portfolio. Milestone {m.payingCustomers}/
               {m.milestoneTarget} paying customers.
@@ -190,7 +190,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           />
         </div>
 
-        <section className="mb-8 rounded-2xl border border-violet-400/25 bg-violet-500/[0.06] p-5">
+        <section className="mb-8 rounded-xl border border-violet-400/25 bg-violet-500/[0.06] p-5">
           <h2 className="text-sm font-semibold text-violet-200">Public launch dashboard</h2>
           <p className="mt-1 text-[12px] text-[var(--fg-4)]">
             Real visitors / activation / feedback. Internal/test traffic excluded when marked. MRR only
@@ -200,7 +200,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             <div className="mt-4 grid gap-4 lg:grid-cols-3">
               {([launch.last24h, launch.last7d, launch.allTime] as LaunchWindow[]).map((w) => (
                 <div key={w.window} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-3)]">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-3)]">
                     {w.window === "24h" ? "Last 24h" : w.window === "7d" ? "Last 7 days" : "All time"}
                   </p>
                   <dl className="mt-3 space-y-1 text-[12px] text-[var(--fg-2)]">
@@ -231,7 +231,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           )}
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold">N0RO Data asset</h2>
@@ -292,7 +292,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
         </section>
 
         {(data.alerts ?? []).length > 0 ? (
-          <section className="mb-8 rounded-2xl border border-amber-500/20 p-5">
+          <section className="mb-8 rounded-xl border border-amber-500/20 p-5">
             <h2 className="text-sm font-semibold">Alerts</h2>
             <ul className="mt-3 space-y-1 text-[12px] text-[var(--fg-3)]">
               {data.alerts!.map((alert, i) => (
@@ -304,7 +304,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </section>
         ) : null}
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Kill switches</h2>
           <p className="mt-1 text-[12px] text-[var(--fg-4)]">Active: {data.kill.join(", ") || "none"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -326,7 +326,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </div>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Payments / webhooks</h2>
           <p className="mt-1 text-[12px] text-[var(--fg-4)]">
             Provider cost ${((m.providerCostUsd ?? 0).toFixed(5))} · webhook outcomes are
@@ -349,9 +349,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </ul>
         </section>
 
-        <section className="mb-8 overflow-hidden rounded-2xl border border-white/[0.08]">
+        <section className="mb-8 overflow-hidden rounded-xl border border-white/[0.08]">
           <table className="w-full text-left text-[13px]">
-            <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
+            <thead className="bg-white/[0.03] text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
               <tr>
                 <th className="px-4 py-3">Capability</th>
                 <th>State</th>
@@ -376,7 +376,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </table>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Priority board (Stage 3)</h2>
           <ul className="mt-3 space-y-2 text-[13px]">
             {[...data.candidates]
@@ -391,10 +391,10 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
                 </li>
               ))}
           </ul>
-          <p className="mt-3 text-[11px] text-stone-600">{data.policy.source}</p>
+          <p className="mt-3 text-[12px] text-[var(--fg-3)]">{data.policy.source}</p>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Accounts / expansion pipeline</h2>
           <ul className="mt-3 space-y-2 text-[13px]">
             {m.accounts.map((a) => (
@@ -404,7 +404,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
                 </span>
                 <button
                   type="button"
-                  className="rounded-full border border-white/[0.1] px-2 py-1 text-[11px]"
+                  className="rounded-full border border-white/[0.1] px-2 py-1 text-[12px]"
                   onClick={() =>
                     void post({
                       action: "flag_expansion",
@@ -423,7 +423,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-white/[0.08] p-5">
+        <section className="rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Support queue</h2>
           <div className="mt-3 space-y-4">
             {data.tickets.map((t) => (
@@ -485,9 +485,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
-      <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--fg-4)]">{label}</p>
-      <p className="mt-2 font-display text-[28px] text-stone-50">{value}</p>
+    <div className="rounded-xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
+      <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--fg-4)]">{label}</p>
+      <p className="mt-2 font-display text-[32px] text-stone-50">{value}</p>
     </div>
   );
 }

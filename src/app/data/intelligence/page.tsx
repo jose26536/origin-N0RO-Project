@@ -16,10 +16,10 @@ export default function IntelligencePage() {
     <>
     {showLocalCommand ? (
       <section className="mx-auto mt-6 w-full max-w-[1320px] px-4 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-5">
           <div className="max-w-3xl">
             <p className="n-eyebrow">N0RO Command · Local</p>
-            <p className="mt-2 text-[15px] font-semibold">Continue this work as an evidence-backed mission</p>
+            <p className="mt-2 text-[16px] font-semibold">Continue this work as an evidence-backed mission</p>
             <p className="mt-1 text-[13px] text-[var(--fg-3)]">Use your existing N0RO account to review tenant-owned evidence, track decisions and resume mission state. The local workspace does not send outreach or call external models.</p>
           </div>
           <Link href="/data/missions" className="n-btn n-btn--secondary n-btn--sm">Open Mission Control</Link>

@@ -77,7 +77,7 @@ export default function CompanyDataLandingPage() {
                     <p className="mt-2 text-[14px] leading-relaxed text-[var(--fg-2)]">{ds.shortDescription}</p>
                   </div>
                   <div className="text-right">
-                    <p className="flex items-baseline justify-end gap-1"><span className="text-[36px] font-semibold tracking-[-0.04em]">${ds.pricing.monthlyUsd}</span><span className="text-[13px] text-[var(--fg-3)]">/ month</span></p>
+                    <p className="flex items-baseline justify-end gap-1"><span className="text-[32px] font-semibold tracking-[-0.04em]">${ds.pricing.monthlyUsd}</span><span className="text-[13px] text-[var(--fg-3)]">/ month</span></p>
                     <p className="n-status n-status--reported mt-2">List price · purchase disabled</p>
                   </div>
                 </div>
@@ -89,8 +89,8 @@ export default function CompanyDataLandingPage() {
                     ["Coverage", ds.coverage.geography],
                   ].map(([k, v]) => (
                     <div key={k} className="bg-[var(--ink-2)] px-6 py-5">
-                      <dt className="n-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--fg-3)]">{k}</dt>
-                      <dd className="mt-1.5 text-[15px] font-semibold tabular-nums">{v}</dd>
+                      <dt className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-3)]">{k}</dt>
+                      <dd className="mt-1.5 text-[16px] font-semibold tabular-nums">{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -103,7 +103,7 @@ export default function CompanyDataLandingPage() {
                           <tr key={f.name}>
                             <td className="n-mono text-[12px]">{f.name}</td>
                             <td><span className={`n-status ${f.availability === "included" ? "n-status--official" : f.availability.includes("paid") ? "n-status--single" : "n-status--missing"}`}>{f.availability.replaceAll("_", " ")}</span></td>
-                            <td className="text-[12.5px] text-[var(--fg-3)]">{f.notes ?? "—"}</td>
+                            <td className="text-[13px] text-[var(--fg-3)]">{f.notes ?? "—"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -156,7 +156,7 @@ export default function CompanyDataLandingPage() {
           </div>
 
           <aside className="n-frame mt-8 p-6">
-            <h3 className="text-[18px] font-semibold text-[#2BD982]">{draft.enterprise.label}</h3>
+            <h3 className="text-[20px] font-semibold text-[#2BD982]">{draft.enterprise.label}</h3>
             <p className="mt-2 max-w-2xl text-sm text-[var(--fg-2)]">{draft.enterprise.note}</p>
             <a
               href={`mailto:${draft.enterprise.contactEmail}`}

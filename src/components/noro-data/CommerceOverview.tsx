@@ -29,7 +29,7 @@ export function CommerceOverview() {
 
   if (!signedIn) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] px-5 py-4">
         <p className="text-[13px] text-[var(--fg-2)]">Sign in to see your monitored stores, observed products and active signals here.</p>
         <Link href="/data?returnTo=/commerce" className="n-btn n-btn--light n-btn--sm">Sign in</Link>
       </div>
@@ -54,8 +54,8 @@ export function CommerceOverview() {
             <ul className="divide-y divide-[var(--line-1)]">
               {stores.slice(0, 6).map(s => (
                 <li key={s.id}><Link href={`/commerce/stores/${s.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-white/[0.02]">
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{s.name ?? s.domain}</span><span className="n-mono block truncate text-[11px] text-[var(--fg-3)]">{s.domain}</span></span>
-                  <span className="n-mono text-[11px] text-[var(--fg-4)]">{when(s.lastObservedAt ?? s.current?.observedAt)}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{s.name ?? s.domain}</span><span className="n-mono block truncate text-[12px] text-[var(--fg-3)]">{s.domain}</span></span>
+                  <span className="n-mono text-[12px] text-[var(--fg-4)]">{when(s.lastObservedAt ?? s.current?.observedAt)}</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[var(--fg-4)]" />
                 </Link></li>
               ))}
@@ -68,7 +68,7 @@ export function CommerceOverview() {
             <ul className="divide-y divide-[var(--line-1)]">
               {signals.items.slice(0, 6).map(s => (
                 <li key={s.signalId}><Link href={`/commerce/signals/${s.signalId}`} className="flex items-center gap-3 px-5 py-3 hover:bg-white/[0.02]">
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium capitalize">{s.signalType.replaceAll('_', ' ').toLowerCase()}</span><span className="n-mono block truncate text-[11px] text-[var(--fg-3)]">{s.storeLabel ?? s.storeDomain ?? 'Store identity unavailable'}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium capitalize">{s.signalType.replaceAll('_', ' ').toLowerCase()}</span><span className="n-mono block truncate text-[12px] text-[var(--fg-3)]">{s.storeLabel ?? s.storeDomain ?? 'Store identity unavailable'}</span></span>
                   <StatusBadge status={s.confidence} />
                 </Link></li>
               ))}

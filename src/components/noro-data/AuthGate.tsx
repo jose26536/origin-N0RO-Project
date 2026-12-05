@@ -92,17 +92,16 @@ export function AuthGate({
   const accent = nav?.accent ?? spec?.accent ?? "#7C5CFF";
 
   return (
-    <div className="my-4 grid overflow-hidden rounded-[20px] border border-[var(--line-1)] bg-[var(--ink-2)] lg:grid-cols-[1fr_440px]">
+    <div className="my-4 grid overflow-hidden rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] lg:grid-cols-[1fr_440px]">
       <div className="relative hidden overflow-hidden border-r border-[var(--line-1)] p-10 lg:block">
         <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_80%_70%_at_30%_30%,#000,transparent)]" aria-hidden />
-        <div className="pointer-events-none absolute -left-20 -top-24 h-80 w-80 rounded-full blur-[90px]" style={{ background: `${accent}33` }} aria-hidden />
         <div className="relative">
           {key ? <ProductIcon product={key} size="lg" /> : <span className="grid h-10 w-10 place-items-center overflow-hidden"><N0roMark size={36} /></span>}
           <p className="n-eyebrow mt-8" style={{ color: accent }}>{nav ? `${nav.label} · ${nav.subtitle}` : "One account"}</p>
-          <h2 className="mt-3 max-w-md text-[28px] font-semibold leading-[1.12] tracking-[-0.03em]">
+          <h2 className="mt-3 max-w-md text-[32px] font-semibold leading-[1.12] tracking-[-0.03em]">
             {nav?.description ?? spec?.value ?? "One account for Leads, Commerce, Verify and Intelligence."}
           </h2>
-          <ul className="mt-8 space-y-3 text-[13.5px] text-[var(--fg-2)]">
+          <ul className="mt-8 space-y-3 text-[14px] text-[var(--fg-2)]">
             {["One account across all four products", "Source, date and status on every result", "Each paid product starts with a 2-day trial — $0 today, card required"].map((t) => (
               <li key={t} className="flex gap-2.5">
                 <Check className="mt-0.5 h-4 w-4 flex-none" style={{ color: accent }} />
@@ -125,7 +124,7 @@ export function AuthGate({
             Sign in
           </button>
         </div>
-        <h1 className="mt-6 text-[22px] font-semibold tracking-[-0.025em]">{mode === "signup" ? "Create your N0RO account" : "Welcome back"}</h1>
+        <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.025em]">{mode === "signup" ? "Create your N0RO account" : "Welcome back"}</h1>
         <p className="mt-1.5 text-[13px] text-[var(--fg-3)]">
           {mode === "signup" ? "Then choose a card-required 2-day trial: $0 today, followed by automatic monthly billing unless you cancel before trial end." : "Sign in to load your lists, keys, usage and billing."}
         </p>
@@ -134,7 +133,7 @@ export function AuthGate({
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/></svg>
           Continue with Google
         </a>
-        <div className="my-5 flex items-center gap-3 text-[11.5px] text-[var(--fg-4)]">
+        <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--fg-4)]">
           <span className="h-px flex-1 bg-[var(--line-1)]" /> or with email <span className="h-px flex-1 bg-[var(--line-1)]" />
         </div>
         <form
@@ -163,7 +162,7 @@ export function AuthGate({
               />
               <button
                 type="button"
-                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[var(--fg-3)] hover:text-[var(--fg-1)]"
+                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-[var(--fg-3)] hover:text-[var(--fg-1)]"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-pressed={showPassword}
                 aria-label={showPassword ? "Hide password" : "Show password"}

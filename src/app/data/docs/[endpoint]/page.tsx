@@ -94,7 +94,7 @@ export default async function EndpointDoc({
       <h1 className="n-h1 mt-3">
         {spec.category}/{spec.action}
       </h1>
-      <p className="mt-3 text-[15px] text-[var(--fg-3)]">{spec.summary}</p>
+      <p className="mt-3 text-[16px] text-[var(--fg-3)]">{spec.summary}</p>
       <dl className="mt-8 grid grid-cols-2 gap-3 text-[13px]">
         <Fact label="Method" value="POST" />
         <Fact label="Path" value={path} />
@@ -149,7 +149,7 @@ export default async function EndpointDoc({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
-      <dt className="text-[11px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{label}</dt>
+      <dt className="text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{label}</dt>
       <dd className="mt-1">{value}</dd>
     </div>
   );

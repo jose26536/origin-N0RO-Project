@@ -38,8 +38,8 @@ function Signals({ storeId, embedded }: { storeId?: string; embedded?: boolean }
                 <tr key={row.id}>
                   <td className="n-cell-strong capitalize">{row.eventType.toLowerCase().replaceAll('_', ' ')}</td>
                   <td className="n-mono text-[12px]">{row.detectedAt.slice(0, 16).replace('T', ' ')}</td>
-                  <td><Link href={`/commerce/products/${row.entityId}`} className="n-link text-[12.5px]">View product</Link></td>
-                  <td className="n-mono text-[11.5px] text-[var(--fg-3)]">{row.ruleId} v{row.ruleVersion}</td>
+                  <td><Link href={`/commerce/products/${row.entityId}`} className="n-link text-[13px]">View product</Link></td>
+                  <td className="n-mono text-[12px] text-[var(--fg-3)]">{row.ruleId} v{row.ruleVersion}</td>
                   <td>
                     <details>
                       <summary className="cursor-pointer text-[12px] text-[var(--fg-3)]">{row.evidenceIds.length} source{row.evidenceIds.length === 1 ? '' : 's'}</summary>

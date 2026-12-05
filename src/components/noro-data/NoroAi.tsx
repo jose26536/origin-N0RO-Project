@@ -58,7 +58,7 @@ function Layer({ tone, kicker, children }: { tone: "fact" | "ai" | "warn" | "mut
   const color = tone === "fact" ? "#2BD982" : tone === "ai" ? "#9A82FF" : tone === "warn" ? "#F5B942" : "var(--fg-4)";
   return (
     <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-4 sm:p-5" style={{ boxShadow: `inset 2px 0 0 ${color}` }}>
-      <p className="n-mono flex items-center gap-2 text-[10.5px] uppercase tracking-[0.12em]" style={{ color }}>
+      <p className="n-mono flex items-center gap-2 text-[12px] uppercase tracking-[0.12em]" style={{ color }}>
         <span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: color }} />
         {kicker}
       </p>
@@ -85,7 +85,7 @@ export function AiAnalysisPanel({ analysis, facts }: { analysis: AiAnalysisView;
               {c.text}
               <span className="n-mono mt-1.5 flex flex-wrap gap-1.5">
                 {c.evidenceIds.map((id) => (
-                  <span key={id} className="rounded border border-[var(--line-2)] px-1.5 py-0.5 text-[10px] text-[var(--fg-3)]">{id}</span>
+                  <span key={id} className="rounded-lg border border-[var(--line-2)] px-1.5 py-0.5 text-[12px] text-[var(--fg-3)]">{id}</span>
                 ))}
               </span>
             </li>
@@ -95,13 +95,13 @@ export function AiAnalysisPanel({ analysis, facts }: { analysis: AiAnalysisView;
       {analysis.questions.length ? (
         <div className="mt-4">
           <p className="n-eyebrow">Open questions</p>
-          <p className="mt-1 text-[12.5px] text-[var(--fg-3)]">{analysis.questions.join(" · ")}</p>
+          <p className="mt-1 text-[13px] text-[var(--fg-3)]">{analysis.questions.join(" · ")}</p>
         </div>
       ) : null}
       {analysis.limitations.length ? (
         <div className="mt-3">
           <p className="n-eyebrow">Limitations</p>
-          <p className="mt-1 text-[12.5px] text-[#f3d79b]">{analysis.limitations.join(" · ")}</p>
+          <p className="mt-1 text-[13px] text-[#f3d79b]">{analysis.limitations.join(" · ")}</p>
         </div>
       ) : null}
       {facts?.length ? <p className="n-small mt-3">{facts.length} fact{facts.length === 1 ? "" : "s"} available for citation.</p> : null}
@@ -188,7 +188,7 @@ export function NoroAi({
               }
             }}
             rows={1}
-            className="min-h-[40px] flex-1 resize-none bg-transparent py-[9px] text-[15px] leading-[22px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)] [field-sizing:content]"
+            className="min-h-[40px] flex-1 resize-none bg-transparent py-[9px] text-[16px] leading-[22px] text-[var(--fg-1)] outline-none placeholder:text-[var(--fg-4)] [field-sizing:content]"
             placeholder={PLACEHOLDER[product]}
           />
           <button type="submit" className="n-btn n-btn--primary mt-0.5 h-10" disabled={busy || !q.trim()}>
@@ -239,7 +239,7 @@ export function NoroAi({
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="n-eyebrow">Results for</p>
-              <p className="mt-1 truncate text-[15px] font-medium text-[var(--fg-1)]">“{asked}”</p>
+              <p className="mt-1 truncate text-[16px] font-medium text-[var(--fg-1)]">“{asked}”</p>
             </div>
             <p className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">
               {matched.toLocaleString("en-US")} match{matched === 1 ? "" : "es"}
@@ -250,7 +250,7 @@ export function NoroAi({
           <div className={product === "leads" ? "grid gap-4 lg:grid-cols-2" : "space-y-3"}>
             <Layer tone="fact" kicker="Stored evidence · not AI-written">
               <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--fg-1)]">{result.summary || "No deterministic summary was produced."}</p>
-              {result.summaryKind ? <p className="n-mono mt-2 text-[10.5px] text-[var(--fg-4)]">{result.summaryKind}</p> : null}
+              {result.summaryKind ? <p className="n-mono mt-2 text-[12px] text-[var(--fg-4)]">{result.summaryKind}</p> : null}
             </Layer>
             {result.uncertainty ? (
               <Layer tone="warn" kicker="Unknown / uncertainty">
@@ -280,11 +280,11 @@ export function NoroAi({
 
           {result.brain ? (
             <details className="group rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] px-4 py-3">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-[12.5px] text-[var(--fg-3)]">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] text-[var(--fg-3)]">
                 <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
                 Research trace · {result.brain.STATUS} · {result.brain.objective}
               </summary>
-              <ol className="n-mono mt-3 space-y-1 text-[11.5px] text-[var(--fg-3)]">
+              <ol className="n-mono mt-3 space-y-1 text-[12px] text-[var(--fg-3)]">
                 {result.brain.executions.map((step, i) => (
                   <li key={`${step.stage}-${i}`}>
                     {String(i + 1).padStart(2, "0")} · {step.stage}: {step.status}
@@ -323,13 +323,13 @@ function HitDetail({ hit }: { hit: Hit }) {
     <div className="grid gap-4 md:grid-cols-3">
       <div>
         <p className="n-eyebrow">Why it matched</p>
-        <ul className="mt-2 space-y-1.5 text-[12.5px] text-[var(--fg-2)]">
+        <ul className="mt-2 space-y-1.5 text-[13px] text-[var(--fg-2)]">
           {hit.whyMatched.length ? hit.whyMatched.map((w) => <li key={w}>· {w}</li>) : <li className="text-[var(--fg-3)]">No match reasons recorded.</li>}
         </ul>
       </div>
       <div>
         <p className="n-eyebrow">Evidence</p>
-        <ul className="n-mono mt-2 space-y-1.5 text-[11px] text-[var(--fg-3)]">
+        <ul className="n-mono mt-2 space-y-1.5 text-[12px] text-[var(--fg-3)]">
           {(hit.evidence ?? []).length ? (
             (hit.evidence ?? []).map((e, i) => (
               <li key={i}>
@@ -340,13 +340,13 @@ function HitDetail({ hit }: { hit: Hit }) {
             <li>Sources: {hit.sources.join(", ") || "none recorded"}</li>
           )}
         </ul>
-        <p className="n-mono mt-2 text-[11px] text-[var(--fg-4)]">
+        <p className="n-mono mt-2 text-[12px] text-[var(--fg-4)]">
           Verification: {hit.verificationStatus ?? "Unknown"} · Last checked: {hit.freshness ?? "Unknown"}
         </p>
       </div>
       <div>
         <p className="n-eyebrow">Uncertainty</p>
-        <p className="mt-2 text-[12.5px] text-[#f3d79b]">
+        <p className="mt-2 text-[13px] text-[#f3d79b]">
           {hit.uncertainty?.length ? hit.uncertainty.join(" · ") : "No issues recorded; absence of a recorded conflict does not prove agreement."}
         </p>
       </div>
@@ -416,7 +416,7 @@ function LeadsTable({ hits, actions }: { hits: Hit[]; actions: Actions }) {
                       <Monogram name={hit.name} />
                       <span className="min-w-0">
                         <span className="n-cell-strong block truncate">{hit.name}</span>
-                        <span className="n-mono block truncate text-[11px] text-[var(--fg-3)]">{hit.domain ?? "No domain recorded"}</span>
+                        <span className="n-mono block truncate text-[12px] text-[var(--fg-3)]">{hit.domain ?? "No domain recorded"}</span>
                       </span>
                     </button>
                   </td>
@@ -424,9 +424,9 @@ function LeadsTable({ hits, actions }: { hits: Hit[]; actions: Actions }) {
                     <span className="block whitespace-nowrap">{hit.country ?? <span className="text-[var(--fg-4)]">Country unknown</span>}</span>
                     <span className="block whitespace-nowrap text-[12px] text-[var(--fg-3)]">{hit.industry ?? "Industry unknown"}</span>
                   </td>
-                  <td className="max-w-[300px] text-[12.5px]">
+                  <td className="max-w-[300px] text-[13px]">
                     <span className="line-clamp-2">{hit.whyMatched.join(" · ") || <span className="text-[var(--fg-4)]">—</span>}</span>
-                    <span className="n-mono mt-1 block truncate text-[10.5px] text-[var(--fg-4)]">{hit.sources.length ? hit.sources.join(" · ") : "No source recorded"}</span>
+                    <span className="n-mono mt-1 block truncate text-[12px] text-[var(--fg-4)]">{hit.sources.length ? hit.sources.join(" · ") : "No source recorded"}</span>
                   </td>
                   <td className="w-[130px]">
                     <ConfidenceMeter value={hit.confidence} />
@@ -472,15 +472,15 @@ function CompanyCard({ hit, actions }: { hit: Hit; actions: Actions }) {
       <div className="flex items-start gap-3">
         <Monogram name={hit.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14.5px] font-semibold">{hit.name}</p>
-          <p className="n-mono truncate text-[11px] text-[var(--fg-3)]">
+          <p className="truncate text-[16px] font-semibold">{hit.name}</p>
+          <p className="n-mono truncate text-[12px] text-[var(--fg-3)]">
             {[hit.domain, hit.country, hit.industry].filter(Boolean).join(" · ") || "Identity fields not recorded"}
           </p>
         </div>
         <ConfidenceMeter value={hit.confidence} />
       </div>
-      {hit.whyMatched.length ? <p className="mt-3 text-[12.5px] text-[var(--fg-2)]">{hit.whyMatched.join(" · ")}</p> : null}
-      <p className="n-mono mt-3 text-[10.5px] text-[var(--fg-4)]">
+      {hit.whyMatched.length ? <p className="mt-3 text-[13px] text-[var(--fg-2)]">{hit.whyMatched.join(" · ")}</p> : null}
+      <p className="n-mono mt-3 text-[12px] text-[var(--fg-4)]">
         {hit.sources.join(", ") || "No sources"} · checked {hit.freshness ?? "unknown"}
       </p>
       {open ? (

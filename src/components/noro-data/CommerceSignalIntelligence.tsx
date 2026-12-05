@@ -38,7 +38,7 @@ export function CommerceSignalIntelligence({ storeId, embedded = false, signalId
   return (
     <section className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-6 sm:px-8 sm:py-8">
       {signalId ? (
-        <Link href="/commerce/signals" className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--fg-3)] hover:text-[var(--fg-1)]"><ArrowLeft className="h-3.5 w-3.5" /> All signals</Link>
+        <Link href="/commerce/signals" className="inline-flex items-center gap-1.5 text-[13px] text-[var(--fg-3)] hover:text-[var(--fg-1)]"><ArrowLeft className="h-3.5 w-3.5" /> All signals</Link>
       ) : null}
       <PageHeader
         product="commerce"
@@ -105,7 +105,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
   const select = (label: string, value: string, values: string[], change: (v: string) => void) => (
     <label className="flex items-center gap-2 text-[12px] text-[var(--fg-3)]">
       <span className="whitespace-nowrap">{label}</span>
-      <select aria-label={label} value={value} onChange={(e) => { change(e.target.value); setOffset(0); }} className="n-select !h-8 !w-auto !py-0 text-[12.5px] capitalize">
+      <select aria-label={label} value={value} onChange={(e) => { change(e.target.value); setOffset(0); }} className="n-select !h-8 !w-auto !py-0 text-[13px] capitalize">
         {values.map((v) => <option key={v} value={v}>{v ? title(v) : 'All'}</option>)}
       </select>
     </label>
@@ -123,7 +123,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
       {busy ? <div role="status" aria-label="Loading signals" className="grid gap-3">{[0, 1, 2].map((i) => <span key={i} className="n-skel h-24 w-full" />)}</div> : null}
       {!signalId && (
         <>
-          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Signal type">
               {['', ...types].map((t) => (
                 <button key={t || 'all'} type="button" data-active={type === t ? 'true' : 'false'} onClick={() => { setType(t); setOffset(0); }} className="n-chip cursor-pointer capitalize transition-colors data-[active=true]:border-[#C77DFF]/50 data-[active=true]:bg-[#C77DFF]/15 data-[active=true]:text-[var(--fg-1)]">
@@ -137,7 +137,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
               {select('Confidence', confidence, ['', 'LOW', 'MEDIUM', 'HIGH'], setConfidence)}
               {select('Severity', severity, ['', 'LOW', 'MEDIUM', 'HIGH'], setSeverity)}
               {select('Sort', sort, ['newest', 'confidence', 'severity', 'activity'], setSort)}
-              <span className="n-mono ml-auto text-[11.5px] text-[var(--fg-3)]">{total.toLocaleString('en-US')} signals</span>
+              <span className="n-mono ml-auto text-[12px] text-[var(--fg-3)]">{total.toLocaleString('en-US')} signals</span>
             </div>
           </div>
           {!busy && !error && !rows.length ? <EmptyPanel icon={<Radar className="h-4 w-4" />} title="No supported signals" body="More comparable stored history may be needed. Signals only appear when observations support them." /> : null}
@@ -146,8 +146,8 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
               <article key={s.signalId} className="n-card n-card--interactive flex flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link href={`/commerce/stores/${s.storeId}`} className="n-mono block truncate text-[11.5px] text-[#C77DFF] hover:underline">{s.storeLabel ?? s.storeDomain ?? 'Store identity unavailable'}</Link>
-                    <h3 className="mt-1 text-[15.5px] font-semibold capitalize">{title(s.signalType)}</h3>
+                    <Link href={`/commerce/stores/${s.storeId}`} className="n-mono block truncate text-[12px] text-[#C77DFF] hover:underline">{s.storeLabel ?? s.storeDomain ?? 'Store identity unavailable'}</Link>
+                    <h3 className="mt-1 text-[16px] font-semibold capitalize">{title(s.signalType)}</h3>
                   </div>
                   <StatusBadge status={s.status} />
                 </div>
@@ -156,9 +156,9 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
                 </ul>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--line-1)] pt-3">
                   <StatusBadge status={s.confidence} label={`Confidence ${s.confidence.toLowerCase()}`} />
-                  <span className="n-chip !h-5 gap-1.5 text-[10.5px]"><span className="h-1.5 w-1.5 rounded-full" style={{ background: levelTone(s.severity) }} />Severity {s.severity.toLowerCase()}</span>
-                  <span className="n-mono text-[11px] text-[var(--fg-4)]">{when(s.windowStart)} → {when(s.windowEnd)}</span>
-                  <Link href={`/commerce/signals/${s.signalId}`} className="n-link ml-auto inline-flex items-center gap-1 text-[12.5px]">Evidence <ArrowRight className="h-3 w-3" /></Link>
+                  <span className="n-chip !h-5 gap-1.5 text-[12px]"><span className="h-1.5 w-1.5 rounded-full" style={{ background: levelTone(s.severity) }} />Severity {s.severity.toLowerCase()}</span>
+                  <span className="n-mono text-[12px] text-[var(--fg-4)]">{when(s.windowStart)} → {when(s.windowEnd)}</span>
+                  <Link href={`/commerce/signals/${s.signalId}`} className="n-link ml-auto inline-flex items-center gap-1 text-[13px]">Evidence <ArrowRight className="h-3 w-3" /></Link>
                 </div>
               </article>
             ))}
@@ -178,9 +178,9 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={detail.signal.status} />
                 <StatusBadge status={detail.signal.confidence} label={`Confidence ${detail.signal.confidence.toLowerCase()}`} />
-                <span className="n-chip !h-5 text-[10.5px]">Severity {detail.signal.severity.toLowerCase()} · calibration limited</span>
+                <span className="n-chip !h-5 text-[12px]">Severity {detail.signal.severity.toLowerCase()} · calibration limited</span>
               </div>
-              <h2 className="mt-4 text-[26px] font-semibold capitalize tracking-[-0.025em]">{title(detail.signal.signalType)}</h2>
+              <h2 className="mt-4 text-[24px] font-semibold capitalize tracking-[-0.025em]">{title(detail.signal.signalType)}</h2>
               <p className="mt-2 text-[14px] text-[var(--fg-2)]">{detail.whyNow.headline}</p>
               <p className="n-eyebrow mt-6">What changed · why N0RO flagged it</p>
               <ul className="mt-3 space-y-2">
@@ -191,7 +191,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
             <section className="n-panel p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[13.5px] font-semibold">Explanation</p>
+                  <p className="text-[14px] font-semibold">Explanation</p>
                   <p className="n-small mt-0.5">Deterministic, from stored facts. AI analysis is optional and uses 1 Intelligence ask.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -202,9 +202,9 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
               {explanation && (
                 <div className="mt-5 space-y-4">
                   <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-4" style={{ boxShadow: 'inset 2px 0 0 #2BD982' }}>
-                    <p className="n-mono text-[10.5px] uppercase tracking-[0.12em] text-[#2BD982]">From stored facts · not AI-written</p>
-                    <p className="mt-2 text-[13.5px] leading-relaxed">{explanation.summary}</p>
-                    <p className="mt-2 text-[12.5px] text-[var(--fg-3)]">{explanation.confidenceExplanation}</p>
+                    <p className="n-mono text-[12px] uppercase tracking-[0.12em] text-[#2BD982]">From stored facts · not AI-written</p>
+                    <p className="mt-2 text-[14px] leading-relaxed">{explanation.summary}</p>
+                    <p className="mt-2 text-[13px] text-[var(--fg-3)]">{explanation.confidenceExplanation}</p>
                   </div>
                   {explanation.recommendedQuestions.length ? <div><p className="n-eyebrow">Questions to ask</p><ul className="mt-2 space-y-1.5 text-[13px] text-[var(--fg-2)]">{explanation.recommendedQuestions.map((q) => <li key={q}>— {q}</li>)}</ul></div> : null}
                   {explanation.possibleActions.length ? <div><p className="n-eyebrow">Possible actions</p><ul className="mt-2 space-y-1.5 text-[13px] text-[var(--fg-2)]">{explanation.possibleActions.map((a) => <li key={a}>— {a}</li>)}</ul></div> : null}
@@ -214,7 +214,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
             </section>
 
             <details className="n-panel p-5">
-              <summary className="cursor-pointer text-[13.5px] font-semibold">Underlying events ({detail.events.length})</summary>
+              <summary className="cursor-pointer text-[14px] font-semibold">Underlying events ({detail.events.length})</summary>
               <pre className="n-code mt-3 max-h-80 overflow-auto !whitespace-pre-wrap break-all">{JSON.stringify(detail.events, null, 2)}</pre>
             </details>
           </div>
@@ -222,15 +222,15 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
           <aside className="space-y-4">
             <div className="n-panel p-5">
               <p className="n-eyebrow">Observation window</p>
-              <p className="n-mono mt-3 text-[12.5px]">{when(detail.signal.windowStart)}</p>
-              <p className="n-mono text-[12.5px] text-[var(--fg-3)]">→ {when(detail.signal.windowEnd)}</p>
+              <p className="n-mono mt-3 text-[13px]">{when(detail.signal.windowStart)}</p>
+              <p className="n-mono text-[13px] text-[var(--fg-3)]">→ {when(detail.signal.windowEnd)}</p>
               <p className="n-small mt-3">{detail.signal.validUntil ? `Valid until ${when(detail.signal.validUntil)}.` : 'No expiry interval has been calibrated.'} ACTIVE is a lifecycle status, not proof of current performance.</p>
             </div>
             <div className="n-panel p-5">
               <p className="n-eyebrow">Source evidence</p>
               <ul className="mt-3 space-y-1.5">
                 {detail.signal.evidenceIds.map((id) => (
-                  <li key={id}><a className="n-mono n-link break-all text-[11.5px]" href={`/api/v1/noro-data/commerce/evidence/${id}`} target="_blank" rel="noopener noreferrer">{id.slice(0, 16)}… ↗</a></li>
+                  <li key={id}><a className="n-mono n-link break-all text-[12px]" href={`/api/v1/noro-data/commerce/evidence/${id}`} target="_blank" rel="noopener noreferrer">{id.slice(0, 16)}… ↗</a></li>
                 ))}
               </ul>
             </div>
@@ -240,15 +240,15 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
                 {detail.history.map((s) => (
                   <li key={s.signalId} className="n-timeline__item">
                     <span className="n-timeline__dot" />
-                    <p className="text-[12.5px] font-medium">{s.status.toLowerCase()}</p>
-                    <p className="n-mono text-[11px] text-[var(--fg-3)]">{when(s.createdAt)} · rule {s.ruleVersion}</p>
+                    <p className="text-[13px] font-medium">{s.status.toLowerCase()}</p>
+                    <p className="n-mono text-[12px] text-[var(--fg-3)]">{when(s.createdAt)} · rule {s.ruleVersion}</p>
                   </li>
                 ))}
               </ol>
             </div>
             <div className="n-panel p-5">
               <p className="n-eyebrow">Limitations</p>
-              <ul className="mt-3 space-y-1.5 text-[12.5px] text-[var(--fg-3)]">{detail.whyNow.limitations.map((l) => <li key={l}>— {l}</li>)}</ul>
+              <ul className="mt-3 space-y-1.5 text-[13px] text-[var(--fg-3)]">{detail.whyNow.limitations.map((l) => <li key={l}>— {l}</li>)}</ul>
             </div>
           </aside>
         </div>

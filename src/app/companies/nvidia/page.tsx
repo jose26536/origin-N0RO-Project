@@ -20,7 +20,7 @@ export default function CompanyExample() {
     <div className="min-h-dvh bg-[var(--ink-1)]">
       <SiteHeader />
       <main className="n-container py-12 sm:py-20">
-        <Link href="/companies" className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--fg-3)] hover:text-[var(--fg-1)]"><ArrowLeft className="h-3.5 w-3.5" /> Company examples</Link>
+        <Link href="/companies" className="inline-flex items-center gap-1.5 text-[13px] text-[var(--fg-3)] hover:text-[var(--fg-1)]"><ArrowLeft className="h-3.5 w-3.5" /> Company examples</Link>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
           <div>
             <StatusBadge status={profile.verificationStatus} />
@@ -37,11 +37,11 @@ export default function CompanyExample() {
                 const f = profile.fields[key];
                 return (
                   <tr key={key}>
-                    <td className="n-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</td>
+                    <td className="n-mono text-[12px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</td>
                     <td className="n-cell-strong">{f.value ?? "Unknown"}</td>
                     <td><StatusBadge status={f.status} /></td>
                     <td><a href={f.sourceUrl ?? undefined} rel="noopener noreferrer" target="_blank" className="n-source hover:text-[var(--fg-1)]"><span className="n-source__name">{f.source}</span> <ArrowUpRight className="h-3 w-3" /></a></td>
-                    <td className="n-mono text-[11px] text-[var(--fg-3)]">{f.retrievedAt.slice(0, 16).replace("T", " ")}</td>
+                    <td className="n-mono text-[12px] text-[var(--fg-3)]">{f.retrievedAt.slice(0, 16).replace("T", " ")}</td>
                   </tr>
                 );
               })}

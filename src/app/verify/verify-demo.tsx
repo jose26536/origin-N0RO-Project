@@ -88,7 +88,7 @@ function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
   const empty = field.value === null || field.value === undefined || field.value === "";
   return (
     <tr>
-      <td className="n-mono whitespace-nowrap text-[10.5px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</td>
+      <td className="n-mono whitespace-nowrap text-[12px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</td>
       <td className="min-w-[200px]">
         <span className={`block break-words ${empty ? "text-[var(--fg-4)]" : "n-cell-strong"}`}>{displayValue(field)}</span>
         {field.note ? <span className="mt-1 block text-[12px] leading-relaxed text-[var(--fg-3)]">{field.note}</span> : null}
@@ -103,7 +103,7 @@ function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
           <span className="n-source"><span className="n-source__name">{field.source}</span></span>
         )}
       </td>
-      <td className="n-mono whitespace-nowrap text-[11px] text-[var(--fg-3)]">
+      <td className="n-mono whitespace-nowrap text-[12px] text-[var(--fg-3)]">
         <time dateTime={field.retrievedAt}>{utc(field.retrievedAt)}</time>
       </td>
     </tr>
@@ -137,8 +137,8 @@ function VerifyAnalysis({ profile }: { profile: VerifiedProfile }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="max-w-xl">
-          <p className="text-[13.5px] font-semibold">Optional AI analysis</p>
-          <p className="mt-1 text-[12.5px] text-[var(--fg-3)]">
+          <p className="text-[14px] font-semibold">Optional AI analysis</p>
+          <p className="mt-1 text-[13px] text-[var(--fg-3)]">
             Registry facts above are deterministic from official sources. N0RO AI analysis is optional and cites only stored evidence — it never rewrites the registry check. Uses 1 Intelligence ask, charged only when an analysis is produced.
           </p>
         </div>
@@ -170,8 +170,8 @@ function VerifyAnalysis({ profile }: { profile: VerifiedProfile }) {
       ) : null}
       {ask?.summary ? (
         <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-4" style={{ boxShadow: "inset 2px 0 0 #2BD982" }}>
-          <p className="n-mono text-[10.5px] uppercase tracking-[0.12em] text-[#2BD982]">Evidence summary · not AI-written</p>
-          <p className="mt-2 text-[13.5px] leading-relaxed">{ask.summary}</p>
+          <p className="n-mono text-[12px] uppercase tracking-[0.12em] text-[#2BD982]">Evidence summary · not AI-written</p>
+          <p className="mt-2 text-[14px] leading-relaxed">{ask.summary}</p>
         </div>
       ) : null}
       {ask?.analysis ? <AiAnalysisPanel analysis={ask.analysis} facts={ask.evidenceFacts} /> : null}
@@ -204,16 +204,15 @@ function ProfileCard({
   );
   return (
     <article className="space-y-5">
-      {caption ? <p className="n-mono text-[11px] uppercase tracking-[0.12em] text-[#2BD982]">{caption}</p> : null}
+      {caption ? <p className="n-mono text-[12px] uppercase tracking-[0.12em] text-[#2BD982]">{caption}</p> : null}
       <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
         {/* Summary */}
         <aside className="space-y-5">
           <div className="n-card n-card--raised overflow-hidden">
             <div className="relative p-5">
-              <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-[#00C853]/15 blur-[60px]" aria-hidden />
               <div className="relative">
                 <StatusBadge status={profile.verificationStatus} />
-                <h2 className="mt-4 break-words text-[22px] font-semibold leading-tight tracking-[-0.025em]">{profile.fields.legalName.value ?? profile.query}</h2>
+                <h2 className="mt-4 break-words text-[24px] font-semibold leading-tight tracking-[-0.025em]">{profile.fields.legalName.value ?? profile.query}</h2>
                 <p className="n-mono mt-2 break-all text-[12px] text-[var(--fg-3)]">LEI {profile.fields.lei.value ?? "not resolved"}</p>
                 <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--line-1)] pt-4 text-[12px]">
                   <div><dt className="text-[var(--fg-4)]">Matched by</dt><dd className="mt-0.5 font-medium">{profile.matchedBy.toLowerCase()}</dd></div>
@@ -248,7 +247,7 @@ function ProfileCard({
               <li className="n-timeline__item">
                 <span className="n-timeline__dot" />
                 <p className="text-[13px] font-medium">Query received</p>
-                <p className="n-mono text-[11px] text-[var(--fg-3)]">“{profile.query}” · matched by {profile.matchedBy.toLowerCase()}</p>
+                <p className="n-mono text-[12px] text-[var(--fg-3)]">“{profile.query}” · matched by {profile.matchedBy.toLowerCase()}</p>
               </li>
               {bySource.map((src) => (
                 <li key={src.source} className="n-timeline__item">
@@ -256,7 +255,7 @@ function ProfileCard({
                   <p className="text-[13px] font-medium">
                     {src.url ? <a href={src.url} target="_blank" rel="noreferrer" className="hover:underline">{src.source} ↗</a> : src.source}
                   </p>
-                  <p className="n-mono text-[11px] text-[var(--fg-3)]">{src.n} field{src.n === 1 ? "" : "s"} · retrieved {utc(src.at)}</p>
+                  <p className="n-mono text-[12px] text-[var(--fg-3)]">{src.n} field{src.n === 1 ? "" : "s"} · retrieved {utc(src.at)}</p>
                 </li>
               ))}
             </ol>
@@ -287,7 +286,7 @@ function ProfileCard({
           <div className="n-panel p-5">
             <VerifyAnalysis profile={profile} />
           </div>
-          {requestId ? <p className="n-mono text-[11px] text-[var(--fg-4)]">request-id {requestId}</p> : null}
+          {requestId ? <p className="n-mono text-[12px] text-[var(--fg-4)]">request-id {requestId}</p> : null}
         </div>
       </div>
     </article>
@@ -413,11 +412,11 @@ export default function VerifyDemo({
   return (
     <div className="space-y-6">
       <OperatingBrief product="verify" />
-      <section className="relative overflow-hidden rounded-[20px] border border-[var(--line-1)] bg-[var(--ink-2)] p-5 sm:p-7">
+      <section className="relative overflow-hidden rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-5 sm:p-7">
         <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_60%_100%_at_100%_0%,#000,transparent)]" aria-hidden />
         <div className="relative">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-[13.5px] font-semibold">
+            <p className="flex items-center gap-2 text-[14px] font-semibold">
               <ShieldCheck className="h-4 w-4 text-[#2BD982]" /> Check a legal entity
             </p>
             {paid ? (
@@ -453,7 +452,7 @@ export default function VerifyDemo({
               {pending ? "Verifying…" : (<>Verify <ArrowRight className="h-4 w-4" /></>)}
             </button>
           </form>
-          <p className="n-mono mt-3 text-[11px] text-[var(--fg-4)]">
+          <p className="n-mono mt-3 text-[12px] text-[var(--fg-4)]">
             $0 today · 2-day trial: {VERIFY_FREE_LIMIT} checks · Card required · Then ${VERIFY_PAID_MONTHLY_USD} every month unless canceled before trial end
           </p>
         </div>
@@ -477,7 +476,7 @@ export default function VerifyDemo({
       {error ? (
         <div className="n-notice n-notice--error block" role="alert">
           {error}
-          {requestId ? <p className="n-mono mt-2 text-[11px] opacity-70">request-id {requestId}</p> : null}
+          {requestId ? <p className="n-mono mt-2 text-[12px] opacity-70">request-id {requestId}</p> : null}
         </div>
       ) : null}
 
@@ -504,9 +503,9 @@ export default function VerifyDemo({
                 <button type="button" className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]" onClick={() => run({ lei: c.lei, query })}>
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{c.legalName}</span>
-                    <span className="n-mono mt-0.5 block text-[11px] text-[var(--fg-3)]">{c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}</span>
+                    <span className="n-mono mt-0.5 block text-[12px] text-[var(--fg-3)]">{c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}</span>
                   </span>
-                  <span className="n-mono text-[11px] text-[var(--fg-4)]">score {c.score}</span>
+                  <span className="n-mono text-[12px] text-[var(--fg-4)]">score {c.score}</span>
                   <ArrowRight className="h-4 w-4 text-[var(--fg-3)]" />
                 </button>
               </li>
@@ -528,7 +527,7 @@ export default function VerifyDemo({
                     <li key={c.lei}>
                       <button type="button" className="w-full rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] px-3.5 py-3 text-left transition-colors hover:border-[var(--line-3)]" onClick={() => run({ lei: c.lei, query: query || profile.query })}>
                         <span className="block font-medium">{c.legalName}</span>
-                        <span className="n-mono mt-0.5 block text-[11px] text-[var(--fg-3)]">{c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}</span>
+                        <span className="n-mono mt-0.5 block text-[12px] text-[var(--fg-3)]">{c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}</span>
                       </button>
                     </li>
                   ))}
@@ -544,7 +543,7 @@ export default function VerifyDemo({
 
       {!pending && !hasSearched && !showExample ? (
         <div className="n-empty">
-          <p className="text-[15px] font-semibold">Enter a company name to verify</p>
+          <p className="text-[16px] font-semibold">Enter a company name to verify</p>
           <p className="max-w-md text-[13px] text-[var(--fg-3)]">Results show legal identity with source and retrieval date on every field — including honest not-found and not-proven states.</p>
         </div>
       ) : null}

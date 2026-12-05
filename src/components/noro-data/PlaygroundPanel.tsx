@@ -95,7 +95,7 @@ export function PlaygroundPanel({
             }`}
           >
             {c.category}/{c.action}
-            <span className="mt-0.5 block text-[11px] opacity-70">{c.credits} cr</span>
+            <span className="mt-0.5 block text-[12px] opacity-70">{c.credits} cr</span>
           </button>
         ))}
       </div>

@@ -150,7 +150,7 @@ export function NdEmpty({
 }) {
   return (
     <div className="n-empty">
-      <p className="text-[15px] font-semibold text-[var(--fg-1)]">{title}</p>
+      <p className="text-[16px] font-semibold text-[var(--fg-1)]">{title}</p>
       <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[var(--fg-3)]">{body}</p>
       {actions?.length ? (
         <div className="mt-6 flex flex-wrap justify-center gap-2">

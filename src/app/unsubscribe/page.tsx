@@ -51,7 +51,7 @@ export default async function UnsubscribePage({
     <main className="grid min-h-dvh place-items-center bg-[var(--ink-1)] px-6 py-16">
       <div className="n-card n-card--raised w-full max-w-md p-7">
         <p className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--fg-2)]">N0RO</p>
-        <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">{copy.title}</h1>
+        <h1 className="mt-4 text-[24px] font-semibold tracking-[-0.02em]">{copy.title}</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[var(--fg-2)]">{copy.body}</p>
         {state.status !== "idle" ? (
           <p className={`n-status mt-5 ${ok ? "n-status--official" : "n-status--missing"}`}>{ok ? "Preference saved" : "No change made"}</p>

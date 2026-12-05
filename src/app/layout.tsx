@@ -63,7 +63,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${jetbrains.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="n-app min-h-dvh bg-[#07080f] text-[#f4f5fa]">
+      <body className="n-app min-h-dvh bg-[#07080f] text-[var(--fg-1)]">
         <SessionProvider><BehaviorBeacon />
           <AskAiProvider>
             <LaunchVisit />

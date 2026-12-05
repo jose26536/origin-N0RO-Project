@@ -29,17 +29,17 @@ export function CommerceHome() {
           {MODULES.map(m => (
             <Link key={m.title} href={m.href} className="n-card n-card--interactive group flex flex-col p-5">
               <span className="n-product-icon" style={{ ['--accent' as string]: '#C77DFF' }}><m.icon strokeWidth={1.8} /></span>
-              <h2 className="mt-4 text-[15px] font-semibold">{m.title}</h2>
+              <h2 className="mt-4 text-[16px] font-semibold">{m.title}</h2>
               <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-[var(--fg-3)]">{m.text}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#C77DFF]">{m.cta} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" /></span>
+              <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-[#C77DFF]">{m.cta} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" /></span>
             </Link>
           ))}
         </div>
       </section>
-      <section className="flex flex-wrap items-start gap-4 rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)] p-5">
+      <section className="flex flex-wrap items-start gap-4 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-5">
         <Ban className="mt-0.5 h-4 w-4 flex-none text-[var(--fg-3)]" />
         <div>
-          <p className="text-[13.5px] font-semibold">What N0RO does not estimate</p>
+          <p className="text-[14px] font-semibold">What N0RO does not estimate</p>
           <p className="mt-1 text-[13px] text-[var(--fg-3)]">Sales, traffic, revenue, demand and buying intent are not estimated. Missing observations stay missing — gaps are shown, not filled.</p>
         </div>
       </section>

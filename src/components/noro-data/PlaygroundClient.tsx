@@ -78,7 +78,7 @@ export function PlaygroundClient() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">Playground</p>
+      <p className="text-[12px] uppercase tracking-[0.18em] text-violet-300">Playground</p>
       <h1 className="mt-2 font-display text-4xl">Run a live request</h1>
       <p className="mt-3 max-w-2xl text-[14px] text-[var(--fg-3)]">
         Uses your signed-in session. The secret key is not sent to the browser after

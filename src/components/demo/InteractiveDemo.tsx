@@ -51,12 +51,12 @@ export function InteractiveDemo() {
                 onClick={() => setStep(i)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${i === step ? "bg-white/[0.06] text-[var(--fg-1)]" : "text-[var(--fg-3)] hover:text-[var(--fg-1)]"}`}
               >
-                <span className="n-mono text-[10.5px] text-[var(--fg-4)]">{String(i + 1).padStart(2, "0")}</span> {label}
+                <span className="n-mono text-[12px] text-[var(--fg-4)]">{String(i + 1).padStart(2, "0")}</span> {label}
               </button>
             </li>
           ))}
         </ol>
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d14] shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+        <section className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]">
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-[12px] text-[var(--fg-4)]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#fb7185]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]" />
@@ -68,8 +68,8 @@ export function InteractiveDemo() {
             {step === 0 ? (
               <div>
                 <p className="noro-ai-chip">N0RO AI · DEMO</p>
-                <h1 className="mt-4 text-[1.8rem] font-black">Ask across API, Leads and Intelligence</h1>
-                <p className="mt-4 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-[15px]">{DEMO_QUERY}</p>
+                <h1 className="mt-4 text-[32px] font-semibold">Ask across API, Leads and Intelligence</h1>
+                <p className="mt-4 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-[16px]">{DEMO_QUERY}</p>
                 <NdButton className="mt-4" onClick={() => setStep(1)}>
                   Run DEMO question
                 </NdButton>
@@ -98,8 +98,8 @@ export function InteractiveDemo() {
             ) : null}
             {step === 2 ? (
               <div>
-                <p className="text-[11px] uppercase tracking-[0.16em] text-amber-200">{DEMO_LABEL} company</p>
-                <h2 className="mt-2 text-[1.6rem] font-bold">{company.name}</h2>
+                <p className="text-[12px] uppercase tracking-[0.16em] text-amber-200">{DEMO_LABEL} company</p>
+                <h2 className="mt-2 text-[24px] font-semibold">{company.name}</h2>
                 <p className="mt-2 text-[14px] text-[var(--fg-3)]">{company.summary}</p>
                 <p className="mt-4 text-[13px] text-[var(--fg-2)]">Sources: {company.sources.join(", ")}</p>
                 <ul className="mt-3 space-y-1 text-[13px] text-[var(--fg-2)]">
@@ -131,7 +131,7 @@ export function InteractiveDemo() {
             ) : null}
             {step === 4 ? (
               <div>
-                <p className="text-[15px] text-white">Save {company.name} to DEMO list “London cyber ICP”.</p>
+                <p className="text-[16px] text-white">Save {company.name} to DEMO list “London cyber ICP”.</p>
                 <NdButton
                   className="mt-4"
                   onClick={() => {
@@ -145,7 +145,7 @@ export function InteractiveDemo() {
             ) : null}
             {step === 5 ? (
               <div>
-                <p className="text-[15px]">List saved: {saved ? "London cyber ICP (DEMO)" : "not saved"}</p>
+                <p className="text-[16px]">List saved: {saved ? "London cyber ICP (DEMO)" : "not saved"}</p>
                 <NdButton className="mt-4" onClick={() => setStep(6)}>
                   Create campaign
                 </NdButton>
@@ -153,7 +153,7 @@ export function InteractiveDemo() {
             ) : null}
             {step === 6 ? (
               <div>
-                <h2 className="text-[1.3rem] font-bold">{DEMO_SEQUENCE.name}</h2>
+                <h2 className="text-[20px] font-semibold">{DEMO_SEQUENCE.name}</h2>
                 <ol className="mt-4 space-y-3">
                   {DEMO_SEQUENCE.steps.map((s, i) => (
                     <li key={i} className="rounded-xl border border-white/10 p-3 text-[13px]">

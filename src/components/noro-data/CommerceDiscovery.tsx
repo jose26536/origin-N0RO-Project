@@ -22,7 +22,7 @@ export function CommerceDiscovery() {
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--line-2)] bg-[var(--ink-1)] px-4 py-8 text-center transition-colors hover:border-[var(--line-3)]">
             <FileUp className="h-5 w-5 text-[#C77DFF]" />
             <span className="text-[13px] font-medium">Import CSV or JSON</span>
-            <span className="n-mono text-[11px] text-[var(--fg-4)]">domain, discovery_source, discovered_at · max 128 KB</span>
+            <span className="n-mono text-[12px] text-[var(--fg-4)]">domain, discovery_source, discovered_at · max 128 KB</span>
             <input type="file" accept=".csv,.json" disabled={busy} className="sr-only" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 128000) { setResult('Import too large'); return; } await submit(await file.text(), file.name.endsWith('.csv') ? 'csv' : 'json'); }} />
           </label>
           <p className="n-small mt-3">Imports register stores; the enabled worker observes them on its schedule.</p>

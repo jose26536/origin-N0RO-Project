@@ -39,7 +39,7 @@ function PriceChart({ rows }: { rows: Observation[] }) {
         <text x={W - P.r} y={H - 8} textAnchor="end" fontSize="12.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{new Date(t1).toISOString().slice(0, 10)}</text>
       </svg>
       </div>
-      <p className="n-mono mt-2 text-[10.5px] text-[var(--fg-4)]">Lowest variant price per stored observation · {points.currency} · step line between observations, no interpolation</p>
+      <p className="n-mono mt-2 text-[12px] text-[var(--fg-4)]">Lowest variant price per stored observation · {points.currency} · step line between observations, no interpolation</p>
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function CommerceProductHistory({ id }: { id: string }) {
     <section className="n-panel">
       <div className="n-panel__head">
         <p className="n-panel__title">Price and product history</p>
-        {rows.length ? <span className="n-mono text-[11px] text-[var(--fg-3)]">{rows.at(-1)!.observedAt.slice(0, 10)} → {rows[0].observedAt.slice(0, 10)}</span> : null}
+        {rows.length ? <span className="n-mono text-[12px] text-[var(--fg-3)]">{rows.at(-1)!.observedAt.slice(0, 10)} → {rows[0].observedAt.slice(0, 10)}</span> : null}
       </div>
       {error ? <p role="alert" className="n-notice n-notice--error m-5">{error}</p> : null}
       {!error && !rows.length ? <p className="n-small p-5">No stored product observations yet.</p> : null}
@@ -61,10 +61,10 @@ export function CommerceProductHistory({ id }: { id: string }) {
           {rows.map(row => (
             <li key={row.id}>
               <details className="group px-5 py-3">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
                   <span className="n-mono text-[var(--fg-3)]">{row.observedAt.slice(0, 16).replace('T', ' ')}</span>
                   <span className="n-mono font-medium">{row.value.price !== null && row.value.currency ? `${row.value.price} ${row.value.currency}` : 'Price unavailable'}</span>
-                  <span className="n-chip !h-5 text-[10.5px]">{row.reliability}</span>
+                  <span className="n-chip !h-5 text-[12px]">{row.reliability}</span>
                   <span className="ml-auto flex gap-3">{row.evidenceIds.map(eid => <a key={eid} href={`/api/v1/noro-data/commerce/evidence/${eid}`} target="_blank" rel="noopener noreferrer" className="n-link text-[12px]">Source evidence ↗</a>)}</span>
                 </summary>
                 <pre className="n-code mt-3 max-h-64 overflow-auto !whitespace-pre-wrap break-all">{JSON.stringify(row.value, null, 2)}</pre>

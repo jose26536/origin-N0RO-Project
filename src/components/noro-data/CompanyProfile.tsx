@@ -55,10 +55,10 @@ export function CompanyProfile({
     <section className="rounded-xl border border-white/8 bg-[#0e1118] p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--noro-accent)]">
+          <p className="text-[12px] uppercase tracking-[0.16em] text-[var(--noro-accent)]">
             Canonical company
           </p>
-          <h2 className="mt-1 text-[24px] font-bold text-white">{company.name}</h2>
+          <h2 className="mt-1 text-[24px] font-semibold text-white">{company.name}</h2>
           <p className="mt-1 font-mono text-[12px] text-[var(--fg-4)]">{company.id}</p>
           <p className="mt-3 text-[13px] text-[var(--fg-2)]">
             {[company.domain, company.country, company.industry, company.companyClass].filter(Boolean).join(" · ")}
@@ -142,7 +142,7 @@ export function CompanyProfile({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-white/8 px-3 py-3">
-      <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{label}</p>
+      <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{label}</p>
       <p className="mt-1 text-[13px] text-white">{value}</p>
     </div>
   );

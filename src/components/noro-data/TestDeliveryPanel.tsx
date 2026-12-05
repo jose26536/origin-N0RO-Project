@@ -29,8 +29,8 @@ export function TestDeliveryPanel() {
         <dt className="text-[var(--fg-3)]">Status</dt><dd data-testid="td-state">{r.deliveryState}{r.error ? ` · ${r.error}` : ""}</dd>
       </dl>
       <pre data-testid="td-body" className="n-code !whitespace-pre-wrap">{r.body}</pre>
-      <p className="text-[11px] text-[var(--fg-3)]">Approval digest {r.digest.slice(0, 16)}…</p>
-      {r.senderCheck && <p className="text-[11px] text-[var(--fg-3)]">Sender check ({r.senderCheck.method}): {r.senderCheck.passed ? "passed" : r.senderCheck.blockers.join(", ")}{r.senderCheck.warnings.length ? ` · ${r.senderCheck.warnings.join(", ")}` : ""}</p>}
+      <p className="text-[12px] text-[var(--fg-3)]">Approval digest {r.digest.slice(0, 16)}…</p>
+      {r.senderCheck && <p className="text-[12px] text-[var(--fg-3)]">Sender check ({r.senderCheck.method}): {r.senderCheck.passed ? "passed" : r.senderCheck.blockers.join(", ")}{r.senderCheck.warnings.length ? ` · ${r.senderCheck.warnings.join(", ")}` : ""}</p>}
       {r.status === "PREPARED" && <div className="space-y-2">
         <label className="flex items-start gap-2.5 text-[13px] text-[var(--fg-2)]"><input className="n-check mt-0.5" data-testid="td-approve-check" type="checkbox" checked={approve} onChange={e => setApprove(e.target.checked)} />I approve sending exactly this message to exactly this recipient.</label>
         <button data-testid="td-approve" disabled={busy || !approve} onClick={() => void post("approve", { id: r.id, digest: r.digest, confirm: true })} className="n-btn n-btn--secondary n-btn--sm">Approve</button>

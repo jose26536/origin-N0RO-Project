@@ -31,7 +31,7 @@ export function IcpBuilder() {
   return <section className="space-y-5">
     <div>
       <p className="n-eyebrow">Ideal customer profile</p>
-      <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--fg-3)]">Criteria must be supported by stored evidence. Missing fields cannot qualify a company.</p>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--fg-3)]">Criteria must be supported by stored evidence. Missing fields cannot qualify a company.</p>
     </div>
     <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void perform(async () => {
       const data = await call("leads/icps", { name, filters: { ...(country ? { country } : {}), ...(industry ? { industry } : {}), ...(role ? { peopleRole: role } : {}), domainRequired, multiSource }, limit: 10 });
@@ -45,7 +45,7 @@ export function IcpBuilder() {
       </div>
       <label className="n-label">People role<input maxLength={120} placeholder="CTO" className="n-input" value={role} onChange={e => setRole(e.target.value)} /></label>
       <div className="grid gap-2 rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-3">
-        <p className="n-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Evidence requirements</p>
+        <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Evidence requirements</p>
         <label className="n-check"><input type="checkbox" checked={domainRequired} onChange={e => setDomainRequired(e.target.checked)} /> Domain recorded</label>
         <label className="n-check"><input type="checkbox" checked={multiSource} onChange={e => setMultiSource(e.target.checked)} /> Multiple sources</label>
       </div>
@@ -56,18 +56,18 @@ export function IcpBuilder() {
       <button disabled={busy || !selected} className="n-btn n-btn--primary w-full" onClick={() => void perform(() => discover())}>Discover companies</button>
       <button disabled={busy || !selected || !companies.length} className="n-btn n-btn--ghost n-btn--sm w-full" onClick={() => void perform(() => discover({ save: true }))}>Save qualified companies</button>
     </div>
-    {message ? <p role="status" className="n-notice text-[12.5px]">{message}</p> : <p role="status" className="sr-only" />}
+    {message ? <p role="status" className="n-notice text-[13px]">{message}</p> : <p role="status" className="sr-only" />}
     {companies.length ? <div className="space-y-2.5">
       <p className="n-eyebrow">ICP matches · {companies.length}</p>
       {companies.map(company => <article key={company.id} className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-3.5">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[13.5px] font-semibold"><span className="n-mono mr-1.5 text-[11px] text-[var(--fg-4)]">#{company.rank}</span>{company.name}</h3>
-          <span className="n-mono text-[11px] text-[var(--fg-2)]">{company.score}</span>
+          <h3 className="text-[14px] font-semibold"><span className="n-mono mr-1.5 text-[12px] text-[var(--fg-4)]">#{company.rank}</span>{company.name}</h3>
+          <span className="n-mono text-[12px] text-[var(--fg-2)]">{company.score}</span>
         </div>
         <p className="mt-1.5 text-[12px] text-[var(--fg-2)]">{company.reasons.join(" · ")}</p>
-        <p className="n-mono mt-1.5 text-[10.5px] text-[var(--fg-4)]">{company.sources.join(", ") || "Sources unknown"} · {company.freshness || "Observed date unknown"}</p>
-        {company.uncertainty.length ? <p className="mt-1.5 text-[11.5px] text-[#f3d79b]">{company.uncertainty.join(" · ")}</p> : null}
-        <p className="mt-2 text-[11.5px] text-[var(--fg-3)]">People: {company.peopleDiscovery.STATUS} — {company.peopleDiscovery.reason}. Enrichment: {company.enrichment.STATUS} {company.enrichment.reason}. Registry verification: {company.verification.STATUS}.</p>
+        <p className="n-mono mt-1.5 text-[12px] text-[var(--fg-4)]">{company.sources.join(", ") || "Sources unknown"} · {company.freshness || "Observed date unknown"}</p>
+        {company.uncertainty.length ? <p className="mt-1.5 text-[12px] text-[#f3d79b]">{company.uncertainty.join(" · ")}</p> : null}
+        <p className="mt-2 text-[12px] text-[var(--fg-3)]">People: {company.peopleDiscovery.STATUS} — {company.peopleDiscovery.reason}. Enrichment: {company.enrichment.STATUS} {company.enrichment.reason}. Registry verification: {company.verification.STATUS}.</p>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           <button disabled={busy} className="n-btn n-btn--secondary n-btn--sm" onClick={() => void perform(() => discover({ companyId: company.id, includePeople: true }))}>Show stored people</button>
           <a className="n-btn n-btn--ghost n-btn--sm" href="/verify">Verify in registry</a>

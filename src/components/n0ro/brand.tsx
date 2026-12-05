@@ -112,7 +112,7 @@ export function SourceTag({ name, date, href }: { name: string; date?: string | 
 
 export function ConfidenceMeter({ value, className = "", showLabel = true }: { value: number | null | undefined; className?: string; showLabel?: boolean }) {
   if (value == null || Number.isNaN(value)) {
-    return <span className="n-mono text-[11px] text-[var(--fg-4)]">Unknown</span>;
+    return <span className="n-mono text-[12px] text-[var(--fg-4)]">Unknown</span>;
   }
   const pct = Math.max(0, Math.min(100, value <= 1 ? value * 100 : value));
   return (
@@ -120,7 +120,7 @@ export function ConfidenceMeter({ value, className = "", showLabel = true }: { v
       <span className="n-meter w-16 flex-none" role="meter" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Confidence">
         <span style={{ width: `${pct}%` }} />
       </span>
-      {showLabel ? <span className="n-mono text-[11px] text-[var(--fg-2)]">{Math.round(pct)}%</span> : null}
+      {showLabel ? <span className="n-mono text-[12px] text-[var(--fg-2)]">{Math.round(pct)}%</span> : null}
     </span>
   );
 }
@@ -152,11 +152,11 @@ export function PageHeader({
   return (
     <header className="n-page-head">
       <div className="flex min-w-0 items-start gap-3.5">
-        {product ? <ProductIcon product={product} size="lg" className="mt-0.5" /> : null}
+        {product ? <ProductIcon product={product} size="lg" className="mt-0.5 hidden sm:grid" /> : null}
         <div className="min-w-0">
           {eyebrow ? <p className="n-eyebrow mb-1.5">{eyebrow}</p> : null}
           <h1 className="n-page-title">{title}</h1>
-          {description ? <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-[var(--fg-3)]">{description}</p> : null}
+          {description ? <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-[var(--fg-3)]">{description}</p> : null}
         </div>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

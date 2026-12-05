@@ -93,10 +93,10 @@ export default function VerifyLandingPage() {
                 ["You get every field with its receipt", "Status, source, link and retrieval time — including honest gaps."],
               ].map(([t, b], i) => (
                 <li key={t} className="flex gap-4">
-                  <span className="n-mono grid h-7 w-7 flex-none place-items-center rounded-lg border border-[var(--line-2)] text-[11px] text-[#2BD982]">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="n-mono grid h-7 w-7 flex-none place-items-center rounded-lg border border-[var(--line-2)] text-[12px] text-[#2BD982]">{String(i + 1).padStart(2, "0")}</span>
                   <span>
-                    <span className="block text-[14.5px] font-semibold">{t}</span>
-                    <span className="mt-0.5 block text-[13.5px] text-[var(--fg-3)]">{b}</span>
+                    <span className="block text-[16px] font-semibold">{t}</span>
+                    <span className="mt-0.5 block text-[14px] text-[var(--fg-3)]">{b}</span>
                   </span>
                 </li>
               ))}
@@ -138,7 +138,7 @@ export default function VerifyLandingPage() {
             <div key={s.name} className="n-card flex items-start gap-4 p-5">
               <span className="n-product-icon n-product-icon--lg" style={{ ["--accent" as string]: "#2BD982" }}><Landmark strokeWidth={1.8} /></span>
               <div>
-                <p className="text-[15px] font-semibold">{s.name}</p>
+                <p className="text-[16px] font-semibold">{s.name}</p>
                 <p className="mt-1 text-[13px] text-[var(--fg-3)]">{s.role}</p>
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function VerifyLandingPage() {
           <p className="n-eyebrow">Who it’s for</p>
           <ul className="mt-4 grid gap-2 md:grid-cols-2">
             {SEGMENTS.map((seg) => (
-              <li key={seg} className="flex items-center gap-3 rounded-xl border border-[var(--line-1)] px-4 py-3 text-[13.5px] text-[var(--fg-2)]">
+              <li key={seg} className="flex items-center gap-3 rounded-xl border border-[var(--line-1)] px-4 py-3 text-[14px] text-[var(--fg-2)]">
                 <Check className="h-4 w-4 flex-none text-[#2BD982]" /> {seg}
               </li>
             ))}
@@ -166,7 +166,7 @@ export default function VerifyLandingPage() {
               {FAQ.map((f) => (
                 <div key={f.q}>
                   <dt className="text-[14px] font-semibold">{f.q}</dt>
-                  <dd className="mt-1 text-[13.5px] text-[var(--fg-3)]">{f.a}</dd>
+                  <dd className="mt-1 text-[14px] text-[var(--fg-3)]">{f.a}</dd>
                 </div>
               ))}
             </dl>
@@ -177,13 +177,13 @@ export default function VerifyLandingPage() {
               <span className="text-[48px] font-semibold tracking-[-0.04em]">${VERIFY_PAID_MONTHLY_USD}</span>
               <span className="text-[14px] text-[var(--fg-3)]">/ month</span>
             </p>
-            <ul className="mt-5 space-y-2.5 text-[13.5px] text-[var(--fg-2)]">
+            <ul className="mt-5 space-y-2.5 text-[14px] text-[var(--fg-2)]">
               <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 text-[#2BD982]" /> {VERIFY_PAID_CHECKS} checks per billing month after trial</li>
               <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 text-[#2BD982]" /> Up to {VERIFY_FREE_LIMIT} registry checks in the 2-day trial</li>
               <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 text-[#2BD982]" /> Source, status and retrieval time on every field</li>
             </ul>
             <a href="/data/billing?product=verify#verify" className="n-btn n-btn--primary mt-7 w-full">Start free trial</a>
-            <p className="n-mono mt-3 text-[10.5px] text-[var(--fg-4)]">Card required for the trial and for paid allowance after it.</p>
+            <p className="n-mono mt-3 text-[12px] text-[var(--fg-4)]">Card required for the trial and for paid allowance after it.</p>
           </div>
         </div>
       </section>

@@ -19,7 +19,7 @@ const price = (p: { price: string | null; currency: string | null }) => (p.price
 function Source({ url, label = 'Public source' }: { url: string | null; label?: string }) {
   if (!url || !/^https:\/\//i.test(url)) return <span className="text-[12px] text-[var(--fg-4)]">Source URL unavailable</span>;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="n-link inline-flex items-center gap-1 text-[12.5px]">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="n-link inline-flex items-center gap-1 text-[13px]">
       {label} <ArrowUpRight className="h-3 w-3" />
     </a>
   );
@@ -27,7 +27,7 @@ function Source({ url, label = 'Public source' }: { url: string | null; label?: 
 
 function Monogram({ name, accent = '#C77DFF' }: { name: string; accent?: string }) {
   return (
-    <span className="grid h-8 w-8 flex-none place-items-center rounded-lg border text-[11.5px] font-semibold uppercase" style={{ borderColor: `${accent}40`, background: `${accent}14`, color: accent }}>
+    <span className="grid h-8 w-8 flex-none place-items-center rounded-lg border text-[12px] font-semibold uppercase" style={{ borderColor: `${accent}40`, background: `${accent}14`, color: accent }}>
       {name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '?'}
     </span>
   );
@@ -113,7 +113,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
   return (
     <div className="space-y-6">
       {id ? (
-        <Link href={`${root}/${resource}`} className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--fg-3)] hover:text-[var(--fg-1)]">
+        <Link href={`${root}/${resource}`} className="inline-flex items-center gap-1.5 text-[13px] text-[var(--fg-3)] hover:text-[var(--fg-1)]">
           <ArrowLeft className="h-3.5 w-3.5" /> {resource === 'stores' ? 'All stores' : 'Product database'}
         </Link>
       ) : null}
@@ -127,7 +127,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
 
       {/* -------- Filters -------- */}
       {!id ? (
-        <form onSubmit={e => e.preventDefault()} className="flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
+        <form onSubmit={e => e.preventDefault()} className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
           <label className="relative min-w-[220px] flex-[2]">
             <span className="sr-only">Search</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-3)]" />
@@ -187,7 +187,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
                         <Monogram name={row.name ?? row.domain ?? '?'} />
                         <span className="min-w-0">
                           <span className="n-cell-strong block truncate hover:underline">{row.name}</span>
-                          <span className="n-mono block truncate text-[11px] text-[var(--fg-3)]">{row.domain}</span>
+                          <span className="n-mono block truncate text-[12px] text-[var(--fg-3)]">{row.domain}</span>
                         </span>
                       </Link>
                     </td>
@@ -209,12 +209,12 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid gap-3 sm:grid-cols-3">
             <Kpi label="Observed products" value={store.products.length.toLocaleString('en-US')} hint={store.complete ? 'Complete catalog crawl' : 'Partial crawl · earlier products retained'} />
-            <Kpi label="Last observed" value={<span className="n-mono text-[17px]">{d(store.observedAt)?.slice(0, 10) ?? '—'}</span>} hint={d(store.observedAt)?.slice(11) ?? undefined} />
+            <Kpi label="Last observed" value={<span className="n-mono text-[16px]">{d(store.observedAt)?.slice(0, 10) ?? '—'}</span>} hint={d(store.observedAt)?.slice(11) ?? undefined} />
             <Kpi label="Snapshots" value={history.length.toLocaleString('en-US')} hint={`${history.reduce((n, h) => n + h.changes.length, 0)} recorded changes`} />
           </div>
           <div className="n-panel row-span-2 p-5">
             <p className="n-eyebrow">Store facts</p>
-            <dl className="mt-4 space-y-2.5 text-[12.5px]">
+            <dl className="mt-4 space-y-2.5 text-[13px]">
               {[
                 ['Domain', item?.domain],
                 ['Platform', item?.platform ?? 'Not observed'],
@@ -233,9 +233,9 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
             {item?.crawlFailureReason ? <p className="n-notice n-notice--warn mt-4 text-[12px]">Last failure: {item.crawlFailureReason}</p> : null}
             <div className="mt-5 grid gap-2 border-t border-[var(--line-1)] pt-4">
               <Source url={store.url ?? `https://${item?.domain}`} label="Open storefront" />
-              {store.storeEvidenceId ? <button onClick={() => void inspectEvidence(store.storeEvidenceId!)} className="n-link inline-flex items-center gap-1.5 text-left text-[12.5px]"><FileSearch className="h-3.5 w-3.5" /> Inspect store source evidence</button> : null}
-              {item?.discoveryEvidence?.map(e => <a key={e.id} href={`${base}/discovery-evidence/${e.id}`} target="_blank" rel="noopener noreferrer" className="n-link text-[12.5px]">Discovery evidence · {e.fetchedAt.slice(0, 10)}</a>)}
-              <p className="n-mono break-all text-[10.5px] text-[var(--fg-4)]">Domain entity: {item?.domainEntityId ?? 'Not linked'}</p>
+              {store.storeEvidenceId ? <button onClick={() => void inspectEvidence(store.storeEvidenceId!)} className="n-link inline-flex items-center gap-1.5 text-left text-[13px]"><FileSearch className="h-3.5 w-3.5" /> Inspect store source evidence</button> : null}
+              {item?.discoveryEvidence?.map(e => <a key={e.id} href={`${base}/discovery-evidence/${e.id}`} target="_blank" rel="noopener noreferrer" className="n-link text-[13px]">Discovery evidence · {e.fetchedAt.slice(0, 10)}</a>)}
+              <p className="n-mono break-all text-[12px] text-[var(--fg-4)]">Domain entity: {item?.domainEntityId ?? 'Not linked'}</p>
               <button disabled={busy || !store.url} onClick={() => void ingest(store.url)} className="n-btn n-btn--secondary n-btn--sm mt-1"><Camera className="h-3.5 w-3.5" /> Capture another snapshot</button>
             </div>
           </div>
@@ -257,8 +257,8 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
             <div className="n-card n-card--raised p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="n-mono text-[11px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Lowest variant price at last observation</p>
-                  <p className="mt-2 text-[34px] font-semibold tracking-[-0.03em]">{price(detailProduct) ?? <span className="text-[20px] text-[var(--fg-3)]">Price unavailable — currency not confirmed</span>}</p>
+                  <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Lowest variant price at last observation</p>
+                  <p className="mt-2 text-[32px] font-semibold tracking-[-0.03em]">{price(detailProduct) ?? <span className="text-[20px] text-[var(--fg-3)]">Price unavailable — currency not confirmed</span>}</p>
                 </div>
                 {commerce ? (
                   <span className={`n-status ${detailProduct.available === undefined ? 'n-status--missing' : detailProduct.available ? 'n-status--official' : 'n-status--reported'}`}>
@@ -267,7 +267,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
                 ) : null}
               </div>
               <p className="mt-4 text-[13px] text-[var(--fg-3)]">{detailProduct.category || 'Category not supplied'} · {detailProduct.vendor || 'Vendor not supplied'}</p>
-              {detailProduct.description ? <p className="mt-4 whitespace-pre-wrap text-[13.5px] leading-relaxed text-[var(--fg-2)]">{detailProduct.description}</p> : null}
+              {detailProduct.description ? <p className="mt-4 whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--fg-2)]">{detailProduct.description}</p> : null}
             </div>
             {commerce && id ? <CommerceProductHistory id={id} /> : null}
             {commerce ? (
@@ -298,11 +298,11 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
               <p className="n-eyebrow">Evidence</p>
               <div className="mt-4 grid gap-2.5">
                 <Source url={detailProduct.url} label="Open product page" />
-                <button onClick={() => void inspectEvidence(detailProduct.evidenceId)} className="n-link inline-flex items-center gap-1.5 text-left text-[12.5px]"><FileSearch className="h-3.5 w-3.5" /> Inspect raw source evidence</button>
-                {detailProduct.pageEvidenceId ? <button onClick={() => void inspectEvidence(detailProduct.pageEvidenceId!)} className="n-link inline-flex items-center gap-1.5 text-left text-[12.5px]"><FileSearch className="h-3.5 w-3.5" /> Inspect landing-page evidence</button> : null}
+                <button onClick={() => void inspectEvidence(detailProduct.evidenceId)} className="n-link inline-flex items-center gap-1.5 text-left text-[13px]"><FileSearch className="h-3.5 w-3.5" /> Inspect raw source evidence</button>
+                {detailProduct.pageEvidenceId ? <button onClick={() => void inspectEvidence(detailProduct.pageEvidenceId!)} className="n-link inline-flex items-center gap-1.5 text-left text-[13px]"><FileSearch className="h-3.5 w-3.5" /> Inspect landing-page evidence</button> : null}
               </div>
               {commerce ? (
-                <dl className="mt-5 space-y-2 border-t border-[var(--line-1)] pt-4 text-[12.5px]">
+                <dl className="mt-5 space-y-2 border-t border-[var(--line-1)] pt-4 text-[13px]">
                   <div className="flex justify-between gap-3"><dt className="text-[var(--fg-4)]">First observed</dt><dd className="n-mono">{d(item?.firstObservedAt) ?? 'Not recorded'}</dd></div>
                   <div className="flex justify-between gap-3"><dt className="text-[var(--fg-4)]">Last observed</dt><dd className="n-mono">{d(item?.lastObservedAt) ?? 'Not recorded'}</dd></div>
                 </dl>
@@ -333,13 +333,13 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="n-mono text-[12px] text-[var(--fg-2)]">{d(h.observedAt)}</span>
                     <span className={`n-status ${h.complete ? 'n-status--official' : 'n-status--reported'}`}>{h.complete ? 'Complete' : 'Partial'}</span>
-                    <span className="text-[12.5px] text-[var(--fg-3)]">{h.changes.length} change{h.changes.length === 1 ? '' : 's'}</span>
+                    <span className="text-[13px] text-[var(--fg-3)]">{h.changes.length} change{h.changes.length === 1 ? '' : 's'}</span>
                   </summary>
                   <ul className="mt-3 space-y-2">
                     {h.changes.map((c, i) => (
-                      <li key={i} className="rounded-lg border border-[var(--line-1)] bg-[var(--ink-1)] p-3 text-[12.5px]">
-                        <span className="font-medium capitalize">{c.kind.replaceAll('_', ' ')}</span> <span className="n-mono text-[11px] text-[var(--fg-4)]">{c.productId ?? ''}</span>
-                        <pre className="n-mono mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-[var(--fg-3)]">{JSON.stringify({ before: c.before, after: c.after }, null, 2)}</pre>
+                      <li key={i} className="rounded-lg border border-[var(--line-1)] bg-[var(--ink-1)] p-3 text-[13px]">
+                        <span className="font-medium capitalize">{c.kind.replaceAll('_', ' ')}</span> <span className="n-mono text-[12px] text-[var(--fg-4)]">{c.productId ?? ''}</span>
+                        <pre className="n-mono mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-[12px] text-[var(--fg-3)]">{JSON.stringify({ before: c.before, after: c.after }, null, 2)}</pre>
                       </li>
                     ))}
                   </ul>
@@ -379,13 +379,13 @@ function ProductTable({ products, rowIds, root, linkBy }: { products: Product[];
                     <Monogram name={p.title} />
                     <span className="min-w-0">
                       {href ? <Link href={href} className="n-cell-strong block max-w-[320px] truncate hover:underline">{p.title}</Link> : <span className="n-cell-strong block max-w-[320px] truncate">{p.title}</span>}
-                      <span className="block truncate text-[11.5px] text-[var(--fg-3)]">{p.vendor || 'Vendor not supplied'}</span>
+                      <span className="block truncate text-[12px] text-[var(--fg-3)]">{p.vendor || 'Vendor not supplied'}</span>
                     </span>
                   </span>
                 </td>
                 <td className="n-mono whitespace-nowrap">{price(p) ?? <span className="text-[var(--fg-4)]">Unavailable</span>}</td>
                 <td>{p.category || <span className="text-[var(--fg-4)]">Not supplied</span>}</td>
-                <td className="max-w-[220px] truncate text-[12.5px]">{p.collections.map(c => c.title).join(', ') || <span className="text-[var(--fg-4)]">None observed</span>}</td>
+                <td className="max-w-[220px] truncate text-[13px]">{p.collections.map(c => c.title).join(', ') || <span className="text-[var(--fg-4)]">None observed</span>}</td>
                 <td><Source url={p.url} label="Page" /></td>
               </tr>
             );

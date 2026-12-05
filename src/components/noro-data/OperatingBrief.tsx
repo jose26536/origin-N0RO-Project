@@ -35,7 +35,7 @@ export function OperatingBrief({ product }: { product: NoroProductId | "verify" 
   if (brief.readiness.complete && !open) {
     return (
       <section className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] px-4 py-2.5" aria-label={`${brief.title} operating brief`}>
-        <p className="flex items-center gap-2 text-[12.5px] text-[var(--fg-2)]">
+        <p className="flex items-center gap-2 text-[13px] text-[var(--fg-2)]">
           <span className="grid h-4 w-4 place-items-center rounded-full bg-[#00C853]/20 text-[#4ee59a]"><Check className="h-3 w-3" /></span>
           {brief.title} is ready · {brief.situation}
         </p>
@@ -45,16 +45,16 @@ export function OperatingBrief({ product }: { product: NoroProductId | "verify" 
   }
 
   return (
-    <section className="mb-6 overflow-hidden rounded-2xl border border-[var(--line-1)] bg-[var(--ink-2)]" aria-label={`${brief.title} operating brief`}>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3.5 sm:px-5">
+    <section className="mb-6 overflow-hidden rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)]" aria-label={`${brief.title} operating brief`}>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
-          <span className="n-mono text-[11px] uppercase tracking-[0.12em] text-[var(--fg-3)]">{MODE_LABEL[brief.mode]}</span>
+          <span className="n-mono text-[12px] uppercase tracking-[0.12em] text-[var(--fg-3)]">{MODE_LABEL[brief.mode]}</span>
           <span className="n-mono text-[12px] tabular-nums text-[var(--fg-1)]" aria-label={`Readiness ${doneBits} of 3`}>{doneBits}/3</span>
         </div>
-        <ol className="flex flex-wrap items-center gap-1.5">
+        <ol className="hidden flex-wrap items-center gap-1.5 sm:flex">
           {steps.map((s, i) => (
             <li key={s.label} className="flex items-center gap-1.5">
-              <span className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] ${s.done ? "border-[#00C853]/30 bg-[#00C853]/10 text-[#4ee59a]" : "border-[var(--line-2)] text-[var(--fg-3)]"}`}>
+              <span className={`inline-flex h-6 items-center gap-1.5 rounded-lg border px-2 text-[12px] ${s.done ? "border-[#00C853]/30 bg-[#00C853]/10 text-[#4ee59a]" : "border-[var(--line-2)] text-[var(--fg-3)]"}`}>
                 {s.done ? <Check className="h-3 w-3" /> : <span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />}
                 {s.label}
               </span>
@@ -62,12 +62,12 @@ export function OperatingBrief({ product }: { product: NoroProductId | "verify" 
             </li>
           ))}
         </ol>
-        <p className="min-w-[200px] flex-1 text-[13px] text-[var(--fg-2)]">{brief.situation}</p>
-        <div className="flex items-center gap-2">
+        <p className="hidden min-w-[200px] flex-1 text-[13px] text-[var(--fg-2)] sm:block">{brief.situation}</p>
+        <div className="ml-auto flex items-center gap-2 sm:ml-0">
           <button type="button" className="n-btn n-btn--ghost n-btn--sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             Details <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
-          <Link href={brief.next.href} className="n-btn n-btn--light n-btn--sm" title={brief.next.why}>
+          <Link href={brief.next.href} className="n-btn n-btn--ghost n-btn--sm hidden text-[var(--fg-1)] sm:inline-flex" title={brief.next.why}>
             {brief.next.label} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -79,7 +79,7 @@ export function OperatingBrief({ product }: { product: NoroProductId | "verify" 
             <p className="n-eyebrow">What N0RO knows</p>
             <ul className="mt-3 space-y-2">
               {brief.known.map((f) => (
-                <li key={f.label} className="flex justify-between gap-3 text-[12.5px]">
+                <li key={f.label} className="flex justify-between gap-3 text-[13px]">
                   <span className="text-[var(--fg-3)]">{f.label}</span>
                   <strong className={`font-medium ${TONE[f.tone]}`}>{f.value}</strong>
                 </li>
@@ -91,19 +91,19 @@ export function OperatingBrief({ product }: { product: NoroProductId | "verify" 
             {brief.attention.length ? (
               <ul className="mt-3 space-y-2.5">
                 {brief.attention.slice(0, 3).map((a) => (
-                  <li key={a.id} className="text-[12.5px]">
+                  <li key={a.id} className="text-[13px]">
                     <strong className="block font-medium text-[var(--fg-1)]">{a.title}</strong>
                     <span className="text-[var(--fg-3)]">{a.detail}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-[12.5px] text-[var(--fg-3)]">Nothing blocking. Continue with the next action.</p>
+              <p className="mt-3 text-[13px] text-[var(--fg-3)]">Nothing blocking. Continue with the next action.</p>
             )}
           </div>
           <div>
             <p className="n-eyebrow">Authority</p>
-            <dl className="mt-3 space-y-2.5 text-[12.5px]">
+            <dl className="mt-3 space-y-2.5 text-[13px]">
               <div>
                 <dt className="font-medium text-[var(--fg-1)]">Can run</dt>
                 <dd className="text-[var(--fg-3)]">{brief.authority.canRun.join(" · ") || "—"}</dd>

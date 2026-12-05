@@ -7,11 +7,13 @@ import { useNoroSession } from "@/components/noro-data/session";
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto w-full max-w-[880px] px-4 py-6 sm:px-8 sm:py-8">
-      <div className="n-page-head">
-        <p className="n-eyebrow">Platform · Account</p>
-        <h1 className="n-page-title mt-2">Account</h1>
-      </div>
+    <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+      <header className="n-page-head">
+        <div className="min-w-0">
+          <p className="n-eyebrow">Platform · Account</p>
+          <h1 className="n-page-title mt-2">Account</h1>
+        </div>
+      </header>
       <AuthGate>
         <AccountInner />
       </AuthGate>
@@ -23,9 +25,9 @@ function AccountInner() {
   const { snap, signOut } = useNoroSession();
   const email = snap?.account.email ?? "";
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-6 max-w-[880px] space-y-5">
       <section className="n-card n-card--raised flex flex-wrap items-center gap-4 p-6">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-[#7C5CFF] to-[#2E7FFF] text-[18px] font-semibold uppercase text-white">{email.slice(0, 1)}</span>
+        <span className="grid h-12 w-12 place-items-center rounded-xl border border-[var(--line-2)] bg-[var(--ink-3)] text-[20px] font-semibold uppercase text-[var(--fg-1)]">{email.slice(0, 1)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[16px] font-semibold">{email}</p>
           <p className="text-[13px] text-[var(--fg-3)]">{snap?.account.planLabel ?? snap?.account.plan}</p>
@@ -50,7 +52,7 @@ function AccountInner() {
           <Link key={l.href} href={l.href} className="n-card n-card--interactive p-5">
             <l.icon className="h-4 w-4 text-[var(--fg-2)]" strokeWidth={1.8} />
             <p className="mt-3 text-[14px] font-semibold">{l.t}</p>
-            <p className="mt-0.5 text-[12.5px] text-[var(--fg-3)]">{l.b}</p>
+            <p className="mt-0.5 text-[13px] text-[var(--fg-3)]">{l.b}</p>
           </Link>
         ))}
       </section>
