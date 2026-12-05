@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { loadSessionSnapshot } from "@/lib/noro-data/session-bootstrap";
 import type { IntelligencePlanId, NoroProductId } from "@/lib/noro-data/types";
 
@@ -70,6 +70,8 @@ type SessionState = {
   refresh: () => Promise<ConsoleSnap | null>;
   post: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   signOut: () => Promise<void>;
+  /** What the server rendered: it never knows the browser session. */
+  serverView: Pick<SessionState, "snap" | "loading" | "sessionUnavailable">;
 };
 
 const SessionContext = createContext<SessionState | null>(null);
@@ -104,6 +106,7 @@ export function SessionProvider({
   const [loading, setLoading] = useState(!initial);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const refreshVersion = useRef(0);
+  const [serverView] = useState(() => ({ snap: initial ?? null, loading: !initial, sessionUnavailable: false }));
 
   const refresh = useCallback(async () => {
     const version = ++refreshVersion.current;
@@ -139,14 +142,29 @@ export function SessionProvider({
   }, [initial, refresh]);
 
   return (
-    <SessionContext.Provider value={{ snap, loading, sessionUnavailable, refresh, post, signOut }}>
+    <SessionContext.Provider value={{ snap, loading, sessionUnavailable, refresh, post, signOut, serverView }}>
       {children}
     </SessionContext.Provider>
   );
 }
 
+const subscribeNoop = () => () => {};
+
+/**
+ * Session consumers can hydrate after the root provider has already loaded the
+ * session (e.g. a page whose workspace sits in a later-hydrating Suspense
+ * boundary). During hydration they must render exactly what the server rendered,
+ * so they see the server view until they have hydrated, then the live session.
+ * Client-side navigations get the live session immediately.
+ */
+function useHydrationSafe(ctx: SessionState | null): SessionState | null {
+  const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  if (!ctx || hydrated) return ctx;
+  return { ...ctx, ...ctx.serverView };
+}
+
 export function useNoroSession() {
-  const ctx = useContext(SessionContext);
+  const ctx = useHydrationSafe(useContext(SessionContext));
   if (!ctx) {
     throw new Error("useNoroSession requires SessionProvider");
   }
@@ -154,5 +172,5 @@ export function useNoroSession() {
 }
 
 export function useNoroSessionOptional() {
-  return useContext(SessionContext);
+  return useHydrationSafe(useContext(SessionContext));
 }

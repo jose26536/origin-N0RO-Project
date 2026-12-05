@@ -119,7 +119,7 @@ export function platformKeyFromPath(pathname: string, tab: string | null): Platf
   if (pathname.startsWith("/data/docs")) return "docs";
   if (pathname.startsWith("/data/billing")) return "billing";
   if (pathname.startsWith("/data/account")) return "account";
-  if (pathname.startsWith("/data/api") || pathname.startsWith("/data/playground")) {
+  if (pathname === "/api" || pathname.startsWith("/data/api") || pathname.startsWith("/data/playground")) {
     return tab === "usage" ? "usage" : "api";
   }
   return null;
