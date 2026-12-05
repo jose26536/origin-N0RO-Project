@@ -120,9 +120,9 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
   check('products mega-menu opens', await p.getByRole('link', { name: /Verify/ }).first().isVisible()); await shot(p, 'landing-megamenu', false);
   await p.keyboard.press('Escape'); await p.mouse.click(5, 600);
   await p.locator('#products').scrollIntoViewIfNeeded();
-  await p.getByRole('tab', { name: /E-commerce/ }).click().catch(async () => p.getByRole('button', { name: /E-commerce/ }).nth(1).click()); await p.waitForTimeout(500);
+  await p.getByRole('tab', { name: /^Commerce/ }).click().catch(async () => p.getByRole('button', { name: /^Commerce/ }).nth(1).click()); await p.waitForTimeout(500);
   await p.locator('#products').screenshot({ path: `${OUT}/landing-showcase-commerce.png` });
-  check('showcase tab switches', await p.locator('#products').getByText(/E-commerce/).first().isVisible());
+  check('showcase tab switches', await p.locator('#products').getByText(/Commerce/).first().isVisible());
   await p.fill('input[aria-label], .n-search input', 'Verify stripe.com').catch(() => {});
   check('no page errors (landing)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await c.close();
@@ -155,7 +155,9 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
     '/data/docs', '/data/docs/intelligence', '/data/sources', '/data/account', '/data/billing', '/data/missions', '/data/outreach/test-delivery', '/internal/data',
     '/commerce', '/commerce/stores', '/commerce/products', '/commerce/signals', '/data/marketplace', '/dashboard', '/docs', '/intelligence',
     ...(process.env.DATABASE_URL ? ['/internal/proposals'] : [])];
-  for (const width of [1440, 390]) {
+  const COPY_RULES = [['NORO spelling', /\bNORO\b/g], ['Marketplace', /marketplace/gi], ['live-price claim', /Live Stripe/gi], ['E-commerce label', /\bE-commerce\b/g]];
+  const copyHits = [];
+  for (const width of [1440, 375]) {
     const { c, p } = await ctx(width);
     const bad = [];
     for (const r of routes) {
@@ -164,6 +166,9 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
       const res = await p.goto(BASE + r, { waitUntil: 'load', timeout: 120000 }).catch((e) => ({ status: () => 'ERR ' + e.message.split('\n')[0] }));
       await p.waitForTimeout(1200);
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth).catch(() => 0);
+      // Copy rules: brand spelling, no Marketplace, no live-price claim, product is called Commerce.
+      const text = await p.evaluate(() => document.title + '\n' + document.body.innerText).catch(() => '');
+      for (const [rule, re] of COPY_RULES) for (const m of text.matchAll(re)) copyHits.push(`${r}: ${rule} — "${text.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ')}"`);
       p.off('pageerror', onErr); p.off('console', onConsole);
       const status = res?.status?.();
       if (typeof status !== 'number' || status >= 500 || errs.length || overflow > 1) bad.push(`${r} status=${status} overflow=${overflow}px ${errs.join(' | ')}`);
@@ -171,6 +176,8 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
     check(`route sweep @${width}px (${routes.length} routes, no 5xx / page errors / horizontal overflow)`, bad.length === 0, bad.join('\n  '));
     await c.close();
   }
+  const uniqueHits = [...new Set(copyHits)];
+  check('copy rules on every route (N0RO spelling, no Marketplace, no live-price claim, Commerce label)', uniqueHits.length === 0, uniqueHits.join('\n  '));
 }
 await b.close();
 const failed = results.filter((r) => !r.ok).length;
