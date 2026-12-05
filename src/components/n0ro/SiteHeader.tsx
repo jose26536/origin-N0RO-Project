@@ -52,7 +52,7 @@ export function SiteHeader() {
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
             <button
               type="button"
-              className="flex h-9 items-center gap-1 rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]"
+              className="flex h-9 items-center gap-1 rounded-lg px-3 text-[14px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]"
               aria-expanded={menu === "products"}
               onMouseEnter={() => open("products")}
               onMouseLeave={scheduleClose}
@@ -63,7 +63,7 @@ export function SiteHeader() {
             </button>
             <button
               type="button"
-              className="flex h-9 items-center gap-1 rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]"
+              className="flex h-9 items-center gap-1 rounded-lg px-3 text-[14px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]"
               aria-expanded={menu === "developers"}
               onMouseEnter={() => open("developers")}
               onMouseLeave={scheduleClose}
@@ -72,10 +72,10 @@ export function SiteHeader() {
             >
               Developers <ChevronDown className="h-3.5 w-3.5 opacity-60" />
             </button>
-            <Link href="/#evidence" className="flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
+            <Link href="/#evidence" className="flex h-9 items-center rounded-lg px-3 text-[14px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
               Method
             </Link>
-            <Link href="/#pricing" className="flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
+            <Link href="/#pricing" className="flex h-9 items-center rounded-lg px-3 text-[14px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
               Pricing
             </Link>
           </nav>
@@ -135,7 +135,7 @@ export function SiteHeader() {
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 text-[14px] font-semibold text-[var(--fg-1)]">
                           {p.label}
-                          <span className="n-mono text-[10px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{p.subtitle}</span>
+                          <span className="n-mono text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{p.subtitle}</span>
                         </span>
                         <span className="mt-1 block text-[13px] leading-snug text-[var(--fg-3)] group-hover:text-[var(--fg-2)]">{p.description}</span>
                       </span>
@@ -145,7 +145,7 @@ export function SiteHeader() {
                 <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-5">
                   <p className="n-eyebrow">One account</p>
                   <p className="mt-2 text-[14px] font-semibold leading-snug">Four products on one evidence graph.</p>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--fg-3)]">Each product has its own 2-day trial. $0 today, card required, then monthly unless canceled.</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-[var(--fg-3)]">Each product has its own 2-day trial. $0 today, card required, then monthly unless canceled.</p>
                   <Link href="/#pricing" onClick={() => setMenu(null)} className="n-link mt-4 inline-flex items-center gap-1 text-[13px]">
                     Compare plans <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

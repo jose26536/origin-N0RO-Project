@@ -38,10 +38,10 @@ export function SiteFooter() {
       <div className="n-container grid gap-12 py-16 lg:grid-cols-[1.3fr_2fr]">
         <div className="max-w-sm">
           <N0roWordmark />
-          <p className="mt-5 text-[13.5px] leading-relaxed text-[var(--fg-3)]">
+          <p className="mt-5 text-[14px] leading-relaxed text-[var(--fg-3)]">
             Company intelligence with the evidence attached. Official registries and public sources, with the source, date and status on every fact.
           </p>
-          <p className="n-mono mt-6 text-[11px] text-[var(--fg-4)]">$0 today · 2-day trial · card required · then monthly unless canceled</p>
+          <p className="n-mono mt-6 text-[12px] text-[var(--fg-4)]">$0 today · 2-day trial · card required · then monthly unless canceled</p>
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {COLUMNS.map((col) => (
@@ -50,7 +50,7 @@ export function SiteFooter() {
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.href + l.label}>
-                    <Link href={l.href} className="text-[13.5px] text-[var(--fg-2)] transition-colors hover:text-[var(--fg-1)]">
+                    <Link href={l.href} className="text-[14px] text-[var(--fg-2)] transition-colors hover:text-[var(--fg-1)]">
                       {l.label}
                     </Link>
                   </li>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, CircleDashed, GitMerge, ScanSearch, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ScanSearch } from "lucide-react";
 import { SiteHeader } from "@/components/n0ro/SiteHeader";
 import { SiteFooter } from "@/components/n0ro/SiteFooter";
 import { LogoStage3D } from "@/components/n0ro/LogoStage3D";
@@ -48,18 +48,17 @@ export default function MarketingPage() {
         {/* ---------------- HERO ---------------- */}
         <section className="relative -mt-16 overflow-hidden pt-16">
           <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_75%_65%_at_65%_40%,#000_10%,transparent_75%)]" aria-hidden />
-          <div className="pointer-events-none absolute left-1/2 top-[-30%] h-[720px] w-[1100px] -translate-x-1/2 rounded-full opacity-50 blur-[120px]" style={{ background: "radial-gradient(closest-side, rgba(124,92,255,0.35), rgba(46,127,255,0.12), transparent)" }} aria-hidden />
           <div className="n-container relative grid items-center gap-10 pb-20 pt-14 lg:min-h-[min(860px,calc(100dvh-4rem))] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:pb-24 lg:pt-8">
             <div className="n-rise relative z-10">
-              <Link href="/verify" className="group inline-flex items-center gap-2 rounded-full border border-[var(--line-2)] bg-white/[0.03] py-1 pl-1 pr-3 text-[12.5px] text-[var(--fg-2)] hover:border-[var(--line-3)]">
-                <span className="rounded-full bg-[#2BD982]/15 px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#2BD982]">Verify</span>
+              <Link href="/verify" className="group inline-flex items-center gap-2 rounded-full border border-[var(--line-2)] bg-white/[0.03] py-1 pl-1 pr-3 text-[13px] text-[var(--fg-2)] hover:border-[var(--line-3)]">
+                <span className="rounded-full bg-[#2BD982]/15 px-2 py-0.5 font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-[#2BD982]">Verify</span>
                 Check any legal entity against GLEIF
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <h1 className="n-display mt-7">
                 Company data
                 <br />
-                you can <span className="n-serif n-grad-text pr-2 text-[1.08em]">prove.</span>
+                you can <span className="n-serif pr-2 text-[1.08em]">prove.</span>
               </h1>
               <p className="n-lede mt-6 max-w-[34rem]">
                 N0RO turns official registries and public sources into four focused workspaces — for prospecting, e-commerce, verification and research — with the source, date and status attached to every fact.
@@ -75,7 +74,7 @@ export default function MarketingPage() {
                   Explore the products
                 </a>
               </div>
-              <p className="n-mono mt-4 text-[11.5px] text-[var(--fg-4)]">{NORO_TRIAL.disclosure}</p>
+              <p className="n-mono mt-4 text-[12px] text-[var(--fg-4)]">{NORO_TRIAL.disclosure}</p>
             </div>
             <div className="relative mx-auto w-full max-w-[560px] lg:max-w-none">
               <LogoStage3D />
@@ -86,7 +85,7 @@ export default function MarketingPage() {
           <div className="relative border-t border-[var(--line-1)]">
             <div className="n-container flex flex-wrap items-center gap-x-10 gap-y-4 py-7">
               <p className="n-eyebrow">Built on primary sources</p>
-              <div className="flex flex-wrap items-center gap-x-9 gap-y-3 text-[15px] font-semibold tracking-[-0.01em] text-[var(--fg-3)]">
+              <div className="flex flex-wrap items-center gap-x-9 gap-y-3 text-[16px] font-semibold tracking-[-0.01em] text-[var(--fg-3)]">
                 <span>GLEIF</span>
                 <span>SEC EDGAR</span>
                 <span>Public Shopify catalogs</span>
@@ -138,28 +137,28 @@ export default function MarketingPage() {
             {/* Anatomy of a field */}
             <div className="mt-14 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
               <div className="n-frame p-6 sm:p-8">
-                <p className="n-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--fg-3)]">Anatomy of a verified field · {example.query}</p>
-                <div className="mt-6 rounded-2xl border border-[var(--line-2)] bg-[var(--ink-0)] p-5 sm:p-6">
+                <p className="n-mono text-[12px] uppercase tracking-[0.12em] text-[var(--fg-3)]">Anatomy of a verified field · {example.query}</p>
+                <div className="mt-6 rounded-xl border border-[var(--line-2)] bg-[var(--ink-0)] p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="n-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Legal Entity Identifier</p>
-                      <p className="n-mono mt-2 break-all text-[22px] tracking-[-0.01em] text-[var(--fg-1)] sm:text-[26px]">{lei.value}</p>
+                      <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Legal Entity Identifier</p>
+                      <p className="n-mono mt-2 break-all text-[24px] tracking-[-0.01em] text-[var(--fg-1)] sm:text-[24px]">{lei.value}</p>
                     </div>
                     <StatusBadge status={lei.status} />
                   </div>
                   <div className="mt-6 grid gap-4 border-t border-[var(--line-1)] pt-5 sm:grid-cols-3">
                     <div>
-                      <p className="n-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Source</p>
-                      <p className="mt-1 text-[13.5px] text-[var(--fg-1)]">{lei.source}</p>
+                      <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Source</p>
+                      <p className="mt-1 text-[14px] text-[var(--fg-1)]">{lei.source}</p>
                     </div>
                     <div>
-                      <p className="n-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Retrieved</p>
+                      <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Retrieved</p>
                       <p className="n-mono mt-1 text-[13px] text-[var(--fg-1)]">{lei.retrievedAt.slice(0, 16).replace("T", " ")} UTC</p>
                     </div>
                     <div>
-                      <p className="n-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Record</p>
+                      <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-4)]">Record</p>
                       {lei.sourceUrl ? (
-                        <a href={lei.sourceUrl} target="_blank" rel="noopener noreferrer" className="n-link mt-1 inline-flex items-center gap-1 text-[13.5px]">
+                        <a href={lei.sourceUrl} target="_blank" rel="noopener noreferrer" className="n-link mt-1 inline-flex items-center gap-1 text-[14px]">
                           Open at source <ArrowUpRight className="h-3.5 w-3.5" />
                         </a>
                       ) : null}
@@ -168,28 +167,28 @@ export default function MarketingPage() {
                 </div>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-[var(--line-1)] p-4">
-                    <p className="text-[12.5px] text-[var(--fg-3)]">Parent LEI</p>
+                    <p className="text-[13px] text-[var(--fg-3)]">Parent LEI</p>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                      <span className="text-[13.5px] text-[var(--fg-4)]">Not reported</span>
+                      <span className="text-[14px] text-[var(--fg-4)]">Not reported</span>
                       <StatusBadge status={example.fields.parentLei.status} />
                     </div>
                   </div>
                   <div className="rounded-xl border border-[var(--line-1)] p-4">
-                    <p className="text-[12.5px] text-[var(--fg-3)]">SEC CIK</p>
+                    <p className="text-[13px] text-[var(--fg-3)]">SEC CIK</p>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                      <span className="n-mono text-[13.5px]">{example.fields.secCik.value}</span>
+                      <span className="n-mono text-[14px]">{example.fields.secCik.value}</span>
                       <StatusBadge status={example.fields.secCik.status} />
                     </div>
                   </div>
                 </div>
-                <p className="n-mono mt-5 text-[10.5px] text-[var(--fg-4)]">Real GLEIF / SEC EDGAR snapshot, dated. Not live monitoring.</p>
+                <p className="n-mono mt-5 text-[12px] text-[var(--fg-4)]">Real GLEIF / SEC EDGAR snapshot, dated. Not live monitoring.</p>
               </div>
 
               <div className="n-card p-6 sm:p-7">
                 <p className="text-[14px] font-semibold">Seven statuses. No grey areas hidden.</p>
                 <ul className="mt-5 space-y-3.5">
                   {STATUSES.map((s) => (
-                    <li key={s.status} className="grid grid-cols-[140px_1fr] items-start gap-3">
+                    <li key={s.status} className="grid grid-cols-[168px_1fr] items-start gap-4">
                       <StatusBadge status={s.status} className="justify-self-start" />
                       <span className="text-[13px] leading-snug text-[var(--fg-2)]">{s.meaning}</span>
                     </li>
@@ -198,19 +197,19 @@ export default function MarketingPage() {
               </div>
             </div>
 
-            <div className="mt-6 grid gap-6 md:grid-cols-3">
+            <ol className="mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
               {[
-                { icon: CircleDashed, title: "Empty stays empty", body: "When the graph has no match, you see “no match” — never invented rows, contacts or metrics." },
-                { icon: Sparkles, title: "AI is labelled and grounded", body: "AI analysis is optional, marked as such, and must cite stored evidence IDs or it is discarded." },
-                { icon: GitMerge, title: "You decide on merges", body: "When legal names collide, N0RO shows the candidates and lets you pick. Nothing is silently merged." },
-              ].map((p) => (
-                <div key={p.title} className="n-card p-6">
-                  <p.icon className="h-5 w-5 text-[var(--brand-violet-hi)]" strokeWidth={1.7} />
-                  <p className="mt-4 text-[15px] font-semibold">{p.title}</p>
-                  <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--fg-3)]">{p.body}</p>
-                </div>
+                { title: "Empty stays empty", body: "When the graph has no match, you see “no match” — never invented rows, contacts or metrics." },
+                { title: "AI is labelled and grounded", body: "AI analysis is optional, marked as such, and must cite stored evidence IDs or it is discarded." },
+                { title: "You decide on merges", body: "When legal names collide, N0RO shows the candidates and lets you pick. Nothing is silently merged." },
+              ].map((p, i) => (
+                <li key={p.title} className="border-t border-[var(--line-2)] pt-5">
+                  <p className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">0{i + 1}</p>
+                  <p className="mt-3 text-[16px] font-semibold">{p.title}</p>
+                  <p className="mt-2 max-w-[44ch] text-[14px] leading-relaxed text-[var(--fg-2)]">{p.body}</p>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
@@ -221,21 +220,23 @@ export default function MarketingPage() {
           <div className="n-container">
             <p className="n-eyebrow">Who it’s for</p>
             <h2 className="n-h1 mt-4 max-w-3xl">Built for teams who have to be right about a company.</h2>
-            <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-[var(--line-1)] bg-[var(--line-1)] md:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-14 border-t border-[var(--line-2)]">
               {USE_CASES.map((u) => {
                 const p = PRODUCT_NAV.find((x) => x.key === u.product)!;
                 return (
-                  <Link key={u.who} href={p.href} className="group flex flex-col bg-[var(--ink-0)] p-6 transition-colors hover:bg-[var(--ink-2)] sm:p-7">
-                    <ProductIcon product={u.product} size="lg" />
-                    <p className="mt-8 text-[15px] font-semibold leading-snug">{u.who}</p>
-                    <p className="mt-2 flex-1 text-[13.5px] leading-relaxed text-[var(--fg-3)]">{u.job}</p>
-                    <p className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-medium" style={{ color: p.accent }}>
-                      {p.label} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </p>
-                  </Link>
+                  <li key={u.who} className="border-b border-[var(--line-1)]">
+                    <Link href={p.href} className="group grid gap-2 py-6 transition-colors hover:bg-white/[0.02] md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_160px] md:items-baseline md:gap-8 md:px-2">
+                      <p className="text-[16px] font-semibold">{u.who}</p>
+                      <p className="max-w-[60ch] text-[14px] leading-relaxed text-[var(--fg-2)]">{u.job}</p>
+                      <p className="inline-flex items-center gap-2 text-[14px] font-medium md:justify-self-end">
+                        <span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: p.accent }} aria-hidden />
+                        {p.label} <ArrowRight className="h-3.5 w-3.5 text-[var(--fg-3)] transition-transform group-hover:translate-x-0.5" />
+                      </p>
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         </section>
 
@@ -263,11 +264,11 @@ export default function MarketingPage() {
                   Read the docs
                 </Link>
               </div>
-              <p className="n-mono mt-6 text-[11.5px] text-[var(--fg-4)]">API plan ${LAUNCH_OFFERS.api.monthlyUsd}/month · {LAUNCH_OFFERS.api.limit.toLocaleString("en-US")} requests · 2-day trial</p>
+              <p className="n-mono mt-6 text-[12px] text-[var(--fg-4)]">API plan ${LAUNCH_OFFERS.api.monthlyUsd}/month · {LAUNCH_OFFERS.api.limit.toLocaleString("en-US")} requests · 2-day trial</p>
             </div>
             <div className="n-frame overflow-hidden">
               <div className="flex items-center gap-2 border-b border-[var(--line-1)] px-4 py-3">
-                <span className="n-mono text-[11px] text-[var(--fg-3)]">POST /api/v1/noro-data/companies/search</span>
+                <span className="n-mono text-[12px] text-[var(--fg-3)]">POST /api/v1/noro-data/companies/search</span>
               </div>
               <pre className="n-code !rounded-none !border-0 !bg-transparent">
                 <span className="k">curl</span> -sS https://n0ro.com/api/v1/noro-data/companies/search \{"\n"}
@@ -285,7 +286,7 @@ export default function MarketingPage() {
         {/* ---------------- PRICING ---------------- */}
         <section id="pricing" className="scroll-mt-20 py-24 sm:py-32">
           <div className="n-container">
-            <div className="mx-auto max-w-2xl text-center">
+            <div className="max-w-2xl">
               <p className="n-eyebrow">Pricing</p>
               <h2 className="n-h1 mt-4">Start with the product you need.</h2>
               <p className="n-lede mt-5">Monthly prices in USD. Every paid product starts with a 2-day trial — $0 today, card required, then monthly unless you cancel.</p>
@@ -297,17 +298,17 @@ export default function MarketingPage() {
                   <article key={plan.key} className="n-card flex flex-col p-6">
                     <div className="flex items-center gap-3">
                       <ProductIcon product={plan.key} />
-                      <p className="text-[15px] font-semibold">{p.label}</p>
+                      <p className="text-[16px] font-semibold">{p.label}</p>
                     </div>
                     <p className="mt-3 min-h-[40px] text-[13px] leading-snug text-[var(--fg-3)]">{p.description}</p>
                     <div className="mt-6 flex items-baseline gap-1.5">
                       {plan.price != null ? (
                         <>
-                          <span className="text-[40px] font-semibold tracking-[-0.04em]">${plan.price}</span>
+                          <span className="text-[48px] font-semibold tabular-nums tracking-[-0.04em]">${plan.price}</span>
                           <span className="text-[13px] text-[var(--fg-3)]">/ month</span>
                         </>
                       ) : (
-                        <span className="text-[22px] font-semibold leading-[60px] tracking-[-0.02em]">Included</span>
+                        <span className="text-[24px] font-semibold leading-[60px] tracking-[-0.02em]">Included</span>
                       )}
                     </div>
                     <ul className="mt-4 flex-1 space-y-2 border-t border-[var(--line-1)] pt-4 text-[13px] text-[var(--fg-2)]">
@@ -315,14 +316,14 @@ export default function MarketingPage() {
                       <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none" style={{ color: p.accent }} /> {plan.trial}</li>
                       <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none" style={{ color: p.accent }} /> Source & date on every result</li>
                     </ul>
-                    <Link href={plan.href} className={`n-btn mt-6 w-full ${plan.price != null ? "n-btn--primary" : "n-btn--secondary"}`}>
-                      {plan.price != null ? NORO_TRIAL.cta : "Open Commerce"}
+                    <Link href={plan.href} className="n-btn n-btn--secondary mt-6 w-full">
+                      {plan.price != null ? "Start free trial" : "Open Commerce"}
                     </Link>
                   </article>
                 );
               })}
             </div>
-            <p className="n-mono mt-8 text-center text-[11.5px] text-[var(--fg-4)]">
+            <p className="n-mono mt-8 text-[12px] text-[var(--fg-3)]">
               Each product is billed separately after its own trial · Cancel in Stripe before trial end to avoid the first charge ·{" "}
               <Link href="/data/billing" className="n-link">Manage billing</Link>
             </p>
@@ -331,16 +332,19 @@ export default function MarketingPage() {
 
         {/* ---------------- CTA ---------------- */}
         <section className="px-4 pb-24 sm:pb-32">
-          <div className="n-frame relative mx-auto max-w-[1176px] overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-20">
-            <div className="pointer-events-none absolute inset-0 opacity-60" style={{ background: "radial-gradient(ellipse 60% 70% at 50% 120%, rgba(124,92,255,0.45), transparent 70%)" }} aria-hidden />
-            <div className="relative">
-              <div className="mx-auto mb-6 grid h-20 w-20 place-items-center overflow-hidden">
+          <div className="n-frame relative mx-auto grid max-w-[1176px] items-center gap-8 overflow-hidden px-6 py-12 sm:px-12 sm:py-16 md:grid-cols-[1fr_auto]">
+            <div className="flex items-start gap-6">
+              <div className="hidden h-16 w-16 flex-none place-items-center overflow-hidden sm:grid">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/nor3.png" alt="" width={80} height={80} className="h-20 w-20 scale-[1.6] object-contain" style={{ filter: "drop-shadow(0 0 24px rgba(194,75,255,0.45))" }} />
+                <img src="/nor3.png" alt="" width={64} height={64} className="h-16 w-16 scale-[1.6] object-contain" />
               </div>
-              <h2 className="n-h1 mx-auto max-w-2xl">Stop guessing about companies.</h2>
-              <p className="n-lede mx-auto mt-4 max-w-xl">Start with one product. Every answer comes with the evidence to back it up.</p>
-              <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <div>
+                <h2 className="n-h2 max-w-xl">Stop guessing about companies.</h2>
+                <p className="n-lede mt-3 max-w-xl">Start with one product. Every answer comes with the evidence to back it up.</p>
+              </div>
+            </div>
+            <div>
+              <div className="flex flex-wrap gap-3">
                 <a href="#pricing" className="n-btn n-btn--light n-btn--lg">Start free trial</a>
                 <Link href="/verify" className="n-btn n-btn--secondary n-btn--lg">
                   <ScanSearch className="h-4 w-4" /> Verify a company

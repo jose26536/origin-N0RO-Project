@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { routeNativeAsk } from "@/lib/noro-data/ai/agent-professions";
 
 const EXAMPLES = ["Find B2B SaaS companies in France", "Verify stripe.com", "Watch signals on fintech in the UK"] as const;
@@ -29,7 +29,7 @@ export function HeroCommand() {
           go(value);
         }}
       >
-        <Sparkles className="h-4 w-4 flex-none text-[var(--brand-violet-hi)]" aria-hidden />
+        <Search className="h-4 w-4 flex-none text-[var(--fg-3)]" aria-hidden />
         <label htmlFor="n-hero-ask" className="sr-only">Ask N0RO</label>
         <input
           id="n-hero-ask"

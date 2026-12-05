@@ -70,12 +70,12 @@ export function ProductShowcase() {
             className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-all ${
               active === p.key ? "border-[var(--line-3)] bg-white/[0.05]" : "border-[var(--line-1)] hover:border-[var(--line-2)]"
             }`}
-            style={active === p.key ? ({ boxShadow: `0 0 0 1px ${p.accent}33, 0 12px 40px -20px ${p.accent}` } as CSSProperties) : undefined}
+            style={active === p.key ? ({ borderColor: `${p.accent}66` } as CSSProperties) : undefined}
           >
             <ProductIcon product={p.key} />
             <span>
               <span className="block text-[14px] font-semibold">{p.label}</span>
-              <span className="block text-[11.5px] text-[var(--fg-3)]">{p.subtitle}</span>
+              <span className="block text-[12px] text-[var(--fg-3)]">{p.subtitle}</span>
             </span>
           </button>
         ))}
@@ -118,12 +118,12 @@ function Window({ title, accent, children, caption }: { title: string; accent: s
             <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
             <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
           </span>
-          <span className="n-mono text-[11px] text-[var(--fg-3)]">{title}</span>
-          <span className="ml-auto h-1.5 w-1.5 rounded-full" style={{ background: accent, boxShadow: `0 0 10px ${accent}` }} />
+          <span className="n-mono text-[12px] text-[var(--fg-3)]">{title}</span>
+          <span className="ml-auto h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
         </div>
         <div className="p-4 sm:p-5">{children}</div>
       </div>
-      <figcaption className="n-mono mt-3 text-[11px] text-[var(--fg-4)]">{caption}</figcaption>
+      <figcaption className="n-mono mt-3 text-[12px] text-[var(--fg-4)]">{caption}</figcaption>
     </figure>
   );
 }
@@ -139,18 +139,18 @@ function LeadsPreview() {
     <Window title="n0ro.com/data/leads" accent="#00D9FF" caption="Interface preview · rows populate from your own ICP searches">
       <div className="grid gap-4 sm:grid-cols-[170px_1fr]">
         <aside className="hidden rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-3 sm:block">
-          <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--fg-2)]">
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--fg-2)]">
             <SlidersHorizontal className="h-3.5 w-3.5" /> ICP filters
           </p>
           <div className="mt-3 space-y-3">
             {filters.map((f) => (
               <div key={f}>
-                <p className="text-[10.5px] text-[var(--fg-3)]">{f}</p>
-                <span className="mt-1 block h-7 rounded-md border border-[var(--line-2)] bg-[var(--ink-2)]" />
+                <p className="text-[12px] text-[var(--fg-3)]">{f}</p>
+                <span className="mt-1 block h-7 rounded-lg border border-[var(--line-2)] bg-[var(--ink-2)]" />
               </div>
             ))}
-            <p className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]"><span className="h-3 w-3 rounded-[3px] bg-[#00D9FF]/80" /> Domain recorded</p>
-            <p className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]"><span className="h-3 w-3 rounded-[3px] border border-[var(--line-3)]" /> Multiple sources</p>
+            <p className="flex items-center gap-2 text-[12px] text-[var(--fg-2)]"><span className="h-3 w-3 rounded-[3px] bg-[#00D9FF]/80" /> Domain recorded</p>
+            <p className="flex items-center gap-2 text-[12px] text-[var(--fg-2)]"><span className="h-3 w-3 rounded-[3px] border border-[var(--line-3)]" /> Multiple sources</p>
           </div>
         </aside>
         <div className="min-w-0">
@@ -160,15 +160,15 @@ function LeadsPreview() {
           <div className="mt-3 overflow-hidden rounded-lg border border-[var(--line-1)]">
             <div className="grid grid-cols-[1.3fr_0.6fr_1.4fr_0.8fr_0.7fr] gap-3 bg-[var(--ink-3)] px-3 py-2">
               {cols.map((c) => (
-                <span key={c} className="n-mono truncate text-[9.5px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{c}</span>
+                <span key={c} className="n-mono truncate text-[12px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{c}</span>
               ))}
             </div>
             {[0, 1, 2, 3, 4].map((i) => (
               <div key={i} className="grid grid-cols-[1.3fr_0.6fr_1.4fr_0.8fr_0.7fr] items-center gap-3 border-t border-[var(--line-1)] px-3 py-3">
-                <span className="flex items-center gap-2"><span className="h-5 w-5 rounded-md bg-white/[0.07]" /><Bar w={`${70 - i * 6}%`} /></span>
+                <span className="flex items-center gap-2"><span className="h-5 w-5 rounded-lg bg-white/[0.07]" /><Bar w={`${70 - i * 6}%`} /></span>
                 <Bar w="60%" />
                 <span className="space-y-1.5"><Bar w={`${88 - i * 5}%`} /><Bar w="55%" /></span>
-                <span className="block h-1 rounded-full bg-white/[0.06]"><span className="block h-1 rounded-full bg-gradient-to-r from-[#7C5CFF] to-[#00D9FF] opacity-50" style={{ width: `${80 - i * 9}%` }} /></span>
+                <span className="block h-1 rounded-full bg-white/[0.06]"><span className="block h-1 rounded-full bg-[var(--fg-3)] opacity-60" style={{ width: `${80 - i * 9}%` }} /></span>
                 <Bar w="70%" />
               </div>
             ))}
@@ -185,7 +185,7 @@ function CommercePreview() {
       <div className="grid gap-3 sm:grid-cols-3">
         {["Observed stores", "Products in catalog", "Active signals"].map((k) => (
           <div key={k} className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-3">
-            <p className="n-mono text-[9.5px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{k}</p>
+            <p className="n-mono text-[12px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{k}</p>
             <Bar w="40%" className="mt-3 h-4" />
           </div>
         ))}
@@ -193,7 +193,7 @@ function CommercePreview() {
       <div className="mt-3 rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-4">
         <div className="flex items-center justify-between">
           <p className="text-[12px] font-semibold text-[var(--fg-2)]">Price history</p>
-          <span className="n-mono text-[10px] text-[var(--fg-4)]">schematic</span>
+          <span className="n-mono text-[12px] text-[var(--fg-4)]">schematic</span>
         </div>
         <svg viewBox="0 0 400 110" className="mt-2 h-28 w-full" preserveAspectRatio="none">
           {[20, 50, 80].map((y) => (
@@ -204,7 +204,7 @@ function CommercePreview() {
             <circle key={x} cx={x} cy={y} r="3.5" fill="#07080f" stroke="#C77DFF" strokeOpacity="0.8" strokeWidth="1.5" />
           ))}
         </svg>
-        <p className="n-mono text-[10px] text-[var(--fg-4)]">Each step is a stored observation with source evidence</p>
+        <p className="n-mono text-[12px] text-[var(--fg-4)]">Each step is a stored observation with source evidence</p>
       </div>
       <div className="mt-3 space-y-2">
         {["Pricing activity", "Catalog expansion", "Technology change"].map((s, i) => (
@@ -233,19 +233,19 @@ function VerifyPreview() {
     <Window title="n0ro.com/verify" accent="#2BD982" caption={`Real registry snapshot · retrieved ${example.retrievedAt.slice(0, 10)} from ${example.sourcesUsed.join(" + ")} · not live monitoring`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="n-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Matched by {example.matchedBy.toLowerCase()}</p>
-          <p className="mt-1 text-[18px] font-semibold tracking-[-0.02em]">{f.legalName.value}</p>
+          <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Matched by {example.matchedBy.toLowerCase()}</p>
+          <p className="mt-1 text-[20px] font-semibold tracking-[-0.02em]">{f.legalName.value}</p>
         </div>
         <StatusBadge status={example.verificationStatus} />
       </div>
       <div className="mt-4 overflow-hidden rounded-xl border border-[var(--line-1)]">
         {rows.map(([label, field]) => (
           <div key={label} className="grid grid-cols-[110px_1fr] items-center gap-3 border-b border-[var(--line-1)] px-3 py-2.5 last:border-0 sm:grid-cols-[120px_1fr_auto]">
-            <span className="n-mono text-[10px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</span>
-            <span className={`truncate text-[12.5px] ${field.value ? "text-[var(--fg-1)]" : "text-[var(--fg-4)]"}`}>{field.value ?? "Not reported"}</span>
+            <span className="n-mono text-[12px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</span>
+            <span className={`truncate text-[13px] ${field.value ? "text-[var(--fg-1)]" : "text-[var(--fg-4)]"}`}>{field.value ?? "Not reported"}</span>
             <span className="col-start-2 flex items-center gap-2 sm:col-start-auto">
               <StatusBadge status={field.status} />
-              <span className="n-mono hidden text-[10px] text-[var(--fg-3)] md:inline">{field.source}</span>
+              <span className="n-mono hidden text-[12px] text-[var(--fg-3)] md:inline">{field.source}</span>
             </span>
           </div>
         ))}
@@ -257,7 +257,7 @@ function VerifyPreview() {
 function IntelPreview() {
   return (
     <Window title="n0ro.com/data/intelligence" accent="#9A82FF" caption="Interface preview · answer layers are filled by your own questions">
-      <div className="flex h-10 items-center gap-2 rounded-lg border border-[var(--line-2)] bg-[var(--ink-1)] px-3 text-[12.5px] text-[var(--fg-2)]">
+      <div className="flex h-10 items-center gap-2 rounded-lg border border-[var(--line-2)] bg-[var(--ink-1)] px-3 text-[13px] text-[var(--fg-2)]">
         <Search className="h-3.5 w-3.5 text-[var(--fg-3)]" /> What evidence do you have about Microsoft?
       </div>
       <div className="mt-3 space-y-2.5">
@@ -267,14 +267,14 @@ function IntelPreview() {
           { k: "Unknown / uncertainty", c: "#F5B942", w: ["70%"] },
         ].map((layer) => (
           <div key={layer.k} className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-3.5" style={{ borderLeft: `2px solid ${layer.c}` }}>
-            <p className="n-mono text-[9.5px] uppercase tracking-[0.1em]" style={{ color: layer.c }}>{layer.k}</p>
+            <p className="n-mono text-[12px] uppercase tracking-[0.1em]" style={{ color: layer.c }}>{layer.k}</p>
             <div className="mt-2.5 space-y-1.5">{layer.w.map((w, i) => <Bar key={i} w={w} />)}</div>
           </div>
         ))}
       </div>
       <div className="mt-3 grid grid-cols-4 gap-2">
         {["Signals", "Changes", "Trends", "Watchlists"].map((t) => (
-          <div key={t} className="rounded-lg border border-[var(--line-1)] bg-[var(--ink-1)] px-2.5 py-2 text-center text-[11px] text-[var(--fg-3)]">{t}</div>
+          <div key={t} className="rounded-lg border border-[var(--line-1)] bg-[var(--ink-1)] px-2.5 py-2 text-center text-[12px] text-[var(--fg-3)]">{t}</div>
         ))}
       </div>
     </Window>
