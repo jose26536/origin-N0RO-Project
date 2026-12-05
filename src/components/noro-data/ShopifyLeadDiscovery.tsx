@@ -19,25 +19,34 @@ export function ShopifyLeadDiscovery() {
   );
 }
 function Discovery() {
-  const [identity, setIdentity] = useState(''), [hasSignals, setHasSignals] = useState(''), [confidence, setConfidence] = useState(''), [retry, setRetry] = useState(0), [detail, setDetail] = useState<{ row: StoreRow; profile: DiscoveryProfile | null } | null>(null), [detailBusy, setDetailBusy] = useState(false);
+  const [identity, setIdentity] = useState(''), [hasSignals, setHasSignals] = useState(''), [confidence, setConfidence] = useState(''), [retry, setRetry] = useState(0), [detailBusy, setDetailBusy] = useState(false), [detailError, setDetailError] = useState('');
   const [q, setQ] = useState(''), [sort, setSort] = useState('confidence'), [signalType, setSignalType] = useState(''), [offset, setOffset] = useState(0);
-  const [result, setResult] = useState<Result | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(true), [selected, setSelected] = useState<string | null>(null), [activation, setActivation] = useState<string | null>(null);
-  useEffect(() => { const c = new AbortController(); setBusy(true); setError(''); setActivation(null); setSelected(null); setDetail(null);
+  const [result, setResult] = useState<Result | null>(null);
+  // Everything below is keyed to the current query, so changing filters clears it without setState in an effect.
+  const reqKey = JSON.stringify([q, sort, signalType, offset, identity, hasSignals, confidence, retry]);
+  const [settled, setSettled] = useState<{ key: string; error: string; activation: string | null } | null>(null);
+  const [pick, setPick] = useState<{ key: string; id: string; detail: { row: StoreRow; profile: DiscoveryProfile | null } } | null>(null);
+  const busy = settled?.key !== reqKey;
+  const error = (settled?.key === reqKey ? settled.error : '') || detailError;
+  const activation = settled?.key === reqKey ? settled.activation : null;
+  const selected = pick?.key === reqKey ? pick.id : null;
+  const detail = pick?.key === reqKey ? pick.detail : null;
+  useEffect(() => { const c = new AbortController();
     const params = new URLSearchParams({ q, sort, signalType, offset: String(offset), identity, hasSignals, confidence });
-    fetch(`/api/noro-data/leads/shopify?${params}`, { signal: c.signal }).then(async r => { const body = await r.json(); if (!r.ok) { if (r.status === 402) setActivation(body.activation); throw Error(body.error ?? 'Discovery unavailable'); } setResult(body.data); }).catch(e => { if (!c.signal.aborted) { setError(e.message); setResult(null); } }).finally(() => { if (!c.signal.aborted) setBusy(false); });
+    fetch(`/api/noro-data/leads/shopify?${params}`, { signal: c.signal }).then(async r => { const body = await r.json(); if (!r.ok) { const err = Object.assign(Error(body.error ?? 'Discovery unavailable'), { activation: r.status === 402 ? (body.activation as string) : null }); throw err; } setResult(body.data); setSettled({ key: reqKey, error: '', activation: null }); }).catch((e: Error & { activation?: string | null }) => { if (!c.signal.aborted) { setResult(null); setSettled({ key: reqKey, error: e.message, activation: e.activation ?? null }); } });
     return () => c.abort();
-  }, [q, sort, signalType, offset, identity, hasSignals, confidence, retry]);
+  }, [reqKey, q, sort, signalType, offset, identity, hasSignals, confidence]);
   const control = 'n-select !h-9 !w-auto text-[12.5px]';
   const exportParams = new URLSearchParams({ q, sort, signalType, offset: String(offset), identity, hasSignals, confidence, format: 'csv' });
   async function inspectStore(id: string) {
-    if (selected === id) { setSelected(null); setDetail(null); return; }
-    setDetailBusy(true); setError('');
+    if (selected === id) { setPick(null); return; }
+    setDetailBusy(true); setDetailError('');
     try {
       const response = await fetch(`/api/noro-data/leads/shopify?storeId=${encodeURIComponent(id)}`);
       const body = await response.json();
       if (!response.ok || !body.data?.items?.some((row: { id: string }) => row.id === id)) throw Error(body.error ?? 'Store evidence unavailable');
-      setDetail({ row: body.data.items.find((row: StoreRow) => row.id === id), profile: body.data.profile ?? null }); setSelected(id);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Store evidence unavailable'); } finally { setDetailBusy(false); }
+      setPick({ key: reqKey, id, detail: { row: body.data.items.find((row: StoreRow) => row.id === id), profile: body.data.profile ?? null } });
+    } catch (e) { setDetailError(e instanceof Error ? e.message : 'Store evidence unavailable'); } finally { setDetailBusy(false); }
   }
   const selectedRow = result?.items.find(r => r.id === selected);
   return (
@@ -61,7 +70,7 @@ function Discovery() {
           <span>{error}</span>
           <span className="flex gap-2">
             {activation ? <Link href={activation} className="n-btn n-btn--light n-btn--sm">Activate N0RO Leads</Link> : null}
-            <button className="n-btn n-btn--secondary n-btn--sm" onClick={() => setRetry(n => n + 1)}><RotateCcw className="h-3.5 w-3.5" /> Retry</button>
+            <button className="n-btn n-btn--secondary n-btn--sm" onClick={() => { setDetailError(''); setRetry(n => n + 1); }}><RotateCcw className="h-3.5 w-3.5" /> Retry</button>
           </span>
         </div>
       ) : null}
@@ -106,7 +115,7 @@ function Discovery() {
             <aside className="n-panel self-start xl:sticky xl:top-20">
               <div className="n-panel__head">
                 <div className="min-w-0"><p className="n-panel__title truncate">{selectedRow.name || selectedRow.domain}</p><p className="n-mono truncate text-[11px] text-[var(--fg-3)]">{selectedRow.canonicalDomain ?? selectedRow.domain}</p></div>
-                <button type="button" aria-label="Close profile" className="grid h-7 w-7 place-items-center rounded-md text-[var(--fg-3)] hover:bg-white/5" onClick={() => { setSelected(null); setDetail(null); }}><X className="h-4 w-4" /></button>
+                <button type="button" aria-label="Close profile" className="grid h-7 w-7 place-items-center rounded-md text-[var(--fg-3)] hover:bg-white/5" onClick={() => setPick(null)}><X className="h-4 w-4" /></button>
               </div>
               <div className="max-h-[calc(100dvh-160px)] overflow-y-auto p-5"><StoreProfile row={detail.row} profile={detail.profile} /></div>
             </aside>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Search, ShieldCheck } from "lucide-react";
 import { StatusBadge } from "@/components/n0ro/brand";
 import type { VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
@@ -298,10 +299,17 @@ export default function VerifyDemo({
 }: {
   exampleProfile?: VerifiedProfile | null;
 }) {
-  const [query, setQuery] = useState("");
+  const searchParams = useSearchParams();
+  // URL-driven initial state is read during render, not set from an effect.
+  const [query, setQuery] = useState(() => searchParams?.get("company")?.slice(0, 200) ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() => {
+    const billing = searchParams?.get("billing");
+    if (billing === "success") return "Confirming checkout…";
+    if (billing === "cancel") return "Checkout canceled — you can upgrade anytime from pricing.";
+    return null;
+  });
   const [quota, setQuota] = useState<Quota | null>(null);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
   const [profile, setProfile] = useState<VerifiedProfile | null>(null);
@@ -326,11 +334,8 @@ export default function VerifyDemo({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const exampleQuery = params.get("company");
-    if (exampleQuery) setQuery(exampleQuery.slice(0, 200));
     const billing = params.get("billing");
     if (billing === "success") {
-      setNotice("Confirming checkout…");
       const sessionId = params.get("session_id");
       void fetch("/api/noro-data/billing/confirm", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId }),
@@ -346,8 +351,6 @@ export default function VerifyDemo({
           if (data.entitlement) setEntitlement(data.entitlement);
         })
         .catch(() => setError("Checkout confirmation is pending. Sign in and retry; your allowance will update after Stripe verifies your card and subscription."));
-    } else if (billing === "cancel") {
-      setNotice("Checkout canceled — you can upgrade anytime from pricing.");
     }
   }, []);
 

@@ -16,8 +16,10 @@ export function CommerceSignals({ storeId, embedded = false }: { storeId?: strin
   );
 }
 function Signals({ storeId, embedded }: { storeId?: string; embedded?: boolean }) {
-  const [rows, setRows] = useState<Signal[]>([]); const [type, setType] = useState(''); const [offset, setOffset] = useState(0); const [error, setError] = useState(''); const [busy, setBusy] = useState(true);
-  useEffect(() => { const c = new AbortController(); setBusy(true); setError(''); const params = new URLSearchParams({ type, offset: String(offset) }); if (storeId) params.set('storeId', storeId); fetch(`/api/v1/noro-data/commerce/signals?legacyEvents=true&${params}`, { signal: c.signal }).then(async r => { const body = await r.json(); if (!r.ok) throw new Error(body.error); setRows(body.data); }).catch(e => { if (!c.signal.aborted) setError(e.message); }).finally(() => { if (!c.signal.aborted) setBusy(false); }); return () => c.abort(); }, [type, offset, storeId]);
+  const [rows, setRows] = useState<Signal[]>([]); const [type, setType] = useState(''); const [offset, setOffset] = useState(0);
+  const reqKey = `${type}|${offset}|${storeId ?? ''}`; const [settled, setSettled] = useState<{ key: string; error: string } | null>(null);
+  const busy = settled?.key !== reqKey; const error = settled?.key === reqKey ? settled.error : '';
+  useEffect(() => { const c = new AbortController(); const params = new URLSearchParams({ type, offset: String(offset) }); if (storeId) params.set('storeId', storeId); fetch(`/api/v1/noro-data/commerce/signals?legacyEvents=true&${params}`, { signal: c.signal }).then(async r => { const body = await r.json(); if (!r.ok) throw new Error(body.error); setRows(body.data); setSettled({ key: reqKey, error: '' }); }).catch(e => { if (!c.signal.aborted) setSettled({ key: reqKey, error: e.message }); }); return () => c.abort(); }, [reqKey, type, offset, storeId]);
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">

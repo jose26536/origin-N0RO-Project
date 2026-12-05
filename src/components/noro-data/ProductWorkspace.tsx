@@ -3,7 +3,6 @@ import { billingRecoveryCopy } from "@/lib/noro-data/billing-recovery-copy";
 
 import { OutreachPanel } from "./OutreachPanel";
 import Link from "next/link";
-import { BillingConfirmation, BillingControls } from "./BillingControls";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { isLaunchProduct } from "@/lib/noro-data/launch-catalog";
@@ -717,12 +716,9 @@ function CampaignsPanel({
 function SequenceEditor({
   campaign,
   lists,
-  sender,
   actionNote,
   onChange,
   onConnect,
-  onSchedule,
-  onSend,
 }: {
   campaign: CampaignRecord;
   lists: Array<{ id: string; name: string }>;
@@ -789,7 +785,7 @@ function SequenceEditor({
           )}
         </div>
       ))}
-      <OutreachPanel campaignId={campaign.id} />
+      <OutreachPanel key={campaign.id} campaignId={campaign.id} />
       {actionNote ? <p className="text-[12px] text-amber-200">{actionNote}</p> : null}
       <div className="flex flex-wrap gap-2">
         <NdButton variant="secondary" onClick={onConnect}>

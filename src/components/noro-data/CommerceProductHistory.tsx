@@ -46,7 +46,7 @@ function PriceChart({ rows }: { rows: Observation[] }) {
 
 export function CommerceProductHistory({ id }: { id: string }) {
   const [rows, setRows] = useState<Observation[]>([]); const [error, setError] = useState(''); const [offset, setOffset] = useState(0);
-  useEffect(() => { const c = new AbortController(); setError(''); fetch(`/api/v1/noro-data/commerce/observations/${id}?offset=${offset}`, { signal: c.signal }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.error); setRows(b.data); }).catch(e => { if (!c.signal.aborted) setError(e.message); }); return () => c.abort(); }, [id, offset]);
+  useEffect(() => { const c = new AbortController(); fetch(`/api/v1/noro-data/commerce/observations/${id}?offset=${offset}`, { signal: c.signal }).then(async r => { const b = await r.json(); if (!r.ok) throw new Error(b.error); setRows(b.data); setError(''); }).catch(e => { if (!c.signal.aborted) setError(e.message); }); return () => c.abort(); }, [id, offset]);
   return (
     <section className="n-panel">
       <div className="n-panel__head">

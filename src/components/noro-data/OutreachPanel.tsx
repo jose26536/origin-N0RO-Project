@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { OutreachMessage, OutreachTarget, OutreachReadiness } from "@/lib/noro-data/outreach/types";
 export function OutreachPanel({campaignId}:{campaignId:string}) {
   const [targets,setTargets]=useState<OutreachTarget[]>([]),[selected,setSelected]=useState(""),[messages,setMessages]=useState<OutreachMessage[]>([]),[approval,setApproval]=useState<string|null>(null),[consent,setConsent]=useState(false),[note,setNote]=useState(""),[busy,setBusy]=useState(false),[readiness,setReadiness]=useState<OutreachReadiness|null>(null),[analytics,setAnalytics]=useState<Record<string,unknown>|null>(null);
-  async function call(action:string,input:Record<string,unknown>={},get=false){const endpoint="/api/v1/noro-data/outreach";const response=await fetch(get?`${endpoint}?${new URLSearchParams({campaignId,action})}`:endpoint,{method:get?"GET":"POST",headers:{"Content-Type":"application/json"},...(get?{}:{body:JSON.stringify({campaignId,action,...input})})});const result=await response.json();if(!response.ok||result.ok===false)throw Error(result.code||"Outreach action unavailable");return result.data;}
-  useEffect(()=>{setMessages([]);setApproval(null);setConsent(false);setSelected("");setNote("");let live=true;Promise.all([call("targets",{},true),call("readiness",{},true),call("analytics",{},true)]).then(([t,r,a])=>{if(live){setTargets(t);setReadiness(r);setAnalytics(a);}}).catch(e=>{if(live)setNote(e.message);});return()=>{live=false;};},[campaignId]);
+  const call=useCallback(async(action:string,input:Record<string,unknown>={},get=false)=>{const endpoint="/api/v1/noro-data/outreach";const response=await fetch(get?`${endpoint}?${new URLSearchParams({campaignId,action})}`:endpoint,{method:get?"GET":"POST",headers:{"Content-Type":"application/json"},...(get?{}:{body:JSON.stringify({campaignId,action,...input})})});const result=await response.json();if(!response.ok||result.ok===false)throw Error(result.code||"Outreach action unavailable");return result.data;},[campaignId]);
+  useEffect(()=>{let live=true;Promise.all([call("targets",{},true),call("readiness",{},true),call("analytics",{},true)]).then(([t,r,a])=>{if(live){setTargets(t);setReadiness(r);setAnalytics(a);}}).catch(e=>{if(live)setNote(e.message);});return()=>{live=false;};},[call]);
   async function action(run:()=>Promise<void>){setBusy(true);setNote("");try{await run();}catch(e){setNote(e instanceof Error?e.message:"Action failed");}finally{setBusy(false);}}
   return <section className="space-y-3 rounded-xl border border-white/10 p-4">
     <h3 className="font-medium">Controlled outreach</h3>

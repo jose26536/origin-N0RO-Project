@@ -54,28 +54,35 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
   const [maxPrice, setMaxPrice] = useState('');
   const [sort, setSort] = useState('title');
   const [url, setUrl] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const [evidence, setEvidence] = useState('');
   const [offset, setOffset] = useState(0);
-  useEffect(() => { setOffset(0); }, [q, category, currency, minPrice, maxPrice, sort]);
+  // Filters reset pagination at the point of change, not in an effect.
+  const filter = <T,>(set: (v: T) => void) => (v: T) => { set(v); setOffset(0); };
+  // Loading/error derive from which request has settled, so the effect never sets state synchronously.
+  const reqKey = JSON.stringify([resource, id, q, category, currency, minPrice, maxPrice, sort, version, offset]);
+  const [settled, setSettled] = useState<{ key: string; error: string } | null>(null);
+  const loading = settled?.key !== reqKey;
+  const busy = loading || actionBusy;
+  const error = (settled?.key === reqKey ? settled.error : '') || actionError;
   useEffect(() => {
-    const controller = new AbortController(); setBusy(true); setError('');
+    const controller = new AbortController();
     const params = new URLSearchParams({ q, sort, offset: String(offset) });
     if (category) params.set('category', category); if (currency) params.set('currency', currency); if (minPrice) params.set('minPrice', minPrice); if (maxPrice) params.set('maxPrice', maxPrice);
-    fetch(`${base}/${resource}${id ? `/${id}` : ''}?${params}`, { signal: controller.signal }).then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setRows(Array.isArray(body.data) ? body.data : [body.data]); }).catch(e => { if (!controller.signal.aborted) setError(e.message); }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
+    fetch(`${base}/${resource}${id ? `/${id}` : ''}?${params}`, { signal: controller.signal }).then(async response => { const body = await response.json(); if (!response.ok) throw new Error(body.error); setRows(Array.isArray(body.data) ? body.data : [body.data]); setSettled({ key: reqKey, error: '' }); }).catch(e => { if (!controller.signal.aborted) setSettled({ key: reqKey, error: e.message }); });
     if (resource === 'stores' && id) fetch(`${base}/snapshots/${id}`, { signal: controller.signal }).then(r => r.json()).then(body => setHistory(body.data ?? [])).catch(() => {});
     return () => controller.abort();
-  }, [resource, id, q, category, currency, minPrice, maxPrice, sort, version, offset]);
+  }, [reqKey, resource, id, q, category, currency, minPrice, maxPrice, sort, offset]);
   async function ingest(source: string) {
-    setBusy(true); setError('');
+    setActionBusy(true); setActionError('');
     try { const response = await fetch(`${base}/stores`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: source, refresh: true }) }); const body = await response.json(); if (!response.ok) throw new Error(body.error); setVersion(v => v + 1); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Could not ingest'); } finally { setBusy(false); }
+    catch (e) { setActionError(e instanceof Error ? e.message : 'Could not ingest'); } finally { setActionBusy(false); }
   }
   async function inspectEvidence(evidenceId: string) {
     const response = await fetch(`${base}/evidence/${evidenceId}`); const body = await response.json();
-    if (!response.ok) { setError(body.error); return; }
+    if (!response.ok) { setActionError(body.error); return; }
     setEvidence(JSON.stringify(body.data, null, 2));
   }
 
@@ -124,15 +131,15 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
           <label className="relative min-w-[220px] flex-[2]">
             <span className="sr-only">Search</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-3)]" />
-            <input aria-label="Search" placeholder={`Search ${resource}`} value={q} onChange={e => setQ(e.target.value)} className="n-input pl-9" />
+            <input aria-label="Search" placeholder={`Search ${resource}`} value={q} onChange={e => filter(setQ)(e.target.value)} className="n-input pl-9" />
           </label>
           {resource === 'products' ? (
             <>
-              <input aria-label="Category" placeholder="Exact category" value={category} onChange={e => setCategory(e.target.value)} className="n-input min-w-[150px] flex-1" />
-              <input aria-label="Currency" placeholder="Currency (USD)" value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} className="n-input n-mono w-[130px] uppercase" />
-              <input aria-label="Minimum price" inputMode="decimal" placeholder="Min price" value={minPrice} onChange={e => setMinPrice(e.target.value)} className="n-input w-[110px]" />
-              <input aria-label="Maximum price" inputMode="decimal" placeholder="Max price" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} className="n-input w-[110px]" />
-              <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value)} className="n-select w-[160px]">
+              <input aria-label="Category" placeholder="Exact category" value={category} onChange={e => filter(setCategory)(e.target.value)} className="n-input min-w-[150px] flex-1" />
+              <input aria-label="Currency" placeholder="Currency (USD)" value={currency} onChange={e => filter(setCurrency)(e.target.value.toUpperCase())} className="n-input n-mono w-[130px] uppercase" />
+              <input aria-label="Minimum price" inputMode="decimal" placeholder="Min price" value={minPrice} onChange={e => filter(setMinPrice)(e.target.value)} className="n-input w-[110px]" />
+              <input aria-label="Maximum price" inputMode="decimal" placeholder="Max price" value={maxPrice} onChange={e => filter(setMaxPrice)(e.target.value)} className="n-input w-[110px]" />
+              <select aria-label="Sort" value={sort} onChange={e => filter(setSort)(e.target.value)} className="n-select w-[160px]">
                 <option value="title">Sort: Title</option>
                 <option value="price_asc">Price ascending</option>
                 <option value="price_desc">Price descending</option>

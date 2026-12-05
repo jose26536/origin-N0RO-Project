@@ -286,10 +286,13 @@ function AskAiPanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, [ctx]);
 
-  useEffect(() => {
+  // Reset the conversation when the route changes (render-time adjustment, not an effect).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
     setMessages([]);
     setInput("");
-  }, [pathname]);
+  }
 
   if (!ctx) return null;
 
