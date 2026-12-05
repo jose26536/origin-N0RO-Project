@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { LAUNCH_OFFERS } from "@/lib/noro-data/launch-offers";
 import { useNoroSessionOptional } from "./session";
+import { brandCopy } from "@/components/n0ro/brand";
 
 const ACTIVE = new Set(["active", "trialing", "trial", "past_due"]);
 
@@ -41,7 +42,7 @@ export function LaunchPricing() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Object.entries(LAUNCH_OFFERS).map(([id, p]) => (
           <article key={id} className="n-card p-6">
-            <h3 className="font-semibold">{p.name.replace("NORO", "N0RO")}</h3>
+            <h3 className="font-semibold">{brandCopy(p.name)}</h3>
             <p className="mt-4 text-3xl font-semibold tracking-[-0.03em]">${p.monthlyUsd}<span className="text-sm font-normal text-[var(--fg-3)]">/month</span></p>
             <p className="mt-3 text-sm text-[var(--fg-2)]">{p.limit.toLocaleString("en-US")} {p.unit}/month</p>
             <p className="mt-2 text-sm text-[var(--fg-3)]">{p.free} {p.unit} during the 2-day trial. $0 today; then ${p.monthlyUsd} every month.</p>

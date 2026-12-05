@@ -38,8 +38,8 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "N0RO — Company intelligence with evidence attached",
   description:
-    "N0RO Leads, E-commerce, Verify and Intelligence: company data from official registries and public sources, with the source, date and confidence on every fact.",
-  applicationName: "NORO",
+    "N0RO Leads, Commerce, Verify and Intelligence: company data from official registries and public sources, with the source, date and confidence on every fact.",
+  applicationName: "N0RO",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

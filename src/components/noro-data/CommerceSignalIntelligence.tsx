@@ -42,7 +42,7 @@ export function CommerceSignalIntelligence({ storeId, embedded = false, signalId
       ) : null}
       <PageHeader
         product="commerce"
-        eyebrow="E-commerce · Signals"
+        eyebrow="Commerce · Signals"
         title={signalId ? 'Signal evidence' : 'Store signals'}
         description="Verified changes from stored observations. First observations establish a baseline; they do not prove product launches. Revenue, sales, demand and buying intent remain unknown."
       />

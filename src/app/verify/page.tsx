@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     description:
       "Company identity checks with GLEIF + SEC EDGAR evidence. $39/mo · 2-day trial · card required.",
     url: "https://n0ro.com/verify",
-    siteName: "NORO",
+    siteName: "N0RO",
     type: "website",
   },
   twitter: {
@@ -161,7 +161,7 @@ export default function VerifyLandingPage() {
           <div>
             <p className="n-eyebrow">Plan</p>
             <h2 className="n-h2 mt-3">One plan. Every field with its receipt.</h2>
-            <p className="n-body mt-3 max-w-md">Live Stripe price. $0 today · 2-day free trial · Card required · Then monthly unless canceled.</p>
+            <p className="n-body mt-3 max-w-md">Monthly price in USD. $0 today · 2-day free trial · Card required · Then monthly unless canceled.</p>
             <dl className="mt-8 space-y-5">
               {FAQ.map((f) => (
                 <div key={f.q}>

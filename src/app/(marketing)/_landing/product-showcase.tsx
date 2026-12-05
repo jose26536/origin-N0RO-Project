@@ -29,7 +29,7 @@ const COPY: Record<ProductNavKey, { headline: string; points: string[]; cta: str
       "Price and product history built only from stored observations",
       "Signals for catalog, pricing and technology activity, with source lineage",
     ],
-    cta: "Open E-commerce",
+    cta: "Open Commerce",
   },
   verify: {
     headline: "Verification status is the headline, not a footnote.",

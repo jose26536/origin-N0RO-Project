@@ -1,6 +1,6 @@
 /**
  * Shared product navigation identity for marketing + workspace shells.
- * N0RO ships exactly four products: Leads, E-commerce, Verify and Intelligence.
+ * N0RO ships exactly four products: Leads, Commerce, Verify and Intelligence.
  * API, Docs, Usage, Billing and Account are shared platform areas, not products.
  */
 
@@ -38,7 +38,7 @@ export const PRODUCT_NAV: readonly ProductNavEntry[] = [
   },
   {
     key: "commerce",
-    label: "E-commerce",
+    label: "Commerce",
     href: "/commerce",
     accent: "#C77DFF",
     subtitle: "Store & product intelligence",

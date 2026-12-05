@@ -16,7 +16,7 @@ export function CommerceHome() {
     <main className="mx-auto w-full max-w-[1320px] space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader
         product="commerce"
-        eyebrow="E-commerce · Store & product intelligence"
+        eyebrow="Commerce · Store & product intelligence"
         title="Monitor stores. Keep the history. Cite the source."
         description="Observe public Shopify catalogs, keep product and price history, and see deterministic changes. Every observation links back to its source. Included with a N0RO account."
         actions={<Link href="/commerce/stores" className="n-btn n-btn--primary n-btn--sm">Open stores <ArrowRight className="h-3.5 w-3.5" /></Link>}

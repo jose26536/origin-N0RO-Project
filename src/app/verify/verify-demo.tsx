@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Search, ShieldCheck } from "lucide-react";
-import { StatusBadge } from "@/components/n0ro/brand";
+import { brandCopy, StatusBadge } from "@/components/n0ro/brand";
 import type { VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
 import {
   VERIFY_FREE_LIMIT,
@@ -283,7 +283,7 @@ function ProfileCard({
               </tbody>
             </table>
           </div>
-          <p className="n-small">{profile.disclaimer}</p>
+          <p className="n-small">{brandCopy(profile.disclaimer)}</p>
           <div className="n-panel p-5">
             <VerifyAnalysis profile={profile} />
           </div>

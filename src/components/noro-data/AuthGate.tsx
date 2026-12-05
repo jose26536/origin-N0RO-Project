@@ -100,7 +100,7 @@ export function AuthGate({
           {key ? <ProductIcon product={key} size="lg" /> : <span className="grid h-10 w-10 place-items-center overflow-hidden"><N0roMark size={36} /></span>}
           <p className="n-eyebrow mt-8" style={{ color: accent }}>{nav ? `${nav.label} · ${nav.subtitle}` : "One account"}</p>
           <h2 className="mt-3 max-w-md text-[28px] font-semibold leading-[1.12] tracking-[-0.03em]">
-            {nav?.description ?? spec?.value ?? "One account for Leads, E-commerce, Verify and Intelligence."}
+            {nav?.description ?? spec?.value ?? "One account for Leads, Commerce, Verify and Intelligence."}
           </h2>
           <ul className="mt-8 space-y-3 text-[13.5px] text-[var(--fg-2)]">
             {["One account across all four products", "Source, date and status on every result", "Each paid product starts with a 2-day trial — $0 today, card required"].map((t) => (

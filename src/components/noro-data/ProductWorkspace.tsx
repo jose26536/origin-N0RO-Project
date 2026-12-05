@@ -24,7 +24,7 @@ import { DataPanel, EmptyState } from "./ds";
 import { OperatingBrief } from "./OperatingBrief";
 import { LaunchOffer } from "./LaunchOffer";
 import { ProductTabs } from "./ProductTabs";
-import { ConfidenceMeter, EmptyPanel, Kpi, N0roMark, PageHeader, ProductIcon } from "@/components/n0ro/brand";
+import { brandCopy, ConfidenceMeter, EmptyPanel, Kpi, N0roMark, PageHeader, ProductIcon } from "@/components/n0ro/brand";
 import { PRODUCT_NAV } from "@/lib/noro-data/product-nav";
 import { ArrowRight, ArrowUpRight, Building2, CodeXml, Store, Telescope } from "lucide-react";
 import { NdButton, NdCode, NdInput } from "./ui";
@@ -1054,7 +1054,7 @@ export function BillingBoard() {
                 <div className="flex items-center gap-3">
                   {nav ? <ProductIcon product={nav.key} size="lg" /> : <span className="n-product-icon n-product-icon--lg" style={{ ["--accent" as string]: "#2E7FFF" }}><CodeXml strokeWidth={1.8} /></span>}
                   <div>
-                    <h3 className="text-[15px] font-semibold">{offer.name.replace("NORO", "N0RO")}</h3>
+                    <h3 className="text-[15px] font-semibold">{brandCopy(offer.name)}</h3>
                     <p className="text-[12.5px] text-[var(--fg-3)]">${offer.monthlyUsd}/month after trial · $0 today</p>
                   </div>
                 </div>
@@ -1079,7 +1079,7 @@ export function BillingBoard() {
                 ) : (
                   <button disabled={!enabled || busy} onClick={() => void billingAction(product)} className="n-btn n-btn--primary n-btn--sm">{subscribeLabel}</button>
                 )}
-                <Link href={offer.href} className="n-btn n-btn--ghost n-btn--sm">Open {offer.name.replace("NORO ", "")}</Link>
+                <Link href={offer.href} className="n-btn n-btn--ghost n-btn--sm">Open {offer.name.replace(/^NORO /, "")}</Link>
               </div>
               {trialUsed && !state?.canManage ? <p className="n-small mt-2">You already used the free trial for this product. Subscribing starts billing today.</p> : null}
               <p className="n-mono mt-3 text-[10.5px] text-[var(--fg-4)]">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>

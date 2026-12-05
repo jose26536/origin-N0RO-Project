@@ -288,7 +288,7 @@ export default function MarketingPage() {
             <div className="mx-auto max-w-2xl text-center">
               <p className="n-eyebrow">Pricing</p>
               <h2 className="n-h1 mt-4">Start with the product you need.</h2>
-              <p className="n-lede mt-5">Live Stripe prices. Every paid product starts with a 2-day trial — $0 today, card required, then monthly unless you cancel.</p>
+              <p className="n-lede mt-5">Monthly prices in USD. Every paid product starts with a 2-day trial — $0 today, card required, then monthly unless you cancel.</p>
             </div>
             <div className="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {PLANS.map((plan) => {
@@ -316,7 +316,7 @@ export default function MarketingPage() {
                       <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none" style={{ color: p.accent }} /> Source & date on every result</li>
                     </ul>
                     <Link href={plan.href} className={`n-btn mt-6 w-full ${plan.price != null ? "n-btn--primary" : "n-btn--secondary"}`}>
-                      {plan.price != null ? NORO_TRIAL.cta : "Open E-commerce"}
+                      {plan.price != null ? NORO_TRIAL.cta : "Open Commerce"}
                     </Link>
                   </article>
                 );

@@ -14,7 +14,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
         <Link href="/" aria-label="N0RO home" className="mx-auto block h-16 w-16"><N0roMark size={64} /></Link>
         <div className="n-card n-card--raised mt-6 p-7">
           <h1 className="text-center text-[22px] font-semibold tracking-[-0.02em]">Sign in to N0RO</h1>
-          <p className="mt-1.5 text-center text-[13px] text-[var(--fg-3)]">One account across Leads, E-commerce, Verify and Intelligence.</p>
+          <p className="mt-1.5 text-center text-[13px] text-[var(--fg-3)]">One account across Leads, Commerce, Verify and Intelligence.</p>
           <a className="n-btn n-btn--light mt-6 w-full" href={`/auth/google?next=${encodeURIComponent(next)}`}>Continue with Google</a>
           {params.error ? <p role="alert" className="n-notice n-notice--error mt-4 text-[12.5px]">Google sign-in could not be completed. Try again or use email and password.</p> : null}
           <div className="my-5 flex items-center gap-3 text-[11.5px] text-[var(--fg-4)]"><span className="h-px flex-1 bg-[var(--line-1)]" />or<span className="h-px flex-1 bg-[var(--line-1)]" /></div>

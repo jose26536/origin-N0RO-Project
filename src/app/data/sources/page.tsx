@@ -2,6 +2,7 @@ import { evidenceSourceCatalog, overlayProbeResults } from "@/lib/noro-data/sour
 import { cachedSourceProbes } from "@/lib/noro-data/source-probe";
 import { heartbeatGreenSources } from "@/lib/noro-data/owned-network/heartbeat";
 import { NdCard } from "@/components/noro-data/ui";
+import { brandCopy } from "@/components/n0ro/brand";
 
 export const metadata = {
   title: "N0RO sources",
@@ -57,7 +58,7 @@ function Grid({ cards }: { cards: ReturnType<typeof evidenceSourceCatalog> }) {
         <NdCard key={card.id}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-semibold">{card.name}</h3>
+              <h3 className="text-[15px] font-semibold">{brandCopy(card.name)}</h3>
               <p className="n-mono mt-1 text-[11px] text-[var(--fg-3)]">{card.dataClasses.join(" · ")}</p>
             </div>
             <span className={`n-status flex-none ${TONE[card.status] ?? "n-status--missing"}`}>
@@ -65,9 +66,9 @@ function Grid({ cards }: { cards: ReturnType<typeof evidenceSourceCatalog> }) {
             </span>
           </div>
           {card.contribution ? (
-            <p className="mt-3 text-[13px] leading-relaxed">{card.contribution}</p>
+            <p className="mt-3 text-[13px] leading-relaxed">{brandCopy(card.contribution)}</p>
           ) : null}
-          <p className="mt-2 text-[13px] leading-relaxed text-[var(--fg-3)]">{card.why}</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--fg-3)]">{brandCopy(card.why)}</p>
           <dl className="mt-4 grid gap-1.5 border-t border-[var(--line-1)] pt-3 text-[11.5px] text-[var(--fg-4)]">
             {card.lastSuccess ? (
               <div className="flex justify-between gap-3">
@@ -78,7 +79,7 @@ function Grid({ cards }: { cards: ReturnType<typeof evidenceSourceCatalog> }) {
             {card.costOrQuota ? (
               <div className="flex justify-between gap-3">
                 <dt>Cost / quota</dt>
-                <dd className="max-w-[70%] text-right text-[var(--fg-2)]">{card.costOrQuota}</dd>
+                <dd className="max-w-[70%] text-right text-[var(--fg-2)]">{brandCopy(card.costOrQuota)}</dd>
               </div>
             ) : null}
             {card.storagePolicy ? (

@@ -119,7 +119,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
       ) : null}
       <PageHeader
         product={commerce ? 'commerce' : 'intelligence'}
-        eyebrow={commerce ? (resource === 'stores' ? 'E-commerce · Store intelligence' : 'E-commerce · Product database') : 'Intelligence · Store observations'}
+        eyebrow={commerce ? (resource === 'stores' ? 'Commerce · Store intelligence' : 'Commerce · Product database') : 'Intelligence · Store observations'}
         title={busy && id && !item ? 'Loading…' : title}
         description={description}
         actions={!id && resource === 'products' && commerce ? <Link href="/commerce/signals" className="n-btn n-btn--secondary n-btn--sm">View signals</Link> : null}

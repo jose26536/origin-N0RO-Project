@@ -4,6 +4,15 @@ import { Crosshair, Radar, ShieldCheck, ShoppingBag, Inbox } from "lucide-react"
 import type { ProductNavKey } from "@/lib/noro-data/product-nav";
 import { productNavByKey } from "@/lib/noro-data/product-nav";
 
+/**
+ * Display-only brand spelling for copy that comes from src/lib (product and plan
+ * names, notices). The underlying values stay unchanged because some of them are
+ * also sent to Stripe Checkout.
+ */
+export function brandCopy(text: string): string {
+  return text.replace(/\bNORO\b/g, "N0RO");
+}
+
 export const PRODUCT_GLYPH: Record<ProductNavKey, typeof Crosshair> = {
   leads: Crosshair,
   commerce: ShoppingBag,

@@ -134,7 +134,7 @@ function contextFromPath(pathname: string) {
   }
   return {
     id: "home" as const,
-    title: "NORO",
+    title: "N0RO",
     accent: "#7C5CFF",
     prompts: [
       "What can I do here?",
