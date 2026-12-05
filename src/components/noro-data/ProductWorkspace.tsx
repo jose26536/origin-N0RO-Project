@@ -1142,11 +1142,17 @@ export function ProductSelector() {
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {[
-            { href: "/data/api", label: "API & keys", body: "Endpoints, keys and the playground." },
+            { href: "/data/api", label: "API & keys", body: "Endpoints, keys and the playground.", product: "api" as const },
             { href: "/data/billing", label: "Billing", body: "Trials, allowances and next charges." },
             { href: "/data/account", label: "Account", body: "Profile and workspace settings." },
           ].map((l) => (
-            <Link key={l.href} href={l.href} className="n-card n-card--interactive flex items-center justify-between gap-3 p-4">
+            <Link
+              key={l.href}
+              href={l.href}
+              // Choosing API from the workspace home records it as the preferred product, as before the redesign.
+              onClick={"product" in l ? () => void post({ action: "set_product", product: l.product }) : undefined}
+              className="n-card n-card--interactive flex items-center justify-between gap-3 p-4"
+            >
               <span>
                 <span className="block text-[14px] font-semibold">{l.label}</span>
                 <span className="block text-[12.5px] text-[var(--fg-3)]">{l.body}</span>
