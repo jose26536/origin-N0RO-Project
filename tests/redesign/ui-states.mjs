@@ -22,6 +22,16 @@ const hit = (i) => ({ id: `co-${i}`, name: ['Fixture Analytics SAS', 'Fixture Cl
 const askResult = { ok: true, result: { summary: 'Three stored companies match software in Europe. Fixture summary for UI testing.', summaryKind: 'DETERMINISTIC', results: [0, 1, 2].map(hit), coverage: { searched: 120, matched: 3 }, evidenceFacts: [{ id: 'f1', kind: 'registry', text: 'LEI record active', source: 'GLEIF' }], analysis: { status: 'UNAVAILABLE', label: 'AI analysis', reason: 'ai_not_enabled' } } };
 const shopifyItems = [0, 1, 2].map((i) => ({ id: `sh-${i}`, name: ['Fixture Socks', 'Fixture Bakes', 'Fixture Bikes'][i], domain: `shop${i}.example`, canonicalDomain: `shop${i}.example`, platform: 'Shopify', identityStatus: ['REGISTRY_VERIFIED', 'WEBSITE_CORROBORATED', 'UNRESOLVED'][i], companyName: i === 2 ? null : `Fixture Co ${i}`, lastObservedAt: t(27), confidence: ['HIGH', 'MEDIUM', null][i], severity: 'LOW', signals: i === 2 ? [] : [signal(0)], sourceUrls: [`https://shop${i}.example`], limitations: ['Catalog counts are observations, not sales.'] }));
 
+const companyDetail = (id) => {
+  const i = Math.max(0, ['co-0', 'co-1', 'co-2'].indexOf(id));
+  const h = hit(i);
+  return { id, name: h.name, domain: h.domain, website: `https://${h.domain}`, country: h.country, industry: h.industry, companyClass: 'Private company', confidence: h.confidence, sourceCount: 2, lastVerifiedAt: t(20),
+    sources: ['GLEIF', 'Company website'], identifiers: { LEI: 'FIXTURELEI000000000C', 'Registry number': 'FX-000123' }, topics: ['Data infrastructure', 'Analytics'],
+    description: 'Fixture description for UI testing only.',
+    changes: [{ id: 'ch1', at: t(26), title: 'WEBSITE_CHANGE · pricing page', detail: 'Pricing page content changed between two snapshots.' }, { id: 'ch2', at: t(12), title: 'REGISTRY_UPDATE', detail: 'LEI record renewed.' }],
+    signals: [{ id: 's1', kind: 'HIRING_ACTIVITY', value: 4 }, { id: 's2', kind: 'WEBSITE_CHANGE', value: null }] };
+};
+
 async function fixtures(page) {
   await page.route('**/api/v1/noro-data/commerce/**', async (route) => {
     const u = new URL(route.request().url()); const p = u.pathname.replace('/api/v1/noro-data/commerce', '');
@@ -42,6 +52,14 @@ async function fixtures(page) {
   await page.route('**/api/noro-data/console', async (route) => {
     const body = route.request().postDataJSON?.() ?? {};
     if (body.action === 'ask') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(askResult) });
+    if (body.action === 'company_detail') {
+      const id = String(body.entityId);
+      if (id === 'co-missing') return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Company not found' }) });
+      if (id === 'co-error') return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Company detail is temporarily unavailable.' }) });
+      await new Promise((r) => setTimeout(r, id === 'co-slow' ? 8000 : 300));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, result: companyDetail(id) }) });
+    }
+    if (body.action === 'intel' && body.resource === 'watchlists' && body.method === 'POST') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, result: { ok: true } }) });
     return route.continue();
   });
   await page.route('**/api/noro-data/leads/shopify**', (route) => {
@@ -57,6 +75,8 @@ async function ctx(width, auth = true) {
   if (auth) await c.request.post(`${BASE}/api/noro-data/console`, { data: { action: 'signup', email: `ui${Date.now()}${Math.random().toString(36).slice(2, 6)}@example.com`, password: 'Password123!x', product: 'leads' } });
   const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await fixtures(p); return { c, p, errs };
 }
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const runs = (block) => !ONLY || ONLY.includes(block);
 const go = async (p, path) => { await p.goto(BASE + path, { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(2500); };
 const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
 // Feedback must never open on its own over data; its trigger lives in the top bar and opens on demand.
@@ -74,7 +94,7 @@ async function feedbackChecks(p, where) {
 }
 
 // ---------- Desktop signed in ----------
-{
+if (runs('desktop')) {
   const { c, p, errs } = await ctx(1440);
   await go(p, '/commerce/stores');
   check('commerce stores table populated', await p.getByText('Fixture Outfitters').first().isVisible()); await shot(p, 'commerce-stores');
@@ -135,7 +155,7 @@ async function feedbackChecks(p, where) {
 }
 
 // ---------- Landing interactions (signed out) ----------
-{
+if (runs('landing')) {
   const { c, p, errs } = await ctx(1440, false);
   await go(p, '/');
   await p.getByRole('button', { name: /Products/ }).first().click(); await p.waitForTimeout(400);
@@ -150,8 +170,40 @@ async function feedbackChecks(p, where) {
   await c.close();
 }
 
+// ---------- Intelligence company page: empty, loading, populated, error, not found (desktop + phone) ----------
+if (runs('intel')) {
+  for (const width of [1440, 375]) {
+    const tag = width < 640 ? ' (375px)' : '';
+    const pre = width < 640 ? 'm-' : '';
+    const { c, p, errs } = await ctx(width);
+    await go(p, '/data/intelligence?tab=companies');
+    check(`intel company: empty state${tag}`, await p.getByText('No company open').isVisible() && await p.getByRole('link', { name: 'Go to Research' }).isVisible()); await shot(p, `${pre}intel-company-empty`, false);
+    await p.goto(BASE + '/data/intelligence?tab=companies&id=co-slow', { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(1500);
+    check(`intel company: loading skeleton${tag}`, await p.getByRole('status', { name: 'Loading company' }).isVisible()); await shot(p, `${pre}intel-company-loading`, false);
+    await go(p, '/data/intelligence');
+    await p.getByRole('button', { name: /What evidence do you have about Microsoft/ }).click(); await p.waitForTimeout(1500);
+    await shot(p, `${pre}intelligence-results`);
+    await p.getByRole('button', { name: 'Open Fixture Cloud Ltd' }).click(); await p.waitForURL('**/data/intelligence?tab=companies&id=co-1'); await p.waitForTimeout(1500);
+    check(`intel company: populated from Research${tag}`, await p.getByRole('heading', { name: 'Fixture Cloud Ltd' }).isVisible() && await p.getByText('Pricing page content changed between two snapshots.').isVisible() && await p.getByText('FIXTURELEI000000000C').isVisible());
+    await shot(p, `${pre}intel-company`);
+    await p.getByRole('button', { name: 'Watch company' }).click(); await p.waitForTimeout(600);
+    check(`intel company: watch action${tag}`, await p.getByRole('button', { name: /Watching/ }).isVisible());
+    await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(2000);
+    check(`intel company: survives reload${tag}`, await p.getByRole('heading', { name: 'Fixture Cloud Ltd' }).isVisible());
+    await go(p, '/data/intelligence?tab=companies&id=co-error');
+    const retry = p.getByRole('button', { name: 'Try again' });
+    check(`intel company: error state with retry${tag}`, await p.getByText('This company could not be loaded').isVisible() && await retry.isVisible()); await shot(p, `${pre}intel-company-error`, false);
+    await retry.click(); await p.waitForTimeout(800);
+    check(`intel company: retry re-requests${tag}`, await p.getByText('This company could not be loaded').isVisible());
+    await go(p, '/data/intelligence?tab=companies&id=co-missing');
+    check(`intel company: not found${tag}`, await p.getByText('Company not found').isVisible() && await p.getByRole('link', { name: 'Back to Research' }).isVisible());
+    check(`no page errors (intelligence${tag})`, errs.length === 0, errs.slice(0, 3).join(' | '));
+    await c.close();
+  }
+}
+
 // ---------- Mobile ----------
-{
+if (runs('mobile')) {
   const { c, p, errs } = await ctx(375);
   await go(p, '/commerce/products/ent-1');
   check('mobile chart renders', await p.locator('svg[aria-label^="Observed price history"]').isVisible()); await shot(p, 'm-commerce-product');
@@ -172,7 +224,7 @@ async function feedbackChecks(p, where) {
 
 // ---------- Route sweep: every page renders without a server error or client page error ----------
 // /internal/proposals and /p/[token] need DATABASE_URL; they are swept only when it is set.
-{
+if (runs('sweep')) {
   const routes = ['/', '/resources', '/verify', '/companies', '/companies/nvidia', '/company-data', '/demo', '/auth', '/unsubscribe', '/start',
     '/data', '/data/console', '/data/leads', '/data/leads?tab=lists', '/data/leads?tab=pipeline', '/data/leads/shopify',
     '/data/intelligence', '/data/intelligence?tab=companies', '/data/intelligence?tab=signals', '/data/intelligence?tab=changes', '/data/intelligence?tab=trends', '/data/intelligence?tab=watchlists', '/data/intelligence?tab=sources',

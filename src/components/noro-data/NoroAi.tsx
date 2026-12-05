@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { ArrowRight, Bookmark, Building2, ChevronDown, CodeXml, Eye, Search, Sparkles } from "lucide-react";
+import { ArrowRight, BellPlus, Bookmark, Building2, ChevronDown, CodeXml, Eye, Search } from "lucide-react";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
 import { ConfidenceMeter, EmptyPanel } from "@/components/n0ro/brand";
@@ -358,7 +358,7 @@ function ActionButtons({ hit, actions }: { hit: Hit; actions: Actions }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {actions.onOpen ? (
-        <button type="button" className="n-btn n-btn--secondary n-btn--sm" onClick={() => actions.onOpen!(hit)}>
+        <button type="button" aria-label={`Open ${hit.name}`} className="n-btn n-btn--secondary n-btn--sm" onClick={() => actions.onOpen!(hit)}>
           <Eye className="h-3.5 w-3.5" /> Open
         </button>
       ) : null}
@@ -368,8 +368,8 @@ function ActionButtons({ hit, actions }: { hit: Hit; actions: Actions }) {
         </button>
       ) : null}
       {actions.onWatch ? (
-        <button type="button" className="n-btn n-btn--ghost n-btn--sm" onClick={() => actions.onWatch!(hit)}>
-          <Sparkles className="h-3.5 w-3.5" /> Watch
+        <button type="button" aria-label={`Watch ${hit.name}`} className="n-btn n-btn--ghost n-btn--sm" onClick={() => actions.onWatch!(hit)}>
+          <BellPlus className="h-3.5 w-3.5" /> Watch
         </button>
       ) : null}
       {actions.onPeople ? (
