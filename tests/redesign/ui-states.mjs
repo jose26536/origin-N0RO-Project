@@ -59,6 +59,19 @@ async function ctx(width, auth = true) {
 }
 const go = async (p, path) => { await p.goto(BASE + path, { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(2500); };
 const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
+// Feedback must never open on its own over data; its trigger lives in the top bar and opens on demand.
+async function feedbackChecks(p, where) {
+  await p.waitForTimeout(2000);
+  const panel = p.getByRole('dialog', { name: 'Feedback' });
+  check(`feedback does not open over ${where}`, !(await panel.isVisible().catch(() => false)));
+  const trigger = p.getByRole('button', { name: 'Give feedback' });
+  const box = await trigger.boundingBox().catch(() => null);
+  check(`feedback trigger sits in the top bar (${where})`, Boolean(box) && box.y + box.height <= 56);
+  await trigger.click(); await p.waitForTimeout(300);
+  const opened = await panel.isVisible();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  check(`feedback opens on demand and closes with Escape (${where})`, opened && !(await panel.isVisible().catch(() => false)));
+}
 
 // ---------- Desktop signed in ----------
 {
@@ -85,6 +98,7 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
   await go(p, '/data/leads');
   await p.getByRole('button', { name: /B2B SaaS companies in France/ }).click(); await p.waitForTimeout(1500);
   check('leads table from ask', await p.getByText('Fixture Analytics SAS').first().isVisible()); await shot(p, 'leads-results');
+  await feedbackChecks(p, 'Leads results');
   await go(p, '/data/leads/shopify');
   await p.getByText('Fixture Socks').first().click(); await p.waitForTimeout(1200);
   check('shopify profile side panel opens', await p.getByLabel('Store profile shop0.example').isVisible()); await shot(p, 'leads-shopify');
@@ -108,6 +122,14 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
   check('verify ambiguous candidates shown', await p.getByText('Fixture Holdings Ltd').isVisible()); await shot(p, 'verify-ambiguous', false);
   await p.getByText('Fixture Holdings Inc.').click(); await p.waitForTimeout(1200);
   check('verify profile after pick', await p.getByText('Field status').first().isVisible()); await shot(p, 'verify-profile', false);
+  await feedbackChecks(p, 'Verify field table');
+
+  // Workspace home: choosing API records it as the preferred product (set_product).
+  await go(p, '/data');
+  const setProduct = p.waitForRequest((r) => r.url().endsWith('/api/noro-data/console') && r.method() === 'POST' && /"set_product"/.test(r.postData() ?? ''), { timeout: 10000 }).catch(() => null);
+  await p.getByRole('link', { name: /API & keys/ }).click();
+  const req = await setProduct;
+  check('workspace home records API choice', Boolean(req) && JSON.parse(req.postData()).product === 'api');
   check('no page errors (desktop)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await c.close();
 }
@@ -130,7 +152,7 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
 
 // ---------- Mobile ----------
 {
-  const { c, p, errs } = await ctx(390);
+  const { c, p, errs } = await ctx(375);
   await go(p, '/commerce/products/ent-1');
   check('mobile chart renders', await p.locator('svg[aria-label^="Observed price history"]').isVisible()); await shot(p, 'm-commerce-product');
   await p.getByLabel('Open navigation').click(); await p.waitForTimeout(400);
@@ -138,6 +160,9 @@ const shot = (p, name, full = true) => p.screenshot({ path: `${OUT}/${name}.png`
   await p.getByRole('link', { name: 'Signals' }).first().click(); await p.waitForURL('**/commerce/signals'); await p.waitForTimeout(1500);
   check('mobile drawer closes on navigation', !(await p.getByLabel('Close navigation').first().isVisible().catch(() => false))); await shot(p, 'm-commerce-signals');
   await go(p, '/data/leads/shopify'); await p.getByText('Fixture Socks').first().click(); await p.waitForTimeout(1200); await shot(p, 'm-leads-shopify');
+  await go(p, '/data/leads');
+  await p.getByRole('button', { name: /B2B SaaS companies in France/ }).click(); await p.waitForTimeout(1500);
+  await feedbackChecks(p, 'Leads results, phone'); await shot(p, 'm-leads-results');
   await go(p, '/');
   await p.getByRole('button', { name: /menu|navigation/i }).first().click(); await p.waitForTimeout(400);
   check('landing mobile menu opens', await p.getByRole('link', { name: 'Pricing' }).last().isVisible()); await shot(p, 'm-landing-menu', false);

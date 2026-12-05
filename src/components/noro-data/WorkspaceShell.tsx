@@ -15,6 +15,7 @@ import {
 } from "@/lib/noro-data/product-nav";
 import { AskAiTrigger } from "./AskAiAssistant";
 import { useNoroSessionOptional } from "./session";
+import { FEEDBACK_SLOT_ID } from "./FeedbackPrompt";
 
 const PLATFORM_ICON: Record<PlatformNavKey, typeof CodeXml> = {
   api: CodeXml,
@@ -201,6 +202,8 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-2">
+            {/* FeedbackPrompt portals its on-demand trigger here, so it never floats over data. */}
+            <div id={FEEDBACK_SLOT_ID} className="flex items-center" />
             <AskAiTrigger />
             {session?.snap ? null : (
               <Link href={`/data?returnTo=${encodeURIComponent(pathname)}`} className="n-btn n-btn--light n-btn--sm hidden sm:inline-flex">
