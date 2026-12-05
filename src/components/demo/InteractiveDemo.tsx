@@ -36,9 +36,9 @@ export function InteractiveDemo() {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line-1)] bg-[var(--ink-1)]/85 px-4 backdrop-blur sm:px-8">
         <span className="flex items-center gap-3">
           <N0roWordmark href="/" size={24} />
-          <span className="n-status n-status--reported">{DEMO_LABEL} · not production data</span>
+          <span className="n-status n-status--reported">{DEMO_LABEL}<span className="hidden sm:inline"> · not production data</span></span>
         </span>
-        <Link href="/data" className="n-btn n-btn--light n-btn--sm">
+        <Link href="/data" className="n-btn n-btn--light n-btn--sm flex-none">
           Start free trial
         </Link>
       </header>
