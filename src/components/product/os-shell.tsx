@@ -45,7 +45,7 @@ export function OsShell({
           <div className="flex items-center gap-2.5 border-b border-white/[0.08] px-4 py-4">
             <Image
               src="/nor3.png"
-              alt="NORO"
+              alt="N0RO"
               width={28}
               height={28}
               unoptimized
@@ -53,7 +53,7 @@ export function OsShell({
             />
             <div className="min-w-0">
               <p className="text-[13px] font-semibold tracking-tight">
-                {brand ?? "NORO"}
+                {brand ?? "N0RO"}
               </p>
               <p className="truncate text-[11px] text-[#6b7280]">{projectName}</p>
             </div>

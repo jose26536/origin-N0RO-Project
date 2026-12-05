@@ -28,7 +28,7 @@ export function WelcomeScreen({ onStart, isStarting }: WelcomeScreenProps) {
       >
         <Image
           src="/nor3.png"
-          alt="NORO"
+          alt="N0RO"
           width={72}
           height={72}
           unoptimized
@@ -76,7 +76,7 @@ export function WelcomeScreen({ onStart, isStarting }: WelcomeScreenProps) {
           whileTap={{ scale: 0.98 }}
         >
           <span className="relative z-10">
-            {isStarting ? "Starting…" : "Enter NORO"}
+            {isStarting ? "Starting…" : "Enter N0RO"}
           </span>
         </motion.button>
       </motion.div>
