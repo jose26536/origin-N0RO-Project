@@ -2,15 +2,22 @@ import { TrialRecoveryNotice } from '@/components/noro-data/TrialRecoveryNotice'
 import { AuthGate } from "@/components/noro-data/AuthGate";
 import { BillingBoard } from "@/components/noro-data/ProductWorkspace";
 
-export const metadata = { title: "NORO billing" };
+export const metadata = { title: "N0RO billing" };
 
 export default function BillingPage() {
   return (
-    <AuthGate>
-      <main className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6">
-        <TrialRecoveryNotice />
-        <BillingBoard />
-      </main>
-    </AuthGate>
+    <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+      <div className="n-page-head">
+        <p className="n-eyebrow">Platform · Billing</p>
+        <h1 className="n-page-title mt-2">Billing</h1>
+        <p className="n-body mt-2 max-w-2xl">Each paid product starts with a card-required 2-day trial — $0 today, then monthly unless canceled before the trial ends.</p>
+      </div>
+      <AuthGate>
+        <div className="mt-6 space-y-6">
+          <TrialRecoveryNotice />
+          <BillingBoard />
+        </div>
+      </AuthGate>
+    </main>
   );
 }

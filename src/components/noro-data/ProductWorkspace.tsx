@@ -221,11 +221,11 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
 
       {product === "api" && tab === "catalog" ? (
         <DataPanel title="Endpoint catalog" kicker="Live">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
+          <ul className="space-y-2 text-[13px] text-[var(--fg-2)]">
             {endpoints.map((c) => (
               <li key={c.id} className="flex flex-wrap justify-between gap-2 border-b border-white/[0.04] py-2">
                 <span className="font-mono text-[12px]">/api/v1/noro-data/{c.category}/{c.action}</span>
-                <span className="text-[#6b7280]">{c.credits} credits</span>
+                <span className="text-[var(--fg-4)]">{c.credits} credits</span>
               </li>
             ))}
           </ul>
@@ -262,7 +262,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       {product === "leads" && tab === "people" ? (
-        <EmptyState title="Contacts are not included" body="NORO Leads qualifies companies from stored evidence. People and paid enrichment are not part of this workspace." />
+        <EmptyState title="Contacts are not included" body="N0RO Leads qualifies companies from stored evidence. People and paid enrichment are not part of this workspace." />
       ) : null}
 
       {product === "leads" && tab === "companies" ? (
@@ -381,7 +381,7 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       {["signals", "changes", "trends", "watchlists"].includes(tab) && product === "intelligence" ? (
-        <IntelResource tab={tab} />
+        <IntelResource key={tab} tab={tab} />
       ) : null}
 
       {profile && product !== "intelligence" && tab !== "companies" ? (
@@ -659,7 +659,7 @@ function CampaignsPanel({
             New
           </NdButton>
         </div>
-        <p className="mt-2 text-[12px] text-[#6b7280]">
+        <p className="mt-2 text-[12px] text-[var(--fg-4)]">
           {sender?.senderConnected
             ? `Sender ${sender.provider ?? "connected"}`
             : "SENDER_CONFIGURATION_REQUIRED"}
@@ -673,7 +673,7 @@ function CampaignsPanel({
                 className="w-full rounded-lg border border-white/[0.08] px-3 py-2 text-left text-[13px] text-white"
               >
                 {c.name}
-                <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
+                <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
                   {c.status}
                   {c.senderConnected ? "" : " · sender not connected"}
                 </span>
@@ -682,7 +682,7 @@ function CampaignsPanel({
           ))}
         </ul>
         {campaigns.length === 0 ? (
-          <p className="mt-4 text-[13px] text-[#6b7280]">
+          <p className="mt-4 text-[13px] text-[var(--fg-4)]">
             Create a campaign from Discover or here. Lifecycle: DRAFT · READY · SCHEDULED · SENT · FAILED · REPLIED.
           </p>
         ) : null}
@@ -740,8 +740,8 @@ function SequenceEditor({
   return (
     <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0e1118] p-4">
       <NdInput value={campaign.name} onChange={(e) => onChange({ ...campaign, name: e.target.value })} />
-      <label className="block text-[12px] text-[#9b98a8]">
-        NORO list
+      <label className="block text-[12px] text-[var(--fg-3)]">
+        N0RO list
         <select
           className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-[13px] text-white"
           value={campaign.listId ?? ""}
@@ -755,7 +755,7 @@ function SequenceEditor({
           ))}
         </select>
       </label>
-      <p className="text-[12px] text-[#9b98a8]">
+      <p className="text-[12px] text-[var(--fg-3)]">
         Status {campaign.status} · timezone {campaign.timezone} · window {campaign.sendWindow} · stop-on-reply.{" "}
         {campaign.note}
       </p>
@@ -801,7 +801,7 @@ function SequenceEditor({
         >
           Insert starter template
         </NdButton>
-        <span className="self-center text-[12px] text-[#6b7280]">Fixed template with merge variables, not AI-generated. Evidence-backed drafts come from approved ICP research.</span>
+        <span className="self-center text-[12px] text-[var(--fg-4)]">Fixed template with merge variables, not AI-generated. Evidence-backed drafts come from approved ICP research.</span>
 
       </div>
     </div>
@@ -936,7 +936,6 @@ function IntelResource({ tab }: { tab: string }) {
   const { post } = useNoroSession();
   const [state, setState] = useState<{ loading: boolean; raw: unknown; ok: boolean; message?: string }>({ loading: true, raw: null, ok: true });
   useEffect(() => {
-    setState({ loading: true, raw: null, ok: true });
     const resource = tab === "changes" ? "changes" : tab;
     void post({ action: "intel", resource, method: "GET" }).then((json) => {
       const result = (json.result ?? json) as Record<string, unknown>;
@@ -1105,7 +1104,7 @@ export function ProductSelector() {
       <AuthGate>
         <div className="relative overflow-hidden rounded-[22px] border border-[var(--line-1)] bg-[var(--ink-2)] p-6 sm:p-9">
           <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_70%_90%_at_85%_20%,#000,transparent)]" aria-hidden />
-          <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-90" aria-hidden>
+          <div className="pointer-events-none absolute -right-10 -top-10 hidden h-56 w-56 opacity-90 md:block" aria-hidden>
             <N0roMark size={224} />
           </div>
           <div className="relative max-w-xl">

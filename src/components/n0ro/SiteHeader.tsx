@@ -72,12 +72,12 @@ export function SiteHeader() {
             >
               Developers <ChevronDown className="h-3.5 w-3.5 opacity-60" />
             </button>
-            <a href="/#evidence" className="flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
+            <Link href="/#evidence" className="flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
               Method
-            </a>
-            <a href="/#pricing" className="flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
+            </Link>
+            <Link href="/#pricing" className="flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-[var(--fg-2)] hover:text-[var(--fg-1)]">
               Pricing
-            </a>
+            </Link>
           </nav>
         </div>
 
@@ -94,9 +94,9 @@ export function SiteHeader() {
               <Link href="/data" className="n-btn n-btn--ghost n-btn--sm">
                 Sign in
               </Link>
-              <a href="/#pricing" className="n-btn n-btn--light n-btn--sm">
+              <Link href="/#pricing" className="n-btn n-btn--light n-btn--sm">
                 Start free trial
-              </a>
+              </Link>
             </>
           )}
         </div>
@@ -146,9 +146,9 @@ export function SiteHeader() {
                   <p className="n-eyebrow">One account</p>
                   <p className="mt-2 text-[14px] font-semibold leading-snug">Four products on one evidence graph.</p>
                   <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--fg-3)]">Each product has its own 2-day trial. $0 today, card required, then monthly unless canceled.</p>
-                  <a href="/#pricing" onClick={() => setMenu(null)} className="n-link mt-4 inline-flex items-center gap-1 text-[13px]">
+                  <Link href="/#pricing" onClick={() => setMenu(null)} className="n-link mt-4 inline-flex items-center gap-1 text-[13px]">
                     Compare plans <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                  </Link>
                 </div>
               </div>
             ) : (
@@ -193,10 +193,10 @@ export function SiteHeader() {
           <p className="n-eyebrow px-2 pb-1 pt-4">Developers</p>
           <Link href="/data/api" onClick={() => setMobile(false)} className="rounded-lg px-2 py-2 text-[14px] text-[var(--fg-2)]">API</Link>
           <Link href="/data/docs" onClick={() => setMobile(false)} className="rounded-lg px-2 py-2 text-[14px] text-[var(--fg-2)]">Docs</Link>
-          <a href="/#pricing" onClick={() => setMobile(false)} className="rounded-lg px-2 py-2 text-[14px] text-[var(--fg-2)]">Pricing</a>
+          <Link href="/#pricing" onClick={() => setMobile(false)} className="rounded-lg px-2 py-2 text-[14px] text-[var(--fg-2)]">Pricing</Link>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Link href="/data" onClick={() => setMobile(false)} className="n-btn n-btn--secondary">{authed ? "Workspace" : "Sign in"}</Link>
-            <a href="/#pricing" onClick={() => setMobile(false)} className="n-btn n-btn--light">Start free trial</a>
+            <Link href="/#pricing" onClick={() => setMobile(false)} className="n-btn n-btn--light">Start free trial</Link>
           </div>
         </div>
       </div>

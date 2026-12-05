@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
+import { SiteHeader } from "@/components/n0ro/SiteHeader";
+import { SiteFooter } from "@/components/n0ro/SiteFooter";
 import {
   listCompanyDataDatasets,
   publicDatasetCatalogEntry,
@@ -27,25 +28,10 @@ export default function CompanyDataLandingPage() {
   );
 
   return (
-    <div className="marketing-root min-h-dvh text-white">
-      <header className="mx-auto flex max-w-[1100px] items-center justify-between px-6 py-6 sm:px-10">
-        <Link href="/" aria-label="N0RO home">
-          <NoroWordmark className="h-7 w-auto" />
-        </Link>
-        <nav className="flex items-center gap-5 text-sm text-[#A8AABC]">
-          <Link href="/verify" className="hover:text-white">
-            Verify
-          </Link>
-          <Link href="/data/api" className="hover:text-white">
-            API console
-          </Link>
-          <a href={`mailto:${draft.enterprise.contactEmail}`} className="noro-btn noro-btn-primary !px-4 !py-2 text-sm">
-            Enterprise
-          </a>
-        </nav>
-      </header>
+    <div className="min-h-dvh bg-[var(--ink-1)] text-[var(--fg-1)]">
+      <SiteHeader />
 
-      <main className="mx-auto max-w-[1100px] px-6 pb-24 sm:px-10">
+      <main className="n-container pb-24 pt-14">
         <p className="noro-caption">Company Data · N0RO products</p>
         <h1 className="noro-type-h1 mt-4 max-w-3xl text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.05]">
           {draft.headline}
@@ -256,6 +242,7 @@ POST /api/v1/company-data/datasets/noro_contractor_intelligence/purchase
           </p>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }

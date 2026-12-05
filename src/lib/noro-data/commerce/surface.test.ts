@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { PRODUCT_NAV } from '../product-nav';
+import { PLATFORM_NAV, PRODUCT_NAV } from '../product-nav';
 import { commerceHttp, type CommerceDependencies } from './http';
 test('Commerce is additive: existing product navigation and compatibility routes remain',async()=>{
-  for(const key of ['verify','api','intelligence','leads','docs','commerce'])assert.ok(PRODUCT_NAV.some(p=>p.key===key));
+  for(const key of ['verify','intelligence','leads','commerce'])assert.ok(PRODUCT_NAV.some(p=>p.key===key));
+  for(const key of ['api','docs','usage','billing','account'])assert.ok(PLATFORM_NAV.some(p=>p.key===key));
+  assert.ok(!PRODUCT_NAV.some(p=>(p.key as string)==='marketplace'));
   for(const path of ['commerce/page.tsx','commerce/stores/page.tsx','commerce/products/page.tsx','commerce/signals/page.tsx','data/stores/page.tsx','data/products/page.tsx','verify/page.tsx','data/leads/page.tsx','intelligence/page.tsx','api/page.tsx'])assert.ok((await readFile(`src/app/${path}`,'utf8')).length>0);
 });
 test('history and signals reads inherit account isolation and no-store authentication',async()=>{

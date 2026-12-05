@@ -74,7 +74,7 @@ export function PlaygroundPanel({
   }
 
   if (!spec) {
-    return <NdEmpty title="No endpoints" body="No live NORO Data endpoints are enabled." />;
+    return <NdEmpty title="No endpoints" body="No live N0RO Data endpoints are enabled." />;
   }
 
   return (
@@ -91,7 +91,7 @@ export function PlaygroundPanel({
               setMeta("");
             }}
             className={`block w-full rounded-lg px-3 py-2 text-left text-[13px] ${
-              endpoint === c.id ? "bg-white text-black" : "text-[#9b98a8] hover:bg-white/[0.04] hover:text-white"
+              endpoint === c.id ? "bg-white text-black" : "text-[var(--fg-3)] hover:bg-white/[0.04] hover:text-white"
             }`}
           >
             {c.category}/{c.action}
@@ -101,7 +101,7 @@ export function PlaygroundPanel({
       </div>
       <div className="space-y-3">
         <NdCard className="p-4">
-          <p className="text-[12px] text-[#9b98a8]">{spec.summary}</p>
+          <p className="text-[12px] text-[var(--fg-3)]">{spec.summary}</p>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -124,7 +124,7 @@ export function PlaygroundPanel({
           </div>
           {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
         </NdCard>
-        {meta ? <p className="text-[12px] text-[#9b98a8]">{meta}</p> : null}
+        {meta ? <p className="text-[12px] text-[var(--fg-3)]">{meta}</p> : null}
         {out ? <NdCode>{out}</NdCode> : <NdEmpty title="No response yet" body="Run a request against production with your session key." />}
       </div>
     </div>

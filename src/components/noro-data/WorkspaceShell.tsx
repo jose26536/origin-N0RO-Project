@@ -56,9 +56,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("hashchange", read);
   }, [pathname]);
 
-  useEffect(() => {
+  // Close the mobile drawer whenever the route changes (render-time state adjustment).
+  const routeKey = `${pathname}?${tab ?? ""}`;
+  const [lastRoute, setLastRoute] = useState(routeKey);
+  if (lastRoute !== routeKey) {
+    setLastRoute(routeKey);
     setOpen(false);
-  }, [pathname, tab]);
+  }
 
   const crumb = current
     ? current.sub.find((s) => subActive(s, pathname, tab, hash))?.label ?? current.sub[0]?.label

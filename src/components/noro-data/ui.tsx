@@ -184,7 +184,7 @@ export function NdStatus({
   label: string;
 }) {
   return (
-    <span className="inline-flex items-center gap-2 text-[12px] text-[#9b98a8]">
+    <span className="inline-flex items-center gap-2 text-[12px] text-[var(--fg-3)]">
       <span className={ndCls("h-1.5 w-1.5 rounded-full", ok ? "bg-emerald-400" : "bg-rose-400")} />
       {label}
     </span>
@@ -215,7 +215,7 @@ export function NdDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="n-card n-card--raised w-full max-w-md p-6">
         <h2 className="text-lg font-semibold text-white">{title}</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#9b98a8]">{body}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--fg-3)]">{body}</p>
         <div className="mt-5 flex justify-end gap-2">
           <NdButton type="button" variant="ghost" onClick={onCancel} disabled={busy}>
             Cancel

@@ -59,12 +59,12 @@ export function CompanyProfile({
             Canonical company
           </p>
           <h2 className="mt-1 text-[24px] font-bold text-white">{company.name}</h2>
-          <p className="mt-1 font-mono text-[12px] text-[#6b7280]">{company.id}</p>
-          <p className="mt-3 text-[13px] text-[#c4c2d0]">
+          <p className="mt-1 font-mono text-[12px] text-[var(--fg-4)]">{company.id}</p>
+          <p className="mt-3 text-[13px] text-[var(--fg-2)]">
             {[company.domain, company.country, company.industry, company.companyClass].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="flex flex-wrap gap-4 text-[12px] text-[#9b98a8]">
+        <div className="flex flex-wrap gap-4 text-[12px] text-[var(--fg-3)]">
           <span>
             Confidence <ConfidenceBadge value={company.confidence} />
           </span>
@@ -114,7 +114,7 @@ export function CompanyProfile({
           {(company.signals ?? []).map((signal) => (
             <li key={signal.id} className="flex justify-between gap-3 border-b border-white/[0.04] py-2">
               <span className="text-white">{signal.kind}</span>
-              <span className="font-mono text-[#9b98a8]">
+              <span className="font-mono text-[var(--fg-3)]">
                 {signal.value == null ? "—" : signal.value.toLocaleString("en-US")}
               </span>
             </li>
@@ -131,7 +131,7 @@ export function CompanyProfile({
               </li>
             ))
           ) : (
-            <p className="text-[13px] text-[#9b98a8]">No source provenance on this record.</p>
+            <p className="text-[13px] text-[var(--fg-3)]">No source provenance on this record.</p>
           )}
         </ul>
       ) : null}
@@ -142,7 +142,7 @@ export function CompanyProfile({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-white/8 px-3 py-3">
-      <p className="text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">{label}</p>
+      <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{label}</p>
       <p className="mt-1 text-[13px] text-white">{value}</p>
     </div>
   );

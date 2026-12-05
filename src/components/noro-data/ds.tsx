@@ -160,7 +160,7 @@ export function GraphPanel({
   if (!edges.length) {
     return (
       <p className="text-[13px] text-[var(--fg-3)]">
-        No graph edges from stored fields. NORO does not invent relationships.
+        No graph edges from stored fields. N0RO does not invent relationships.
       </p>
     );
   }
@@ -260,7 +260,7 @@ export function CreditIndicator({ credits }: { credits: number }) {
 export function StatusIndicator({ live, label }: { live: boolean; label: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-[12px] text-[var(--fg-3)]">
-      <span className={ndCls("h-1.5 w-1.5 rounded-full", live ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-[#6b7280]")} />
+      <span className={ndCls("h-1.5 w-1.5 rounded-full", live ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-[var(--fg-4)]")} />
       {label}
     </span>
   );

@@ -56,7 +56,7 @@ function contextFromPath(pathname: string) {
   if (pathname.startsWith("/commerce")) {
     return {
       id: "commerce" as const,
-      title: "NORO Commerce",
+      title: "N0RO Commerce",
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
@@ -122,7 +122,7 @@ function contextFromPath(pathname: string) {
   if (pathname.startsWith("/data")) {
     return {
       id: "workspace" as const,
-      title: "NORO workspace",
+      title: "N0RO workspace",
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
@@ -161,7 +161,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
           ? "Credits remaining: 0. No prepaid usage balance on this account."
           : `Credits remaining: ${creditBalance.toLocaleString()} (from your account).`;
     return [
-      "Billing truth from the live NORO catalog:",
+      "Billing truth from the live N0RO catalog:",
       ...lines,
       "",
       `Trial: ${NORO_TRIAL.days} days · $${NORO_TRIAL.amountTodayUsd} today · card required · then monthly unless canceled.`,
@@ -184,8 +184,8 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/verify/.test(q)) {
     return [
-      "NORO Verify confirms company legal identity against official registries.",
-      "You enter a company name; NORO returns a verified profile with source and confidence on every field.",
+      "N0RO Verify confirms company legal identity against official registries.",
+      "You enter a company name; N0RO returns a verified profile with source and confidence on every field.",
       "Primary sources in product today include GLEIF and SEC EDGAR when a match exists.",
       "Verify → AI re-reads the registry profile server-side and charges an Intelligence ask only when AI is produced.",
       `Plan: $${subscriptionLine("verify")}.`,
@@ -195,7 +195,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/commerce|signal/.test(q) && !/watchlist/.test(q)) {
     return [
-      "NORO Commerce surfaces verified storefront changes from stored observations.",
+      "N0RO Commerce surfaces verified storefront changes from stored observations.",
       "Deterministic explanations always stay; AI analysis is optional behind x-noro-ai-analysis and uses Intelligence asks.",
       "First observations establish a baseline — they do not prove launches, revenue, or buying intent.",
       "Open /commerce/signals — start from verified observations, then optionally add grounded AI.",
@@ -212,7 +212,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/api|endpoint|key|docs/.test(q)) {
     return [
-      "NORO API is the developer intelligence surface.",
+      "N0RO API is the developer intelligence surface.",
       "Use your workspace to create a key, open the playground, and call documented endpoints.",
       "Responses carry provenance — sources stay attached to the data. Grounded AI attaches when enabled.",
       `Plan: $${subscriptionLine("api")}.`,
@@ -222,7 +222,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/lead|prospect|qualif|outreach|spam/.test(q)) {
     return [
-      "NORO Leads finds qualified B2B prospects with evidence — not spam lists.",
+      "N0RO Leads finds qualified B2B prospects with evidence — not spam lists.",
       "Discovery → enrich → verify → list → outreach only when the match is defensible.",
       "Each match should explain why it qualified. Optional Intelligence AI is available for grounded analysis.",
       `Plan: $${subscriptionLine("leads")}.`,
@@ -231,7 +231,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/intel|research|watchlist|graph/.test(q)) {
     return [
-      "NORO Intelligence is the AI research command over the company graph.",
+      "N0RO Intelligence is the AI research command over the company graph.",
       "Ask grounded questions; answers cite stored evidence. Empty stays empty.",
       "Optional grounded AI analysis labels itself and cites only returned facts.",
       "Use watchlists, signals, changes, and trends for ongoing research.",
@@ -242,7 +242,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
   if (/what can i do|here\?|onboarding|start|help/.test(q)) {
     return [
       `You are on ${ctx.title}.`,
-      "Across NORO you can:",
+      "Across N0RO you can:",
       "• Verify — confirm company identity with evidence (+ optional AI)",
       "• API — call production endpoints with provenance",
       "• Intelligence — ask the graph with grounded answers",
@@ -338,7 +338,7 @@ function AskAiPanel() {
         }`}
         role="dialog"
         aria-modal="true"
-        aria-label="NORO Ask AI"
+        aria-label="N0RO Ask AI"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[rgba(124,92,255,0.14)] px-5 py-4">
           <div className="min-w-0">
@@ -367,7 +367,7 @@ function AskAiPanel() {
             <div className="noro-glass rounded-2xl p-4">
               <p className="text-[13px] leading-relaxed text-[#D4D7E3]">
                 Ask about this page, products, onboarding, or usage. Answers stay grounded in
-                real NORO capabilities — no invented metrics.
+                real N0RO capabilities — no invented metrics.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {page.prompts.map((p) => (
@@ -397,7 +397,7 @@ function AskAiPanel() {
             ))
           )}
           {busy ? (
-            <p className="text-[12px] text-[#6E7281]">Thinking with NORO context…</p>
+            <p className="text-[12px] text-[#6E7281]">Thinking with N0RO context…</p>
           ) : null}
         </div>
 

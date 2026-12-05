@@ -17,20 +17,20 @@ export function TestDeliveryPanel() {
   const r = status?.record;
   return <section className="mx-auto max-w-3xl space-y-4 px-6 py-10 text-[13px]">
     <h1 className="text-lg font-medium">Email delivery test</h1>
-    <p className="text-[#9b98a8]">One message, to the inbox the owner configured for testing. This is not outreach and cannot target a researched contact. The provider is called at most once and never retried.</p>
+    <p className="text-[var(--fg-3)]">One message, to the inbox the owner configured for testing. This is not outreach and cannot target a researched contact. The provider is called at most once and never retried.</p>
     {status && status.config.blockers.length > 0 && <p data-testid="td-blockers" className="text-amber-200">Not configured: {status.config.blockers.join(", ")}</p>}
     {status?.usedByAnotherAccount && <p className="text-amber-200">The single test belongs to another operator account.</p>}
     {!r && status && <button data-testid="td-prepare" disabled={busy || status.config.blockers.length > 0} onClick={() => void post("prepare")} className="rounded border border-white/20 px-3 py-2 disabled:opacity-40">Prepare test message</button>}
     {r && <article data-testid="td-preview" className="space-y-2 rounded border border-white/10 p-4">
       <dl className="grid grid-cols-[7rem_1fr] gap-1">
-        <dt className="text-[#9b98a8]">Recipient</dt><dd data-testid="td-recipient">{r.recipient}</dd>
-        <dt className="text-[#9b98a8]">Sender</dt><dd data-testid="td-from">{r.from}</dd>
-        <dt className="text-[#9b98a8]">Subject</dt><dd data-testid="td-subject">{r.subject}</dd>
-        <dt className="text-[#9b98a8]">Status</dt><dd data-testid="td-state">{r.deliveryState}{r.error ? ` · ${r.error}` : ""}</dd>
+        <dt className="text-[var(--fg-3)]">Recipient</dt><dd data-testid="td-recipient">{r.recipient}</dd>
+        <dt className="text-[var(--fg-3)]">Sender</dt><dd data-testid="td-from">{r.from}</dd>
+        <dt className="text-[var(--fg-3)]">Subject</dt><dd data-testid="td-subject">{r.subject}</dd>
+        <dt className="text-[var(--fg-3)]">Status</dt><dd data-testid="td-state">{r.deliveryState}{r.error ? ` · ${r.error}` : ""}</dd>
       </dl>
       <pre data-testid="td-body" className="whitespace-pre-wrap rounded bg-black/40 p-3">{r.body}</pre>
-      <p className="text-[11px] text-[#9b98a8]">Approval digest {r.digest.slice(0, 16)}…</p>
-      {r.senderCheck && <p className="text-[11px] text-[#9b98a8]">Sender check ({r.senderCheck.method}): {r.senderCheck.passed ? "passed" : r.senderCheck.blockers.join(", ")}{r.senderCheck.warnings.length ? ` · ${r.senderCheck.warnings.join(", ")}` : ""}</p>}
+      <p className="text-[11px] text-[var(--fg-3)]">Approval digest {r.digest.slice(0, 16)}…</p>
+      {r.senderCheck && <p className="text-[11px] text-[var(--fg-3)]">Sender check ({r.senderCheck.method}): {r.senderCheck.passed ? "passed" : r.senderCheck.blockers.join(", ")}{r.senderCheck.warnings.length ? ` · ${r.senderCheck.warnings.join(", ")}` : ""}</p>}
       {r.status === "PREPARED" && <div className="space-y-2">
         <label className="flex gap-2"><input data-testid="td-approve-check" type="checkbox" checked={approve} onChange={e => setApprove(e.target.checked)} />I approve sending exactly this message to exactly this recipient.</label>
         <button data-testid="td-approve" disabled={busy || !approve} onClick={() => void post("approve", { id: r.id, digest: r.digest, confirm: true })} className="rounded border border-white/20 px-3 py-2 disabled:opacity-40">Approve</button>

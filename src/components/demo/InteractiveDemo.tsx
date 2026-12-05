@@ -12,7 +12,7 @@ import {
   type DemoCompany,
 } from "@/lib/noro-data/demo-story";
 import { NdButton } from "@/components/noro-data/ui";
-import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
+import { N0roWordmark } from "@/components/n0ro/brand";
 
 const STEPS = [
   "Ask",
@@ -32,16 +32,14 @@ export function InteractiveDemo() {
   const [saved, setSaved] = useState(false);
 
   return (
-    <div className="min-h-dvh bg-[#05060a] text-white">
-      <header className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <NoroWordmark size={28} />
-          <span className="rounded-full border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200">
-            {DEMO_LABEL}
-          </span>
-        </Link>
-        <Link href="/data" className="text-[13px] text-[#c4b5fd]">
-          Start free
+    <div className="min-h-dvh bg-[var(--ink-1)] text-[var(--fg-1)]">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line-1)] bg-[var(--ink-1)]/85 px-4 backdrop-blur sm:px-8">
+        <span className="flex items-center gap-3">
+          <N0roWordmark href="/" size={24} />
+          <span className="n-status n-status--reported">{DEMO_LABEL} · not production data</span>
+        </span>
+        <Link href="/data" className="n-btn n-btn--light n-btn--sm">
+          Start free trial
         </Link>
       </header>
       <main className="mx-auto grid max-w-[1180px] gap-6 px-4 py-8 lg:grid-cols-[220px_1fr] sm:px-8">
@@ -51,15 +49,15 @@ export function InteractiveDemo() {
               <button
                 type="button"
                 onClick={() => setStep(i)}
-                className={`w-full rounded-lg px-3 py-2 text-left ${i === step ? "bg-white/10 text-white" : "text-[#9b98a8]"}`}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${i === step ? "bg-white/[0.06] text-[var(--fg-1)]" : "text-[var(--fg-3)] hover:text-[var(--fg-1)]"}`}
               >
-                {i + 1}. {label}
+                <span className="n-mono text-[10.5px] text-[var(--fg-4)]">{String(i + 1).padStart(2, "0")}</span> {label}
               </button>
             </li>
           ))}
         </ol>
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d14] shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-[12px] text-[#6b7280]">
+          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-[12px] text-[var(--fg-4)]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#fb7185]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]" />
             <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />
@@ -69,7 +67,7 @@ export function InteractiveDemo() {
           <div className="p-5 sm:p-8">
             {step === 0 ? (
               <div>
-                <p className="noro-ai-chip">NORO AI · DEMO</p>
+                <p className="noro-ai-chip">N0RO AI · DEMO</p>
                 <h1 className="mt-4 text-[1.8rem] font-black">Ask across API, Leads and Intelligence</h1>
                 <p className="mt-4 rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-[15px]">{DEMO_QUERY}</p>
                 <NdButton className="mt-4" onClick={() => setStep(1)}>
@@ -79,7 +77,7 @@ export function InteractiveDemo() {
             ) : null}
             {step === 1 ? (
               <div className="space-y-3">
-                <p className="text-[13px] text-[#9b98a8]">Structured DEMO companies. Not the live 10k corpus.</p>
+                <p className="text-[13px] text-[var(--fg-3)]">Structured DEMO companies. Not the live 10k corpus.</p>
                 {DEMO_COMPANIES.map((c) => (
                   <button
                     key={c.id}
@@ -91,7 +89,7 @@ export function InteractiveDemo() {
                     }}
                   >
                     <p className="font-semibold">{c.name}</p>
-                    <p className="text-[12px] text-[#9b98a8]">
+                    <p className="text-[12px] text-[var(--fg-3)]">
                       {c.city} · {c.industry} · {DEMO_LABEL}
                     </p>
                   </button>
@@ -102,9 +100,9 @@ export function InteractiveDemo() {
               <div>
                 <p className="text-[11px] uppercase tracking-[0.16em] text-amber-200">{DEMO_LABEL} company</p>
                 <h2 className="mt-2 text-[1.6rem] font-bold">{company.name}</h2>
-                <p className="mt-2 text-[14px] text-[#9b98a8]">{company.summary}</p>
-                <p className="mt-4 text-[13px] text-[#c4c2d0]">Sources: {company.sources.join(", ")}</p>
-                <ul className="mt-3 space-y-1 text-[13px] text-[#c4c2d0]">
+                <p className="mt-2 text-[14px] text-[var(--fg-3)]">{company.summary}</p>
+                <p className="mt-4 text-[13px] text-[var(--fg-2)]">Sources: {company.sources.join(", ")}</p>
+                <ul className="mt-3 space-y-1 text-[13px] text-[var(--fg-2)]">
                   {company.timeline.map((t) => (
                     <li key={t.at}>
                       {t.at} · {t.title} — {t.detail}
@@ -118,7 +116,7 @@ export function InteractiveDemo() {
             ) : null}
             {step === 3 ? (
               <div>
-                <p className="text-[13px] text-[#9b98a8]">DEMO people. verified: false. No emails invented.</p>
+                <p className="text-[13px] text-[var(--fg-3)]">DEMO people. verified: false. No emails invented.</p>
                 <ul className="mt-3 space-y-2">
                   {company.people.map((p) => (
                     <li key={p.name} className="rounded-lg border border-white/10 px-3 py-2 text-[14px]">
@@ -160,11 +158,11 @@ export function InteractiveDemo() {
                   {DEMO_SEQUENCE.steps.map((s, i) => (
                     <li key={i} className="rounded-xl border border-white/10 p-3 text-[13px]">
                       {s.type === "wait" ? `Wait ${s.waitHours}h` : s.subject}
-                      {s.body ? <p className="mt-2 text-[#9b98a8]">{s.body}</p> : null}
+                      {s.body ? <p className="mt-2 text-[var(--fg-3)]">{s.body}</p> : null}
                     </li>
                   ))}
                 </ol>
-                <p className="mt-3 text-[12px] text-[#6b7280]">DEMO copy. No mailbox is connected. Nothing is sent.</p>
+                <p className="mt-3 text-[12px] text-[var(--fg-4)]">DEMO copy. No mailbox is connected. Nothing is sent.</p>
                 <NdButton className="mt-4" onClick={() => setStep(7)}>
                   Open inbox
                 </NdButton>
@@ -176,23 +174,23 @@ export function InteractiveDemo() {
                   <div key={t.id} className="rounded-xl border border-white/10 p-4">
                     <p className="text-[12px] text-amber-200">{DEMO_LABEL} thread</p>
                     <p className="mt-1 font-semibold">{t.subject}</p>
-                    <p className="mt-2 text-[13px] text-[#9b98a8]">{t.preview}</p>
+                    <p className="mt-2 text-[13px] text-[var(--fg-3)]">{t.preview}</p>
                   </div>
                 ))}
                 <NdButton className="mt-4" onClick={() => setStep(8)}>
-                  Same company via NORO API
+                  Same company via N0RO API
                 </NdButton>
               </div>
             ) : null}
             {step === 8 ? (
               <div>
-                <p className="font-mono text-[12px] text-[#9b98a8]">
+                <p className="font-mono text-[12px] text-[var(--fg-3)]">
                   {DEMO_API_EXAMPLE.method} {DEMO_API_EXAMPLE.path}
                 </p>
-                <pre className="mt-3 overflow-auto rounded-xl bg-black/40 p-4 text-[12px] text-[#c4c2d0]">
+                <pre className="mt-3 overflow-auto rounded-xl bg-black/40 p-4 text-[12px] text-[var(--fg-2)]">
                   {JSON.stringify(DEMO_API_EXAMPLE.request, null, 2)}
                 </pre>
-                <pre className="mt-3 overflow-auto rounded-xl bg-black/40 p-4 text-[12px] text-[#c4c2d0]">
+                <pre className="mt-3 overflow-auto rounded-xl bg-black/40 p-4 text-[12px] text-[var(--fg-2)]">
                   {JSON.stringify(DEMO_API_EXAMPLE.response, null, 2)}
                 </pre>
                 <Link href="/data/api" className="mt-4 inline-block text-[13px] text-[#c4b5fd]">
