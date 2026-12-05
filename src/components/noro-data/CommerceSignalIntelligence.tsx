@@ -143,7 +143,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
           {!busy && !error && !rows.length ? <EmptyPanel icon={<Radar className="h-4 w-4" />} title="No supported signals" body="More comparable stored history may be needed. Signals only appear when observations support them." /> : null}
           <div className="grid gap-3 lg:grid-cols-2">
             {rows.map((s) => (
-              <article key={s.signalId} className="n-card n-card--interactive flex flex-col p-5" style={{ boxShadow: `inset 2px 0 0 ${levelTone(s.severity)}` }}>
+              <article key={s.signalId} className="n-card n-card--interactive flex flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link href={`/commerce/stores/${s.storeId}`} className="n-mono block truncate text-[11.5px] text-[#C77DFF] hover:underline">{s.storeLabel ?? s.storeDomain ?? 'Store identity unavailable'}</Link>
@@ -156,7 +156,7 @@ function Content({ storeId, signalId, gated = false, embedded = false }: { store
                 </ul>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--line-1)] pt-3">
                   <StatusBadge status={s.confidence} label={`Confidence ${s.confidence.toLowerCase()}`} />
-                  <span className="n-chip !h-5 text-[10.5px]">Severity {s.severity.toLowerCase()}</span>
+                  <span className="n-chip !h-5 gap-1.5 text-[10.5px]"><span className="h-1.5 w-1.5 rounded-full" style={{ background: levelTone(s.severity) }} />Severity {s.severity.toLowerCase()}</span>
                   <span className="n-mono text-[11px] text-[var(--fg-4)]">{when(s.windowStart)} → {when(s.windowEnd)}</span>
                   <Link href={`/commerce/signals/${s.signalId}`} className="n-link ml-auto inline-flex items-center gap-1 text-[12.5px]">Evidence <ArrowRight className="h-3 w-3" /></Link>
                 </div>

@@ -79,8 +79,8 @@ function Discovery() {
       {!busy && result?.items.length ? (
         <div className={`grid gap-5 ${selected ? 'xl:grid-cols-[minmax(0,1fr)_420px]' : ''}`}>
           <div className="n-table-wrap self-start">
-            <table className="n-table min-w-[760px]">
-              <thead><tr><th>Storefront</th><th>Company identity</th><th>Signals</th><th>Confidence</th><th>Last observed</th></tr></thead>
+            <table className="n-table min-w-[620px]">
+              <thead><tr><th>Storefront</th><th>Company identity</th><th>Signals</th><th>Confidence</th><th>Observed</th></tr></thead>
               <tbody>
                 {result.items.map(row => (
                   <tr key={row.id} data-selected={selected === row.id ? 'true' : 'false'} className="cursor-pointer data-[selected=true]:bg-[#00D9FF]/[0.05]" onClick={() => void inspectStore(row.id)}>
@@ -96,7 +96,7 @@ function Discovery() {
                     </td>
                     <td className="n-mono tabular-nums">{row.signals.length}</td>
                     <td>{row.confidence ? <StatusBadge status={row.confidence} /> : <span className="text-[var(--fg-4)]">Unknown</span>}</td>
-                    <td className="n-mono text-[12px]">{dateLabel(row.lastObservedAt)}</td>
+                    <td className="n-mono whitespace-nowrap text-[12px]" title={dateLabel(row.lastObservedAt)}>{dateLabel(row.lastObservedAt).slice(0, 10)}</td>
                   </tr>
                 ))}
               </tbody>

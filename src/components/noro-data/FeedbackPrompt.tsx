@@ -65,55 +65,42 @@ export function FeedbackPrompt({
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-[55] w-[min(100vw-2rem,360px)] rounded-2xl border border-[rgba(124,92,255,0.28)] bg-[#0A0E1F]/96 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
-      <p className="text-[14px] font-semibold text-[#F8F9FB]">How useful was NORO?</p>
-      <p className="mt-1 text-[12px] text-[#A8AABC]">
-        Real feedback only — optional, after you used {product}.
-      </p>
-      <div className="mt-3 flex gap-1">
+    <div role="dialog" aria-label="Feedback" className="n-rise fixed bottom-4 right-4 z-[55] w-[min(100vw-2rem,340px)] rounded-2xl border border-[var(--line-2)] bg-[var(--ink-2)]/95 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[13.5px] font-semibold">How useful was N0RO?</p>
+          <p className="mt-0.5 text-[12px] text-[var(--fg-3)]">Optional · after you used {product}.</p>
+        </div>
+        <button type="button" onClick={dismiss} aria-label="Dismiss feedback" className="grid h-6 w-6 place-items-center rounded-md text-[var(--fg-3)] hover:bg-white/5 hover:text-[var(--fg-1)]">×</button>
+      </div>
+      <div className="mt-3 grid grid-cols-5 gap-1" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
+            role="radio"
+            aria-checked={rating === n}
             onClick={() => setRating(n)}
-            className={`rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
-              rating === n
-                ? "border-[rgba(124,92,255,0.6)] bg-[rgba(124,92,255,0.2)] text-white"
-                : "border-[rgba(124,92,255,0.16)] text-[#A8AABC] hover:text-white"
+            className={`h-9 rounded-lg border text-[12.5px] font-medium transition-colors ${
+              rating === n ? "border-[#7C5CFF]/60 bg-[#7C5CFF]/20 text-[var(--fg-1)]" : "border-[var(--line-1)] text-[var(--fg-3)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]"
             }`}
             aria-label={`${n} star`}
           >
-            {n} ★
+            {n}
           </button>
         ))}
       </div>
-      <label className="mt-3 block">
-        <span className="sr-only">What should we improve?</span>
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          rows={2}
-          placeholder="What should we improve? (optional)"
-          className="mt-1 w-full resize-none rounded-xl border border-[rgba(124,92,255,0.18)] bg-[rgba(5,6,9,0.8)] px-3 py-2 text-[13px] text-white outline-none placeholder:text-[#6E7281] focus:border-[#7C5CFF]"
-        />
-      </label>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          disabled={!rating || busy}
-          onClick={() => void submit()}
-          className="noro-btn noro-btn-primary !min-h-10 flex-1 text-[13px]"
-        >
-          Submit
-        </button>
-        <button
-          type="button"
-          onClick={dismiss}
-          className="noro-btn noro-btn-ghost !min-h-10 text-[13px]"
-        >
-          Not now
-        </button>
-      </div>
+      {rating ? (
+        <>
+          <label className="mt-3 block">
+            <span className="sr-only">What should we improve?</span>
+            <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="What should we improve? (optional)" className="n-textarea resize-none text-[13px]" />
+          </label>
+          <button type="button" disabled={busy} onClick={() => void submit()} className="n-btn n-btn--primary n-btn--sm mt-3 w-full">
+            Send feedback
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }

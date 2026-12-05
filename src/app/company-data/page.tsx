@@ -32,7 +32,7 @@ export default function CompanyDataLandingPage() {
       <SiteHeader />
 
       <main className="n-container pb-24 pt-14">
-        <p className="noro-caption">Company Data · N0RO products</p>
+        <p className="n-eyebrow">Company data · Dataset listings</p>
         <h1 className="noro-type-h1 mt-4 max-w-3xl text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.05]">
           {draft.headline}
         </h1>
@@ -76,7 +76,7 @@ export default function CompanyDataLandingPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#7C5CFF]">N0RO product</p>
+                    <p className="n-eyebrow text-[#9A82FF]">Dataset</p>
                     <h3 className="mt-2 text-2xl font-semibold">{ds.title}</h3>
                   </div>
                   <div className="text-right">

@@ -11,7 +11,7 @@ function PriceChart({ rows }: { rows: Observation[] }) {
     return { currency: [...currencies][0]!, pts: priced.map(r => ({ t: Date.parse(r.observedAt), p: Number(r.value.price), at: r.observedAt })).sort((a, b) => a.t - b.t) };
   }, [rows]);
   if (!points) return <p className="n-small px-5 pb-5">A chart appears once two or more observations share one confirmed currency. Observations are listed below.</p>;
-  const W = 720, H = 200, P = { l: 52, r: 16, t: 16, b: 28 };
+  const W = 720, H = 210, P = { l: 58, r: 16, t: 16, b: 32 };
   const ts = points.pts.map(p => p.t), ps = points.pts.map(p => p.p);
   const t0 = Math.min(...ts), t1 = Math.max(...ts) || t0 + 1;
   let p0 = Math.min(...ps), p1 = Math.max(...ps); if (p0 === p1) { p0 -= 1; p1 += 1; }
@@ -23,20 +23,22 @@ function PriceChart({ rows }: { rows: Observation[] }) {
   const ticks = [p0, (p0 + p1) / 2, p1];
   return (
     <div className="px-5 pb-5">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Observed price history in ${points.currency}`}>
+      <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[560px]" role="img" aria-label={`Observed price history in ${points.currency}`}>
         {ticks.map(t => (
           <g key={t}>
             <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,0.06)" />
-            <text x={P.l - 8} y={y(t) + 4} textAnchor="end" fontSize="10.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{t.toFixed(2)}</text>
+            <text x={P.l - 8} y={y(t) + 4} textAnchor="end" fontSize="12.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{t.toFixed(2)}</text>
           </g>
         ))}
         <path d={`${d}V${H - P.b}H${x(points.pts[0].t)}Z`} fill="url(#ph)" opacity="0.5" />
         <defs><linearGradient id="ph" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#C77DFF" stopOpacity="0.35" /><stop offset="1" stopColor="#C77DFF" stopOpacity="0" /></linearGradient></defs>
         <path d={d} fill="none" stroke="#C77DFF" strokeWidth="1.75" />
         {points.pts.map(pt => <circle key={pt.at} cx={x(pt.t)} cy={y(pt.p)} r="3" fill="#0B0D16" stroke="#C77DFF" strokeWidth="1.5"><title>{`${pt.at.slice(0, 16).replace('T', ' ')} · ${pt.p} ${points.currency}`}</title></circle>)}
-        <text x={P.l} y={H - 8} fontSize="10.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{new Date(t0).toISOString().slice(0, 10)}</text>
-        <text x={W - P.r} y={H - 8} textAnchor="end" fontSize="10.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{new Date(t1).toISOString().slice(0, 10)}</text>
+        <text x={P.l} y={H - 8} fontSize="12.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{new Date(t0).toISOString().slice(0, 10)}</text>
+        <text x={W - P.r} y={H - 8} textAnchor="end" fontSize="12.5" fill="#6B6F86" fontFamily="var(--font-geist-mono)">{new Date(t1).toISOString().slice(0, 10)}</text>
       </svg>
+      </div>
       <p className="n-mono mt-2 text-[10.5px] text-[var(--fg-4)]">Lowest variant price per stored observation · {points.currency} · step line between observations, no interpolation</p>
     </div>
   );

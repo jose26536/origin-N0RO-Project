@@ -395,16 +395,14 @@ function LeadsTable({ hits, actions }: { hits: Hit[]; actions: Actions }) {
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div className="n-table-wrap">
-      <table className="n-table min-w-[860px]">
+      <table className="n-table min-w-[720px]">
         <thead>
           <tr>
-            <th className="w-[26%]">Company</th>
-            <th>Country</th>
-            <th>Industry</th>
-            <th className="w-[28%]">Why it qualified</th>
+            <th>Company</th>
+            <th>Market</th>
+            <th>Why it qualified</th>
             <th>Confidence</th>
-            <th>Sources</th>
-            <th className="text-right">Actions</th>
+            <th className="text-right"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -422,18 +420,16 @@ function LeadsTable({ hits, actions }: { hits: Hit[]; actions: Actions }) {
                       </span>
                     </button>
                   </td>
-                  <td>{hit.country ?? <span className="text-[var(--fg-4)]">Unknown</span>}</td>
-                  <td>{hit.industry ?? <span className="text-[var(--fg-4)]">Unknown</span>}</td>
-                  <td className="text-[12.5px]">
-                    {hit.whyMatched.slice(0, 2).join(" · ") || <span className="text-[var(--fg-4)]">—</span>}
-                    {hit.whyMatched.length > 2 ? <span className="text-[var(--fg-4)]"> +{hit.whyMatched.length - 2}</span> : null}
-                  </td>
                   <td>
+                    <span className="block whitespace-nowrap">{hit.country ?? <span className="text-[var(--fg-4)]">Country unknown</span>}</span>
+                    <span className="block whitespace-nowrap text-[12px] text-[var(--fg-3)]">{hit.industry ?? "Industry unknown"}</span>
+                  </td>
+                  <td className="max-w-[300px] text-[12.5px]">
+                    <span className="line-clamp-2">{hit.whyMatched.join(" · ") || <span className="text-[var(--fg-4)]">—</span>}</span>
+                    <span className="n-mono mt-1 block truncate text-[10.5px] text-[var(--fg-4)]">{hit.sources.length ? hit.sources.join(" · ") : "No source recorded"}</span>
+                  </td>
+                  <td className="w-[130px]">
                     <ConfidenceMeter value={hit.confidence} />
-                  </td>
-                  <td>
-                    <span className="n-mono text-[11px]">{hit.sources.length ? hit.sources.slice(0, 2).join(", ") : "—"}</span>
-                    {hit.sources.length > 2 ? <span className="n-mono text-[11px] text-[var(--fg-4)]"> +{hit.sources.length - 2}</span> : null}
                   </td>
                   <td className="text-right">
                     <div className="flex justify-end gap-1">
@@ -442,15 +438,15 @@ function LeadsTable({ hits, actions }: { hits: Hit[]; actions: Actions }) {
                           <Bookmark className="h-3.5 w-3.5" />
                         </button>
                       ) : null}
-                      <button type="button" className="n-btn n-btn--secondary n-btn--sm" onClick={() => setOpenId(isOpen ? null : hit.id)} aria-expanded={isOpen}>
-                        Evidence <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                      <button type="button" className="n-btn n-btn--secondary n-btn--sm" onClick={() => setOpenId(isOpen ? null : hit.id)} aria-expanded={isOpen} aria-label={`Evidence for ${hit.name}`}>
+                        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                       </button>
                     </div>
                   </td>
                 </tr>
                 {isOpen ? (
                   <tr>
-                    <td colSpan={7} className="bg-[var(--ink-1)]">
+                    <td colSpan={5} className="bg-[var(--ink-1)]">
                       <div className="py-2">
                         <HitDetail hit={hit} />
                         <div className="mt-4 border-t border-[var(--line-1)] pt-3">
