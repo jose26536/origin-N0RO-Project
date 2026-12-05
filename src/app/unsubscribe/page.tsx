@@ -46,33 +46,16 @@ export default async function UnsubscribePage({
   const state = await resolveUnsubscribeRequest(query);
   const copy = messageFor(state);
 
+  const ok = state.status === "ok";
   return (
-    <main
-      style={{
-        minHeight: "100dvh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "2rem",
-        fontFamily: "ui-sans-serif, system-ui, sans-serif",
-        background: "#f7f7f5",
-        color: "#1a1a1a",
-      }}
-    >
-      <div style={{ maxWidth: "28rem", width: "100%" }}>
-        <p
-          style={{
-            margin: "0 0 0.5rem",
-            fontSize: "0.85rem",
-            letterSpacing: "0.04em",
-            textTransform: "uppercase",
-            color: "#666",
-          }}
-        >
-          NORO
-        </p>
-        <h1 style={{ margin: "0 0 0.75rem", fontSize: "1.5rem", fontWeight: 600 }}>{copy.title}</h1>
-        <p style={{ margin: 0, lineHeight: 1.5, color: "#333" }}>{copy.body}</p>
+    <main className="grid min-h-dvh place-items-center bg-[var(--ink-1)] px-6 py-16">
+      <div className="n-card n-card--raised w-full max-w-md p-7">
+        <p className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--fg-2)]">N0RO</p>
+        <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">{copy.title}</h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-[var(--fg-2)]">{copy.body}</p>
+        {state.status !== "idle" ? (
+          <p className={`n-status mt-5 ${ok ? "n-status--official" : "n-status--missing"}`}>{ok ? "Preference saved" : "No change made"}</p>
+        ) : null}
       </div>
     </main>
   );
