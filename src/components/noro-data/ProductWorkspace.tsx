@@ -542,7 +542,7 @@ function ApiQuickstart({
             ))}
           </ol>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/data/docs" className="n-btn n-btn--primary n-btn--sm">Open docs</Link>
+            <Link href="/data/docs" className="n-btn n-btn--secondary n-btn--sm">Open docs</Link>
             <Link href="/data/api?tab=playground" className="n-btn n-btn--secondary n-btn--sm">Playground</Link>
             <Link href="/data/api?tab=keys" className="n-btn n-btn--ghost n-btn--sm">Keys</Link>
           </div>
