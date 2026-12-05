@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { productOperatingBrief, type BriefMode } from "@/lib/noro-data/ai/product-workflows";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { useNoroSessionOptional } from "./session";
+
+const subscribeNoop = () => () => {};
 
 const MODE_LABEL: Record<BriefMode, string> = {
   activation: "Product readiness",
@@ -22,7 +24,9 @@ const TONE: Record<"ok" | "warn" | "muted", string> = {
 /** Slim readiness strip: what is set up, what is missing, and the one next action. */
 export function OperatingBrief({ product }: { product: NoroProductId | "verify" | "commerce" | "missions" }) {
   const session = useNoroSessionOptional();
-  const brief = productOperatingBrief(product, session?.snap ?? null);
+  // Server HTML never knows the session; render the signed-out brief until hydrated to avoid a mismatch.
+  const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const brief = productOperatingBrief(product, hydrated ? session?.snap ?? null : null);
   const [open, setOpen] = useState(false);
   const steps = [
     { label: "Signed in", done: brief.readiness.signedIn },
