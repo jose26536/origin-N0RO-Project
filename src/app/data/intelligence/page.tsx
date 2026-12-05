@@ -1,4 +1,3 @@
-import { LaunchOffer } from "@/components/noro-data/LaunchOffer";
 import { ProductWorkspace } from "@/components/noro-data/ProductWorkspace";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -28,9 +27,8 @@ export default function IntelligencePage() {
         </Link>
       </section>
     ) : null}
-    <LaunchOffer product="intelligence" />
-    <div id="workspace" />
-    <Suspense fallback={<p className="px-6 py-16 text-[13px] text-[#9b98a8]">Loading NORO Intelligence…</p>}>
+    
+    <Suspense fallback={<p className="px-8 py-16 text-[13px] text-[var(--fg-3)]">Loading NORO Intelligence…</p>}>
       <ProductWorkspace product="intelligence" />
     </Suspense>
     </>

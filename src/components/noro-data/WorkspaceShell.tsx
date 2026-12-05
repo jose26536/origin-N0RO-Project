@@ -1,282 +1,212 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Menu, X } from "lucide-react";
-import { useState, type CSSProperties } from "react";
-import { NoroLogoMark, NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState, type CSSProperties } from "react";
+import { BookOpen, ChevronRight, CodeXml, CreditCard, Gauge, LogOut, Menu, UserRound, X } from "lucide-react";
+import { N0roWordmark, PRODUCT_GLYPH } from "@/components/n0ro/brand";
 import {
-  DOCS_PRODUCT,
-  PRODUCT_ROUTE_MAP,
-  SHARED_NAV,
-  VERIFY_PRODUCT,
-  productFromWorkspacePath,
-} from "@/lib/noro-data/architecture";
-import { PRODUCT_NAV } from "@/lib/noro-data/product-nav";
-import type { NoroProductId } from "@/lib/noro-data/types";
+  PLATFORM_NAV,
+  PRODUCT_NAV,
+  platformKeyFromPath,
+  productKeyFromPath,
+  type PlatformNavKey,
+  type ProductNavEntry,
+} from "@/lib/noro-data/product-nav";
 import { AskAiTrigger } from "./AskAiAssistant";
-import { AiNativeBadge } from "./AiNativeBadge";
-import { ProductNavLinks } from "./ProductNavLinks";
-import { ndCls } from "./ui";
 import { useNoroSessionOptional } from "./session";
+
+const PLATFORM_ICON: Record<PlatformNavKey, typeof CodeXml> = {
+  api: CodeXml,
+  docs: BookOpen,
+  usage: Gauge,
+  billing: CreditCard,
+  account: UserRound,
+};
+
+function subActive(item: { href: string; tab?: string }, pathname: string, tab: string | null, hash: string) {
+  const [path, query] = item.href.split("?");
+  const [cleanPath, itemHash] = path.split("#");
+  if (itemHash) return pathname === cleanPath && hash === `#${itemHash}`;
+  if (query) {
+    const t = new URLSearchParams(query).get("tab");
+    return pathname === cleanPath && tab === t;
+  }
+  if (cleanPath === "/verify") return pathname === "/verify" && !hash;
+  if (cleanPath === "/commerce") return pathname === "/commerce";
+  if (item.tab) return pathname === cleanPath && (!tab || tab === item.tab);
+  return pathname === cleanPath || pathname.startsWith(cleanPath + "/");
+}
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/data";
   const searchParams = useSearchParams();
-  const tab = searchParams.get("tab");
-  const product = productFromWorkspacePath(pathname);
+  const tab = searchParams?.get("tab") ?? null;
   const session = useNoroSessionOptional();
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const onDocs = pathname.startsWith("/data/docs");
-  const nav = onDocs ? [] : product ? PRODUCT_ROUTE_MAP[product].nav : [];
-  const productMeta = onDocs
-    ? DOCS_PRODUCT
-    : product
-      ? PRODUCT_ROUTE_MAP[product]
-      : pathname.startsWith("/verify")
-        ? VERIFY_PRODUCT
-        : null;
-  const accent = productMeta?.accent ?? "#7C5CFF";
-  const marketplaceFullBleed = pathname.startsWith("/data/marketplace");
+  const [hash, setHash] = useState("");
+  const product = productKeyFromPath(pathname);
+  const platform = platformKeyFromPath(pathname, tab);
+  const current: ProductNavEntry | null = product ? PRODUCT_NAV.find((p) => p.key === product)! : null;
 
-  if (marketplaceFullBleed) {
-    return <div className="min-h-dvh w-full">{children}</div>;
-  }
+  useEffect(() => {
+    const read = () => setHash(window.location.hash);
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [pathname]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname, tab]);
+
+  const crumb = current
+    ? current.sub.find((s) => subActive(s, pathname, tab, hash))?.label ?? current.sub[0]?.label
+    : platform
+      ? PLATFORM_NAV.find((p) => p.key === platform)?.label
+      : "Home";
+
+  const nav = (
+    <>
+      <div className="n-rail__label">Products</div>
+      <div className="n-rail__section !pt-0">
+        {PRODUCT_NAV.map((p) => {
+          const Icon = PRODUCT_GLYPH[p.key];
+          const active = product === p.key;
+          return (
+            <div key={p.key}>
+              <Link
+                href={p.href}
+                className="n-rail__item"
+                data-active={active ? "true" : "false"}
+                style={{ "--accent": p.accent } as CSSProperties}
+              >
+                <Icon strokeWidth={1.8} style={{ color: active ? p.accent : undefined }} />
+                <span className="flex-1">{p.label}</span>
+                {active ? <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.accent, boxShadow: `0 0 8px ${p.accent}` }} /> : null}
+              </Link>
+              {active ? (
+                <div className="n-rail__sub">
+                  {p.sub.map((s) => (
+                    <Link
+                      key={s.href}
+                      href={s.href}
+                      className="n-rail__subitem"
+                      data-active={subActive(s, pathname, tab, hash) ? "true" : "false"}
+                      onClick={() => setHash(s.href.includes("#") ? `#${s.href.split("#")[1]}` : "")}
+                    >
+                      {s.label}
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <div className="n-rail__label">Platform</div>
+      <div className="n-rail__section !pt-0">
+        {PLATFORM_NAV.map((p) => {
+          const Icon = PLATFORM_ICON[p.key];
+          return (
+            <Link key={p.key} href={p.href} className="n-rail__item" data-active={platform === p.key ? "true" : "false"}>
+              <Icon strokeWidth={1.8} />
+              <span>{p.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  const account = session?.snap ? (
+    <div className="flex items-center gap-2.5 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-2.5">
+      <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-gradient-to-br from-[#7C5CFF] to-[#2E7FFF] text-[12px] font-semibold uppercase text-white">
+        {session.snap.account.email.slice(0, 1)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[12.5px] font-medium text-[var(--fg-1)]">{session.snap.account.email}</span>
+        <span className="block truncate text-[11px] text-[var(--fg-3)]">{session.snap.account.planLabel ?? session.snap.account.plan}</span>
+      </span>
+      <button
+        type="button"
+        className="grid h-7 w-7 place-items-center rounded-md text-[var(--fg-3)] hover:bg-white/5 hover:text-[var(--fg-1)]"
+        aria-label="Sign out"
+        title="Sign out"
+        onClick={() => void session.signOut()}
+      >
+        <LogOut className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  ) : (
+    <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
+      <p className="text-[12.5px] font-medium">Not signed in</p>
+      <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--fg-3)]">Sign in to load your lists, keys and usage.</p>
+      <Link href={`/data?returnTo=${encodeURIComponent(pathname)}`} className="n-btn n-btn--secondary n-btn--sm mt-2.5 w-full">
+        Sign in
+      </Link>
+    </div>
+  );
 
   return (
-    <div className="nd-root noro-shell flex min-h-dvh bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      <aside
-        className={ndCls(
-          "noro-shell-aside sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r transition-[width] duration-300 lg:flex",
-          collapsed ? "w-[84px]" : "w-[260px]",
-        )}
-      >
-        <div className="flex h-[4.25rem] items-center justify-between gap-2 px-4">
-          <Link href={session?.snap ? "/data" : "/"} className="flex min-w-0 items-center gap-2.5">
-            {collapsed ? (
-              <NoroLogoMark size={32} />
-            ) : (
-              <NoroWordmark size={30} className="[&>span:last-child]:text-[17px]" />
-            )}
-          </Link>
-          <button
-            type="button"
-            className="noro-btn noro-btn-ghost hidden !min-h-8 px-2 text-[#A8AABC] lg:inline-flex"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => setCollapsed((v) => !v)}
-          >
-            {collapsed ? "»" : "«"}
-          </button>
+    <div className="n-shell nd-root">
+      <aside className="n-rail" aria-label="Workspace navigation">
+        <div className="flex h-14 items-center px-4">
+          <N0roWordmark href={session?.snap ? "/data" : "/"} size={24} />
         </div>
-
-        {!collapsed ? (
-          <div className="px-4 pb-3">
-            <AiNativeBadge size="sm" />
-            <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6E7281]">
-              Products
-            </p>
-          </div>
-        ) : (
-          <div className="flex justify-center pb-2">
-            <NoroLogoMark size={22} />
-          </div>
-        )}
-
-        <div className="px-3 pb-3">
-          {collapsed ? (
-            <ProductSwitcherCompact pathname={pathname} />
-          ) : (
-            <ProductNavLinks variant="rail" />
-          )}
-        </div>
-
-        <nav className="mt-1 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Workspace">
-          {!collapsed && productMeta ? (
-            <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>
-              {productMeta.name} workspace
-            </p>
-          ) : null}
-          {nav.map((item) => {
-            const active = isActive(item.href, item.tab, pathname, tab);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={item.label}
-                className={ndCls(
-                  "block rounded-[12px] border-l-2 px-3 py-2.5 text-[13px] font-medium transition-all duration-150",
-                  active
-                    ? "bg-[rgba(124,92,255,0.12)] text-[#F8F9FB]"
-                    : "border-l-transparent text-[#A8AABC] hover:bg-[rgba(255,255,255,0.03)] hover:text-white",
-                  collapsed && "truncate px-2 text-center text-[11px]",
-                )}
-                style={active ? { borderLeftColor: accent } : undefined}
-              >
-                {collapsed ? item.label.slice(0, 1) : item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <nav className="noro-shell-footer border-t px-3 py-3" aria-label="Account">
-          {SHARED_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="block rounded-[10px] px-3 py-2 text-[12px] text-[#6E7281] transition-colors hover:text-white"
-            >
-              {collapsed ? item.label.slice(0, 1) : item.label}
-            </Link>
-          ))}
-          {session?.snap ? (
-            <button
-              type="button"
-              className="mt-1 w-full rounded-[10px] px-3 py-2 text-left text-[12px] text-[#6E7281] hover:text-white"
-              onClick={() => void session.signOut()}
-            >
-              {collapsed ? "Out" : "Sign out"}
-            </button>
-          ) : null}
-          {!collapsed ? (
-            <div className="mt-3 flex items-center gap-2 px-2">
-              <NoroLogoMark size={20} />
-              <span className="text-[11px] font-semibold tracking-[0.08em] text-[#6E7281]">NORO</span>
-            </div>
-          ) : null}
-        </nav>
+        <nav className="flex-1 overflow-y-auto pb-4">{nav}</nav>
+        <div className="border-t border-[var(--line-1)] p-3">{account}</div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="noro-shell-topbar sticky top-0 z-40 border-b backdrop-blur-xl">
-          <div className="flex h-[4.25rem] items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3 lg:hidden">
-              <button
-                type="button"
-                className="rounded-[12px] border border-[rgba(124,92,255,0.22)] p-2 text-white"
-                aria-label={open ? "Close navigation" : "Open navigation"}
-                onClick={() => setOpen((v) => !v)}
-              >
-                {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+      {open ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-[84%] max-w-[300px] flex-col border-r border-[var(--line-1)] bg-[var(--ink-0)]">
+            <div className="flex h-14 items-center justify-between px-4">
+              <N0roWordmark href="/" size={24} />
+              <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-[var(--fg-2)]" aria-label="Close navigation" onClick={() => setOpen(false)}>
+                <X className="h-4 w-4" />
               </button>
-              <NoroWordmark size={26} />
             </div>
-            <div className="hidden min-w-0 lg:flex lg:items-center lg:gap-3.5">
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-2xl border"
-                style={{
-                  borderColor: `${accent}44`,
-                  background: `linear-gradient(145deg, ${accent}22, rgba(10,14,31,0.9))`,
-                  boxShadow: `0 0 24px ${accent}22`,
-                }}
-              >
-                <NoroLogoMark size={28} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8F9FB]">
-                    NORO
-                  </p>
-                  <span
-                    className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
-                    style={{ color: accent, background: `${accent}18`, border: `1px solid ${accent}40` }}
-                  >
-                    {productMeta?.name ?? "Platform"}
-                  </span>
-                </div>
-                <p className="mt-0.5 truncate text-[13px] font-medium text-[#D4D7E3]">
-                  {productMeta?.title ?? "Command center"}
-                </p>
-                <p className="truncate text-[11px] text-[#6E7281]">
-                  {session?.snap ? session.snap.account.email : "Sign in to load account state"}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <AskAiTrigger />
-              <AiNativeBadge size="sm" className="hidden md:inline-flex" />
-              {session?.snap ? null : (
-                <Link href="/data" className="noro-btn noro-btn-ghost text-[12px]">
-                  Sign in
-                </Link>
-              )}
-            </div>
+            <nav className="flex-1 overflow-y-auto pb-4">{nav}</nav>
+            <div className="border-t border-[var(--line-1)] p-3">{account}</div>
           </div>
-          {open ? (
-            <div className="border-t border-[rgba(124,92,255,0.1)] px-3 py-3 lg:hidden">
-              <div className="mb-3 flex items-center gap-2 px-1">
-                <NoroLogoMark size={24} />
-                <span className="text-[14px] font-bold tracking-tight">NORO</span>
-              </div>
-              <ProductNavLinks variant="mobile" onNavigate={() => setOpen(false)} />
-              <nav className="mt-3 grid grid-cols-2 gap-1 border-t border-[rgba(124,92,255,0.1)] pt-3">
-                {nav.concat(SHARED_NAV).map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="rounded-[12px] px-3 py-2 text-[13px] text-[#A8AABC] hover:bg-[rgba(124,92,255,0.08)]"
-                  >
-                    {item.label}
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="n-topbar">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" className="grid h-8 w-8 flex-none place-items-center rounded-lg border border-[var(--line-2)] text-[var(--fg-1)] lg:hidden" aria-label="Open navigation" onClick={() => setOpen(true)}>
+              <Menu className="h-4 w-4" />
+            </button>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+              <Link href={session?.snap ? "/data" : "/"} className="hidden text-[var(--fg-3)] hover:text-[var(--fg-1)] sm:inline">
+                Workspace
+              </Link>
+              {current || platform ? <ChevronRight className="hidden h-3.5 w-3.5 text-[var(--fg-4)] sm:inline" /> : null}
+              {current ? (
+                <>
+                  <Link href={current.href} className="font-medium" style={{ color: current.accent }}>
+                    {current.label}
                   </Link>
-                ))}
-              </nav>
-            </div>
-          ) : null}
+                  <ChevronRight className="h-3.5 w-3.5 flex-none text-[var(--fg-4)]" />
+                </>
+              ) : null}
+              <span className="truncate font-medium text-[var(--fg-1)]">{crumb}</span>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <AskAiTrigger />
+            {session?.snap ? null : (
+              <Link href={`/data?returnTo=${encodeURIComponent(pathname)}`} className="n-btn n-btn--light n-btn--sm hidden sm:inline-flex">
+                Sign in
+              </Link>
+            )}
+          </div>
         </header>
-        <div className="noro-shell-main flex-1 p-4 sm:p-8">{children}</div>
+        <div className="flex-1">{children}</div>
       </div>
     </div>
   );
-}
-
-function ProductSwitcherCompact({ pathname }: { pathname: string }) {
-  const router = useRouter();
-  const session = useNoroSessionOptional();
-  return (
-    <div className="grid grid-cols-1 gap-1">
-      {PRODUCT_NAV.map((item) => {
-        const active =
-          item.key === "verify"
-            ? pathname.startsWith("/verify")
-            : item.key === "docs"
-              ? pathname.startsWith("/data/docs")
-              : pathname.startsWith(item.href);
-        return (
-          <button
-            key={item.key}
-            type="button"
-            title={item.label}
-            onClick={() => {
-              if (item.key !== "verify" && item.key !== "docs" && session?.snap) {
-                void session.post({ action: "set_product", product: item.key as NoroProductId });
-              }
-              router.push(item.href);
-            }}
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border text-[11px] font-bold transition-all"
-            style={
-              {
-                "--nav-accent": item.accent,
-                borderColor: active ? `${item.accent}66` : "rgba(124,92,255,0.12)",
-                background: active ? `${item.accent}22` : "transparent",
-                color: active ? item.accent : "#A8AABC",
-                boxShadow: active ? `0 0 16px ${item.accent}33` : "none",
-              } as CSSProperties
-            }
-          >
-            {item.label.slice(0, 1)}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function isActive(href: string, tab: string | undefined, pathname: string, current: string | null) {
-  if (href === "/data/docs") return pathname.startsWith("/data/docs");
-  if (href === "/data/sources") return pathname.startsWith("/data/sources");
-  if (!tab || tab === "overview" || tab === "discover" || tab === "research") {
-    return pathname === href.split("?")[0] && !current;
-  }
-  return pathname === href.split("?")[0] && current === tab;
 }

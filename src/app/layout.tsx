@@ -1,7 +1,8 @@
 import { BehaviorBeacon } from "@/components/noro-data/BehaviorBeacon";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, JetBrains_Mono, Outfit } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif, JetBrains_Mono, Outfit } from "next/font/google";
 import "./globals.css";
+import "@/styles/n0ro.css";
 import { AskAiProvider } from "@/components/noro-data/AskAiAssistant";
 import { LaunchVisit } from "@/components/noro-data/LaunchVisit";
 import { SessionProvider } from "@/components/noro-data/session";
@@ -22,15 +23,22 @@ const outfit = Outfit({
   weight: ["300", "400", "500", "600", "700", "800"],
 });
 
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "NORO — Verified Intelligence Operating Core",
+  title: "N0RO — Company intelligence with evidence attached",
   description:
-    "Enterprise-grade company intelligence with evidence attached. AI-powered insights grounded in official sources.",
+    "N0RO Leads, E-commerce, Verify and Intelligence: company data from official registries and public sources, with the source, date and confidence on every fact.",
   applicationName: "NORO",
   icons: {
     icon: [
@@ -53,9 +61,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${jetbrains.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh bg-[#0A0E1F] text-[#F8F9FB]">
+      <body className="n-app min-h-dvh bg-[#07080f] text-[#f4f5fa]">
         <SessionProvider><BehaviorBeacon />
           <AskAiProvider>
             <LaunchVisit />

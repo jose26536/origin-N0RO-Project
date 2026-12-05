@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Search } from "lucide-react";
+import { ArrowRight, Search, ShieldCheck } from "lucide-react";
+import { StatusBadge } from "@/components/n0ro/brand";
 import type { VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
 import {
   VERIFY_FREE_LIMIT,
@@ -41,127 +42,70 @@ type ApiErr = {
   requestId?: string;
 };
 
-function chipForStatus(status: string): string {
-  switch (status) {
-    case "OFFICIAL_SOURCE":
-    case "CROSS_VERIFIED":
-      return "noro-chip-official";
-    case "SINGLE_SOURCE":
-      return "noro-chip-confirmed";
-    case "CONFLICTING":
-    case "AMBIGUOUS":
-    case "REPORTED_NOT_PROVEN":
-      return "noro-chip-ambiguous";
-    case "NOT_FOUND":
-    case "STALE":
-      return "noro-chip-missing";
-    default:
-      return "noro-chip-inactive";
-  }
-}
-
-function statusLabel(status: string): string {
-  switch (status) {
-    case "OFFICIAL_SOURCE":
-      return "Official";
-    case "CROSS_VERIFIED":
-      return "Confirmed";
-    case "SINGLE_SOURCE":
-      return "Confirmed";
-    case "CONFLICTING":
-      return "Conflicting";
-    case "AMBIGUOUS":
-      return "Ambiguous";
-    case "REPORTED_NOT_PROVEN":
-      return "Not proven";
-    case "NOT_FOUND":
-      return "Not found";
-    case "STALE":
-      return "Stale";
-    default:
-      return status;
-  }
-}
+const STATUS_ORDER = ["OFFICIAL_SOURCE", "CROSS_VERIFIED", "SINGLE_SOURCE", "CONFLICTING", "AMBIGUOUS", "REPORTED_NOT_PROVEN", "NOT_FOUND"] as const;
+const STATUS_COLOR: Record<string, string> = {
+  OFFICIAL_SOURCE: "#2BD982",
+  CROSS_VERIFIED: "#5EF0D0",
+  SINGLE_SOURCE: "#7FB2FF",
+  CONFLICTING: "#FF8FA3",
+  AMBIGUOUS: "#D9A2FF",
+  REPORTED_NOT_PROVEN: "#F5C96A",
+  NOT_FOUND: "#5D6176",
+};
 
 function displayValue(field: VerifiedField): string {
   if (field.value === null || field.value === undefined || field.value === "") {
     if (field.status === "NOT_FOUND") return "Not found";
-    if (field.status === "REPORTED_NOT_PROVEN") return "Not proven";
+    if (field.status === "REPORTED_NOT_PROVEN") return "Not reported by source";
     return "—";
   }
   return String(field.value);
 }
 
-function confidenceFromStatus(status: string): number {
-  switch (status) {
-    case "OFFICIAL_SOURCE":
-    case "CROSS_VERIFIED":
-      return 99.8;
-    case "SINGLE_SOURCE":
-      return 88;
-    case "AMBIGUOUS":
-    case "CONFLICTING":
-      return 55;
-    case "REPORTED_NOT_PROVEN":
-      return 40;
-    default:
-      return 20;
-  }
+function utc(iso: string) {
+  return new Date(iso).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 
-function meterClass(pct: number) {
-  if (pct >= 90) return "noro-meter noro-meter-high";
-  if (pct >= 70) return "noro-meter noro-meter-mid";
-  return "noro-meter noro-meter-low";
-}
-
-function StatusBadge({ status, large }: { status: string; large?: boolean }) {
-  return (
-    <span className={`noro-chip ${chipForStatus(status)} ${large ? "h-7 px-3" : ""}`}>
-      {large ? statusLabel(status) : statusLabel(status)}
-    </span>
-  );
-}
-
-function SourcePill({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-[#A8AABC] ring-1 ring-[rgba(124,92,255,0.2)]">
-      <span aria-hidden className="text-[#00D9FF]">
-        ●
-      </span>
-      {label}
-    </span>
-  );
-}
+const FIELD_LABELS: Array<[keyof VerifiedProfile["fields"], string]> = [
+  ["legalName", "Legal name"],
+  ["lei", "LEI"],
+  ["entityStatus", "Entity status"],
+  ["registrationStatus", "Registration"],
+  ["jurisdiction", "Jurisdiction"],
+  ["legalForm", "Legal form"],
+  ["registrationAuthority", "Reg. authority"],
+  ["registrationNumber", "Reg. number"],
+  ["registeredAddress", "Registered address"],
+  ["headquartersAddress", "Headquarters"],
+  ["parentLei", "Parent LEI"],
+  ["ultimateParentLei", "Ultimate parent"],
+  ["secCik", "SEC CIK"],
+  ["secTicker", "SEC ticker"],
+];
 
 function FieldRow({ label, field }: { label: string; field: VerifiedField }) {
   const empty = field.value === null || field.value === undefined || field.value === "";
   return (
-    <div className="grid gap-2 border-b border-[rgba(124,92,255,0.08)] py-3.5 last:border-0 sm:grid-cols-[minmax(0,11rem)_1fr]">
-      <div className="noro-caption text-[#6E7281]">{label}</div>
-      <div className="min-w-0 space-y-2">
-        <div className={`break-words ${empty ? "font-medium text-[#6E7281]" : "font-medium text-white"}`}>
-          {displayValue(field)}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#A8AABC]">
-          <StatusBadge status={field.status} />
-          <span className="font-medium text-stone-300">{field.source}</span>
-          <span aria-hidden>·</span>
-          <time dateTime={field.retrievedAt}>{new Date(field.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
-          {field.sourceUrl ? (
-            <a
-              className="text-[#00D9FF] underline-offset-2 hover:underline"
-              href={field.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open source
-            </a>
-          ) : null}
-        </div>
-        {field.note ? <p className="text-sm leading-relaxed text-[#6E7281]">{field.note}</p> : null}
-      </div>
-    </div>
+    <tr>
+      <td className="n-mono whitespace-nowrap text-[10.5px] uppercase tracking-[0.08em] text-[var(--fg-3)]">{label}</td>
+      <td className="min-w-[200px]">
+        <span className={`block break-words ${empty ? "text-[var(--fg-4)]" : "n-cell-strong"}`}>{displayValue(field)}</span>
+        {field.note ? <span className="mt-1 block text-[12px] leading-relaxed text-[var(--fg-3)]">{field.note}</span> : null}
+      </td>
+      <td><StatusBadge status={field.status} /></td>
+      <td className="whitespace-nowrap">
+        {field.sourceUrl ? (
+          <a className="n-source hover:text-[var(--fg-1)]" href={field.sourceUrl} target="_blank" rel="noreferrer">
+            <span className="n-source__name">{field.source}</span> ↗
+          </a>
+        ) : (
+          <span className="n-source"><span className="n-source__name">{field.source}</span></span>
+        )}
+      </td>
+      <td className="n-mono whitespace-nowrap text-[11px] text-[var(--fg-3)]">
+        <time dateTime={field.retrievedAt}>{utc(field.retrievedAt)}</time>
+      </td>
+    </tr>
   );
 }
 
@@ -189,21 +133,23 @@ function VerifyAnalysis({ profile }: { profile: VerifiedProfile }) {
   }
 
   return (
-    <div className="mt-4 space-y-3 border-t border-white/8 pt-4">
-      <p className="text-sm text-stone-400">
-        Registry facts above are deterministic from official sources. NORO AI analysis is optional and cites only stored evidence — not a rewrite of the registry check.
-      </p>
-      <p className="text-xs text-stone-500">Uses 1 Intelligence ask, charged only when an AI analysis is produced.</p>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void analyze()}
-        className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-2 text-sm font-medium text-violet-100 transition enabled:hover:bg-violet-500/25 disabled:opacity-50"
-      >
-        {busy ? "Analyzing…" : "Analyze with NORO AI"}
-      </button>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-xl">
+          <p className="text-[13.5px] font-semibold">Optional AI analysis</p>
+          <p className="mt-1 text-[12.5px] text-[var(--fg-3)]">
+            Registry facts above are deterministic from official sources. N0RO AI analysis is optional and cites only stored evidence — it never rewrites the registry check. Uses 1 Intelligence ask, charged only when an analysis is produced.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => void analyze()} className="n-btn n-btn--secondary n-btn--sm">
+            {busy ? "Analyzing…" : "Analyze with N0RO AI"}
+          </button>
+          <a href={intelligenceHref} className="n-btn n-btn--ghost n-btn--sm">Open in Intelligence →</a>
+        </div>
+      </div>
       {error ? (
-        <p className="text-sm text-rose-200" role="alert">
+        <p className="n-notice n-notice--error" role="alert">
           {error.message}
           {error.code === "no_session" || error.code === "unauthorized" ? (
             <>
@@ -222,15 +168,12 @@ function VerifyAnalysis({ profile }: { profile: VerifiedProfile }) {
         </p>
       ) : null}
       {ask?.summary ? (
-        <div className="rounded-lg border border-white/10 bg-black/25 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Evidence summary · not AI-written</p>
-          <p className="mt-2 text-sm leading-relaxed text-stone-200">{ask.summary}</p>
+        <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-4" style={{ boxShadow: "inset 2px 0 0 #2BD982" }}>
+          <p className="n-mono text-[10.5px] uppercase tracking-[0.12em] text-[#2BD982]">Evidence summary · not AI-written</p>
+          <p className="mt-2 text-[13.5px] leading-relaxed">{ask.summary}</p>
         </div>
       ) : null}
       {ask?.analysis ? <AiAnalysisPanel analysis={ask.analysis} facts={ask.evidenceFacts} /> : null}
-      <p>
-        <a href={intelligenceHref} className="text-violet-300 hover:text-violet-200">Open in Intelligence →</a>
-      </p>
     </div>
   );
 }
@@ -246,61 +189,106 @@ function ProfileCard({
   requestId?: string | null;
   cacheHit?: boolean;
 }) {
-  const confidence = confidenceFromStatus(profile.verificationStatus);
+  const fields = FIELD_LABELS.map(([key, label]) => ({ key, label, field: profile.fields[key] }));
+  const counts = STATUS_ORDER.map((st) => ({ status: st, n: fields.filter((f) => f.field.status === st).length })).filter((c) => c.n > 0);
+  const total = fields.length;
+  const bySource = Array.from(
+    fields.reduce((m, f) => {
+      const cur = m.get(f.field.source) ?? { source: f.field.source, n: 0, at: f.field.retrievedAt, url: f.field.sourceUrl };
+      cur.n += 1;
+      if (f.field.retrievedAt > cur.at) cur.at = f.field.retrievedAt;
+      m.set(f.field.source, cur);
+      return m;
+    }, new Map<string, { source: string; n: number; at: string; url: string | null }>()).values(),
+  );
   return (
-    <article className="noro-card overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
-      <header className="space-y-3 border-b border-[rgba(124,92,255,0.1)] px-5 py-5 sm:px-6">
-        {caption ? <p className="noro-caption text-[#00D9FF]">{caption}</p> : null}
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={profile.verificationStatus} large />
-          <span className="text-xs text-[#6E7281]">matched by {profile.matchedBy}</span>
-        </div>
-        <h2 className="font-[family-name:var(--font-outfit)] text-3xl leading-tight text-stone-50 sm:text-4xl">
-          {profile.fields.legalName.value ?? profile.query}
-        </h2>
-        <p className="text-sm text-[#A8AABC]">
-          Sources checked:{" "}
-          <span className="text-stone-200">{profile.sourcesUsed.join(" · ")}</span>
-          <span className="mx-2 text-stone-600">·</span>
-          <time dateTime={profile.retrievedAt}>{new Date(profile.retrievedAt).toISOString().replace("T", " ").replace(".000Z", " UTC")}</time>
-          {cacheHit ? (
-            <>
-              <span className="mx-2 text-[#6E7281]">·</span>
-              <span className="text-[#6E7281]">cached</span>
-            </>
-          ) : null}
-        </p>
-        <div className="pt-1">
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="text-[#A8AABC]">Confidence</span>
-            <span className="font-semibold tabular-nums text-white">{confidence.toFixed(1)}%</span>
+    <article className="space-y-5">
+      {caption ? <p className="n-mono text-[11px] uppercase tracking-[0.12em] text-[#2BD982]">{caption}</p> : null}
+      <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
+        {/* Summary */}
+        <aside className="space-y-5">
+          <div className="n-card n-card--raised overflow-hidden">
+            <div className="relative p-5">
+              <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-[#00C853]/15 blur-[60px]" aria-hidden />
+              <div className="relative">
+                <StatusBadge status={profile.verificationStatus} />
+                <h2 className="mt-4 break-words text-[22px] font-semibold leading-tight tracking-[-0.025em]">{profile.fields.legalName.value ?? profile.query}</h2>
+                <p className="n-mono mt-2 break-all text-[12px] text-[var(--fg-3)]">LEI {profile.fields.lei.value ?? "not resolved"}</p>
+                <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--line-1)] pt-4 text-[12px]">
+                  <div><dt className="text-[var(--fg-4)]">Matched by</dt><dd className="mt-0.5 font-medium">{profile.matchedBy.toLowerCase()}</dd></div>
+                  <div><dt className="text-[var(--fg-4)]">Query</dt><dd className="mt-0.5 truncate font-medium">{profile.query}</dd></div>
+                  <div className="col-span-2"><dt className="text-[var(--fg-4)]">Checked</dt><dd className="n-mono mt-0.5">{utc(profile.retrievedAt)}{cacheHit ? " · cached" : ""}</dd></div>
+                </dl>
+              </div>
+            </div>
           </div>
-          <div className={meterClass(confidence)} aria-hidden>
-            <span style={{ width: `${confidence}%` }} />
+
+          <div className="n-panel p-5">
+            <p className="n-eyebrow">Field status</p>
+            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/5" role="img" aria-label="Field status distribution">
+              {counts.map((c) => (
+                <span key={c.status} style={{ width: `${(c.n / total) * 100}%`, background: STATUS_COLOR[c.status] }} />
+              ))}
+            </div>
+            <ul className="mt-4 space-y-2">
+              {counts.map((c) => (
+                <li key={c.status} className="flex items-center justify-between gap-3">
+                  <StatusBadge status={c.status} />
+                  <span className="n-mono text-[12px] tabular-nums text-[var(--fg-2)]">{c.n} / {total}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="n-small mt-4">Counts of the {total} fields below. Statuses come from the sources, not from a model.</p>
           </div>
+
+          <div className="n-panel p-5">
+            <p className="n-eyebrow">Evidence trail</p>
+            <ol className="n-timeline mt-4" style={{ ["--accent" as string]: "#2BD982" }}>
+              <li className="n-timeline__item">
+                <span className="n-timeline__dot" />
+                <p className="text-[13px] font-medium">Query received</p>
+                <p className="n-mono text-[11px] text-[var(--fg-3)]">“{profile.query}” · matched by {profile.matchedBy.toLowerCase()}</p>
+              </li>
+              {bySource.map((src) => (
+                <li key={src.source} className="n-timeline__item">
+                  <span className="n-timeline__dot" />
+                  <p className="text-[13px] font-medium">
+                    {src.url ? <a href={src.url} target="_blank" rel="noreferrer" className="hover:underline">{src.source} ↗</a> : src.source}
+                  </p>
+                  <p className="n-mono text-[11px] text-[var(--fg-3)]">{src.n} field{src.n === 1 ? "" : "s"} · retrieved {utc(src.at)}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+
+        {/* Field evidence */}
+        <div className="min-w-0 space-y-5">
+          <div className="n-table-wrap">
+            <table className="n-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Value</th>
+                  <th>Status</th>
+                  <th>Source</th>
+                  <th>Retrieved</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fields.map((f) => (
+                  <FieldRow key={f.key} label={f.label} field={f.field} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="n-small">{profile.disclaimer}</p>
+          <div className="n-panel p-5">
+            <VerifyAnalysis profile={profile} />
+          </div>
+          {requestId ? <p className="n-mono text-[11px] text-[var(--fg-4)]">request-id {requestId}</p> : null}
         </div>
-      </header>
-      <div className="px-5 py-2 sm:px-6">
-        <FieldRow label="Legal name" field={profile.fields.legalName} />
-        <FieldRow label="LEI" field={profile.fields.lei} />
-        <FieldRow label="Entity status" field={profile.fields.entityStatus} />
-        <FieldRow label="Registration" field={profile.fields.registrationStatus} />
-        <FieldRow label="Jurisdiction" field={profile.fields.jurisdiction} />
-        <FieldRow label="Registered address" field={profile.fields.registeredAddress} />
-        <FieldRow label="Headquarters" field={profile.fields.headquartersAddress} />
-        <FieldRow label="Reg. authority" field={profile.fields.registrationAuthority} />
-        <FieldRow label="Reg. number" field={profile.fields.registrationNumber} />
-        <FieldRow label="Legal form" field={profile.fields.legalForm} />
-        <FieldRow label="Parent LEI" field={profile.fields.parentLei} />
-        <FieldRow label="Ultimate parent" field={profile.fields.ultimateParentLei} />
-        <FieldRow label="SEC CIK" field={profile.fields.secCik} />
-        <FieldRow label="SEC ticker" field={profile.fields.secTicker} />
       </div>
-      <footer className="space-y-1 border-t border-[rgba(124,92,255,0.1)] px-5 py-4 text-sm text-[#A8AABC] sm:px-6">
-        <p>{profile.disclaimer}</p>
-        <VerifyAnalysis profile={profile} />
-        {requestId ? <p className="font-mono text-[11px] text-stone-600">request-id {requestId}</p> : null}
-      </footer>
     </article>
   );
 }
@@ -422,137 +410,101 @@ export default function VerifyDemo({
   return (
     <div className="space-y-6">
       <OperatingBrief product="verify" />
-      <form
-        className="flex flex-col gap-3 sm:flex-row sm:items-center"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!query.trim()) return;
-          run({ query: query.trim() });
-        }}
-      >
-        <label className="sr-only" htmlFor="verify-query">
-          Company name or domain
-        </label>
-        <div className="relative w-full max-w-[600px] flex-1">
-          <Search
-            className={`pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-150 ${
-              focused ? "text-[#7C5CFF]" : "text-[#6E7281]"
-            }`}
-            aria-hidden
-          />
-          <input
-            id="verify-query"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            placeholder="Enter company name..."
-            className="noro-input"
-            autoComplete="organization"
-          />
+      <section className="relative overflow-hidden rounded-[20px] border border-[var(--line-1)] bg-[var(--ink-2)] p-5 sm:p-7">
+        <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_60%_100%_at_100%_0%,#000,transparent)]" aria-hidden />
+        <div className="relative">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[13.5px] font-semibold">
+              <ShieldCheck className="h-4 w-4 text-[#2BD982]" /> Check a legal entity
+            </p>
+            {paid ? (
+              <span className="n-status n-status--official">Paid · {entitlement.remaining} checks left</span>
+            ) : quota ? (
+              <span className="n-chip n-chip--mono">{quota.remaining} checks left</span>
+            ) : null}
+          </div>
+          <form
+            className="mt-4 flex flex-col gap-3 sm:flex-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!query.trim()) return;
+              run({ query: query.trim() });
+            }}
+          >
+            <label className="sr-only" htmlFor="verify-query">
+              Company name or domain
+            </label>
+            <div className="n-search !h-14 flex-1">
+              <Search className={`h-4 w-4 flex-none transition-colors ${focused ? "text-[#2BD982]" : "text-[var(--fg-3)]"}`} aria-hidden />
+              <input
+                id="verify-query"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                placeholder="Legal name, brand or domain — e.g. Stripe, Inc."
+                autoComplete="organization"
+              />
+            </div>
+            <button type="submit" disabled={pending || !query.trim()} className="n-btn n-btn--primary n-btn--lg h-14 px-7">
+              {pending ? "Verifying…" : (<>Verify <ArrowRight className="h-4 w-4" /></>)}
+            </button>
+          </form>
+          <p className="n-mono mt-3 text-[11px] text-[var(--fg-4)]">
+            $0 today · 2-day trial: {VERIFY_FREE_LIMIT} checks · Card required · Then ${VERIFY_PAID_MONTHLY_USD} every month unless canceled before trial end
+          </p>
         </div>
-        <button
-          type="submit"
-          disabled={pending || !query.trim()}
-          className="noro-btn noro-btn-primary min-h-14 px-6"
-        >
-          {pending ? (
-            <>
-              <span className="noro-spinner" aria-hidden />
-              Verifying…
-            </>
-          ) : (
-            <>
-              <Search className="h-4 w-4" aria-hidden />
-              Verify
-            </>
-          )}
-        </button>
-      </form>
+      </section>
 
-      <div className="flex flex-wrap items-center gap-3 text-sm text-[#A8AABC]">
-        <span>
-          $0 today · 2-day trial: {VERIFY_FREE_LIMIT} checks · Card required · Then ${VERIFY_PAID_MONTHLY_USD} every month automatically unless canceled before trial end
-        </span>
-        {paid ? (
-          <span className="noro-chip noro-chip-confirmed">Paid · {entitlement.remaining} left</span>
-        ) : quota ? (
-          <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs text-stone-300">
-            {quota.remaining} checks left
-          </span>
-        ) : null}
-      </div>
-
-      {notice ? (
-        <div
-          className="rounded-xl border border-[rgba(0,217,255,0.3)] bg-[rgba(0,217,255,0.08)] px-4 py-3 text-sm text-[#E8FBFF]"
-          role="status"
-        >
-          {notice}
-        </div>
-      ) : null}
+      {notice ? <div className="n-notice n-notice--brand" role="status">{notice}</div> : null}
 
       {pending ? (
-        <div className="noro-card px-5 py-8" role="status" aria-live="polite">
-          <div className="flex items-center gap-3">
-            <span className="noro-spinner" aria-hidden />
-            <p className="text-sm text-[#A8AABC]">Checking official registries…</p>
-          </div>
-          <div className="mt-5 space-y-3">
-            <div className="noro-skeleton h-3 w-2/3" />
-            <div className="noro-skeleton h-3 w-1/2" />
-            <div className="noro-skeleton h-3 w-3/5" />
+        <div className="n-panel p-6" role="status" aria-live="polite">
+          <p className="flex items-center gap-2.5 text-[13px] text-[var(--fg-2)]">
+            <span className="noro-spinner" aria-hidden /> Checking official registries…
+          </p>
+          <div className="mt-5 grid gap-2.5">
+            <span className="n-skel h-4 w-2/3" />
+            <span className="n-skel h-4 w-1/2" />
+            <span className="n-skel h-4 w-3/5" />
           </div>
         </div>
       ) : null}
 
       {error ? (
-        <div
-          className="rounded-xl border border-[rgba(255,92,122,0.35)] bg-[rgba(255,92,122,0.1)] px-4 py-3 text-sm text-[#ffd0d8]"
-          role="alert"
-        >
+        <div className="n-notice n-notice--error block" role="alert">
           {error}
-          {requestId ? (
-            <p className="mt-2 font-mono text-[11px] text-[#ff5c7a]/70">request-id {requestId}</p>
-          ) : null}
+          {requestId ? <p className="n-mono mt-2 text-[11px] opacity-70">request-id {requestId}</p> : null}
         </div>
       ) : null}
 
       {paywall ? (
-        <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-4 text-sm text-amber-50">
+        <div className="n-notice n-notice--warn block">
           <p className="font-medium">A Verify trial or active subscription with remaining allowance is required.</p>
-          <p className="mt-1 text-amber-100/80">
-            NORO Verify is ${VERIFY_PAID_MONTHLY_USD}/month for {VERIFY_PAID_CHECKS} checks per billing period.
-          </p>
+          <p className="mt-1 opacity-80">N0RO Verify is ${VERIFY_PAID_MONTHLY_USD}/month for {VERIFY_PAID_CHECKS} checks per billing period.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a href="/data/billing?product=verify#verify" className="inline-flex rounded-lg bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-950">Start free trial / Manage billing</a>
-            <a href="#pricing" className="inline-flex rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-amber-50">
-              See pricing
-            </a>
+            <a href="/data/billing?product=verify#verify" className="n-btn n-btn--light n-btn--sm">Start free trial / Manage billing</a>
+            <a href="#pricing" className="n-btn n-btn--secondary n-btn--sm">See plan</a>
           </div>
         </div>
       ) : null}
 
       {candidates?.length ? (
-        <div className="noro-card border-[rgba(245,185,66,0.35)] p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status="AMBIGUOUS" large />
-            <p className="text-sm text-[#A8AABC]">
-              Several official records match — pick one. NORO will not guess.
-            </p>
+        <div className="n-panel overflow-hidden">
+          <div className="flex flex-wrap items-center gap-3 border-b border-[var(--line-1)] px-5 py-4">
+            <StatusBadge status="AMBIGUOUS" />
+            <p className="text-[13px] text-[var(--fg-2)]">Several official records match — pick one. N0RO will not guess or merge.</p>
           </div>
-          <ul className="mt-4 space-y-2">
+          <ul className="divide-y divide-[var(--line-1)]">
             {candidates.map((c) => (
               <li key={c.lei}>
-                <button
-                  type="button"
-                  className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition duration-300 hover:border-[rgba(124,92,255,0.45)] hover:shadow-[0_0_20px_rgba(124,92,255,0.2)]"
-                  onClick={() => run({ lei: c.lei, query })}
-                >
-                  <div className="font-medium text-white">{c.legalName}</div>
-                  <div className="mt-1 font-mono text-xs text-[#6E7281]">
-                    {c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"} · score {c.score}
-                  </div>
+                <button type="button" className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]" onClick={() => run({ lei: c.lei, query })}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{c.legalName}</span>
+                    <span className="n-mono mt-0.5 block text-[11px] text-[var(--fg-3)]">{c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}</span>
+                  </span>
+                  <span className="n-mono text-[11px] text-[var(--fg-4)]">score {c.score}</span>
+                  <ArrowRight className="h-4 w-4 text-[var(--fg-3)]" />
                 </button>
               </li>
             ))}
@@ -561,27 +513,19 @@ export default function VerifyDemo({
       ) : null}
 
       {profile ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <ProfileCard profile={profile} requestId={requestId} cacheHit={cacheHit} />
           {altCandidates?.length ? (
-            <div className="noro-card border-[rgba(245,185,66,0.25)] p-4">
-              <p className="text-sm text-[#A8AABC]">
-                Other close GLEIF matches — switch if this isn&apos;t the right entity:
-              </p>
-              <ul className="mt-3 space-y-2">
+            <div className="n-panel p-5">
+              <p className="text-[13px] text-[var(--fg-2)]">Other close GLEIF matches — switch if this isn&apos;t the right entity:</p>
+              <ul className="mt-3 grid gap-2 md:grid-cols-2">
                 {altCandidates
                   .filter((c) => c.lei !== profile.fields.lei.value)
                   .map((c) => (
                     <li key={c.lei}>
-                      <button
-                        type="button"
-                        className="w-full rounded-xl border border-[rgba(124,92,255,0.12)] bg-[rgba(10,14,39,0.55)] px-3 py-3 text-left transition hover:border-[rgba(124,92,255,0.4)]"
-                        onClick={() => run({ lei: c.lei, query: query || profile.query })}
-                      >
-                        <div className="font-medium text-white">{c.legalName}</div>
-                        <div className="mt-1 font-mono text-xs text-[#6E7281]">
-                          {c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}
-                        </div>
+                      <button type="button" className="w-full rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] px-3.5 py-3 text-left transition-colors hover:border-[var(--line-3)]" onClick={() => run({ lei: c.lei, query: query || profile.query })}>
+                        <span className="block font-medium">{c.legalName}</span>
+                        <span className="n-mono mt-0.5 block text-[11px] text-[var(--fg-3)]">{c.lei} · {c.jurisdiction ?? "—"} · {c.entityStatus ?? "—"}</span>
                       </button>
                     </li>
                   ))}
@@ -592,23 +536,13 @@ export default function VerifyDemo({
       ) : null}
 
       {showExample && exampleProfile ? (
-        <div className="space-y-3">
-          <p className="text-sm text-[#A8AABC]">
-            Example from a live GLEIF + SEC check — try your own company above.
-          </p>
-          <ProfileCard profile={exampleProfile} caption="Live example · not a mock" />
-        </div>
+        <ProfileCard profile={exampleProfile} caption={`Example · real GLEIF + SEC EDGAR check retrieved ${exampleProfile.retrievedAt.slice(0, 10)} · try your own company above`} />
       ) : null}
 
       {!pending && !hasSearched && !showExample ? (
-        <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-5 py-8 text-center">
-          <p className="font-[family-name:var(--font-outfit)] text-2xl text-stone-200">
-            Enter a company name to verify
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
-            Results show legal identity with source and retrieval date on every field — including honest
-            not-found and not-proven states.
-          </p>
+        <div className="n-empty">
+          <p className="text-[15px] font-semibold">Enter a company name to verify</p>
+          <p className="max-w-md text-[13px] text-[var(--fg-3)]">Results show legal identity with source and retrieval date on every field — including honest not-found and not-proven states.</p>
         </div>
       ) : null}
 

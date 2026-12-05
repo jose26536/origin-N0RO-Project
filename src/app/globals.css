@@ -2,7 +2,7 @@
 
 :root {
   /* v2.0 Premium AI-Native palette */
-  --background: #0a0e1f;
+  --background: #07080f;
   --foreground: #f8f9fb;
   --muted: #d4d7e3;
   --surface: #1a1d2e;
@@ -50,7 +50,7 @@
   --glow-cyan: 0 0 24px rgba(0, 217, 255, 0.2);
   --glow-blue: 0 0 28px rgba(46, 127, 255, 0.22);
 
-  --mkt-bg: #0a0e1f;
+  --mkt-bg: #07080f;
   --mkt-bg-elev: #050609;
   --mkt-card: #1a1d2e;
   --mkt-card-hover: #22263a;
@@ -96,10 +96,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-outfit), var(--font-geist-sans);
-  --font-display: var(--font-outfit);
-  --font-mono: var(--font-jetbrains), var(--font-geist-mono);
-  --font-marketing: var(--font-outfit), var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono), var(--font-geist-mono);
+  --font-marketing: var(--font-geist-sans);
   --color-mkt-bg: var(--mkt-bg);
   --color-mkt-bg-elev: var(--mkt-bg-elev);
   --color-mkt-card: var(--mkt-card);
@@ -130,17 +130,17 @@ body {
   min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-outfit), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .font-display {
-  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 .marketing-root {
-  font-family: var(--font-outfit), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   background: var(--mkt-bg);
   color: var(--mkt-text);
   letter-spacing: -0.01em;
@@ -208,7 +208,7 @@ body {
 }
 
 .nd-root {
-  font-family: var(--font-outfit), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.01em;
   background: var(--noro-bg);
   color: var(--noro-text);
@@ -582,7 +582,7 @@ body {
     #050609;
   background-size: 24px 24px, 24px 24px, auto;
   padding: 16px;
-  font-family: var(--font-jetbrains), var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), var(--font-geist-mono), ui-monospace, monospace;
   font-size: 0.875rem;
   line-height: 1.6;
   color: #d4d7e3;
@@ -1200,7 +1200,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -1265,7 +1265,7 @@ body {
   border: 0;
   background: transparent;
   color: #f8f9fb;
-  font-family: var(--font-plus-jakarta), var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   font-size: 15px;
   letter-spacing: -0.01em;
   outline: none;
@@ -1391,7 +1391,7 @@ body {
 }
 
 .noro-ask-bar__wf-index {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 9px;
   letter-spacing: 0.14em;
   color: rgba(0, 217, 255, 0.75);
@@ -1573,7 +1573,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1664,7 +1664,7 @@ body {
 }
 
 .nx-mkt__brand-mark {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.22em;
@@ -1725,7 +1725,7 @@ body {
 }
 
 .nx-mkt__nav-hint {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--nx-mkt-faint);
@@ -1782,7 +1782,7 @@ body {
 }
 
 .nx-mkt__mast-aside {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.04em;
   color: var(--nx-mkt-faint);
@@ -1840,7 +1840,7 @@ body {
 
 .nx-mkt__section-label {
   margin: 0 0 0.65rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -1891,7 +1891,7 @@ body {
 
 .nx-mkt__inv-meta {
   margin-top: 0.25rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10.5px;
   letter-spacing: 0.02em;
   color: var(--nx-mkt-faint);
@@ -1952,7 +1952,7 @@ body {
 
 .nx-mkt__step-num {
   display: block;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   margin-bottom: 0.2rem;
@@ -2248,7 +2248,7 @@ body {
 
 .nx-mkt__listing-meta {
   margin-top: 0.45rem;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 11px;
   color: var(--nx-mkt-faint);
 }
@@ -2341,7 +2341,7 @@ body {
 
 .nx-mkt__metric b {
   display: block;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2380,7 +2380,7 @@ body {
 }
 
 .nx-mkt__step-badge {
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
