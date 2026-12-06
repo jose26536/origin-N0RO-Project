@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { TrialRecoveryNotice } from '@/components/noro-data/TrialRecoveryNotice';
 import { AuthGate } from "@/components/noro-data/AuthGate";
 import { BillingBoard } from "@/components/noro-data/ProductWorkspace";
@@ -11,13 +12,14 @@ export default function BillingPage() {
         <div className="min-w-0">
           <p className="n-eyebrow">Platform · Billing</p>
           <h1 className="n-page-title mt-2">Billing</h1>
-          <p className="n-body mt-2 max-w-2xl">Each paid product starts with a card-required 2-day trial — $0 today, then monthly unless canceled before the trial ends.</p>
         </div>
       </header>
       <AuthGate>
         <div className="mt-6 space-y-6">
           <TrialRecoveryNotice />
-          <BillingBoard />
+          <Suspense fallback={<div className="n-card h-64" role="status" aria-label="Loading billing" />}>
+            <BillingBoard />
+          </Suspense>
         </div>
       </AuthGate>
     </main>

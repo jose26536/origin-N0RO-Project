@@ -582,10 +582,10 @@ function KeysPanel() {
             <tbody>
               {keys.map((k) => (
                 <tr key={k.id}>
-                  <td className="n-mono n-cell-strong break-all text-[12px]">{k.plaintextOnce ?? `${k.prefix}…`}</td>
+                  <td className="n-mono n-cell-strong whitespace-nowrap text-[12px]">{k.plaintextOnce ?? `${k.prefix}…`}</td>
                   <td>{k.name}</td>
-                  <td className="n-mono text-[12px]">{k.createdAt.slice(0, 10)}</td>
-                  <td className="n-mono text-[12px]">{k.lastUsedAt ? k.lastUsedAt.slice(0, 10) : "Never"}</td>
+                  <td className="n-mono whitespace-nowrap text-[12px]">{k.createdAt.slice(0, 10)}</td>
+                  <td className="n-mono whitespace-nowrap text-[12px]">{k.lastUsedAt ? k.lastUsedAt.slice(0, 10) : "Never"}</td>
                   <td>{k.revokedAt ? <span className="n-status n-status--missing">Revoked</span> : <span className="n-status n-status--official">Active</span>}</td>
                 </tr>
               ))}
@@ -1107,7 +1107,7 @@ function IntelResource({ tab }: { tab: string }) {
 
   return (
     <div className="space-y-4">
-      {rows ? <p className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{rows.length} record{rows.length === 1 ? "" : "s"}</p> : null}
+      {!state.loading && state.ok && rows ? <p className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{rows.length} record{rows.length === 1 ? "" : "s"}</p> : null}
       {state.loading ? (
         <div className="grid gap-2" role="status" aria-label="Loading">
           {[0, 1, 2, 3].map((i) => <span key={i} className="n-skel h-11 w-full" />)}
@@ -1146,6 +1146,9 @@ function IntelResource({ tab }: { tab: string }) {
 
 export function BillingBoard() {
   const { snap, refresh } = useNoroSession();
+  // One primary action: the product the visitor came to start (?product=), else their preferred product.
+  const requested = useSearchParams().get("product");
+  const focus = requested && isLaunchProduct(requested) ? requested : snap?.account.preferredProduct ?? null;
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const activationStarted = useRef(false);
@@ -1233,7 +1236,7 @@ export function BillingBoard() {
                 {state?.canManage ? (
                   <button disabled={busy} onClick={() => void billingAction()} className="n-btn n-btn--secondary n-btn--sm">Cancel / Manage billing</button>
                 ) : (
-                  <button disabled={!enabled || busy} onClick={() => void billingAction(product)} className="n-btn n-btn--primary n-btn--sm">{subscribeLabel}</button>
+                  <button disabled={!enabled || busy} onClick={() => void billingAction(product)} className={`n-btn n-btn--sm ${product === focus ? "n-btn--primary" : "n-btn--secondary"}`}>{subscribeLabel}</button>
                 )}
                 <Link href={offer.href} className="n-btn n-btn--ghost n-btn--sm">Open {offer.name.replace(/^NORO /, "")}</Link>
               </div>
