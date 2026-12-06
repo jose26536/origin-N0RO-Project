@@ -5,6 +5,12 @@ type Record_ = { id: string; recipient: string; from: string; subject: string; b
 type Status = { config: { blockers: string[]; recipient: string | null; from: string | null; postalAddressConfigured: boolean }; record: Record_ | null; usedByAnotherAccount: boolean };
 const endpoint = "/api/v1/noro-data/outreach/test-delivery";
 
+/** Plain-language copy for refusal codes the delivery API returns. Unknown codes are shown as-is. */
+const NOTE_COPY: Record<string, string> = {
+  test_delivery_operator_only: "Only N0RO operator accounts can send the delivery test. Nothing was sent.",
+  unavailable: "The delivery test is unavailable right now. Nothing was sent.",
+};
+
 export function TestDeliveryPanel() {
   const [status, setStatus] = useState<Status | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [approve, setApprove] = useState(false), [execute, setExecute] = useState(false), [received, setReceived] = useState(false);
   const fetchStatus = useCallback(async () => { const r = await fetch(endpoint, { cache: "no-store" }); const j = await r.json(); if (!r.ok) throw Error(j.code || "unavailable"); return j.data as Status; }, []);
@@ -46,6 +52,6 @@ export function TestDeliveryPanel() {
         <button data-testid="td-confirm" disabled={busy || !received} onClick={() => void post("confirm_receipt", { id: r.id, confirm: true })} className="n-btn n-btn--secondary n-btn--sm">Confirm inbox receipt</button></>}
       </div>}
     </article>}
-    {note && <p data-testid="td-note" className="n-notice n-notice--warn">{note}</p>}
+    {note && <p data-testid="td-note" className="n-notice n-notice--warn">{NOTE_COPY[note] ?? note}</p>}
   </section>;
 }

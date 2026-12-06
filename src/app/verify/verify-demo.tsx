@@ -205,7 +205,7 @@ function ProfileCard({
   return (
     <article className="space-y-5">
       {caption ? <p className="n-mono text-[12px] uppercase tracking-[0.12em] text-[#2BD982]">{caption}</p> : null}
-      <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="grid gap-5 2xl:grid-cols-[340px_minmax(0,1fr)]">
         {/* Summary */}
         <aside className="space-y-5">
           <div className="n-card n-card--raised overflow-hidden">

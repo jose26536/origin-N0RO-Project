@@ -9,10 +9,9 @@ export const metadata = {
 export default function IntelligenceDocs() {
   return (
     <main className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-8">
-        <p className="n-eyebrow">
-          Intelligence layer
-        </p>
-        <h1 className="n-h1 mt-2">Acquire → Store → Join → Track → Analyze → Rank</h1>
+        <p className="n-eyebrow">API · Docs</p>
+        <h1 className="n-page-title mt-2">Intelligence API</h1>
+        <p className="n-mono mt-2 text-[13px] text-[var(--fg-2)]">Acquire → Store → Join → Track → Analyze → Rank</p>
         <p className="mt-3 text-[14px] text-[var(--fg-3)]">
           Authorization: <code>Bearer noro_…</code>. Historical snapshots are ECB and World Bank
           only. YouTube is TTL-cached, never a derived-metrics corpus.

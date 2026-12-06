@@ -43,7 +43,8 @@ function subActive(item: { href: string; tab?: string }, pathname: string, tab: 
 const EXTRA_CRUMBS: Record<string, string> = {
   "/data/missions": "Mission Control",
   "/data/sources": "Sources",
-  "/data/console": "Operator console",
+  "/data/stores": "Stores",
+  "/data/products": "Product database",
   "/data/outreach": "Test delivery",
 };
 
@@ -75,7 +76,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   const extra = Object.entries(EXTRA_CRUMBS).find(([prefix]) => pathname.startsWith(prefix))?.[1];
   const crumb = current
-    ? current.sub.find((s) => subActive(s, pathname, tab, hash))?.label ?? current.sub[0]?.label
+    ? current.sub.find((s) => subActive(s, pathname, tab, hash))?.label ?? extra ?? current.sub[0]?.label
     : platform
       ? PLATFORM_NAV.find((p) => p.key === platform)?.label
       : extra ?? "Home";
