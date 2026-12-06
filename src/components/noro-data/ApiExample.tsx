@@ -54,7 +54,7 @@ export function ApiExample() {
         </div>
       </div>
       <div>
-        <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">
+        <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--fg-4)]">
           Normalized response
         </p>
         <div className="mt-3">

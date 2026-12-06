@@ -61,26 +61,27 @@ export function PlaygroundClient() {
 
   if (snap.ok === false || !snap.capabilities) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-20 sm:px-6">
-        <h1 className="font-display text-4xl">Playground</h1>
-        <p className="mt-3 text-[14px] text-[#9b98a8]">
-          Sign in to run FX and web requests with your NORO Data key.
+      <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+        <p className="n-eyebrow">Platform · Playground</p>
+        <h1 className="n-page-title mt-2">Playground</h1>
+        <p className="mt-3 text-[14px] text-[var(--fg-3)]">
+          Sign in to run FX and web requests with your N0RO Data key.
         </p>
         <Link
           href="/data/api"
-          className="mt-6 inline-flex rounded-lg bg-violet-600 px-4 py-2 text-[13px] font-semibold text-white"
+          className="n-btn n-btn--primary mt-6"
         >
-          Open NORO API
+          Open N0RO API
         </Link>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">Playground</p>
-      <h1 className="mt-2 font-display text-4xl">Run a live request</h1>
-      <p className="mt-3 max-w-2xl text-[14px] text-[#9b98a8]">
+    <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+      <p className="n-eyebrow">Platform · Playground</p>
+      <h1 className="n-page-title mt-2">Run a live request</h1>
+      <p className="mt-3 max-w-2xl text-[14px] text-[var(--fg-3)]">
         Uses your signed-in session. The secret key is not sent to the browser after
         the first copy. Responses are production data.
       </p>

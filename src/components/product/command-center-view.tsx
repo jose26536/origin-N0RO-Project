@@ -167,7 +167,7 @@ export function CommandCenterView({
       <SectionHeader
         eyebrow="Operational home"
         title="Command Center"
-        description="What NORO is doing now — lifecycle, workers, blockers, and the next move from stored execution state."
+        description="What N0RO is doing now — lifecycle, workers, blockers, and the next move from stored execution state."
         action={
           <GhostButton onClick={() => void load()} disabled={busy}>
             Refresh

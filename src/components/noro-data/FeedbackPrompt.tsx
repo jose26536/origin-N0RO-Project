@@ -1,119 +1,142 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { MessageSquare, X } from "lucide-react";
 
 const DISMISS_KEY = "noro_feedback_dismissed_v1";
+/** Rendered by WorkspaceShell in the top bar's right corner, next to Ask AI. */
+export const FEEDBACK_SLOT_ID = "n-feedback-slot";
 
+const subscribeNoop = () => () => {};
+
+function wasDismissed(product: string) {
+  try {
+    return Boolean(sessionStorage.getItem(`${DISMISS_KEY}:${product}`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Feedback lives behind a small "Feedback" trigger in the workspace top bar. It never
+ * opens on its own and never floats over results: the panel opens only when the
+ * user asks for it, anchored under the trigger.
+ */
 export function FeedbackPrompt({
   product,
   ready,
   accountRef,
 }: {
   product: string;
-  /** Show only after meaningful usage completed. */
+  /** Show the trigger only after meaningful usage completed. */
   ready: boolean;
   accountRef?: string | null;
 }) {
+  // Server snapshot is null, so the trigger never takes part in hydration.
+  const slot = useSyncExternalStore(subscribeNoop, () => document.getElementById(FEEDBACK_SLOT_ID), () => null);
+  const [hidden, setHidden] = useState(() => typeof window !== "undefined" && wasDismissed(product));
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!ready || sent) return;
-    try {
-      if (sessionStorage.getItem(`${DISMISS_KEY}:${product}`)) return;
-    } catch {
-      /* ignore */
-    }
-    const t = window.setTimeout(() => setOpen(true), 1200);
-    return () => window.clearTimeout(t);
-  }, [ready, product, sent]);
+  if (!ready || hidden || !slot) return null;
 
-  if (!open || sent) return null;
-
-  async function submit() {
-    if (!rating || busy) return;
-    setBusy(true);
-    try {
-      await fetch("/api/noro-data/launch", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          action: "feedback",
-          rating,
-          comment,
-          product,
-          accountRef: accountRef ?? null,
-        }),
-      });
-      setSent(true);
-      setOpen(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function dismiss() {
+  function hideForSession() {
     try {
       sessionStorage.setItem(`${DISMISS_KEY}:${product}`, "1");
     } catch {
       /* ignore */
     }
     setOpen(false);
+    setHidden(true);
   }
 
-  return (
-    <div className="fixed bottom-4 right-4 z-[55] w-[min(100vw-2rem,360px)] rounded-2xl border border-[rgba(124,92,255,0.28)] bg-[#0A0E1F]/96 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
-      <p className="text-[14px] font-semibold text-[#F8F9FB]">How useful was NORO?</p>
-      <p className="mt-1 text-[12px] text-[#A8AABC]">
-        Real feedback only — optional, after you used {product}.
-      </p>
-      <div className="mt-3 flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => setRating(n)}
-            className={`rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
-              rating === n
-                ? "border-[rgba(124,92,255,0.6)] bg-[rgba(124,92,255,0.2)] text-white"
-                : "border-[rgba(124,92,255,0.16)] text-[#A8AABC] hover:text-white"
-            }`}
-            aria-label={`${n} star`}
-          >
-            {n} ★
+  async function submit() {
+    if (!rating || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/noro-data/launch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "feedback", rating, comment, product, accountRef: accountRef ?? null }),
+      });
+      if (!response.ok) throw new Error("not_saved");
+      hideForSession();
+    } catch {
+      setError("Feedback could not be sent. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return createPortal(
+    <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="n-feedback-panel"
+        aria-label="Give feedback"
+        className="n-btn n-btn--ghost n-btn--sm !h-10 !w-10 !px-0 sm:!h-8 sm:!w-auto sm:!px-3"
+      >
+        <MessageSquare className="h-4 w-4" aria-hidden />
+        <span className="hidden sm:inline">Feedback</span>
+      </button>
+      {open ? (
+        <div
+          id="n-feedback-panel"
+          role="dialog"
+          aria-label="Feedback"
+          className="n-pop absolute right-0 top-full z-[60] mt-2 w-[min(calc(100vw-2rem),320px)] rounded-[var(--r-lg)] border border-[var(--line-2)] bg-[var(--ink-2)] p-4 shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[14px] font-semibold">How useful was N0RO?</p>
+              <p className="mt-0.5 text-[12px] text-[var(--fg-3)]">Optional. About your use of {product}.</p>
+            </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close feedback" className="-mr-2 -mt-2 grid h-10 w-10 place-items-center rounded-[var(--r-sm)] text-[var(--fg-3)] hover:bg-white/5 hover:text-[var(--fg-1)]">
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-5 gap-1" role="radiogroup" aria-label="Rating from 1 to 5">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n} of 5`}
+                onClick={() => setRating(n)}
+                className={`h-10 rounded-[var(--r-sm)] border text-[13px] font-medium tabular-nums ${
+                  rating === n ? "border-[var(--fg-2)] bg-white/[0.08] text-[var(--fg-1)]" : "border-[var(--line-1)] text-[var(--fg-3)] hover:border-[var(--line-3)] hover:text-[var(--fg-1)]"
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          {rating ? (
+            <>
+              <label className="mt-3 block">
+                <span className="sr-only">What should we improve?</span>
+                <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="What should we improve? (optional)" className="n-textarea resize-none text-[13px]" />
+              </label>
+              {error ? <p role="alert" className="mt-2 text-[12px] text-[var(--warn-fg,#F5B942)]">{error}</p> : null}
+              <button type="button" disabled={busy} onClick={() => void submit()} className="n-btn n-btn--primary n-btn--sm mt-3 w-full">
+                {busy ? "Sending…" : "Send feedback"}
+              </button>
+            </>
+          ) : null}
+          <button type="button" onClick={hideForSession} className="mt-3 text-[12px] text-[var(--fg-3)] hover:text-[var(--fg-1)]">
+            Don’t ask again this session
           </button>
-        ))}
-      </div>
-      <label className="mt-3 block">
-        <span className="sr-only">What should we improve?</span>
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          rows={2}
-          placeholder="What should we improve? (optional)"
-          className="mt-1 w-full resize-none rounded-xl border border-[rgba(124,92,255,0.18)] bg-[rgba(5,6,9,0.8)] px-3 py-2 text-[13px] text-white outline-none placeholder:text-[#6E7281] focus:border-[#7C5CFF]"
-        />
-      </label>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          disabled={!rating || busy}
-          onClick={() => void submit()}
-          className="noro-btn noro-btn-primary !min-h-10 flex-1 text-[13px]"
-        >
-          Submit
-        </button>
-        <button
-          type="button"
-          onClick={dismiss}
-          className="noro-btn noro-btn-ghost !min-h-10 text-[13px]"
-        >
-          Not now
-        </button>
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </div>,
+    slot,
   );
 }

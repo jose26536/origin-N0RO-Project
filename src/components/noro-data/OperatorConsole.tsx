@@ -159,20 +159,20 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
       <div className="mx-auto max-w-7xl px-4 py-8">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
+            <p className="text-[12px] uppercase tracking-[0.18em] text-violet-300">
               Internal only — never exposed externally
             </p>
-            <h1 className="font-display text-[36px]">NORO Data operator</h1>
-            <p className="text-[13px] text-stone-500">
+            <h1 className="font-display text-[32px]">N0RO Data operator</h1>
+            <p className="text-[13px] text-[var(--fg-4)]">
               Provider health, routing, spend, portfolio. Milestone {m.payingCustomers}/
               {m.milestoneTarget} paying customers.
             </p>
           </div>
-          <div className="flex gap-4 text-[13px] text-stone-500">
-            <Link href="/data/console" className="hover:text-stone-200">
+          <div className="flex gap-4 text-[13px] text-[var(--fg-4)]">
+            <Link href="/data/console" className="hover:text-[var(--fg-1)]">
               Customer console
             </Link>
-            <Link href="/internal/proposals" className="hover:text-stone-200">
+            <Link href="/internal/proposals" className="hover:text-[var(--fg-1)]">
               Proposals
             </Link>
           </div>
@@ -190,9 +190,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           />
         </div>
 
-        <section className="mb-8 rounded-2xl border border-violet-400/25 bg-violet-500/[0.06] p-5">
+        <section className="mb-8 rounded-xl border border-violet-400/25 bg-violet-500/[0.06] p-5">
           <h2 className="text-sm font-semibold text-violet-200">Public launch dashboard</h2>
-          <p className="mt-1 text-[12px] text-stone-500">
+          <p className="mt-1 text-[12px] text-[var(--fg-4)]">
             Real visitors / activation / feedback. Internal/test traffic excluded when marked. MRR only
             from real Stripe payments — never invented.
           </p>
@@ -200,10 +200,10 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             <div className="mt-4 grid gap-4 lg:grid-cols-3">
               {([launch.last24h, launch.last7d, launch.allTime] as LaunchWindow[]).map((w) => (
                 <div key={w.window} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-3)]">
                     {w.window === "24h" ? "Last 24h" : w.window === "7d" ? "Last 7 days" : "All time"}
                   </p>
-                  <dl className="mt-3 space-y-1 text-[12px] text-stone-300">
+                  <dl className="mt-3 space-y-1 text-[12px] text-[var(--fg-2)]">
                     <div className="flex justify-between gap-2"><dt>REAL_VISITORS</dt><dd>{w.REAL_VISITORS}</dd></div>
                     <div className="flex justify-between gap-2"><dt>SIGNED_IN_USERS</dt><dd>{w.SIGNED_IN_USERS}</dd></div>
                     <div className="flex justify-between gap-2"><dt>ACTIVATED_USERS</dt><dd>{w.ACTIVATED_USERS}</dd></div>
@@ -224,32 +224,32 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
               ))}
             </div>
           ) : (
-            <p className="mt-3 text-[12px] text-stone-500">
+            <p className="mt-3 text-[12px] text-[var(--fg-4)]">
               Launch telemetry loads when operator key is available in this browser session. Data is
               written by public visit/feedback beacons regardless.
             </p>
           )}
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold">NORO Data asset</h2>
-              <p className="mt-1 text-[12px] text-stone-500">
+              <h2 className="text-sm font-semibold">N0RO Data asset</h2>
+              <p className="mt-1 text-[12px] text-[var(--fg-4)]">
                 Is the dataset becoming more valuable and cheaper to serve? Counts are
                 real graph sizes, not a fabricated moat.
               </p>
             </div>
             <button
               type="button"
-              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-stone-300"
+              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-[var(--fg-2)]"
               onClick={() => void post({ action: "bootstrap_intelligence" })}
             >
               Bootstrap ECB 90d
             </button>
             <button
               type="button"
-              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-stone-300"
+              className="rounded-full border border-white/[0.1] px-3 py-1.5 text-[12px] text-[var(--fg-2)]"
               onClick={() => void post({ action: "bootstrap_owned_network", secLimit: 120 })}
             >
               Acquire owned companies
@@ -262,14 +262,14 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
               Production ingest (no reset)
             </button>
           </div>
-          <p className="mt-3 text-[12px] text-stone-500">
+          <p className="mt-3 text-[12px] text-[var(--fg-4)]">
             Owned corpus {data.ownedNetwork?.report?.canonicalCompanies ?? 0} companies · raw{" "}
             {data.ownedNetwork?.report?.rawRecords ?? 0} · multi-source{" "}
             {data.ownedNetwork?.report?.multiSourceCompanies ?? 0} · agent runs{" "}
             {data.ownedNetwork?.orchestrator?.runs ?? 0} · policy blocks{" "}
             {data.ownedNetwork?.orchestrator?.policyBlocks ?? 0}
           </p>
-          <p className="mt-1 text-[12px] text-stone-500">
+          <p className="mt-1 text-[12px] text-[var(--fg-4)]">
             Ingest {data.ownedNetwork?.ingest?.status ?? "idle"}
             {data.ownedNetwork?.ingest?.production ? " · production" : ""}
             {data.ownedNetwork?.ingest?.error ? ` · ${data.ownedNetwork.ingest.error}` : ""}
@@ -283,7 +283,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
             <Tile label="Relationships" value={String(data.flywheel?.relationships ?? 0)} />
             <Tile label="Derived" value={String(data.flywheel?.derivedIntelligenceRecords ?? 0)} />
           </div>
-          <p className="mt-3 text-[12px] text-stone-500">
+          <p className="mt-3 text-[12px] text-[var(--fg-4)]">
             Store-hit ratio {Math.round((data.flywheel?.storeHitRatio ?? 0) * 1000) / 10}% ·
             provider calls {data.flywheel?.providerCalls ?? 0} · avoided{" "}
             {data.flywheel?.providerCallsAvoided ?? 0} · avg snapshots/entity{" "}
@@ -292,9 +292,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
         </section>
 
         {(data.alerts ?? []).length > 0 ? (
-          <section className="mb-8 rounded-2xl border border-amber-500/20 p-5">
+          <section className="mb-8 rounded-xl border border-amber-500/20 p-5">
             <h2 className="text-sm font-semibold">Alerts</h2>
-            <ul className="mt-3 space-y-1 text-[12px] text-stone-400">
+            <ul className="mt-3 space-y-1 text-[12px] text-[var(--fg-3)]">
               {data.alerts!.map((alert, i) => (
                 <li key={`${alert.kind}-${i}`}>
                   <span className="uppercase text-amber-200">{alert.level}</span> · {alert.kind}: {alert.message}
@@ -304,9 +304,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </section>
         ) : null}
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Kill switches</h2>
-          <p className="mt-1 text-[12px] text-stone-500">Active: {data.kill.join(", ") || "none"}</p>
+          <p className="mt-1 text-[12px] text-[var(--fg-4)]">Active: {data.kill.join(", ") || "none"}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {["global", ...data.capabilities.map((c) => c.id)].map((target) => {
               const on = data.kill.includes(target);
@@ -316,7 +316,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
                   type="button"
                   onClick={() => setKillTarget({ target, on: !on })}
                   className={`rounded-full px-3 py-1.5 text-[12px] ${
-                    on ? "bg-rose-500/20 text-rose-200" : "border border-white/[0.1] text-stone-400"
+                    on ? "bg-rose-500/20 text-rose-200" : "border border-white/[0.1] text-[var(--fg-3)]"
                   }`}
                 >
                   {on ? "Resume" : "Pause"} {target}
@@ -326,13 +326,13 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </div>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Payments / webhooks</h2>
-          <p className="mt-1 text-[12px] text-stone-500">
+          <p className="mt-1 text-[12px] text-[var(--fg-4)]">
             Provider cost ${((m.providerCostUsd ?? 0).toFixed(5))} · webhook outcomes are
             recorded without secrets.
           </p>
-          <ul className="mt-3 space-y-1 text-[12px] text-stone-400">
+          <ul className="mt-3 space-y-1 text-[12px] text-[var(--fg-3)]">
             {(data.payments ?? []).slice(0, 8).map((p) => (
               <li key={p.id}>
                 {p.createdAt.slice(0, 19)} · {p.packId} · {p.credits} cr · {p.amountCents}¢ · {p.mode}
@@ -349,9 +349,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </ul>
         </section>
 
-        <section className="mb-8 overflow-hidden rounded-2xl border border-white/[0.08]">
+        <section className="mb-8 overflow-hidden rounded-xl border border-white/[0.08]">
           <table className="w-full text-left text-[13px]">
-            <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.12em] text-stone-500">
+            <thead className="bg-white/[0.03] text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
               <tr>
                 <th className="px-4 py-3">Capability</th>
                 <th>State</th>
@@ -376,7 +376,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
           </table>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Priority board (Stage 3)</h2>
           <ul className="mt-3 space-y-2 text-[13px]">
             {[...data.candidates]
@@ -385,16 +385,16 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
                 <li key={c.id} className="flex justify-between gap-4">
                   <span>
                     {c.title}{" "}
-                    <span className="text-stone-500">({c.state})</span>
+                    <span className="text-[var(--fg-4)]">({c.state})</span>
                   </span>
                   <span className="font-mono text-violet-200">{c.priority}</span>
                 </li>
               ))}
           </ul>
-          <p className="mt-3 text-[11px] text-stone-600">{data.policy.source}</p>
+          <p className="mt-3 text-[12px] text-[var(--fg-3)]">{data.policy.source}</p>
         </section>
 
-        <section className="mb-8 rounded-2xl border border-white/[0.08] p-5">
+        <section className="mb-8 rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Accounts / expansion pipeline</h2>
           <ul className="mt-3 space-y-2 text-[13px]">
             {m.accounts.map((a) => (
@@ -404,7 +404,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
                 </span>
                 <button
                   type="button"
-                  className="rounded-full border border-white/[0.1] px-2 py-1 text-[11px]"
+                  className="rounded-full border border-white/[0.1] px-2 py-1 text-[12px]"
                   onClick={() =>
                     void post({
                       action: "flag_expansion",
@@ -418,18 +418,18 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
               </li>
             ))}
             {m.accounts.length === 0 ? (
-              <li className="text-stone-500">No accounts yet.</li>
+              <li className="text-[var(--fg-4)]">No accounts yet.</li>
             ) : null}
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-white/[0.08] p-5">
+        <section className="rounded-xl border border-white/[0.08] p-5">
           <h2 className="text-sm font-semibold">Support queue</h2>
           <div className="mt-3 space-y-4">
             {data.tickets.map((t) => (
               <div key={t.id} className="rounded-xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
                 <p className="text-[13px] font-medium">{t.subject}</p>
-                <p className="mt-1 text-[12px] text-stone-500">{t.body}</p>
+                <p className="mt-1 text-[12px] text-[var(--fg-4)]">{t.body}</p>
                 {t.reply ? (
                   <p className="mt-2 text-[12px] text-emerald-300">{t.reply}</p>
                 ) : (
@@ -460,7 +460,7 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
               </div>
             ))}
             {data.tickets.length === 0 ? (
-              <p className="text-[13px] text-stone-500">No tickets.</p>
+              <p className="text-[13px] text-[var(--fg-4)]">No tickets.</p>
             ) : null}
           </div>
         </section>
@@ -485,9 +485,9 @@ export function OperatorConsole({ initial }: { initial: Payload }) {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
-      <p className="text-[11px] uppercase tracking-[0.14em] text-stone-500">{label}</p>
-      <p className="mt-2 font-display text-[28px] text-stone-50">{value}</p>
+    <div className="rounded-xl bg-stone-950/70 p-4 ring-1 ring-white/[0.06]">
+      <p className="text-[12px] uppercase tracking-[0.14em] text-[var(--fg-4)]">{label}</p>
+      <p className="mt-2 font-display text-[32px] text-stone-50">{value}</p>
     </div>
   );
 }

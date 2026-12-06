@@ -5,9 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { customerReturnPath } from "@/lib/noro-data/oauth-return";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { PRODUCT_ROUTE_MAP } from "@/lib/noro-data/architecture";
-import { NoroLogoMark } from "@/app/(marketing)/_components/noro-logo";
-import { AiNativeBadge } from "./AiNativeBadge";
-import { NdButton, NdInput } from "./ui";
+import { Check, Eye, EyeOff } from "lucide-react";
+import { productKeyFromPath, productNavByKey } from "@/lib/noro-data/product-nav";
+import { N0roMark, ProductIcon } from "@/components/n0ro/brand";
+import { NdButton } from "./ui";
 import { useNoroSession } from "./session";
 
 export function AuthGate({
@@ -16,7 +17,7 @@ export function AuthGate({
   children,
 }: {
   product?: NoroProductId;
-  /** Explicit post-auth destination when pathname/query are missing (e.g. marketplace). */
+  /** Explicit post-auth destination when pathname/query are missing. */
   returnPath?: string;
   children: React.ReactNode;
 }) {
@@ -44,12 +45,21 @@ export function AuthGate({
 
   if (loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center px-6">
-        <div className="noro-spinner" aria-label="Loading" />
+      <div className="grid gap-3 py-6" aria-label="Loading" role="status">
+        <span className="n-skel h-10 w-full max-w-md" />
+        <span className="n-skel h-40 w-full" />
+        <span className="n-skel h-24 w-full" />
       </div>
     );
   }
-  if (sessionUnavailable) return <div className="px-6 py-16"><p className="text-[13px] text-[#9b98a8]" role="status">Your session could not be checked. Retry without signing in again.</p><NdButton className="mt-4" variant="secondary" onClick={() => void refresh()}>Retry session</NdButton></div>;
+  if (sessionUnavailable) {
+    return (
+      <div className="n-notice n-notice--warn my-6 flex-wrap items-center justify-between" role="status">
+        <span>Your session could not be checked. Retry without signing in again.</span>
+        <NdButton variant="secondary" onClick={() => void refresh()}>Retry session</NdButton>
+      </div>
+    );
+  }
   if (snap) return <>{children}</>;
 
   const spec = product ? PRODUCT_ROUTE_MAP[product] : null;
@@ -77,227 +87,96 @@ export function AuthGate({
     router.push(customerReturnPath(typeof json.redirectTo === "string" ? json.redirectTo : returnTo));
   }
 
-  const marketplaceGate = returnPath === "/data/marketplace" || returnTo.startsWith("/data/marketplace");
-
-  if (marketplaceGate) {
-    return (
-      <div className="nx-mkt">
-        <div className="nx-mkt__auth-shell">
-          <div className="nx-mkt__auth-card">
-            <header className="nx-mkt__auth-hero">
-              <div className="flex items-center gap-2.5">
-                <NoroLogoMark size={32} />
-                <div className="nx-mkt__brand-mark">N0RO MARKETPLACE</div>
-              </div>
-              <h1 style={{ margin: "0.85rem 0 0", fontSize: "1.65rem", fontWeight: 650, letterSpacing: "-0.03em" }}>
-                {mode === "signup" ? "Create your marketplace access" : "Sign in to the marketplace"}
-              </h1>
-              <p className="nx-mkt__lede" style={{ marginTop: "0.45rem" }}>
-                One identity for gated data products — private import, six-agent pipeline, and
-                rights-approved publish. Human review remains mandatory for legal sellability.
-              </p>
-            </header>
-
-            <div className="nx-mkt__auth-body">
-              <div className="nx-mkt__auth-tabs" role="tablist" aria-label="Authentication mode">
-                <button
-                  type="button"
-                  className="nx-mkt__auth-tab"
-                  role="tab"
-                  aria-current={mode === "signin" ? "page" : undefined}
-                  onClick={() => setMode("signin")}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  className="nx-mkt__auth-tab"
-                  role="tab"
-                  aria-current={mode === "signup" ? "page" : undefined}
-                  onClick={() => setMode("signup")}
-                >
-                  Sign up
-                </button>
-              </div>
-
-              <a
-                href={`/auth/google?next=${encodeURIComponent(returnTo)}`}
-                className="nx-mkt__btn nx-mkt__btn--secondary"
-                style={{ width: "100%", textDecoration: "none", justifyContent: "center" }}
-              >
-                Continue with Google
-              </a>
-              <p className="nx-mkt__lede" style={{ marginTop: "0.85rem", textAlign: "center", fontSize: "12.5px" }}>
-                or use work email and password
-              </p>
-              <form
-                className="nx-mkt__fields"
-                style={{ marginTop: "1rem" }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void submit();
-                }}
-              >
-                <label className="nx-mkt__field">
-                  <span>Work email</span>
-                  <input
-                    className="nx-mkt__input"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@company.com"
-                  />
-                </label>
-                <label className="nx-mkt__field">
-                  <span>Password (8+ characters)</span>
-                  <div className="nx-mkt__password">
-                    <input
-                      className="nx-mkt__input"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      minLength={8}
-                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter password"
-                    />
-                    <button
-                      type="button"
-                      className="nx-mkt__password-toggle"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-pressed={showPassword}
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </label>
-                {mode === "signup" ? (
-                  <p className="nx-mkt__lede" style={{ fontSize: "12px", marginTop: "-0.25rem" }}>
-                    After sign-up you will choose buyer or seller and complete a short marketplace
-                    profile — no long registration form.
-                  </p>
-                ) : null}
-                {error ? (
-                  <p className="nx-mkt__banner nx-mkt__banner--err" role="alert">
-                    {error}
-                  </p>
-                ) : null}
-                <div className="nx-mkt__actions">
-                  <button
-                    type="submit"
-                    className="nx-mkt__btn nx-mkt__btn--primary"
-                    style={{ width: "100%" }}
-                    disabled={busy}
-                  >
-                    {mode === "signup" ? "Create account" : "Enter marketplace"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const key = productKeyFromPath(pathname ?? "") ?? (product === "leads" || product === "intelligence" ? product : null);
+  const nav = key ? productNavByKey(key) : null;
+  const accent = nav?.accent ?? spec?.accent ?? "#7C5CFF";
 
   return (
-    <div className="mx-auto max-w-xl px-5 py-12">
-      <div className="noro-dash-hero">
-        <div className="relative z-[1] flex flex-wrap items-center gap-3">
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border"
-            style={{
-              borderColor: `${spec?.accent ?? "#7C5CFF"}44`,
-              background: `linear-gradient(145deg, ${spec?.accent ?? "#7C5CFF"}22, rgba(5,6,9,0.92))`,
-            }}
-          >
-            <NoroLogoMark size={32} />
-          </div>
-          <span className="text-[16px] font-bold tracking-[-0.03em] text-[#F8F9FB]">NORO</span>
-          <AiNativeBadge />
+    <div className="my-4 grid overflow-hidden rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] lg:grid-cols-[1fr_440px]">
+      <div className="relative hidden overflow-hidden border-r border-[var(--line-1)] p-10 lg:block">
+        <div className="n-grid-bg pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_80%_70%_at_30%_30%,#000,transparent)]" aria-hidden />
+        <div className="relative">
+          {key ? <ProductIcon product={key} size="lg" /> : <span className="grid h-10 w-10 place-items-center overflow-hidden"><N0roMark size={36} /></span>}
+          <p className="n-eyebrow mt-8" style={{ color: accent }}>{nav ? `${nav.label} · ${nav.subtitle}` : "One account"}</p>
+          <h2 className="mt-3 max-w-md text-[32px] font-semibold leading-[1.12] tracking-[-0.03em]">
+            {nav?.description ?? spec?.value ?? "One account for Leads, Commerce, Verify and Intelligence."}
+          </h2>
+          <ul className="mt-8 space-y-3 text-[14px] text-[var(--fg-2)]">
+            {["One account across all four products", "Source, date and status on every result", "Each paid product starts with a 2-day trial — $0 today, card required"].map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <Check className="mt-0.5 h-4 w-4 flex-none" style={{ color: accent }} />
+                {t}
+              </li>
+            ))}
+          </ul>
+          <p className="n-small mt-10 max-w-md">
+            Prefer to look first? <a href="/demo" className="n-link">Try the interactive demo</a> without an account.
+          </p>
         </div>
-        <p className="noro-caption relative z-[1] mt-5" style={{ color: spec?.accent ?? "#7C5CFF" }}>
-          {spec?.name ?? "NORO"}
-        </p>
-        <h1 className="noro-type-h1 relative z-[1] mt-2 text-[1.85rem] sm:text-[2.15rem]">
-          {mode === "signup" ? "Enter the command center" : "Welcome back"}
-        </h1>
-        <p className="noro-type-body-l relative z-[1] mt-2 text-[0.95rem]">
-          {spec?.subtitle ??
-            "One identity for Verify, API, Intelligence, and Leads. Same evidence graph."}
-        </p>
       </div>
 
-      <p className="mt-4 text-sm text-[#A8AABC]">Create your account, then choose a card-required 2-day trial: $0 today, followed by automatic monthly billing unless you cancel before trial end.</p>
-      <p className="mt-4 text-[13px] text-[#6E7281]">
-        Or{" "}
-        <a href="/demo" className="text-[#7C5CFF] underline-offset-2 hover:underline">
-          try the interactive DEMO
-        </a>{" "}
-        without an account.
-      </p>
-
-      <a href={`/auth/google?next=${encodeURIComponent(returnTo)}`} className="noro-btn noro-btn-secondary mt-6 w-full">Continue with Google</a>
-      <p className="mt-3 text-center text-sm text-[#6E7281]">or use email and password</p>
-      <form
-        className="noro-card mt-6 p-5 sm:p-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <div className="flex gap-4 text-[13px]">
-          <button
-            type="button"
-            className={mode === "signin" ? "font-semibold text-white" : "text-[#6E7281]"}
-            onClick={() => setMode("signin")}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            className={mode === "signup" ? "font-semibold text-white" : "text-[#6E7281]"}
-            onClick={() => setMode("signup")}
-          >
+      <div className="p-6 sm:p-10">
+        <div className="n-tabs" role="tablist" aria-label="Authentication">
+          <button type="button" role="tab" aria-selected={mode === "signup"} className="n-tab" data-active={mode === "signup"} onClick={() => setMode("signup")}>
             Create account
           </button>
+          <button type="button" role="tab" aria-selected={mode === "signin"} className="n-tab" data-active={mode === "signin"} onClick={() => setMode("signin")}>
+            Sign in
+          </button>
         </div>
-        <div className="mt-5 space-y-3">
-          <NdInput
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-          />
-          <div className="relative">
-            <NdInput
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={8}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password (8+ characters)"
-            />
-            <button
-              type="button"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[#9b98a8] hover:text-[#F8F9FB]"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-pressed={showPassword}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
-          {error ? <p className="text-sm text-[#ff5c7a]">{error}</p> : null}
-          <NdButton type="submit" disabled={busy} className="w-full">
-            {mode === "signup" ? "Start free" : "Enter workspace"}
-          </NdButton>
+        <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.025em]">{mode === "signup" ? "Create your N0RO account" : "Welcome back"}</h1>
+        <p className="mt-1.5 text-[13px] text-[var(--fg-3)]">
+          {mode === "signup" ? "Then choose a card-required 2-day trial: $0 today, followed by automatic monthly billing unless you cancel before trial end." : "Sign in to load your lists, keys, usage and billing."}
+        </p>
+
+        <a href={`/auth/google?next=${encodeURIComponent(returnTo)}`} className="n-btn n-btn--secondary mt-6 w-full">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/></svg>
+          Continue with Google
+        </a>
+        <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--fg-4)]">
+          <span className="h-px flex-1 bg-[var(--line-1)]" /> or with email <span className="h-px flex-1 bg-[var(--line-1)]" />
         </div>
-      </form>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <label className="n-label">
+            Work email
+            <input className="n-input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+          </label>
+          <label className="n-label">
+            Password
+            <span className="relative block">
+              <input
+                className="n-input pr-10"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={8}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="8+ characters"
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-[var(--fg-3)] hover:text-[var(--fg-1)]"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </span>
+          </label>
+          {error ? <p className="n-notice n-notice--error" role="alert">{error}</p> : null}
+          <button type="submit" disabled={busy} className="n-btn n-btn--primary mt-2 w-full">
+            {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

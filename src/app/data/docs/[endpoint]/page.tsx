@@ -16,7 +16,7 @@ export async function generateMetadata({
   const { endpoint } = await params;
   const spec = CAPABILITIES.find((c) => c.id === endpoint);
   return {
-    title: spec ? `${spec.id} — NORO Data` : "NORO Data",
+    title: spec ? `${spec.id} — N0RO Data` : "N0RO Data",
     description: spec?.summary,
   };
 }
@@ -81,20 +81,20 @@ export default async function EndpointDoc({
             : spec.id === "companies.search"
               ? "STORE_HIT on a fresh discovery record. REFRESH runs customer-funded provider search only after prepaid credits are reserved. Apollo plan_blocked is returned honestly."
               : spec.id === "companies.profile"
-                ? "STORE_HIT serves a reusable stored profile with $0 provider COGS. On miss, NORO estimates collect cost, reserves prepaid credits, then calls Coresignal. Insufficient balance returns 402 and does not call the provider."
+                ? "STORE_HIT serves a reusable stored profile with $0 provider COGS. On miss, N0RO estimates collect cost, reserves prepaid credits, then calls Coresignal. Insufficient balance returns 402 and does not call the provider."
                 : spec.id === "people.search" || spec.id === "leads.search"
                   ? "Store-first people/lead join. Contact enrichment is on demand and customer-funded. Not a bulk dump."
-          : "SEARCH over stored NORO records. YouTube is acquired only when requested and configured.";
+          : "SEARCH over stored N0RO records. YouTube is acquired only when requested and configured.";
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-16">
-      <Link href="/data/docs" className="text-[12px] text-[#9b98a8]">
+    <div className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-8">
+      <Link href="/data/docs" className="text-[12px] text-[var(--fg-3)]">
         ← All endpoints
       </Link>
-      <h1 className="mt-4 font-display text-4xl">
+      <h1 className="n-h1 mt-3">
         {spec.category}/{spec.action}
       </h1>
-      <p className="mt-3 text-[15px] text-[#9b98a8]">{spec.summary}</p>
+      <p className="mt-3 text-[16px] text-[var(--fg-3)]">{spec.summary}</p>
       <dl className="mt-8 grid grid-cols-2 gap-3 text-[13px]">
         <Fact label="Method" value="POST" />
         <Fact label="Path" value={path} />
@@ -106,39 +106,39 @@ export default async function EndpointDoc({
           value={spec.commerciallyRedistributable ? "Reusable" : "TTL cache"}
         />
       </dl>
-      <p className="mt-6 text-[13px] leading-relaxed text-[#9b98a8]">{spec.legalNote}</p>
-      <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+      <p className="mt-6 text-[13px] leading-relaxed text-[var(--fg-3)]">{spec.legalNote}</p>
+      <h2 className="n-eyebrow mt-12">
         Origin
       </h2>
-      <p className="mt-3 text-[13px] text-[#9b98a8]">{origin}</p>
-      <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+      <p className="mt-3 text-[13px] text-[var(--fg-3)]">{origin}</p>
+      <h2 className="n-eyebrow mt-12">
         Parameters
       </h2>
-      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+      <pre className="n-code mt-3 overflow-auto">
         {`POST ${path}\n${sample}`}
       </pre>
-      <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+      <h2 className="n-eyebrow mt-12">
         cURL
       </h2>
-      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+      <pre className="n-code mt-3 overflow-auto">
         {curl}
       </pre>
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+      <h2 className="n-eyebrow mt-10">
         JavaScript
       </h2>
-      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+      <pre className="n-code mt-3 overflow-auto">
         {js}
       </pre>
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+      <h2 className="n-eyebrow mt-10">
         Python
       </h2>
-      <pre className="mt-3 overflow-auto rounded-xl bg-black p-4 font-mono text-[12px] text-emerald-200">
+      <pre className="n-code mt-3 overflow-auto">
         {py}
       </pre>
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+      <h2 className="n-eyebrow mt-10">
         Errors
       </h2>
-      <p className="mt-3 text-[13px] text-[#9b98a8]">
+      <p className="mt-3 text-[13px] text-[var(--fg-3)]">
         unauthorized, insufficient_credits, rate_limited, payload_too_large, and
         provider errors with <code>fabricated: false</code>.
       </p>
@@ -148,8 +148,8 @@ export default async function EndpointDoc({
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] p-3">
-      <dt className="text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">{label}</dt>
+    <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
+      <dt className="text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">{label}</dt>
       <dd className="mt-1">{value}</dd>
     </div>
   );

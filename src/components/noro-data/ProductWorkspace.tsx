@@ -3,7 +3,6 @@ import { billingRecoveryCopy } from "@/lib/noro-data/billing-recovery-copy";
 
 import { OutreachPanel } from "./OutreachPanel";
 import Link from "next/link";
-import { BillingConfirmation, BillingControls } from "./BillingControls";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { isLaunchProduct } from "@/lib/noro-data/launch-catalog";
@@ -22,8 +21,12 @@ import { CompanyProfile, type CompanyDetail } from "./CompanyProfile";
 import { PlaygroundPanel } from "./PlaygroundPanel";
 import { useNoroSession } from "./session";
 import { DataPanel, EmptyState } from "./ds";
-import { DashboardHero } from "./DashboardHero";
 import { OperatingBrief } from "./OperatingBrief";
+import { LaunchOffer } from "./LaunchOffer";
+import { ProductTabs } from "./ProductTabs";
+import { brandCopy, ConfidenceMeter, EmptyPanel, Kpi, N0roMark, PageHeader, ProductIcon } from "@/components/n0ro/brand";
+import { PRODUCT_NAV } from "@/lib/noro-data/product-nav";
+import { ArrowRight, ArrowUpRight, Building2, Check, CodeXml, RotateCcw, Store, Telescope } from "lucide-react";
 import { NdButton, NdCode, NdInput } from "./ui";
 
 function tabOf(product: NoroProductId, raw: string | null) {
@@ -45,16 +48,71 @@ function tabOf(product: NoroProductId, raw: string | null) {
 }
 
 export function ProductWorkspace({ product }: { product: NoroProductId }) {
-  const spec = PRODUCT_ROUTE_MAP[product];
+  const tab = tabOf(product, useSearchParams().get("tab"));
+  const head = { ...PRODUCT_HEAD[product], ...TAB_HEAD[product]?.[tab] };
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6">
-      <DashboardHero product={spec.name} title={spec.title} subtitle={spec.subtitle} accent={spec.accent} />
+    <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        product={product === "api" ? undefined : product}
+        eyebrow={head.eyebrow}
+        title={head.title}
+        description={head.description}
+      />
+      <ProductTabs />
+      <LaunchOffer product={product} />
       <OperatingBrief product={product} />
       <AuthGate product={product}>
         <WorkspaceInner product={product} />
       </AuthGate>
     </main>
   );
+}
+
+const PRODUCT_HEAD: Record<NoroProductId, { eyebrow: string; title: string; description: string }> = {
+  leads: {
+    eyebrow: "Leads · B2B prospecting",
+    title: "Find companies that fit your ICP",
+    description: "Describe your ideal customer or build a saved ICP. Every match explains why it qualified, with sources and last-checked date. Company qualification only — contacts and outreach stay gated.",
+  },
+  intelligence: {
+    eyebrow: "Intelligence · Signals & research",
+    title: "Research with the evidence attached",
+    description: "Ask about companies in the stored graph. Review the answer, the supporting records and the gaps before you decide. Coverage and freshness vary by source.",
+  },
+  api: {
+    eyebrow: "Platform · Developer API",
+    title: "N0RO API",
+    description: "Company endpoints with provenance on every response. Issue a key, test in the playground and watch usage per call.",
+  },
+};
+
+/** Sub-pages get their own heading, so the title always names the screen the breadcrumb shows. */
+const TAB_HEAD: Partial<Record<NoroProductId, Record<string, { title: string; description: string }>>> = {
+  intelligence: {
+    companies: { title: "Company profile", description: "One company from the stored graph: identity, timeline, signals and the sources behind them." },
+    signals: { title: "Signals", description: "Derived company signals, each tied to stored evidence." },
+    changes: { title: "Changes", description: "Change events detected between stored snapshots of the same company." },
+    trends: { title: "Trends", description: "Movements across the stored graph, compared period over period." },
+    watchlists: { title: "Watchlists", description: "Companies you follow. Add one from any Research answer or company profile." },
+  },
+  leads: {
+    companies: { title: "Company profile", description: "The company you opened from Discover, with the evidence behind each field." },
+    lists: { title: "Saved lists", description: "Companies you saved from Discover, grouped into lists." },
+    pipeline: { title: "Pipeline", description: "Saved companies grouped by stage. Open any card to see its profile." },
+  },
+  api: {
+    keys: { title: "API keys", description: "Issue and revoke keys. A new key is shown once." },
+    usage: { title: "Usage", description: "Every playground and API call, with its status, credits and cache result." },
+    playground: { title: "Playground", description: "Run live endpoints against the stored graph and inspect the response." },
+  },
+};
+
+/** Backend change kinds (WEBSITE_CHANGE) read as words (Website change). Display only. */
+function humanizeKinds(text: string): string {
+  return text.replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|\b[A-Z]{4,}\b/g, (m) => {
+    const w = m.replaceAll("_", " ").toLowerCase();
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  });
 }
 
 function WorkspaceInner({ product }: { product: NoroProductId }) {
@@ -77,6 +135,31 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
   const [activeCampaign, setActiveCampaign] = useState<CampaignRecord | null>(null);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [acted, setActed] = useState(false);
+
+  // Intelligence company page is URL-driven (?tab=companies&id=…) so it survives reloads and can be shared.
+  const companyId = product === "intelligence" && tab === "companies" ? searchParams.get("id") : null;
+  const [companyAttempt, setCompanyAttempt] = useState(0);
+  const companyKey = companyId ? `${companyId}|${companyAttempt}` : null;
+  const [companyResult, setCompanyResult] = useState<{ key: string; data?: CompanyDetail; notFound?: boolean; message?: string } | null>(null);
+  useEffect(() => {
+    if (!companyId || !companyKey) return;
+    let alive = true;
+    post({ action: "company_detail", entityId: companyId })
+      .then((json) => {
+        if (!alive) return;
+        if (json.ok && json.result) setCompanyResult({ key: companyKey, data: json.result as CompanyDetail });
+        else setCompanyResult({ key: companyKey, notFound: json.status === 404, message: typeof json.error === "string" ? json.error : undefined });
+      })
+      .catch(() => { if (alive) setCompanyResult({ key: companyKey, message: "The request did not complete." }); });
+    return () => { alive = false; };
+  }, [companyId, companyKey, post]);
+  const companyState: IntelCompanyState = !companyId
+    ? { status: "empty" }
+    : companyResult?.key !== companyKey
+      ? { status: "loading" }
+      : companyResult.data
+        ? { status: "ready", company: companyResult.data }
+        : { status: "error", notFound: Boolean(companyResult.notFound), message: companyResult.message };
 
   useEffect(() => {
     if (product !== "leads") return;
@@ -160,15 +243,14 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
 
   return (
     <>
-      {snap?.launchUsage?.[product] ? <div className="mb-6 rounded-xl border border-white/10 px-4 py-3 text-sm text-stone-300">{snap.launchUsage[product].period === "month" ? "Monthly" : snap.launchUsage[product].period === "trial" ? "Trial" : "Locked"} {snap.launchUsage[product].unit}: USED {snap.launchUsage[product].used} / LIMIT {snap.launchUsage[product].limit} / REMAINING {snap.launchUsage[product].remaining}<span className="ml-3 text-stone-500">{snap.launchUsage[product].period === "month" ? "Paid billing period" : "Card-required trial"}</span></div> : null}
-      {snap?.launchUsage?.[product]?.limit === 0 ? <div className="mb-6 rounded-xl border border-violet-400/30 p-5"><p>Start a card-required 2-day trial for this product. $0 today, then ${LAUNCH_OFFERS[product].monthlyUsd} every month automatically unless you cancel before trial end.</p><Link className="mt-3 inline-block text-violet-300" href={`/data/billing?product=${product}#${product}`}>Start free trial / Manage billing →</Link></div> : null}
+      {snap?.launchUsage?.[product] && snap.launchUsage[product].limit > 0 ? <UsageStrip usage={snap.launchUsage[product]} /> : null}
       {error ? (
-        <p className="mb-4 text-[13px] text-rose-300" role="alert">
+        <p className="n-notice n-notice--error mb-5" role="alert">
           {error.message}
           {error.code === "plan_limit" ? (
             <>
               {" "}
-              <Link className="text-violet-300 underline-offset-2 hover:underline" href={`/data/billing?product=${product}#${product}`}>
+              <Link className="n-link font-medium" href={`/data/billing?product=${product}#${product}`}>
                 Start the trial or manage billing
               </Link>
             </>
@@ -193,11 +275,11 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
 
       {product === "api" && tab === "catalog" ? (
         <DataPanel title="Endpoint catalog" kicker="Live">
-          <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
+          <ul className="space-y-2 text-[13px] text-[var(--fg-2)]">
             {endpoints.map((c) => (
               <li key={c.id} className="flex flex-wrap justify-between gap-2 border-b border-white/[0.04] py-2">
                 <span className="font-mono text-[12px]">/api/v1/noro-data/{c.category}/{c.action}</span>
-                <span className="text-[#6b7280]">{c.credits} credits</span>
+                <span className="text-[var(--fg-4)]">{c.credits} credits</span>
               </li>
             ))}
           </ul>
@@ -209,29 +291,39 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       {tab === "billing" ? <BillingBoard /> : null}
 
       {product === "leads" && tab === "discover" ? (
-        <>
-        <Link href="/data/leads/shopify" className="noro-btn noro-btn-secondary">Explore source-backed Shopify storefronts</Link>
-        <NoroAi
-          product="leads"
-          busy={busy}
-          onAsk={ask}
-          onOpen={(hit) => void openCompany(hit.id)}
-          onSave={(hit) => void saveHit(hit.id, hit.name)}
-
-        />
-        <IcpBuilder />
-        </>
+        <div className="grid items-start gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+          <aside className="n-panel order-2 p-5 xl:sticky xl:top-[72px] xl:order-1">
+            <IcpBuilder />
+          </aside>
+          <div className="order-1 min-w-0 space-y-6 xl:order-2">
+            <NoroAi
+              product="leads"
+              busy={busy}
+              onAsk={ask}
+              onOpen={(hit) => void openCompany(hit.id)}
+              onSave={(hit) => void saveHit(hit.id, hit.name)}
+            />
+            <Link href="/data/leads/shopify" className="n-card n-card--interactive flex items-center gap-4 p-4">
+              <span className="n-product-icon n-product-icon--lg" style={{ ["--accent" as string]: "#C77DFF" }}><Store strokeWidth={1.8} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold">Shopify storefront discovery</span>
+                <span className="block text-[13px] text-[var(--fg-3)]">Prospect commerce brands from source-backed public storefront observations.</span>
+              </span>
+              <ArrowRight className="h-4 w-4 text-[var(--fg-3)]" />
+            </Link>
+          </div>
+        </div>
       ) : null}
 
       {product === "leads" && tab === "people" ? (
-        <EmptyState title="Contacts are not included" body="NORO Leads qualifies companies from stored evidence. People and paid enrichment are not part of this workspace." />
+        <EmptyState title="Contacts are not included" body="N0RO Leads qualifies companies from stored evidence. People and paid enrichment are not part of this workspace." />
       ) : null}
 
       {product === "leads" && tab === "companies" ? (
         profile ? (
           <CompanyProfile company={profile} />
         ) : (
-          <EmptyState title="Open a company from Discover" body="Company pages read the same canonical graph as API and Intelligence." />
+          <EmptyState title="Open a company from Discover" body="Company profiles read the same canonical graph as Intelligence and the API." actions={[{ href: "/data/leads", label: "Go to Discover", primary: true }]} />
         )
       ) : null}
 
@@ -270,10 +362,10 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
         inbox.length ? (
           <ul className="space-y-2">
             {inbox.map((thread) => (
-              <li key={thread.id} className="rounded-xl border border-white/[0.08] p-4">
-                <p className="text-[14px] font-semibold text-white">{thread.companyName}</p>
-                <p className="mt-1 text-[13px] text-[#9b98a8]">{thread.snippet}</p>
-                <p className="mt-2 text-[11px] text-[#6b7280]">{thread.at.slice(0, 19)}</p>
+              <li key={thread.id} className="n-card p-4">
+                <p className="text-[14px] font-semibold">{thread.companyName}</p>
+                <p className="mt-1 text-[13px] text-[var(--fg-3)]">{thread.snippet}</p>
+                <p className="n-mono mt-2 text-[12px] text-[var(--fg-4)]">{thread.at.slice(0, 19)}</p>
               </li>
             ))}
           </ul>
@@ -290,47 +382,61 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
       ) : null}
 
       {product === "leads" && tab === "pipeline" ? (
-        <div className="grid gap-3 md:grid-cols-5">
-          {PIPELINE_COLUMNS.map((col) => (
-            <div key={col.id} className="rounded-xl border border-white/[0.08] bg-[#0e1118] p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8b8a99]">{col.label}</p>
-              <div className="mt-3 space-y-2">
-                {pipeline.filter((c) => c.column === col.id).map((card) => (
-                  <button
-                    key={card.id}
-                    type="button"
-                    className="w-full rounded-lg border border-white/[0.06] px-3 py-2 text-left text-[13px] text-white"
-                    onClick={() => void openCompany(card.companyId)}
-                  >
-                    {card.name}
-                  </button>
-                ))}
-                {pipeline.filter((c) => c.column === col.id).length === 0 ? (
-                  <p className="text-[12px] text-[#6b7280]">Empty</p>
-                ) : null}
+        <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-5">
+          {PIPELINE_COLUMNS.map((col) => {
+            const cards = pipeline.filter((c) => c.column === col.id);
+            return (
+              <div key={col.id} className="min-w-[200px] rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] p-3">
+                <div className="flex items-center justify-between px-1">
+                  <p className="text-[13px] font-semibold">{col.label}</p>
+                  <span className="n-mono rounded-lg bg-white/5 px-1.5 text-[12px] text-[var(--fg-3)]">{cards.length}</span>
+                </div>
+                <div className="mt-3 min-h-[120px] space-y-2">
+                  {cards.map((card) => (
+                    <button
+                      key={card.id}
+                      type="button"
+                      className="flex w-full items-center gap-2 rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] px-3 py-2.5 text-left text-[13px] font-medium transition-colors hover:border-[var(--line-3)]"
+                      onClick={() => void openCompany(card.companyId)}
+                    >
+                      <Building2 className="h-3.5 w-3.5 flex-none text-[var(--fg-3)]" />
+                      <span className="truncate">{card.name}</span>
+                    </button>
+                  ))}
+                  {cards.length === 0 ? <p className="rounded-xl border border-dashed border-[var(--line-1)] px-3 py-6 text-center text-[12px] text-[var(--fg-4)]">No companies</p> : null}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : null}
 
       {product === "intelligence" && (tab === "research" || tab === "overview") ? (
-        <NoroAi
-          product="intelligence"
-          initialQuery={searchParams.get("q") ?? undefined}
-          busy={busy}
-          onAsk={ask}
-          onOpen={(hit) => void openCompany(hit.id)}
-          onWatch={(hit) => void post({ action: "intel", resource: "watchlists", method: "POST", input: { name: hit.name, entityId: hit.id } })}
-        />
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0 space-y-6">
+            <NoroAi
+              product="intelligence"
+              initialQuery={searchParams.get("q") ?? undefined}
+              busy={busy}
+              onAsk={ask}
+              onOpen={(hit) => router.push(`/data/intelligence?tab=companies&id=${encodeURIComponent(hit.id)}`)}
+              onWatch={(hit) => void post({ action: "intel", resource: "watchlists", method: "POST", input: { name: hit.name, entityId: hit.id } })}
+            />
+          </div>
+          <IntelExplore />
+        </div>
       ) : null}
 
       {product === "intelligence" && tab === "companies" ? (
-        profile ? <IntelCompany company={profile} /> : <EmptyState title="Use NORO AI, then open a company" body="Identity, changes, evidence and next steps come from stored snapshots." />
+        <IntelCompanyPage
+          state={companyState}
+          onRetry={() => setCompanyAttempt((n) => n + 1)}
+          onWatch={(c) => post({ action: "intel", resource: "watchlists", method: "POST", input: { name: c.name, entityId: c.id } })}
+        />
       ) : null}
 
       {["signals", "changes", "trends", "watchlists"].includes(tab) && product === "intelligence" ? (
-        <IntelResource tab={tab} />
+        <IntelResource key={tab} tab={tab} />
       ) : null}
 
       {profile && product !== "intelligence" && tab !== "companies" ? (
@@ -339,9 +445,60 @@ function WorkspaceInner({ product }: { product: NoroProductId }) {
         </div>
       ) : null}
 
-      <p className="mt-10 text-[12px] text-[#6b7280]">{spec.value}</p>
+      <p className="n-small mt-12 border-t border-[var(--line-1)] pt-5">{spec.value}</p>
       <FeedbackPrompt product={product} ready={acted} />
     </>
+  );
+}
+
+function UsageStrip({ usage }: { usage: { used: number; limit: number; remaining: number; period: string; unit: string } }) {
+  const pct = usage.limit > 0 ? Math.min(100, (usage.used / usage.limit) * 100) : 0;
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-[var(--line-1)] bg-[var(--ink-2)] px-4 py-3">
+      <span className="n-mono text-[12px] uppercase tracking-[0.12em] text-[var(--fg-3)]">
+        {usage.period === "month" ? "Billing month" : usage.period === "trial" ? "Trial" : "Locked"} · {usage.unit}
+      </span>
+      <span className="n-meter w-40 flex-none"><span style={{ width: `${pct}%` }} /></span>
+      <span className="n-mono text-[12px] tabular-nums text-[var(--fg-2)]">
+        {usage.used.toLocaleString("en-US")} used / {usage.limit.toLocaleString("en-US")} · {usage.remaining.toLocaleString("en-US")} remaining
+      </span>
+      <span className="text-[12px] text-[var(--fg-4)]">{usage.period === "month" ? "Paid billing period" : "Card-required trial"}</span>
+    </div>
+  );
+}
+
+function IntelExplore() {
+  const items = [
+    { tab: "signals", label: "Signals", body: "Derived company signals with the evidence behind them." },
+    { tab: "changes", label: "Changes", body: "Stored change events between snapshots." },
+    { tab: "trends", label: "Trends", body: "Movements across the stored graph." },
+    { tab: "watchlists", label: "Watchlists", body: "Companies you follow for new evidence." },
+  ];
+  return (
+    <aside className="space-y-3 xl:sticky xl:top-[72px]">
+      <div className="n-panel p-4">
+        <p className="n-eyebrow">Explore the graph</p>
+        <div className="mt-3 grid gap-1.5">
+          {items.map((it) => (
+            <Link key={it.tab} href={`/data/intelligence?tab=${it.tab}`} className="group rounded-xl border border-transparent px-3 py-2.5 transition-colors hover:border-[var(--line-1)] hover:bg-white/[0.03]">
+              <span className="flex items-center justify-between text-[14px] font-medium">
+                {it.label}
+                <ArrowRight className="h-3.5 w-3.5 text-[var(--fg-4)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--fg-2)]" />
+              </span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-[var(--fg-3)]">{it.body}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="n-panel p-4">
+        <p className="n-eyebrow">How answers are built</p>
+        <ol className="mt-3 space-y-2.5 text-[13px] text-[var(--fg-2)]">
+          <li className="flex gap-2.5"><span className="n-mono text-[12px] text-[#2BD982]">01</span> Stored evidence answers first — never AI-written.</li>
+          <li className="flex gap-2.5"><span className="n-mono text-[12px] text-[#9A82FF]">02</span> Optional AI analysis must cite evidence IDs.</li>
+          <li className="flex gap-2.5"><span className="n-mono text-[12px] text-[#F5B942]">03</span> Gaps and uncertainty are shown, not hidden.</li>
+        </ol>
+      </div>
+    </aside>
   );
 }
 
@@ -357,115 +514,87 @@ function ApiQuickstart({
   onApi: (hit: { id: string; name: string; domain: string | null }) => void;
 }) {
   const curl = `curl -sS https://n0ro.com/api/v1/noro-data/companies/search \\\n  -H "Authorization: Bearer ${sample}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"q":"Microsoft","storeOnly":true,"limit":5}'`;
+  const steps = [
+    { n: "01", t: "Issue a key", b: "The secret is shown once. Keep it server-side." },
+    { n: "02", t: "Call an endpoint", b: "Company search, profiles and signals — the same graph as the products." },
+    { n: "03", t: "Inspect provenance", b: "Every response carries source attribution and observation dates." },
+  ];
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="noro-code">
-          <p className="noro-caption mb-3 text-[#6E7281]">Request example</p>
-          <pre className="whitespace-pre-wrap">
-            <span className="tok-key">$</span> curl -X POST{"\n"}
-            {"  "}
-            <span className="tok-str">https://api.noro.com/verify</span> \{`\n`}
-            {"  "}-H <span className="tok-str">&quot;Authorization: Bearer {sample}&quot;</span> \{`\n`}
-            {"  "}-d <span className="tok-str">&apos;{`{"company":"Apple Inc."}`}&apos;</span>
-          </pre>
-          <p className="noro-caption mb-2 mt-6 text-[#6E7281]">Response</p>
-          <pre className="whitespace-pre-wrap">
-            <span className="tok-pun">{"{"}</span>
-            {"\n"}
-            {"  "}
-            <span className="tok-key">&quot;status&quot;</span>
-            <span className="tok-pun">:</span> <span className="tok-str">&quot;official&quot;</span>
-            <span className="tok-pun">,</span>
-            {"\n"}
-            {"  "}
-            <span className="tok-key">&quot;confidence&quot;</span>
-            <span className="tok-pun">:</span> <span className="tok-num">0.998</span>
-            <span className="tok-pun">,</span>
-            {"\n"}
-            {"  "}
-            <span className="tok-key">&quot;sources&quot;</span>
-            <span className="tok-pun">:</span> <span className="tok-pun">[</span>
-            <span className="tok-str">&quot;sec&quot;</span>
-            <span className="tok-pun">,</span> <span className="tok-str">&quot;state&quot;</span>
-            <span className="tok-pun">]</span>
-            <span className="tok-pun">,</span>
-            {"\n"}
-            {"  "}
-            <span className="tok-key">&quot;last_verified&quot;</span>
-            <span className="tok-pun">:</span> <span className="tok-str">&quot;2024-01-15&quot;</span>
-            {"\n"}
-            <span className="tok-pun">{"}"}</span>
-          </pre>
-          <p className="mt-4 text-[12px] text-[#6E7281]">
-            Live path uses <span className="font-mono text-[#A8AABC]">/api/v1/noro-data/…</span> on n0ro.com.
-          </p>
-          <details className="mt-3">
-            <summary className="cursor-pointer text-[12px] text-[#00D9FF]">Show live curl</summary>
-            <NdCode className="mt-2">{curl}</NdCode>
-          </details>
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="n-frame overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--line-1)] px-4 py-3">
+            <span className="n-mono text-[12px] text-[var(--fg-3)]">POST /api/v1/noro-data/companies/search</span>
+            <span className="n-chip n-chip--mono !h-5">live endpoint</span>
+          </div>
+          <pre className="n-code !rounded-none !border-0 !bg-transparent">{curl}</pre>
         </div>
-        <div className="flex flex-col justify-center">
-          <ol className="space-y-4 text-sm text-[#D4D7E3]">
-            <li>
-              <span className="font-mono text-[#2E7FFF]">01</span>
-              <span className="ml-2 font-semibold text-white">Issue a key</span>
-              <p className="mt-1 text-[#A8AABC]">Mint a secret once. Keep it server-side.</p>
-            </li>
-            <li>
-              <span className="font-mono text-[#2E7FFF]">02</span>
-              <span className="ml-2 font-semibold text-white">Call an endpoint</span>
-              <p className="mt-1 text-[#A8AABC]">Company search, profiles, signals — same graph.</p>
-            </li>
-            <li>
-              <span className="font-mono text-[#2E7FFF]">03</span>
-              <span className="ml-2 font-semibold text-white">Inspect provenance</span>
-              <p className="mt-1 text-[#A8AABC]">Every response carries source attribution.</p>
-            </li>
+        <div className="n-panel p-5">
+          <ol className="space-y-5">
+            {steps.map((s) => (
+              <li key={s.n} className="flex gap-3">
+                <span className="n-mono text-[12px] text-[#2E7FFF]">{s.n}</span>
+                <span>
+                  <span className="block text-[14px] font-semibold">{s.t}</span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--fg-3)]">{s.b}</span>
+                </span>
+              </li>
+            ))}
           </ol>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/data/docs" className="noro-btn noro-btn-primary">
-              Open Docs →
-            </Link>
-            <Link href="/data/api?tab=playground" className="noro-btn noro-btn-secondary">
-              Playground
-            </Link>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link href="/data/docs" className="n-btn n-btn--secondary n-btn--sm">Open docs</Link>
+            <Link href="/data/api?tab=playground" className="n-btn n-btn--secondary n-btn--sm">Playground</Link>
+            <Link href="/data/api?tab=keys" className="n-btn n-btn--ghost n-btn--sm">Keys</Link>
           </div>
         </div>
       </div>
       <DataPanel title="Your API key" kicker="Keep secret">
         <NdCode>{sample}</NdCode>
-        {sample === "noro_YOUR_KEY" ? (
-          <p className="mt-2 text-[12px] text-[#A8AABC]">
-            Issue a key in API keys. The plaintext secret is shown once.
-          </p>
-        ) : null}
+        {sample === "noro_YOUR_KEY" ? <p className="n-small mt-2">Issue a key in Keys. The plaintext secret is shown once.</p> : null}
       </DataPanel>
-      <NoroAi product="api" busy={busy} onAsk={onAsk} onApi={onApi} />
+      <div className="n-panel p-5">
+        <p className="n-eyebrow mb-4">Describe a request</p>
+        <NoroAi product="api" busy={busy} onAsk={onAsk} onApi={onApi} />
+      </div>
     </div>
   );
 }
 
 function KeysPanel() {
   const { snap, post } = useNoroSession();
+  const keys = snap?.keys ?? [];
   return (
     <DataPanel
       title="API keys"
       kicker="noro_"
       action={
-        <NdButton variant="secondary" onClick={() => void post({ action: "issue_key", name: "workspace" })}>
+        <NdButton variant="secondary" className="!min-h-0 h-8 px-3 text-[13px]" onClick={() => void post({ action: "issue_key", name: "workspace" })}>
           Issue key
         </NdButton>
       }
     >
-      <ul className="space-y-2 text-[13px]">
-        {(snap?.keys ?? []).map((k) => (
-          <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-3 py-2">
-            <span className="font-mono text-white">{k.plaintextOnce ?? k.prefix}</span>
-            <span className="text-[#6b7280]">{k.revokedAt ? "revoked" : "active"}</span>
-          </li>
-        ))}
-      </ul>
+      {keys.length ? (
+        <div className="n-table-wrap">
+          <table className="n-table">
+            <thead>
+              <tr><th>Key</th><th>Name</th><th>Created</th><th>Last used</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {keys.map((k) => (
+                <tr key={k.id}>
+                  <td className="n-mono n-cell-strong whitespace-nowrap text-[12px]">{k.plaintextOnce ?? `${k.prefix}…`}</td>
+                  <td>{k.name}</td>
+                  <td className="n-mono whitespace-nowrap text-[12px]">{k.createdAt.slice(0, 10)}</td>
+                  <td className="n-mono whitespace-nowrap text-[12px]">{k.lastUsedAt ? k.lastUsedAt.slice(0, 10) : "Never"}</td>
+                  <td>{k.revokedAt ? <span className="n-status n-status--missing">Revoked</span> : <span className="n-status n-status--official">Active</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyPanel title="No keys yet" body="Issue a key to call the API. The plaintext secret is shown once." />
+      )}
     </DataPanel>
   );
 }
@@ -476,16 +605,34 @@ function UsagePanel() {
   if (!rows.length) {
     return <EmptyState title="No usage yet" body="Playground and API calls appear here after they succeed or fail. Nothing is padded." />;
   }
+  const credits = rows.reduce((sum, u) => sum + (u.credits || 0), 0);
+  const ok = rows.filter((u) => /^(ok|2\d\d|success)/i.test(String(u.status))).length;
   return (
-    <DataPanel title="Usage" kicker={`${rows.length} events`}>
-      <ul className="space-y-2 font-mono text-[12px] text-[#c4c2d0]">
-        {rows.slice(0, 40).map((u) => (
-          <li key={u.id}>
-            {u.createdAt} · {u.endpoint} · {u.status} · {u.credits} cr
-          </li>
-        ))}
-      </ul>
-    </DataPanel>
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Kpi label="Events" value={rows.length.toLocaleString("en-US")} hint="Most recent first" />
+        <Kpi label="Credits used" value={credits.toLocaleString("en-US")} hint="Across listed events" />
+        <Kpi label="Succeeded" value={ok.toLocaleString("en-US")} hint={`${rows.length - ok} other statuses`} />
+      </div>
+      <div className="n-table-wrap">
+        <table className="n-table">
+          <thead>
+            <tr><th>Time</th><th>Endpoint</th><th>Status</th><th>Credits</th><th>Cache</th></tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, 40).map((u) => (
+              <tr key={u.id}>
+                <td className="n-mono text-[12px]">{u.createdAt.slice(0, 19).replace("T", " ")}</td>
+                <td className="n-mono n-cell-strong text-[12px]">{u.endpoint}</td>
+                <td className="n-mono text-[12px]">{u.status}{u.errorCode ? ` · ${u.errorCode}` : ""}</td>
+                <td className="n-mono text-[12px]">{u.credits}</td>
+                <td className="n-mono text-[12px]">{u.cacheHit ? "hit" : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -494,29 +641,41 @@ function ListsPanel() {
   const [name, setName] = useState("ICP");
   const lists = snap?.lists ?? [];
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void post({ action: "save_list", name, product: "leads" });
         }}
       >
-        <NdInput value={name} onChange={(e) => setName(e.target.value)} placeholder="List name" />
-        <NdButton type="submit">Save list</NdButton>
+        <label className="n-label min-w-[220px] flex-1 sm:max-w-xs">
+          New list
+          <input className="n-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="List name" />
+        </label>
+        <button type="submit" className="n-btn n-btn--secondary">Create list</button>
       </form>
       {lists.length === 0 ? (
-        <EmptyState title="No lists yet" body="Save companies from Discover. Lists are stored on your account, not a second database." />
+        <EmptyState title="No lists yet" body="Save companies from Discover. Lists are stored on your account, not in a second database." actions={[{ href: "/data/leads", label: "Go to Discover", primary: true }]} />
       ) : (
-        lists.map((list) => (
-          <DataPanel key={list.id} title={list.name} kicker={`${list.items.length} records`}>
-            <ul className="space-y-1 text-[13px] text-[#c4c2d0]">
-              {list.items.map((item) => (
-                <li key={item.id}>{String(item.payload.name ?? item.entityId)}</li>
-              ))}
-            </ul>
-          </DataPanel>
-        ))
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {lists.map((list) => (
+            <DataPanel key={list.id} title={list.name} kicker={`${list.items.length} records`}>
+              {list.items.length ? (
+                <ul className="divide-y divide-[var(--line-1)]">
+                  {list.items.map((item) => (
+                    <li key={item.id} className="flex items-center gap-2.5 py-2 text-[13px]">
+                      <Building2 className="h-3.5 w-3.5 flex-none text-[var(--fg-4)]" />
+                      <span className="truncate">{String(item.payload.name ?? item.entityId)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="n-small">Empty list.</p>
+              )}
+            </DataPanel>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -555,7 +714,7 @@ function CampaignsPanel({
             New
           </NdButton>
         </div>
-        <p className="mt-2 text-[12px] text-[#6b7280]">
+        <p className="mt-2 text-[12px] text-[var(--fg-4)]">
           {sender?.senderConnected
             ? `Sender ${sender.provider ?? "connected"}`
             : "SENDER_CONFIGURATION_REQUIRED"}
@@ -569,7 +728,7 @@ function CampaignsPanel({
                 className="w-full rounded-lg border border-white/[0.08] px-3 py-2 text-left text-[13px] text-white"
               >
                 {c.name}
-                <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-[#6b7280]">
+                <span className="mt-1 block text-[12px] uppercase tracking-[0.12em] text-[var(--fg-4)]">
                   {c.status}
                   {c.senderConnected ? "" : " · sender not connected"}
                 </span>
@@ -578,7 +737,7 @@ function CampaignsPanel({
           ))}
         </ul>
         {campaigns.length === 0 ? (
-          <p className="mt-4 text-[13px] text-[#6b7280]">
+          <p className="mt-4 text-[13px] text-[var(--fg-4)]">
             Create a campaign from Discover or here. Lifecycle: DRAFT · READY · SCHEDULED · SENT · FAILED · REPLIED.
           </p>
         ) : null}
@@ -613,12 +772,9 @@ function CampaignsPanel({
 function SequenceEditor({
   campaign,
   lists,
-  sender,
   actionNote,
   onChange,
   onConnect,
-  onSchedule,
-  onSend,
 }: {
   campaign: CampaignRecord;
   lists: Array<{ id: string; name: string }>;
@@ -634,10 +790,10 @@ function SequenceEditor({
     onChange({ ...campaign, steps });
   }
   return (
-    <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0e1118] p-4">
+    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0e1118] p-4">
       <NdInput value={campaign.name} onChange={(e) => onChange({ ...campaign, name: e.target.value })} />
-      <label className="block text-[12px] text-[#9b98a8]">
-        NORO list
+      <label className="block text-[12px] text-[var(--fg-3)]">
+        N0RO list
         <select
           className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-[13px] text-white"
           value={campaign.listId ?? ""}
@@ -651,13 +807,13 @@ function SequenceEditor({
           ))}
         </select>
       </label>
-      <p className="text-[12px] text-[#9b98a8]">
+      <p className="text-[12px] text-[var(--fg-3)]">
         Status {campaign.status} · timezone {campaign.timezone} · window {campaign.sendWindow} · stop-on-reply.{" "}
         {campaign.note}
       </p>
       {campaign.steps.map((step, i) => (
         <div key={step.id} className="rounded-xl border border-white/[0.06] p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8b8a99]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-3)]">
             {step.type === "wait" ? `Wait ${step.waitHours}h` : `Email ${i + 1}`}
           </p>
           {step.type === "wait" ? (
@@ -685,7 +841,7 @@ function SequenceEditor({
           )}
         </div>
       ))}
-      <OutreachPanel campaignId={campaign.id} />
+      <OutreachPanel key={campaign.id} campaignId={campaign.id} />
       {actionNote ? <p className="text-[12px] text-amber-200">{actionNote}</p> : null}
       <div className="flex flex-wrap gap-2">
         <NdButton variant="secondary" onClick={onConnect}>
@@ -697,92 +853,302 @@ function SequenceEditor({
         >
           Insert starter template
         </NdButton>
-        <span className="self-center text-[12px] text-[#6b7280]">Fixed template with merge variables, not AI-generated. Evidence-backed drafts come from approved ICP research.</span>
+        <span className="self-center text-[12px] text-[var(--fg-4)]">Fixed template with merge variables, not AI-generated. Evidence-backed drafts come from approved ICP research.</span>
 
       </div>
     </div>
   );
 }
 
-function IntelCompany({ company }: { company: CompanyDetail }) {
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 md:grid-cols-2">
-        <DataPanel title="What is this company?" kicker="Identity">
-          <p className="text-[15px] text-white">{company.name}</p>
-          <p className="mt-2 text-[13px] text-[#9b98a8]">
-            {[company.domain, company.country, company.industry, company.companyClass].filter(Boolean).join(" · ") ||
-              "Stored identity fields are sparse for this record."}
-          </p>
-        </DataPanel>
-        <DataPanel title="What changed?" kicker="History">
-          {(company.changes ?? []).length ? (
-            <ul className="space-y-2 text-[13px] text-[#c4c2d0]">
-              {(company.changes ?? []).slice(0, 6).map((c) => (
-                <li key={c.id}>
-                  {c.at.slice(0, 10)} · {c.title}
-                  {c.detail ? ` · ${c.detail}` : ""}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[13px] text-[#9b98a8]">No stored change events for this company.</p>
-          )}
-        </DataPanel>
-        <DataPanel title="Why does it matter?" kicker="Signals">
-          {(company.signals ?? []).length ? (
-            <ul className="space-y-1 text-[13px] text-[#c4c2d0]">
-              {(company.signals ?? []).map((s) => (
-                <li key={s.id}>
-                  {s.kind}
-                  {s.value != null ? ` · ${s.value}` : ""}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[13px] text-[#9b98a8]">No derived signals stored.</p>
-          )}
-        </DataPanel>
-        <DataPanel title="What evidence supports it?" kicker="Provenance">
-          <p className="text-[13px] text-[#c4c2d0]">{(company.sources ?? []).join(", ") || "Source provenance is empty on this record."}</p>
-        </DataPanel>
-      </div>
-      <DataPanel title="What should I explore next?" kicker="Actions">
-        <div className="flex flex-wrap gap-2">
-          <Link href="/data/intelligence?tab=signals" className="text-[13px] text-[#c4b5fd]">
-            Signals
-          </Link>
-          <Link href="/data/leads?tab=discover" className="text-[13px] text-[#c4b5fd]">
-            Find similar (Leads)
-          </Link>
-          <Link href="/data/api?tab=playground" className="text-[13px] text-[#c4b5fd]">
-            Query via API
-          </Link>
+type IntelCompanyState =
+  | { status: "empty" }
+  | { status: "loading" }
+  | { status: "error"; notFound: boolean; message?: string }
+  | { status: "ready"; company: CompanyDetail };
+
+function IntelCompanyPage({ state, onRetry, onWatch }: { state: IntelCompanyState; onRetry: () => void; onWatch: (c: CompanyDetail) => Promise<Record<string, unknown>> }) {
+  if (state.status === "empty") {
+    return (
+      <EmptyPanel
+        icon={<Building2 className="h-4 w-4" />}
+        title="No company open"
+        body="Ask a question in Research, then open a company from the answer. Its identity, timeline, signals and sources load here from stored snapshots."
+        action={<Link href="/data/intelligence" className="n-btn n-btn--light n-btn--sm">Go to Research</Link>}
+      />
+    );
+  }
+  if (state.status === "loading") {
+    return (
+      <div role="status" aria-label="Loading company" className="space-y-6">
+        <div className="n-panel">
+          <div className="flex items-start gap-4 p-6">
+            <span className="n-skel h-12 w-12 flex-none" />
+            <div className="flex-1 space-y-2.5"><span className="n-skel block h-6 w-64 max-w-full" /><span className="n-skel block h-4 w-80 max-w-full" /></div>
+          </div>
+          <div className="grid grid-cols-3 border-t border-[var(--line-1)]">{[0, 1, 2].map((i) => <div key={i} className="space-y-2 p-4"><span className="n-skel block h-3 w-20" /><span className="n-skel block h-5 w-16" /></div>)}</div>
         </div>
-      </DataPanel>
-      <CompanyProfile company={company} />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-6">{[0, 1].map((i) => <div key={i} className="n-panel space-y-3 p-5"><span className="n-skel block h-4 w-32" /><span className="n-skel block h-4 w-full" /><span className="n-skel block h-4 w-4/5" /></div>)}</div>
+          <div className="n-panel space-y-3 p-5"><span className="n-skel block h-4 w-24" /><span className="n-skel block h-4 w-full" /><span className="n-skel block h-4 w-2/3" /></div>
+        </div>
+        <span className="sr-only">Loading company…</span>
+      </div>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <div role="alert" className="n-panel p-6">
+        <p className="text-[16px] font-semibold">{state.notFound ? "Company not found" : "This company could not be loaded"}</p>
+        <p className="mt-1.5 max-w-[65ch] text-[14px] text-[var(--fg-2)]">
+          {state.notFound
+            ? "No stored record matches this ID. It may have been merged into another company or removed from the graph."
+            : `${state.message ?? "The request failed."} Nothing was changed. Try again, or go back to Research.`}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {state.notFound ? null : <button type="button" onClick={onRetry} className="n-btn n-btn--light n-btn--sm"><RotateCcw className="h-3.5 w-3.5" /> Try again</button>}
+          <Link href="/data/intelligence" className={`n-btn n-btn--sm ${state.notFound ? "n-btn--light" : "n-btn--secondary"}`}>Back to Research</Link>
+        </div>
+      </div>
+    );
+  }
+  return <IntelCompany company={state.company} onWatch={onWatch} />;
+}
+
+function IntelCompany({ company, onWatch }: { company: CompanyDetail; onWatch: (c: CompanyDetail) => Promise<Record<string, unknown>> }) {
+  const [watch, setWatch] = useState<"idle" | "saving" | "done" | "error">("idle");
+  const changes = company.changes ?? [];
+  const signals = company.signals ?? [];
+  const sources = company.sources ?? [];
+  const topics = company.topics ?? [];
+  const identifiers = Object.entries(company.identifiers ?? {}).filter(([, v]) => Boolean(v));
+  const website = company.website ?? (company.domain ? `https://${company.domain}` : null);
+  const meta = [company.country, company.industry, company.companyClass].filter(Boolean) as string[];
+  const sourceCount = company.sourceCount ?? sources.length;
+
+  async function watchCompany() {
+    setWatch("saving");
+    try {
+      const json = await onWatch(company);
+      setWatch(json.ok ? "done" : "error");
+    } catch {
+      setWatch("error");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="n-panel" aria-labelledby="intel-company-name">
+        <div className="flex flex-wrap items-start gap-4 p-5 sm:p-6">
+          <span aria-hidden className="grid h-12 w-12 flex-none place-items-center rounded-[var(--r-lg)] border border-[var(--line-2)] bg-[var(--ink-3)] text-[16px] font-semibold uppercase text-[var(--fg-1)]">
+            {company.name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2) || "—"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="intel-company-name" className="text-[24px] font-semibold leading-tight tracking-[-0.025em]">{company.name}</h2>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--fg-2)]">
+              {website ? <a href={website} target="_blank" rel="noreferrer" className="n-link inline-flex items-center gap-1">{company.domain ?? website.replace(/^https?:\/\//, "")}<ArrowUpRight className="h-3 w-3" /></a> : null}
+              {meta.map((m) => <span key={m}>{m}</span>)}
+              {!website && !meta.length ? <span className="text-[var(--fg-3)]">Identity fields are sparse on this record.</span> : null}
+            </p>
+            <p className="n-mono mt-1 truncate text-[12px] text-[var(--fg-3)]">ID {company.id}</p>
+          </div>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button type="button" onClick={() => void watchCompany()} disabled={watch === "saving" || watch === "done"} className="n-btn n-btn--light n-btn--sm flex-1 sm:flex-none">
+              {watch === "done" ? <><Check className="h-3.5 w-3.5" /> Watching</> : watch === "saving" ? "Adding…" : "Watch company"}
+            </button>
+            <Link href={`/verify?company=${encodeURIComponent(company.name)}`} className="n-btn n-btn--secondary n-btn--sm flex-1 sm:flex-none">Verify in registry</Link>
+          </div>
+          {watch === "error" ? <p role="alert" className="w-full text-[12px] text-[#ffb3c1]">Could not add to watchlists. Try again.</p> : null}
+        </div>
+        <dl className="grid grid-cols-3 border-t border-[var(--line-1)]">
+          <div className="min-w-0 border-r border-[var(--line-1)] p-4">
+            <dt className="n-kpi__label">Confidence</dt>
+            <dd className="mt-2"><ConfidenceMeter value={company.confidence} /></dd>
+          </div>
+          <div className="min-w-0 border-r border-[var(--line-1)] p-4">
+            <dt className="n-kpi__label">Sources</dt>
+            <dd className="mt-1.5 text-[20px] font-semibold tabular-nums">{sourceCount}</dd>
+          </div>
+          <div className="min-w-0 p-4">
+            <dt className="n-kpi__label">Last verified</dt>
+            <dd className="n-mono mt-2 text-[13px] tabular-nums text-[var(--fg-1)]">{company.lastVerifiedAt ? company.lastVerifiedAt.slice(0, 10) : "Not recorded"}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
+          <section className="n-panel">
+            <header className="n-panel__head"><h3 className="n-panel__title">Overview</h3></header>
+            <div className="n-panel__body space-y-4">
+              {company.description ? <p className="max-w-[72ch] text-[14px] leading-relaxed text-[var(--fg-2)]">{company.description}</p> : <p className="text-[13px] text-[var(--fg-3)]">No description is stored for this company.</p>}
+              {topics.length ? (
+                <div>
+                  <p className="n-kpi__label">Topics</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">{topics.map((t) => <span key={t} className="n-chip">{t}</span>)}</div>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="n-panel">
+            <header className="n-panel__head"><h3 className="n-panel__title">Timeline</h3><span className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{changes.length} event{changes.length === 1 ? "" : "s"}</span></header>
+            <div className="n-panel__body">
+              {changes.length ? (
+                <ol className="n-timeline" style={{ ["--accent" as string]: "var(--p-intel)" }}>
+                  {changes.slice(0, 20).map((c) => (
+                    <li key={c.id} className="n-timeline__item">
+                      <span className="n-timeline__dot" />
+                      <p className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{c.at.slice(0, 10)}</p>
+                      <p className="mt-0.5 text-[14px] font-medium">{humanizeKinds(c.title)}</p>
+                      {c.detail ? <p className="text-[13px] text-[var(--fg-3)]">{c.detail}</p> : null}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-[13px] text-[var(--fg-3)]">No change events are stored yet. An event appears when two snapshots of this company differ.</p>
+              )}
+            </div>
+          </section>
+
+          <section className="n-panel">
+            <header className="n-panel__head"><h3 className="n-panel__title">Identifiers</h3></header>
+            {identifiers.length ? (
+              <table className="n-table">
+                <tbody>
+                  {identifiers.map(([k, v]) => (
+                    <tr key={k}><td className="w-40 text-[var(--fg-3)]">{k}</td><td className="n-mono text-[12px] text-[var(--fg-1)]">{v}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="n-panel__body text-[13px] text-[var(--fg-3)]">No registry identifiers are stored for this company. Use Verify to check official registries.</p>
+            )}
+          </section>
+        </div>
+
+        <aside className="min-w-0 space-y-6">
+          <section className="n-panel">
+            <header className="n-panel__head"><h3 className="n-panel__title">Signals</h3><span className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{signals.length}</span></header>
+            {signals.length ? (
+              <ul className="divide-y divide-[var(--line-1)]">
+                {signals.map((sig) => (
+                  <li key={sig.id} className="flex items-center justify-between gap-3 px-[18px] py-3 text-[13px]">
+                    <span className="text-[var(--fg-1)] first-letter:uppercase">{sig.kind.replaceAll("_", " ").toLowerCase()}</span>
+                    <span className="n-mono tabular-nums text-[var(--fg-2)]">{sig.value != null ? sig.value : "—"}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="n-panel__body text-[13px] text-[var(--fg-3)]">No signals are derived for this company yet.</p>
+            )}
+          </section>
+          <section className="n-panel">
+            <header className="n-panel__head"><h3 className="n-panel__title">Evidence sources</h3><span className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{sources.length}</span></header>
+            {sources.length ? (
+              <ul className="divide-y divide-[var(--line-1)]">
+                {sources.map((src) => <li key={src} className="n-mono px-[18px] py-2.5 text-[12px] text-[var(--fg-2)]">{src}</li>)}
+              </ul>
+            ) : (
+              <p className="n-panel__body text-[13px] text-[var(--fg-3)]">Source provenance is empty on this record.</p>
+            )}
+          </section>
+          <nav aria-label="Continue in other products" className="grid gap-2">
+            <Link href="/data/leads" className="n-btn n-btn--secondary n-btn--sm justify-between">Find similar companies in Leads <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link href="/data/intelligence?tab=signals" className="n-btn n-btn--ghost n-btn--sm justify-between">Browse all signals <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link href="/data/api?tab=playground" className="n-btn n-btn--ghost n-btn--sm justify-between">Query this company via API <CodeXml className="h-3.5 w-3.5" /></Link>
+          </nav>
+        </aside>
+      </div>
     </div>
   );
+}
+
+const RESOURCE_COPY: Record<string, { title: string; body: string; empty: string }> = {
+  signals: { title: "Signals", body: "Derived company signals, each tied to stored evidence.", empty: "No signals are stored for your workspace yet. Signals are derived when comparable evidence accumulates." },
+  changes: { title: "Changes", body: "Change events detected between stored snapshots.", empty: "No change events yet. A change needs two snapshots of the same company that differ." },
+  trends: { title: "Trends", body: "Movements across the stored graph.", empty: "No trends are available yet. Trends need enough history to compare periods." },
+  watchlists: { title: "Watchlists", body: "Companies you follow. Add one from any Research answer with “Watch”.", empty: "No watchlists yet. Ask a question in Research, then press Watch on a company." },
+};
+
+function findRows(value: unknown, depth = 0): Array<Record<string, unknown>> | null {
+  if (depth > 4 || value == null) return null;
+  if (Array.isArray(value)) return value.filter((v) => v && typeof v === "object") as Array<Record<string, unknown>>;
+  if (typeof value === "object") {
+    for (const v of Object.values(value as Record<string, unknown>)) {
+      const found = findRows(v, depth + 1);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function cellText(v: unknown): string {
+  if (v == null) return "—";
+  if (typeof v === "string") return v.length > 120 ? `${v.slice(0, 117)}…` : v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.length ? `${v.length} item${v.length === 1 ? "" : "s"}` : "—";
+  return "{…}";
 }
 
 function IntelResource({ tab }: { tab: string }) {
   const { post } = useNoroSession();
-  const [body, setBody] = useState<string>("");
+  const [state, setState] = useState<{ loading: boolean; raw: unknown; ok: boolean; message?: string }>({ loading: true, raw: null, ok: true });
   useEffect(() => {
     const resource = tab === "changes" ? "changes" : tab;
-    void post({ action: "intel", resource, method: "GET" }).then((json) =>
-      setBody(JSON.stringify(json.result ?? json, null, 2)),
-    );
+    void post({ action: "intel", resource, method: "GET" }).then((json) => {
+      const result = (json.result ?? json) as Record<string, unknown>;
+      const ok = Boolean(json.ok) && (result as { ok?: boolean }).ok !== false;
+      setState({ loading: false, raw: result, ok, message: typeof (result as { message?: unknown }).message === "string" ? String((result as { message?: unknown }).message) : typeof json.error === "string" ? json.error : undefined });
+    });
   }, [tab, post]);
+  const copy = RESOURCE_COPY[tab] ?? { title: tab, body: "", empty: "Nothing stored yet." };
+  const rows = state.raw ? findRows((state.raw as { data?: unknown }).data ?? state.raw) : null;
+  const columns = rows?.length ? Array.from(new Set(rows.slice(0, 20).flatMap((r) => Object.keys(r)))).filter((k) => !/^(raw|payload|evidenceIds)$/i.test(k)).slice(0, 6) : [];
+
   return (
-    <DataPanel title={tab} kicker="Stored graph">
-      {body ? <NdCode>{body.slice(0, 8000)}</NdCode> : <p className="text-[13px] text-[#9b98a8]">Loading stored resource…</p>}
-    </DataPanel>
+    <div className="space-y-4">
+      {!state.loading && state.ok && rows ? <p className="n-mono text-[12px] tabular-nums text-[var(--fg-3)]">{rows.length} record{rows.length === 1 ? "" : "s"}</p> : null}
+      {state.loading ? (
+        <div className="grid gap-2" role="status" aria-label="Loading">
+          {[0, 1, 2, 3].map((i) => <span key={i} className="n-skel h-11 w-full" />)}
+        </div>
+      ) : !state.ok ? (
+        <p className="n-notice n-notice--warn">{state.message ?? "This resource is unavailable for your account right now."}</p>
+      ) : rows && rows.length ? (
+        <div className="n-table-wrap">
+          <table className="n-table">
+            <thead>
+              <tr>{columns.map((c) => <th key={c}>{c.replace(/([a-z])([A-Z])/g, "$1 $2")}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, 100).map((r, i) => (
+                <tr key={String(r.id ?? i)}>
+                  {columns.map((c, j) => (
+                    <td key={c} className={j === 0 ? "n-cell-strong" : /at$|date|time/i.test(c) ? "n-mono text-[12px]" : ""}>{cellText(r[c])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyPanel icon={<Telescope className="h-4 w-4" />} title={`No ${copy.title.toLowerCase()} yet`} body={copy.empty} />
+      )}
+      {state.raw ? (
+        <details className="group">
+          <summary className="cursor-pointer text-[12px] text-[var(--fg-4)] hover:text-[var(--fg-2)]">Raw response</summary>
+          <NdCode className="mt-2 max-h-80 overflow-auto">{JSON.stringify(state.raw, null, 2).slice(0, 8000)}</NdCode>
+        </details>
+      ) : null}
+    </div>
   );
 }
 
 export function BillingBoard() {
   const { snap, refresh } = useNoroSession();
+  // One primary action: the product the visitor came to start (?product=), else their preferred product.
+  const requested = useSearchParams().get("product");
+  const focus = requested && isLaunchProduct(requested) ? requested : snap?.account.preferredProduct ?? null;
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const activationStarted = useRef(false);
@@ -825,103 +1191,135 @@ export function BillingBoard() {
     } catch { setMessage("Billing is temporarily unavailable. Please try again shortly."); }
     finally { setBusy(false); }
   }
-  const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString() : "—";
+  const date = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—");
   return (
     <section>
-      <h2 className="text-2xl font-semibold">Your subscriptions</h2>
-      <p className="mt-2 text-stone-400">
+      <p className="n-small max-w-3xl">
         Card required. $0 today for a 2-day free trial, then the selected monthly price is charged automatically every month unless you cancel before the trial ends. Each subscription includes only its own product. Your first charge date appears after Stripe creates the trial.
       </p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      {snap?.billing?.notice ? <p className="n-notice mt-4">{snap.billing.notice}</p> : null}
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
         {Object.entries(LAUNCH_OFFERS).map(([product, offer]) => {
           const state = snap?.subscriptions?.[product as NoroProductId];
           const trialUsed = Boolean(state?.trialUsed);
-          const subscribeLabel = trialUsed
-            ? `Subscribe — $${offer.monthlyUsd}/month, charged today`
-            : "Start free trial — $0 today";
+          const status = state?.status ?? "NOT_STARTED";
+          const live = ["TRIAL", "ACTIVE"].includes(String(status).toUpperCase());
+          const pct = state && state.limit > 0 ? Math.min(100, (state.used / state.limit) * 100) : 0;
+          const nav = PRODUCT_NAV.find((p) => p.key === product);
+          const subscribeLabel = trialUsed ? `Subscribe — $${offer.monthlyUsd}/month, charged today` : "Start free trial — $0 today";
           return (
-            <article key={product} id={product} className="rounded-xl border border-white/10 p-5">
-              <h3 className="text-lg font-semibold">{offer.name}</h3>
-              <p className="mt-3">
-                {offer.free} {offer.unit} during the 2-day trial; then {offer.limit.toLocaleString()} per billing month.
-              </p>
-              <p className="mt-2">PRICE: ${offer.monthlyUsd} every month after trial · $0 today</p>
-              <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-                <dt>STATUS</dt>
-                <dd>{state?.status ?? "NOT_STARTED"}</dd>
-                <dt>TRIAL ENDS</dt>
-                <dd>{date(state?.trialEnds)}</dd>
-                <dt>NEXT CHARGE</dt>
-                <dd>{date(state?.nextCharge)}</dd>
-                <dt>USED</dt>
-                <dd>{state?.used ?? 0}</dd>
-                <dt>LIMIT</dt>
-                <dd>{state?.limit ?? 0}</dd>
-                <dt>REMAINING</dt>
-                <dd>{state?.remaining ?? 0}</dd>
+            <article key={product} id={product} className="n-card flex scroll-mt-24 flex-col p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {nav ? <ProductIcon product={nav.key} size="lg" /> : <span className="n-product-icon n-product-icon--lg" style={{ ["--accent" as string]: "#2E7FFF" }}><CodeXml strokeWidth={1.8} /></span>}
+                  <div>
+                    <h3 className="text-[16px] font-semibold">{brandCopy(offer.name)}</h3>
+                    <p className="text-[13px] text-[var(--fg-3)]">${offer.monthlyUsd}/month after trial · $0 today</p>
+                  </div>
+                </div>
+                <span className={`n-status ${live ? "n-status--official" : "n-status--missing"}`}>{String(status).replaceAll("_", " ").toLowerCase()}</span>
+              </div>
+              <div className="mt-5">
+                <div className="flex justify-between text-[12px] text-[var(--fg-3)]">
+                  <span>{offer.unit}</span>
+                  <span className="n-mono tabular-nums">{state?.used ?? 0} / {state?.limit ?? 0}</span>
+                </div>
+                <span className="n-meter mt-2 block"><span style={{ width: `${pct}%` }} /></span>
+              </div>
+              <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-[var(--line-1)] pt-4 text-[12px]">
+                <div><dt className="text-[var(--fg-4)]">Trial ends</dt><dd className="n-mono mt-1 text-[var(--fg-2)]">{date(state?.trialEnds)}</dd></div>
+                <div><dt className="text-[var(--fg-4)]">Next charge</dt><dd className="n-mono mt-1 text-[var(--fg-2)]">{date(state?.nextCharge)}</dd></div>
+                <div><dt className="text-[var(--fg-4)]">Remaining</dt><dd className="n-mono mt-1 text-[var(--fg-2)]">{state?.remaining ?? 0}</dd></div>
               </dl>
-              {state?.canManage ? (
-                <button disabled={busy} onClick={() => void billingAction()} className="mt-4 rounded-lg border border-white/20 px-4 py-2">
-                  Cancel / Manage billing
-                </button>
-              ) : (
-                <button
-                  disabled={!enabled || busy}
-                  onClick={() => void billingAction(product)}
-                  className="mt-4 rounded-lg bg-violet-500 px-4 py-2 disabled:opacity-50"
-                >
-                  {subscribeLabel}
-                </button>
-              )}
-              {trialUsed && !state?.canManage ? (
-                <p className="mt-2 text-xs text-stone-400">You already used the free trial for this product. Subscribing starts billing today.</p>
-              ) : null}
-              <p className="mt-3 text-xs text-stone-400">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>
-              <Link href={offer.href} className="mt-3 inline-block text-violet-300">Open {offer.name}</Link>
+              <p className="n-small mt-4 flex-1">{offer.free} {offer.unit} during the 2-day trial; then {offer.limit.toLocaleString("en-US")} per billing month.</p>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {state?.canManage ? (
+                  <button disabled={busy} onClick={() => void billingAction()} className="n-btn n-btn--secondary n-btn--sm">Cancel / Manage billing</button>
+                ) : (
+                  <button disabled={!enabled || busy} onClick={() => void billingAction(product)} className={`n-btn n-btn--sm ${product === focus ? "n-btn--primary" : "n-btn--secondary"}`}>{subscribeLabel}</button>
+                )}
+                <Link href={offer.href} className="n-btn n-btn--ghost n-btn--sm">Open {offer.name.replace(/^NORO /, "")}</Link>
+              </div>
+              {trialUsed && !state?.canManage ? <p className="n-small mt-2">You already used the free trial for this product. Subscribing starts billing today.</p> : null}
+              <p className="n-mono mt-3 text-[12px] text-[var(--fg-4)]">Cancel in Stripe through Manage billing before trial end to avoid the first charge.</p>
             </article>
           );
         })}
       </div>
-      {message ? <p className="mt-4" role="status">{message}</p> : null}
+      {message ? <p className="n-notice n-notice--brand mt-5" role="status">{message}</p> : null}
     </section>
   );
 }
+
+const sentence = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 
 export function ProductSelector() {
   const { snap, post } = useNoroSession();
   const router = useRouter();
   return (
-    <AuthGate>
-      <main className="mx-auto max-w-[980px] px-4 py-12 sm:px-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c4b5fd]">NORO</p>
-        <h1 className="mt-3 text-[2.4rem] font-black tracking-tight text-white">Choose how to work.</h1>
-        <p className="mt-3 max-w-xl text-[15px] text-[#9b98a8]">
-          Signed in as {snap?.account.email}. Choose API access, a sourced answer, or qualified companies.
-        </p>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {(["api", "leads", "intelligence"] as const).map((id) => {
-            const p = PRODUCT_ROUTE_MAP[id];
+    <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+      <AuthGate>
+        <header className="flex items-start gap-4 border-b border-[var(--line-1)] pb-6">
+          <N0roMark size={48} className="hidden flex-none sm:block" />
+          <div className="min-w-0 max-w-xl">
+            <p className="n-eyebrow">Workspace</p>
+            <h1 className="mt-2 text-[24px] font-semibold tracking-[-0.03em] sm:text-[32px]">Welcome back.</h1>
+            <p className="mt-2 break-words text-[14px] text-[var(--fg-3)]">Signed in as <span className="text-[var(--fg-1)]">{snap?.account.email}</span>. Pick up where you left off, or start in another product.</p>
+          </div>
+        </header>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {PRODUCT_NAV.map((p) => {
+            const sub = p.key === "commerce" ? undefined : snap?.subscriptions?.[p.key as NoroProductId | "verify"];
+            const status = p.key === "commerce" ? "Included" : sub?.status ? sentence(String(sub.status).replaceAll("_", " ")) : "Not started";
+            const preferred = snap?.account.preferredProduct === p.key;
             return (
               <button
-                key={id}
+                key={p.key}
                 type="button"
                 onClick={() => {
-                  void post({ action: "set_product", product: id });
+                  if (p.key === "leads" || p.key === "intelligence") void post({ action: "set_product", product: p.key });
                   router.push(p.href);
                 }}
-                className="rounded-2xl border border-white/[0.08] bg-[#0e1118] p-5 text-left hover:border-violet-400/40"
+                className="n-card n-card--interactive group flex flex-col p-5 text-left sm:p-6"
               >
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#c4b5fd]">{p.name}</p>
-                <p className="mt-3 text-[16px] font-semibold text-white">{p.value}</p>
-                <p className="mt-3 text-[12px] text-[#6b7280]">{p.audience}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <ProductIcon product={p.key} size="lg" />
+                  <span className="flex items-center gap-2">
+                    {preferred ? <span className="n-chip n-chip--mono !h-5">Last used</span> : null}
+                    <span className="n-chip n-chip--mono !h-5">{status}</span>
+                  </span>
+                </div>
+                <p className="mt-6 text-[16px] font-semibold tracking-[-0.02em]">{p.label}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-[var(--fg-3)]">{p.description}</p>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium" style={{ color: p.accent }}>
+                  Open {p.label} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
               </button>
             );
           })}
         </div>
-        <p className="mt-8 max-w-xl text-[13px] text-[#6b7280]">
-          Start with a company check in NORO Verify, or choose a workspace above.
-        </p>
-      </main>
-    </AuthGate>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {[
+            { href: "/data/api", label: "API & keys", body: "Endpoints, keys and the playground.", product: "api" as const },
+            { href: "/data/billing", label: "Billing", body: "Trials, allowances and next charges." },
+            { href: "/data/account", label: "Account", body: "Profile and workspace settings." },
+          ].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              // Choosing API from the workspace home records it as the preferred product, as before the redesign.
+              onClick={"product" in l ? () => void post({ action: "set_product", product: l.product }) : undefined}
+              className="n-card n-card--interactive flex items-center justify-between gap-3 p-4"
+            >
+              <span>
+                <span className="block text-[14px] font-semibold">{l.label}</span>
+                <span className="block text-[13px] text-[var(--fg-3)]">{l.body}</span>
+              </span>
+              <ArrowUpRight className="h-4 w-4 text-[var(--fg-3)]" />
+            </Link>
+          ))}
+        </div>
+      </AuthGate>
+    </main>
   );
 }

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { MessageSquareText, X } from "lucide-react";
 import {
   DOCS_PRODUCT,
   PRODUCT_ROUTE_MAP,
@@ -56,7 +56,7 @@ function contextFromPath(pathname: string) {
   if (pathname.startsWith("/commerce")) {
     return {
       id: "commerce" as const,
-      title: "NORO Commerce",
+      title: "N0RO Commerce",
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
@@ -122,7 +122,7 @@ function contextFromPath(pathname: string) {
   if (pathname.startsWith("/data")) {
     return {
       id: "workspace" as const,
-      title: "NORO workspace",
+      title: "N0RO workspace",
       accent: "#7C5CFF",
       prompts: [
         "What can I do here?",
@@ -134,7 +134,7 @@ function contextFromPath(pathname: string) {
   }
   return {
     id: "home" as const,
-    title: "NORO",
+    title: "N0RO",
     accent: "#7C5CFF",
     prompts: [
       "What can I do here?",
@@ -161,7 +161,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
           ? "Credits remaining: 0. No prepaid usage balance on this account."
           : `Credits remaining: ${creditBalance.toLocaleString()} (from your account).`;
     return [
-      "Billing truth from the live NORO catalog:",
+      "Billing truth from the live N0RO catalog:",
       ...lines,
       "",
       `Trial: ${NORO_TRIAL.days} days · $${NORO_TRIAL.amountTodayUsd} today · card required · then monthly unless canceled.`,
@@ -184,8 +184,8 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/verify/.test(q)) {
     return [
-      "NORO Verify confirms company legal identity against official registries.",
-      "You enter a company name; NORO returns a verified profile with source and confidence on every field.",
+      "N0RO Verify confirms company legal identity against official registries.",
+      "You enter a company name; N0RO returns a verified profile with source and confidence on every field.",
       "Primary sources in product today include GLEIF and SEC EDGAR when a match exists.",
       "Verify → AI re-reads the registry profile server-side and charges an Intelligence ask only when AI is produced.",
       `Plan: $${subscriptionLine("verify")}.`,
@@ -195,7 +195,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/commerce|signal/.test(q) && !/watchlist/.test(q)) {
     return [
-      "NORO Commerce surfaces verified storefront changes from stored observations.",
+      "N0RO Commerce surfaces verified storefront changes from stored observations.",
       "Deterministic explanations always stay; AI analysis is optional behind x-noro-ai-analysis and uses Intelligence asks.",
       "First observations establish a baseline — they do not prove launches, revenue, or buying intent.",
       "Open /commerce/signals — start from verified observations, then optionally add grounded AI.",
@@ -212,7 +212,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/api|endpoint|key|docs/.test(q)) {
     return [
-      "NORO API is the developer intelligence surface.",
+      "N0RO API is the developer intelligence surface.",
       "Use your workspace to create a key, open the playground, and call documented endpoints.",
       "Responses carry provenance — sources stay attached to the data. Grounded AI attaches when enabled.",
       `Plan: $${subscriptionLine("api")}.`,
@@ -222,7 +222,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/lead|prospect|qualif|outreach|spam/.test(q)) {
     return [
-      "NORO Leads finds qualified B2B prospects with evidence — not spam lists.",
+      "N0RO Leads finds qualified B2B prospects with evidence — not spam lists.",
       "Discovery → enrich → verify → list → outreach only when the match is defensible.",
       "Each match should explain why it qualified. Optional Intelligence AI is available for grounded analysis.",
       `Plan: $${subscriptionLine("leads")}.`,
@@ -231,7 +231,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
 
   if (/intel|research|watchlist|graph/.test(q)) {
     return [
-      "NORO Intelligence is the AI research command over the company graph.",
+      "N0RO Intelligence is the AI research command over the company graph.",
       "Ask grounded questions; answers cite stored evidence. Empty stays empty.",
       "Optional grounded AI analysis labels itself and cites only returned facts.",
       "Use watchlists, signals, changes, and trends for ongoing research.",
@@ -242,7 +242,7 @@ function answerFor(question: string, pathname: string, creditBalance: number | n
   if (/what can i do|here\?|onboarding|start|help/.test(q)) {
     return [
       `You are on ${ctx.title}.`,
-      "Across NORO you can:",
+      "Across N0RO you can:",
       "• Verify — confirm company identity with evidence (+ optional AI)",
       "• API — call production endpoints with provenance",
       "• Intelligence — ask the graph with grounded answers",
@@ -286,10 +286,13 @@ function AskAiPanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, [ctx]);
 
-  useEffect(() => {
+  // Reset the conversation when the route changes (render-time adjustment, not an effect).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
     setMessages([]);
     setInput("");
-  }, [pathname]);
+  }
 
   if (!ctx) return null;
 
@@ -333,28 +336,28 @@ function AskAiPanel() {
         onClick={() => ctx.setOpen(false)}
       />
       <aside
-        className={`fixed inset-y-0 right-0 z-[70] flex w-full max-w-[420px] flex-col border-l border-[rgba(124,92,255,0.22)] bg-[#0A0E1F]/96 shadow-[-20px_0_60px_rgba(0,0,0,0.55)] backdrop-blur-xl transition-transform duration-300 ${
+        className={`fixed inset-y-0 right-0 z-[70] flex w-full max-w-[420px] flex-col border-l border-[var(--line-2)] bg-[var(--ink-2)] shadow-[-20px_0_60px_rgba(0,0,0,0.55)] transition-transform duration-200 ease-out ${
           ctx.open ? "translate-x-0" : "translate-x-full"
         }`}
         role="dialog"
         aria-modal="true"
-        aria-label="NORO Ask AI"
+        aria-label="N0RO Ask AI"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[rgba(124,92,255,0.14)] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--line-1)] px-5 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="noro-ai-orb" aria-hidden />
-              <p className="text-[15px] font-semibold tracking-tight text-[#F8F9FB]">
-                ✦ Ask AI
+              <MessageSquareText className="h-4 w-4 text-[var(--fg-2)]" aria-hidden />
+              <p className="text-[16px] font-semibold tracking-tight text-[var(--fg-1)]">
+                Ask AI
               </p>
             </div>
-            <p className="mt-1 truncate text-[12px] text-[#A8AABC]" style={{ color: page.accent }}>
+            <p className="mt-1 truncate text-[12px] text-[var(--fg-2)]" style={{ color: page.accent }}>
               {page.title}
             </p>
           </div>
           <button
             type="button"
-            className="rounded-[10px] border border-[rgba(124,92,255,0.2)] p-2 text-[#A8AABC] hover:text-white"
+            className="rounded-lg border border-[rgba(124,92,255,0.2)] p-2 text-[var(--fg-2)] hover:text-white"
             aria-label="Close Ask AI"
             onClick={() => ctx.setOpen(false)}
           >
@@ -364,17 +367,17 @@ function AskAiPanel() {
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {messages.length === 0 ? (
-            <div className="noro-glass rounded-2xl p-4">
-              <p className="text-[13px] leading-relaxed text-[#D4D7E3]">
+            <div className="noro-glass rounded-xl p-4">
+              <p className="text-[13px] leading-relaxed text-[var(--fg-2)]">
                 Ask about this page, products, onboarding, or usage. Answers stay grounded in
-                real NORO capabilities — no invented metrics.
+                real N0RO capabilities — no invented metrics.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {page.prompts.map((p) => (
                   <button
                     key={p}
                     type="button"
-                    className="rounded-full border border-[rgba(124,92,255,0.28)] bg-[rgba(124,92,255,0.08)] px-3 py-1.5 text-[12px] text-[#D4D7E3] transition-colors hover:border-[rgba(124,92,255,0.55)] hover:text-white"
+                    className="rounded-full border border-[rgba(124,92,255,0.28)] bg-[rgba(124,92,255,0.08)] px-3 py-1.5 text-[12px] text-[var(--fg-2)] transition-colors hover:border-[rgba(124,92,255,0.55)] hover:text-white"
                     onClick={() => void submit(p)}
                   >
                     {p}
@@ -386,10 +389,10 @@ function AskAiPanel() {
             messages.map((m, i) => (
               <div
                 key={`${m.role}-${i}`}
-                className={`rounded-2xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap ${
+                className={`rounded-xl px-4 py-3 text-[13px] leading-relaxed whitespace-pre-wrap ${
                   m.role === "user"
-                    ? "ml-8 bg-[rgba(124,92,255,0.18)] text-[#F8F9FB]"
-                    : "mr-4 border border-[rgba(124,92,255,0.14)] bg-[rgba(26,29,46,0.75)] text-[#D4D7E3]"
+                    ? "ml-8 bg-[rgba(124,92,255,0.18)] text-[var(--fg-1)]"
+                    : "mr-4 border border-[rgba(124,92,255,0.14)] bg-[rgba(26,29,46,0.75)] text-[var(--fg-2)]"
                 }`}
               >
                 {m.text}
@@ -397,7 +400,7 @@ function AskAiPanel() {
             ))
           )}
           {busy ? (
-            <p className="text-[12px] text-[#6E7281]">Thinking with NORO context…</p>
+            <p className="text-[12px] text-[var(--fg-3)]">Thinking with N0RO context…</p>
           ) : null}
         </div>
 
@@ -411,14 +414,14 @@ function AskAiPanel() {
           <label className="sr-only" htmlFor="noro-ask-ai-input">
             Ask me anything
           </label>
-          <div className="flex items-end gap-2 rounded-2xl border border-[rgba(124,92,255,0.28)] bg-[rgba(5,6,9,0.85)] p-2 shadow-[0_0_24px_rgba(124,92,255,0.12)]">
+          <div className="flex items-end gap-2 rounded-xl border border-[var(--line-2)] bg-[var(--ink-1)] p-2">
             <textarea
               id="noro-ask-ai-input"
               rows={2}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask me anything..."
-              className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent px-2 py-2 text-[14px] text-white outline-none placeholder:text-[#6E7281]"
+              className="max-h-32 min-h-[48px] flex-1 resize-none bg-transparent px-2 py-2 text-[14px] text-white outline-none placeholder:text-[var(--fg-3)]"
             />
             <button
               type="submit"
@@ -434,7 +437,7 @@ function AskAiPanel() {
   );
 }
 
-/** Compact header control — sparkle Ask AI. */
+/** Compact header control. Icon-only on phones (40px target), labelled from sm up. */
 export function AskAiTrigger({ className = "" }: { className?: string }) {
   const ctx = useAskAi();
   if (!ctx) return null;
@@ -442,14 +445,13 @@ export function AskAiTrigger({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={ctx.toggle}
-      className={`noro-ask-ai-trigger inline-flex items-center gap-1.5 ${className}`}
+      className={`n-btn n-btn--secondary n-btn--sm !w-10 !px-0 sm:!w-auto sm:!px-3 ${className}`}
       aria-expanded={ctx.open}
       aria-haspopup="dialog"
+      aria-label="Ask AI"
     >
-      <span aria-hidden className="text-[#00D9FF]">
-        ✦
-      </span>
-      <span>Ask AI</span>
+      <MessageSquareText className="h-4 w-4" aria-hidden />
+      <span className="hidden sm:inline">Ask AI</span>
     </button>
   );
 }

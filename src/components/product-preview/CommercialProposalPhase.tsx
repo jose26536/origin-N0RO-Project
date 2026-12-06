@@ -226,7 +226,7 @@ export function CommercialProposalPhase({
         <SectionHeader
           eyebrow="AI Commercial Intelligence"
           title="Interactive proposal"
-          description="Transparent scope, live pricing, timeline, ROI, and payment options — edit anything and NORO recalculates. Execution unlocks only after payment."
+          description="Transparent scope, live pricing, timeline, ROI, and payment options — edit anything and N0RO recalculates. Execution unlocks only after payment."
           action={
             <div className="flex flex-wrap gap-2">
               <StatusPill label={`v${proposal.currentVersion}`} tone="neutral" />
@@ -635,7 +635,7 @@ export function CommercialProposalPhase({
               {tab === "negotiate" ? (
                 <div className="space-y-4">
                   <p className="text-[13px] text-[#9b98a8]">
-                    Tell NORO what feels off — price, timeline, cash flow. AI proposes
+                    Tell N0RO what feels off — price, timeline, cash flow. AI proposes
                     options without silently cutting quality.
                   </p>
                   <textarea

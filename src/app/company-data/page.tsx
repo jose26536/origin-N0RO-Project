@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NoroWordmark } from "@/app/(marketing)/_components/noro-logo";
+import { SiteHeader } from "@/components/n0ro/SiteHeader";
+import { SiteFooter } from "@/components/n0ro/SiteFooter";
 import {
   listCompanyDataDatasets,
   publicDatasetCatalogEntry,
@@ -27,30 +28,15 @@ export default function CompanyDataLandingPage() {
   );
 
   return (
-    <div className="marketing-root min-h-dvh text-white">
-      <header className="mx-auto flex max-w-[1100px] items-center justify-between px-6 py-6 sm:px-10">
-        <Link href="/" aria-label="N0RO home">
-          <NoroWordmark className="h-7 w-auto" />
-        </Link>
-        <nav className="flex items-center gap-5 text-sm text-[#A8AABC]">
-          <Link href="/verify" className="hover:text-white">
-            Verify
-          </Link>
-          <Link href="/data/api" className="hover:text-white">
-            API console
-          </Link>
-          <a href={`mailto:${draft.enterprise.contactEmail}`} className="noro-btn noro-btn-primary !px-4 !py-2 text-sm">
-            Enterprise
-          </a>
-        </nav>
-      </header>
+    <div className="min-h-dvh bg-[var(--ink-1)] text-[var(--fg-1)]">
+      <SiteHeader />
 
-      <main className="mx-auto max-w-[1100px] px-6 pb-24 sm:px-10">
-        <p className="noro-caption">Company Data · N0RO products</p>
-        <h1 className="noro-type-h1 mt-4 max-w-3xl text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.05]">
+      <main className="n-container pb-24 pt-14">
+        <p className="n-eyebrow">Company data · Dataset listings</p>
+        <h1 className="n-h1 mt-4 max-w-3xl text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.05]">
           {draft.headline}
         </h1>
-        <p className="noro-type-body-l mt-6 max-w-2xl text-[#C8CBD8]">{draft.supporting}</p>
+        <p className="n-lede mt-6 max-w-2xl text-[var(--fg-2)]">{draft.supporting}</p>
 
         <div className="mt-10 flex flex-wrap gap-3">
           {draft.spendOptionsUsd.map((usd) => (
@@ -59,7 +45,7 @@ export default function CompanyDataLandingPage() {
               href={`mailto:${draft.enterprise.contactEmail}?subject=${encodeURIComponent(
                 `Contact data spend ~$${usd}/mo — Company Data API`,
               )}`}
-              className="rounded-md border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white transition hover:border-[#7C5CFF]/60 hover:bg-white/10"
+              className="n-btn n-btn--secondary"
             >
               ~${usd.toLocaleString()}/mo
             </a>
@@ -68,109 +54,79 @@ export default function CompanyDataLandingPage() {
             href={`mailto:${draft.enterprise.contactEmail}?subject=${encodeURIComponent(
               "Contact data spend — other amount",
             )}`}
-            className="rounded-md border border-dashed border-white/20 px-5 py-3 text-sm text-[#A8AABC] hover:text-white"
+            className="n-btn n-btn--ghost border border-dashed border-[var(--line-2)]"
           >
             Another amount
           </a>
         </div>
 
         <section className="mt-16" id="datasets">
-          <h2 className="noro-type-h2">Products</h2>
-          <p className="mt-3 max-w-2xl text-sm text-[#A8AABC]">
+          <p className="n-eyebrow">Datasets</p>
+          <h2 className="n-h2 mt-3">Curated data products</h2>
+          <p className="mt-3 max-w-2xl text-sm text-[var(--fg-3)]">
             Curated N0RO data products with coverage, field availability, and pricing. Purchase remains
             disabled until source terms and redistribution requirements are confirmed.
           </p>
           <div className="mt-8 space-y-6">
             {datasets.map((ds) => (
-              <article
-                key={ds.id}
-                className="rounded-xl border border-white/10 bg-[#12141C] p-6"
-                data-dataset-id={ds.id}
-                data-product="noro-contractor-intelligence"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#7C5CFF]">N0RO product</p>
-                    <h3 className="mt-2 text-2xl font-semibold">{ds.title}</h3>
+              <article key={ds.id} className="n-card n-card--raised overflow-hidden" data-dataset-id={ds.id} data-product="noro-contractor-intelligence">
+                <div className="flex flex-wrap items-start justify-between gap-6 border-b border-[var(--line-1)] p-6 sm:p-7">
+                  <div className="max-w-2xl">
+                    <p className="n-eyebrow text-[#9A82FF]">Dataset</p>
+                    <h3 className="mt-2 text-[24px] font-semibold tracking-[-0.025em]">{ds.title}</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-[var(--fg-2)]">{ds.shortDescription}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-3xl font-semibold">
-                      ${ds.pricing.monthlyUsd}
-                      <span className="text-sm font-normal text-[#6E7281]">/month</span>
-                    </p>
-                    <p className="mt-1 text-xs text-[#6E7281]">List price · purchase disabled</p>
+                    <p className="flex items-baseline justify-end gap-1"><span className="text-[32px] font-semibold tracking-[-0.04em]">${ds.pricing.monthlyUsd}</span><span className="text-[13px] text-[var(--fg-3)]">/ month</span></p>
+                    <p className="n-status n-status--reported mt-2">List price · purchase disabled</p>
                   </div>
                 </div>
-                <p className="mt-3 max-w-3xl text-sm text-[#C8CBD8]">{ds.shortDescription}</p>
-
-                <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                  <div>
-                    <dt className="text-[#6E7281]">Active records</dt>
-                    <dd className="mt-1 text-white">{ds.coverage.activeRecords.toLocaleString()}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#6E7281]">With business phone</dt>
-                    <dd className="mt-1 text-white">
-                      {ds.coverage.withOrganizationPhone.toLocaleString()}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#6E7281]">Directory as of</dt>
-                    <dd className="mt-1 text-white">{ds.coverage.asOf}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#6E7281]">Coverage</dt>
-                    <dd className="mt-1 text-white">{ds.coverage.geography}</dd>
-                  </div>
+                <dl className="grid grid-cols-2 gap-px bg-[var(--line-1)] lg:grid-cols-4">
+                  {[
+                    ["Active records", ds.coverage.activeRecords.toLocaleString("en-US")],
+                    ["With business phone", ds.coverage.withOrganizationPhone.toLocaleString("en-US")],
+                    ["Directory as of", ds.coverage.asOf],
+                    ["Coverage", ds.coverage.geography],
+                  ].map(([k, v]) => (
+                    <div key={k} className="bg-[var(--ink-2)] px-6 py-5">
+                      <dt className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-3)]">{k}</dt>
+                      <dd className="mt-1.5 text-[16px] font-semibold tabular-nums">{v}</dd>
+                    </div>
+                  ))}
                 </dl>
-
-                <div className="mt-5 grid gap-6 lg:grid-cols-2">
-                  <div>
-                    <h4 className="text-sm font-medium text-white">Field availability</h4>
-                    <ul className="mt-3 space-y-2 text-sm text-[#A8AABC]">
-                      {ds.fields.map((f) => (
-                        <li key={f.name}>
-                          <span className="text-[#D4D7E3]">{f.name}</span> — {f.availability.replaceAll("_", " ")}
-                        </li>
-                      ))}
-                    </ul>
+                <div className="grid gap-6 p-6 sm:p-7 lg:grid-cols-[1.3fr_1fr]">
+                  <div className="n-table-wrap">
+                    <table className="n-table">
+                      <thead><tr><th>Field</th><th>Availability</th><th>Notes</th></tr></thead>
+                      <tbody>
+                        {ds.fields.map((f) => (
+                          <tr key={f.name}>
+                            <td className="n-mono text-[12px]">{f.name}</td>
+                            <td><span className={`n-status ${f.availability === "included" ? "n-status--official" : f.availability.includes("paid") ? "n-status--single" : "n-status--missing"}`}>{f.availability.replaceAll("_", " ")}</span></td>
+                            <td className="text-[13px] text-[var(--fg-3)]">{f.notes ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                  <div>
-                    <h4 className="text-sm font-medium text-white">Limitations</h4>
-                    <ul className="mt-3 space-y-2 text-sm text-[#A8AABC]">
-                      {ds.limitations.map((item) => (
-                        <li key={item} className="flex gap-2">
-                          <span aria-hidden>—</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  <div className="space-y-4">
+                    <div className="rounded-xl border border-[var(--line-1)] bg-[var(--ink-1)] p-5">
+                      <p className="n-eyebrow">Limitations</p>
+                      <ul className="mt-3 space-y-2 text-[13px] text-[var(--fg-2)]">
+                        {ds.limitations.map((item) => <li key={item} className="flex gap-2"><span className="text-[var(--fg-4)]" aria-hidden>—</span><span>{item}</span></li>)}
+                      </ul>
+                    </div>
+                    <p className="text-[12px] leading-relaxed text-[var(--fg-4)]">{ds.legal.notice}</p>
                   </div>
                 </div>
-
-                <p className="mt-5 text-xs leading-relaxed text-[#6E7281]">{ds.legal.notice}</p>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    title={ds.commercial.blockedReason}
-                    className="cursor-not-allowed rounded-md border border-white/10 bg-white/5 px-5 py-3 text-sm text-[#6E7281]"
-                  >
+                <div className="flex flex-wrap items-center gap-3 border-t border-[var(--line-1)] bg-[var(--ink-1)] px-6 py-4 sm:px-7">
+                  <button type="button" disabled aria-disabled="true" title={ds.commercial.blockedReason} className="n-btn n-btn--secondary n-btn--sm">
                     Buy ${ds.pricing.monthlyUsd}/mo — purchase disabled
                   </button>
-                  <a
-                    href={`mailto:${ds.commercial.purchaseContactEmail}?subject=${encodeURIComponent(
-                      `${ds.title} — inquiry`,
-                    )}`}
-                    className="rounded-md border border-white/15 px-5 py-3 text-sm text-white hover:border-[#7C5CFF]/60"
-                  >
+                  <a href={`mailto:${ds.commercial.purchaseContactEmail}?subject=${encodeURIComponent(`${ds.title} — inquiry`)}`} className="n-btn n-btn--light n-btn--sm">
                     Email {ds.commercial.purchaseContactEmail}
                   </a>
-                  <p className="w-full text-xs text-[#6E7281] sm:w-auto sm:flex-1">
-                    {ds.commercial.blockedReason}
-                  </p>
+                  <p className="w-full text-[12px] text-[var(--fg-3)] sm:w-auto sm:flex-1">{ds.commercial.blockedReason}</p>
                 </div>
               </article>
             ))}
@@ -178,20 +134,20 @@ export default function CompanyDataLandingPage() {
         </section>
 
         <section className="mt-16">
-          <h2 className="noro-type-h2">API plans (not live checkout)</h2>
-          <p className="mt-3 max-w-2xl text-sm text-[#A8AABC]">
+          <h2 className="n-h2">API plans (not live checkout)</h2>
+          <p className="mt-3 max-w-2xl text-sm text-[var(--fg-3)]">
             Platform tiers for registry search. Niche products are priced separately above.
           </p>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {draft.tiers.map((tier) => (
-              <article key={tier.id} className="rounded-xl border border-white/10 bg-[#12141C] p-6">
-                <p className="text-xs uppercase tracking-[0.14em] text-[#7C5CFF]">{tier.id}</p>
+              <article key={tier.id} className="n-card p-6">
+                <p className="n-eyebrow text-[#9A82FF]">{tier.id}</p>
                 <p className="mt-3 text-3xl font-semibold">
                   ${tier.monthlyUsd}
-                  <span className="text-sm font-normal text-[#6E7281]">/month</span>
+                  <span className="text-sm font-normal text-[var(--fg-4)]">/month</span>
                 </p>
-                <p className="mt-3 text-sm text-[#C8CBD8]">{tier.summary}</p>
-                <ul className="mt-5 space-y-2 text-sm text-[#A8AABC]">
+                <p className="mt-3 text-sm text-[var(--fg-2)]">{tier.summary}</p>
+                <ul className="mt-5 space-y-2 text-sm text-[var(--fg-3)]">
                   <li>{tier.credits.toLocaleString()} request credits / month</li>
                   <li>Up to {tier.ratePerMinute} requests / minute</li>
                 </ul>
@@ -199,9 +155,9 @@ export default function CompanyDataLandingPage() {
             ))}
           </div>
 
-          <aside className="mt-8 rounded-xl border border-[#00C853]/35 bg-[#0d1a12] p-6">
-            <h3 className="text-xl font-semibold text-[#00C853]">{draft.enterprise.label}</h3>
-            <p className="mt-2 max-w-2xl text-sm text-[#C8CBD8]">{draft.enterprise.note}</p>
+          <aside className="n-frame mt-8 p-6">
+            <h3 className="text-[20px] font-semibold text-[#2BD982]">{draft.enterprise.label}</h3>
+            <p className="mt-2 max-w-2xl text-sm text-[var(--fg-2)]">{draft.enterprise.note}</p>
             <a
               href={`mailto:${draft.enterprise.contactEmail}`}
               className="noro-btn noro-btn-primary mt-5 inline-flex"
@@ -213,8 +169,8 @@ export default function CompanyDataLandingPage() {
 
         <section className="mt-16 grid gap-10 lg:grid-cols-2">
           <div>
-            <h2 className="noro-type-h2">What you get</h2>
-            <ul className="mt-5 space-y-3 text-sm text-[#C8CBD8]">
+            <h2 className="n-h2">What you get</h2>
+            <ul className="mt-5 space-y-3 text-sm text-[var(--fg-2)]">
               {corpusFacts.map((fact) => (
                 <li key={fact} className="flex gap-2">
                   <span className="text-[#00C853]" aria-hidden>
@@ -226,8 +182,8 @@ export default function CompanyDataLandingPage() {
             </ul>
           </div>
           <div>
-            <h2 className="noro-type-h2">What we do not claim</h2>
-            <ul className="mt-5 space-y-3 text-sm text-[#A8AABC]">
+            <h2 className="n-h2">What we do not claim</h2>
+            <ul className="mt-5 space-y-3 text-sm text-[var(--fg-3)]">
               {draft.exclusions.map((item) => (
                 <li key={item} className="flex gap-2">
                   <span aria-hidden>—</span>
@@ -238,24 +194,25 @@ export default function CompanyDataLandingPage() {
           </div>
         </section>
 
-        <section className="mt-16 rounded-xl border border-white/10 p-6">
-          <h2 className="noro-type-h3">API access</h2>
-          <p className="mt-3 text-sm text-[#A8AABC]">
+        <section className="n-panel mt-16 p-6">
+          <h2 className="n-h3">API access</h2>
+          <p className="mt-3 text-sm text-[var(--fg-3)]">
             Public catalog needs no auth. Company search requires an API key.
           </p>
-          <pre className="mt-4 overflow-x-auto rounded-lg bg-black/40 p-4 text-xs text-[#D4D7E3]">
+          <pre className="n-code mt-4 overflow-x-auto">
 {`GET /api/v1/company-data/datasets
 GET /api/v1/company-data/companies?dataset=noro_contractor_intelligence&q=example
 Authorization: Bearer noro_…
 POST /api/v1/company-data/datasets/noro_contractor_intelligence/purchase
 → 403 purchase_disabled until source terms confirmed and live checkout approved`}
           </pre>
-          <p className="mt-4 text-sm text-[#A8AABC]">
-            Pair with <Link href="/verify" className="text-[#7C5CFF] hover:text-white">N0RO Verify</Link> for
+          <p className="mt-4 text-sm text-[var(--fg-3)]">
+            Pair with <Link href="/verify" className="text-[#9A82FF] hover:text-white">N0RO Verify</Link> for
             identity checks. Matches are provenance-backed — never mailbox-verified contacts.
           </p>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }

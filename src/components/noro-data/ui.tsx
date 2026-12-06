@@ -30,7 +30,7 @@ export function NdInput(props: InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={ndCls(
-        "h-12 w-full rounded-xl border border-[rgba(124,92,255,0.16)] bg-[rgba(10,14,39,0.72)] px-3.5 text-sm text-white outline-none placeholder:text-[#6E7281] transition-[border-color,box-shadow] duration-150 focus:border-2 focus:border-[#7C5CFF] focus:shadow-[0_0_20px_rgba(124,92,255,0.3)]",
+        "n-input",
         props.className,
       )}
     />
@@ -47,7 +47,7 @@ export function NdCard({
   return (
     <div
       className={ndCls(
-        "rounded-xl border border-[var(--noro-border)] bg-[var(--noro-surface)] p-5",
+        "n-card p-5",
         className,
       )}
     >
@@ -82,16 +82,14 @@ export function NdTabs({
   onChange: (tab: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-lg border border-white/[0.08] bg-[#0b0d12] p-1">
+    <div className="n-tabs flex-wrap">
       {tabs.map((tab) => (
         <button
           key={tab}
           type="button"
           onClick={() => onChange(tab)}
-          className={ndCls(
-            "rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors",
-            value === tab ? "bg-white text-black" : "text-[#9b98a8] hover:text-white",
-          )}
+          className="n-tab"
+          data-active={value === tab ? "true" : "false"}
         >
           {tab}
         </button>
@@ -115,9 +113,9 @@ export function NdMetric({
 }) {
   return (
     <NdCard className="p-4">
-      <p className="text-[11px] uppercase tracking-[0.14em] text-[#6b7280]">{label}</p>
-      <p className="mt-2 font-display text-[28px] leading-none text-white">{value}</p>
-      {hint ? <p className="mt-2 text-[12px] text-[#6b7280]">{hint}</p> : null}
+      <p className="n-kpi__label">{label}</p>
+      <p className="n-kpi__value">{value}</p>
+      {hint ? <p className="n-kpi__hint">{hint}</p> : null}
     </NdCard>
   );
 }
@@ -151,9 +149,9 @@ export function NdEmpty({
   actions?: Array<{ href: string; label: string; primary?: boolean }>;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[rgba(124,92,255,0.2)] px-4 py-16 text-center">
-      <p className="text-[2rem] font-semibold text-white">{title}</p>
-      <p className="mx-auto mt-2 max-w-md text-[1rem] leading-[1.6] text-[#A8AABC]">{body}</p>
+    <div className="n-empty">
+      <p className="text-[16px] font-semibold text-[var(--fg-1)]">{title}</p>
+      <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[var(--fg-3)]">{body}</p>
       {actions?.length ? (
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           {actions.map((action) => (
@@ -186,7 +184,7 @@ export function NdStatus({
   label: string;
 }) {
   return (
-    <span className="inline-flex items-center gap-2 text-[12px] text-[#9b98a8]">
+    <span className="inline-flex items-center gap-2 text-[12px] text-[var(--fg-3)]">
       <span className={ndCls("h-1.5 w-1.5 rounded-full", ok ? "bg-emerald-400" : "bg-rose-400")} />
       {label}
     </span>
@@ -215,9 +213,9 @@ export function NdDialog({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0e1118] p-5">
+      <div className="n-card n-card--raised w-full max-w-md p-6">
         <h2 className="text-lg font-semibold text-white">{title}</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#9b98a8]">{body}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--fg-3)]">{body}</p>
         <div className="mt-5 flex justify-end gap-2">
           <NdButton type="button" variant="ghost" onClick={onCancel} disabled={busy}>
             Cancel

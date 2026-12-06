@@ -74,12 +74,12 @@ export function PlaygroundPanel({
   }
 
   if (!spec) {
-    return <NdEmpty title="No endpoints" body="No live NORO Data endpoints are enabled." />;
+    return <NdEmpty title="No endpoints" body="No live N0RO Data endpoints are enabled." />;
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-      <div className="space-y-1">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="Endpoints">
         {live.map((c) => (
           <button
             key={c.id}
@@ -90,18 +90,19 @@ export function PlaygroundPanel({
               setOut("");
               setMeta("");
             }}
-            className={`block w-full rounded-lg px-3 py-2 text-left text-[13px] ${
-              endpoint === c.id ? "bg-white text-black" : "text-[#9b98a8] hover:bg-white/[0.04] hover:text-white"
+            aria-pressed={endpoint === c.id}
+            className={`block min-h-10 flex-none whitespace-nowrap rounded-lg border px-3 py-2 text-left text-[13px] lg:w-full ${
+              endpoint === c.id ? "border-[var(--line-3)] bg-white/[0.06] text-[var(--fg-1)]" : "border-transparent text-[var(--fg-3)] hover:bg-white/[0.04] hover:text-[var(--fg-1)]"
             }`}
           >
             {c.category}/{c.action}
-            <span className="mt-0.5 block text-[11px] opacity-70">{c.credits} cr</span>
+            <span className="mt-0.5 block text-[12px] tabular-nums text-[var(--fg-3)]">{c.credits} cr</span>
           </button>
         ))}
       </div>
       <div className="space-y-3">
         <NdCard className="p-4">
-          <p className="text-[12px] text-[#9b98a8]">{spec.summary}</p>
+          <p className="text-[12px] text-[var(--fg-3)]">{spec.summary}</p>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -124,7 +125,7 @@ export function PlaygroundPanel({
           </div>
           {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
         </NdCard>
-        {meta ? <p className="text-[12px] text-[#9b98a8]">{meta}</p> : null}
+        {meta ? <p className="text-[12px] text-[var(--fg-3)]">{meta}</p> : null}
         {out ? <NdCode>{out}</NdCode> : <NdEmpty title="No response yet" body="Run a request against production with your session key." />}
       </div>
     </div>

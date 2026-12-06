@@ -2,22 +2,21 @@ import Link from "next/link";
 import { MCP_TOOL_CONTRACT } from "@/lib/noro-data/intelligence";
 
 export const metadata = {
-  title: "Intelligence APIs — NORO Data",
+  title: "Intelligence APIs — N0RO Data",
   description: "Store-first intelligence: search, trends, entities, watchlists, historical metrics.",
 };
 
 export default function IntelligenceDocs() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-16">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-violet-300">
-          Intelligence layer
-        </p>
-        <h1 className="mt-2 font-display text-4xl">Acquire → Store → Join → Track → Analyze → Rank</h1>
-        <p className="mt-3 text-[14px] text-[#9b98a8]">
+    <main className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-8">
+        <p className="n-eyebrow">API · Docs</p>
+        <h1 className="n-page-title mt-2">Intelligence API</h1>
+        <p className="n-mono mt-2 text-[13px] text-[var(--fg-2)]">Acquire → Store → Join → Track → Analyze → Rank</p>
+        <p className="mt-3 text-[14px] text-[var(--fg-3)]">
           Authorization: <code>Bearer noro_…</code>. Historical snapshots are ECB and World Bank
           only. YouTube is TTL-cached, never a derived-metrics corpus.
         </p>
-        <pre className="mt-6 overflow-auto rounded-2xl bg-black p-4 font-mono text-[12px] text-emerald-200">{`curl -s https://n0ro.com/api/v1/noro-data/trends \\
+        <pre className="n-code mt-6 overflow-auto">{`curl -s https://n0ro.com/api/v1/noro-data/trends \\
   -H "Authorization: Bearer noro_…"
 
 curl -s https://n0ro.com/api/v1/noro-data/search \\
@@ -40,10 +39,10 @@ curl -s https://n0ro.com/api/v1/noro-data/watchlists \\
 
 curl -s https://n0ro.com/api/v1/noro-data/entities/fxpair%3AEUR%2FUSD \\
   -H "Authorization: Bearer noro_…"`}</pre>
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        <h2 className="n-eyebrow mt-12">
           Endpoints
         </h2>
-        <ul className="mt-3 space-y-2 text-[13px] text-[#c4c2d0]">
+        <ul className="mt-3 space-y-2 text-[13px] text-[var(--fg-2)]">
           {[
             "/api/v1/noro-data/search",
             "/api/v1/noro-data/trends",
@@ -63,17 +62,17 @@ curl -s https://n0ro.com/api/v1/noro-data/entities/fxpair%3AEUR%2FUSD \\
             </li>
           ))}
         </ul>
-        <h2 className="mt-10 text-sm font-semibold uppercase tracking-[0.14em] text-violet-300">
+        <h2 className="n-eyebrow mt-12">
           Future MCP tools
         </h2>
-        <ul className="mt-3 space-y-2 text-[13px] text-[#9b98a8]">
+        <ul className="mt-3 space-y-2 text-[13px] text-[var(--fg-3)]">
           {MCP_TOOL_CONTRACT.map((t) => (
             <li key={t.name}>
-              <code className="text-violet-200">{t.name}</code> → {t.rest}
+              <code className="n-link">{t.name}</code> → {t.rest}
             </li>
           ))}
         </ul>
-        <p className="mt-10 text-[13px] text-[#6b7280]">
+        <p className="mt-10 text-[13px] text-[var(--fg-4)]">
           <Link href="/data/docs">← All docs</Link>
         </p>
       </main>

@@ -5,7 +5,7 @@ import { operatorPayload } from "@/lib/noro-data/operator";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "NORO Data operator",
+  title: "N0RO Data operator",
 };
 
 export default async function InternalDataPage() {
@@ -13,8 +13,8 @@ export default async function InternalDataPage() {
     await requireInternalOperator();
   } catch {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#05060a] px-6">
-        <p className="text-[14px] text-[#9b98a8]">DENIED</p>
+      <main className="grid min-h-dvh place-items-center bg-[var(--ink-1)] px-6">
+        <div className="n-card p-6 text-center"><p className="n-status n-status--conflict">DENIED</p><p className="mt-3 text-[13px] text-[var(--fg-3)]">This area is limited to internal operators.</p></div>
       </main>
     );
   }
