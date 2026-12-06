@@ -142,7 +142,7 @@ export default function MarketingPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <p className="n-mono text-[12px] uppercase tracking-[0.1em] text-[var(--fg-3)]">Legal Entity Identifier</p>
-                      <p className="n-mono mt-2 break-all text-[24px] tracking-[-0.01em] text-[var(--fg-1)] sm:text-[24px]">{lei.value}</p>
+                      <p className="n-mono mt-2 whitespace-nowrap text-[16px] tracking-[-0.02em] text-[var(--fg-1)] sm:text-[24px]">{lei.value}</p>
                     </div>
                     <StatusBadge status={lei.status} />
                   </div>
@@ -188,7 +188,7 @@ export default function MarketingPage() {
                 <p className="text-[14px] font-semibold">Seven statuses. No grey areas hidden.</p>
                 <ul className="mt-5 space-y-3.5">
                   {STATUSES.map((s) => (
-                    <li key={s.status} className="grid grid-cols-[168px_1fr] items-start gap-4">
+                    <li key={s.status} className="grid gap-1.5 sm:grid-cols-[176px_minmax(0,1fr)] sm:items-start sm:gap-4">
                       <StatusBadge status={s.status} className="justify-self-start" />
                       <span className="text-[13px] leading-snug text-[var(--fg-2)]">{s.meaning}</span>
                     </li>
@@ -284,47 +284,65 @@ export default function MarketingPage() {
         </section>
 
         {/* ---------------- PRICING ---------------- */}
-        <section id="pricing" className="scroll-mt-20 py-24 sm:py-32">
+        <section id="pricing" className="scroll-mt-20 border-t border-[var(--line-1)] py-24 sm:py-32">
           <div className="n-container">
-            <div className="max-w-2xl">
-              <p className="n-eyebrow">Pricing</p>
-              <h2 className="n-h1 mt-4">Start with the product you need.</h2>
-              <p className="n-lede mt-5">Monthly prices in USD. Every paid product starts with a 2-day trial — $0 today, card required, then monthly unless you cancel.</p>
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+              <div className="max-w-xl">
+                <p className="n-eyebrow">Pricing</p>
+                <h2 className="n-h1 mt-4 [text-wrap:balance]">Pay for the product you use.</h2>
+                <p className="n-lede mt-5">Each product is its own monthly subscription in USD, with its own 2-day free trial. Start with one and add another later.</p>
+              </div>
+              {/* The trial terms, stated once, plainly. */}
+              <div className="n-frame p-5 sm:p-6">
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-[14px] sm:grid-cols-4">
+                  <div><dt className="n-mono text-[12px] uppercase tracking-[0.06em] text-[var(--fg-3)]">Today</dt><dd className="mt-1 font-semibold tabular-nums">$0</dd></div>
+                  <div><dt className="n-mono text-[12px] uppercase tracking-[0.06em] text-[var(--fg-3)]">Free trial</dt><dd className="mt-1 font-semibold">2 days</dd></div>
+                  <div><dt className="n-mono text-[12px] uppercase tracking-[0.06em] text-[var(--fg-3)]">Card</dt><dd className="mt-1 font-semibold">Required</dd></div>
+                  <div><dt className="n-mono text-[12px] uppercase tracking-[0.06em] text-[var(--fg-3)]">Then</dt><dd className="mt-1 font-semibold">Monthly price below</dd></div>
+                </dl>
+                <p className="mt-4 border-t border-[var(--line-1)] pt-4 text-[13px] leading-relaxed text-[var(--fg-2)]">
+                  Billing starts automatically when the trial ends. Cancel in Manage billing before then and you are not charged.
+                </p>
+                <Link href="/auth?next=%2Fdata%2Fbilling" className="n-btn n-btn--primary mt-5 w-full sm:w-auto">
+                  Create your account <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
-            <div className="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+
+            <ul className="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {PLANS.map((plan) => {
                 const p = PRODUCT_NAV.find((x) => x.key === plan.key)!;
                 return (
-                  <article key={plan.key} className="n-card flex flex-col p-6">
+                  <li key={plan.key} className="n-card flex flex-col p-6">
                     <div className="flex items-center gap-3">
                       <ProductIcon product={plan.key} />
-                      <p className="text-[16px] font-semibold">{p.label}</p>
+                      <h3 className="text-[16px] font-semibold">{p.label}</h3>
                     </div>
                     <p className="mt-3 min-h-[40px] text-[13px] leading-snug text-[var(--fg-3)]">{p.description}</p>
                     <div className="mt-6 flex items-baseline gap-1.5">
                       {plan.price != null ? (
                         <>
                           <span className="text-[48px] font-semibold tabular-nums tracking-[-0.04em]">${plan.price}</span>
-                          <span className="text-[13px] text-[var(--fg-3)]">/ month</span>
+                          <span className="text-[13px] text-[var(--fg-3)]">/ month after trial</span>
                         </>
                       ) : (
                         <span className="text-[24px] font-semibold leading-[60px] tracking-[-0.02em]">Included</span>
                       )}
                     </div>
                     <ul className="mt-4 flex-1 space-y-2 border-t border-[var(--line-1)] pt-4 text-[13px] text-[var(--fg-2)]">
-                      <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none" style={{ color: p.accent }} /> {plan.allowance}</li>
-                      <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none" style={{ color: p.accent }} /> {plan.trial}</li>
-                      <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none" style={{ color: p.accent }} /> Source & date on every result</li>
+                      <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none text-[var(--fg-3)]" aria-hidden /> {plan.allowance}</li>
+                      <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none text-[var(--fg-3)]" aria-hidden /> {plan.trial}</li>
+                      <li className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 flex-none text-[var(--fg-3)]" aria-hidden /> Source &amp; date on every result</li>
                     </ul>
                     <Link href={plan.href} className="n-btn n-btn--secondary mt-6 w-full">
-                      {plan.price != null ? "Start free trial" : "Open Commerce"}
+                      {plan.price != null ? `Start ${p.label} trial` : "Open Commerce"}
                     </Link>
-                  </article>
+                  </li>
                 );
               })}
-            </div>
-            <p className="n-mono mt-8 text-[12px] text-[var(--fg-3)]">
-              Each product is billed separately after its own trial · Cancel in Stripe before trial end to avoid the first charge ·{" "}
+            </ul>
+            <p className="mt-6 text-[13px] text-[var(--fg-3)]">
+              Each product is billed separately after its own trial. Commerce is included with any N0RO account.{" "}
               <Link href="/data/billing" className="n-link">Manage billing</Link>
             </p>
           </div>
