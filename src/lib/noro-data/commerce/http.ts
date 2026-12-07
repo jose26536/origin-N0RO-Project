@@ -1,5 +1,6 @@
 import type { Catalog, CommerceProvider } from './types';
 import { resolveRequestId } from '../http';
+import { sameSiteRequest } from '../billing-origin';
 export type CommerceDependencies = {
   authenticate(request: Request): Promise<string | null>;
   rateLimit(account: string, write: boolean): Promise<boolean>;
@@ -25,8 +26,7 @@ export async function commerceHttp(request: Request, path: string[], deps: Comme
       return data === null ? reply({ error: 'Not found' }, 404) : reply({ data });
     }
     if (!write || resource !== 'stores' || id) return reply({ error: 'Method not allowed' }, 405);
-    const origin = request.headers.get('origin');
-    if (!request.headers.has('authorization') && origin !== new URL(request.url).origin) return reply({ error: 'Same-origin request required' }, 403);
+    if (!request.headers.has('authorization') && !sameSiteRequest(request)) return reply({ error: 'Same-origin request required' }, 403);
     const reader = request.body?.getReader(); const parts: Uint8Array[] = []; let size = 0;
     if (reader) while (true) { const chunk = await reader.read(); if (chunk.done) break; size += chunk.value.length; if (size > 4096) { await reader.cancel(); return reply({ error: 'Request too large' }, 413); } parts.push(chunk.value); }
     let input;

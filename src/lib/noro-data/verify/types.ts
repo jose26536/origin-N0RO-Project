@@ -26,7 +26,7 @@ export type VerifyCandidate = {
 
 export type VerifiedProfile = {
   query: string;
-  matchedBy: "LEI" | "NAME" | "DOMAIN";
+  matchedBy: "LEI" | "NAME" | "DOMAIN" | "COMPANY_NUMBER";
   verificationStatus: FieldStatus;
   retrievedAt: string;
   fields: {
@@ -48,6 +48,21 @@ export type VerifiedProfile = {
   candidates?: VerifyCandidate[];
   sourcesUsed: string[];
   disclaimer: string;
+  /** NORO shared company id: the LEI when valid, otherwise COUNTRY:REGISTRY:number. */
+  companyId?: string | null;
+  /** Licence attribution a source requires to be shown with its data. */
+  attribution?: string;
+};
+
+/** A UK company from a Companies House name search, offered when GLEIF has no match. */
+export type UkCompanyCandidate = {
+  companyId: string;
+  companyNumber: string;
+  legalName: string;
+  status: string | null;
+  companyType: string | null;
+  incorporatedOn: string | null;
+  addressSnippet: string | null;
 };
 
 export type VerifyQuotaState = {
