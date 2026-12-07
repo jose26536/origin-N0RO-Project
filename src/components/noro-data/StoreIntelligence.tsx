@@ -6,7 +6,6 @@ import { AuthGate } from './AuthGate';
 import { CommerceDiscovery } from './CommerceDiscovery';
 import { CommerceSignals } from './CommerceSignals';
 import { CommerceProductHistory } from './CommerceProductHistory';
-import { CommerceStoreSummary } from './CommerceStoreSummary';
 import { EmptyPanel, Kpi, PageHeader, StatusBadge } from '@/components/n0ro/brand';
 import type { Catalog, Product, Change } from '@/lib/noro-data/commerce/types';
 
@@ -150,10 +149,10 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
         </form>
       ) : null}
 
-      {resource === 'stores' && !id ? (
+      {!commerce && resource === 'stores' && !id ? (
         <form onSubmit={e => { e.preventDefault(); void ingest(url); }} className="flex flex-wrap gap-2">
           <input aria-label="Public Shopify store URL" type="url" required value={url} placeholder="https://store.example" onChange={e => setUrl(e.target.value)} className="n-input min-w-[260px] flex-1" />
-          <button disabled={busy} className="n-btn n-btn--primary">{commerce ? 'Add store' : 'Ingest public store'}</button>
+          <button disabled={busy} className="n-btn n-btn--primary">Ingest public store</button>
         </form>
       ) : null}
 
@@ -222,7 +221,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
                 ['Monitoring', item?.monitoringStatus ?? 'Unknown'],
                 ['Crawl', item?.crawlStatus ?? 'Unknown'],
                 ['First observed', d(item?.firstObservedAt) ?? 'Not observed'],
-                ['Next crawl', item?.monitoringStatus === 'ACTIVE' ? d(item?.nextCrawlAt) ?? 'Not scheduled' : 'Not scheduled (capture a snapshot to update)'],
+                ['Next crawl', d(item?.nextCrawlAt) ?? 'Not scheduled'],
                 ['Technologies', store.technology?.map(t => t.name).join(', ') || 'Not observed'],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4">
@@ -240,8 +239,7 @@ function CatalogView({ resource, id, commerce = false }: { resource: 'stores' | 
               <button disabled={busy || !store.url} onClick={() => void ingest(store.url)} className="n-btn n-btn--secondary n-btn--sm mt-1"><Camera className="h-3.5 w-3.5" /> Capture another snapshot</button>
             </div>
           </div>
-          <div className="min-w-0 space-y-5">
-            {commerce ? <CommerceStoreSummary catalog={store} history={history} /> : null}
+          <div className="min-w-0">
             <ProductTable products={products} root={root} linkBy="entity" />
           </div>
         </div>

@@ -3,7 +3,9 @@ import { CommerceRepository } from '@/lib/noro-data/commerce/repository';
 import { ShopifyProviderChain } from '@/lib/noro-data/commerce/provider-chain';
 import { requireAccount } from '@/lib/noro-data/console-session';
 import { getStore } from '@/lib/noro-data/store';
-import { observeStore } from '@/lib/noro-data/commerce/observe';
+import { withStoreCrawlLock } from '@/lib/noro-data/commerce/scheduler';
+import { commerceId, normalizeStoreDomain } from '@/lib/noro-data/commerce/identity';
+import { findRegisteredStore } from '@/lib/noro-data/commerce/registry';
 const provider = new ShopifyProviderChain();
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -39,7 +41,13 @@ async function handle(request: Request, context: { params: Promise<{ path: strin
     repository: {
       async observe(account, url, refresh) {
         const { prisma } = await import('@/lib/db');
-        return observeStore(prisma, provider, account, url, refresh);
+        const domain = normalizeStoreDomain(url);
+        const existing = await findRegisteredStore(prisma, account, domain);
+        return withStoreCrawlLock(prisma, account, existing?.id ?? commerceId(account, domain), async () => {
+          const catalog = await provider.crawl(url, refresh);
+          if (normalizeStoreDomain(catalog.domain) !== domain && catalog.identity?.requestedDomain !== domain) throw new Error('Invalid store identity');
+          return new CommerceRepository(prisma).ingest(account, catalog);
+        });
       },
       async ingest(account, catalog) { const { prisma } = await import('@/lib/db'); return new CommerceRepository(prisma).ingest(account, catalog); },
       async query(account, resource, id, search) { const { prisma } = await import('@/lib/db'); return new CommerceRepository(prisma).query(account, resource, id, search); },

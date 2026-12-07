@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import type { LaunchProduct } from "@/lib/noro-data/launch-catalog";
 import type { NoroProductId } from "@/lib/noro-data/types";
 import { useNoroSession } from "./session";
-import { checkoutAvailable, isTestBilling } from "@/lib/noro-data/billing-mode";
 
 export function BillingConfirmation() {
   const { refresh } = useNoroSession();
@@ -33,7 +32,7 @@ export function BillingControls({ product }: { product: LaunchProduct }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const state = snap?.subscriptions?.[product as NoroProductId];
-  const enabled = checkoutAvailable(snap?.billing);
+  const enabled = snap?.billing?.mode === "live" && snap.billing.configured;
   async function start() {
     setBusy(true); setMessage("");
     try {
@@ -47,7 +46,6 @@ export function BillingControls({ product }: { product: LaunchProduct }) {
   return <div className="mt-4">
     {state ? <p className="text-xs text-[#A8AABC]">{state.status} · {state.remaining}/{state.limit} remaining{state.trialEnds ? ` · Trial ends ${new Date(state.trialEnds).toLocaleString()}` : ""}{state.nextCharge ? ` · Next charge ${new Date(state.nextCharge).toLocaleString()}` : ""}</p> : null}
     <button data-noro-product={product} data-noro-trial={!state?.canManage ? "true" : undefined} disabled={!enabled || busy || Boolean(!state?.canManage && state?.trialUsed)} onClick={() => void start()} className="noro-btn noro-btn-primary mt-3 w-full">{busy ? "Opening billing…" : state?.canManage ? "Cancel / Manage billing" : "Start Free Trial"}</button>
-    {isTestBilling(snap?.billing) && !state?.canManage ? <p className="mt-2 text-xs text-amber-200">Test mode · use card 4242 4242 4242 4242 · no real charge</p> : null}
     {message ? <p className="mt-2 text-xs" role="status">{message}</p> : null}
   </div>;
 }

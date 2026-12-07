@@ -48,7 +48,7 @@ async function postVerify(request: NextRequest) {
   if (!result.ok || result.kind === "ambiguous") await store.adjustQuota(context.bucket, -1, context.limit);
   const usage = await launchUsage(store, accountId, "verify");
   const quota = { ...usage, kind: usage.period === "month" ? "paid" : usage.period, paywall: usage.remaining === 0 };
-  if (!result.ok) return NextResponse.json({ ok: false, code: result.code, message: result.message, savedCompany: result.savedCompany, ukCandidates: result.ukCandidates, quota, requestId }, { status: result.code === "not_found" ? 404 : result.code === "ambiguous_company" ? 409 : 502 });
+  if (!result.ok) return NextResponse.json({ ok: false, code: result.code, message: result.message, savedCompany: result.savedCompany, quota, requestId }, { status: result.code === "not_found" ? 404 : result.code === "ambiguous_company" ? 409 : 502 });
   if (result.kind === "ambiguous") return NextResponse.json({ ...result, quota, requestId });
   const excluded = request.headers.get("x-noro-proof") === "1" || !isRealLaunchAccount(account) || request.cookies.has("noro_op") || request.cookies.get("noro_internal")?.value === "1";
   await countLaunchEvent("VERIFY_RUNS", excluded);

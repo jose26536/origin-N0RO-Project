@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Search, ShieldCheck } from "lucide-react";
 import { brandCopy, StatusBadge } from "@/components/n0ro/brand";
-import type { UkCompanyCandidate, VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
+import type { VerifiedField, VerifiedProfile, VerifyCandidate } from "@/lib/noro-data/verify/types";
 import {
   VERIFY_FREE_LIMIT,
   VERIFY_PAID_CHECKS,
@@ -38,7 +38,6 @@ type ApiErr = {
   ok: false;
   code: string;
   message: string;
-  ukCandidates?: UkCompanyCandidate[];
   quota?: Quota;
   priceMonthlyUsd?: number;
   requestId?: string;
@@ -215,11 +214,6 @@ function ProfileCard({
                 <StatusBadge status={profile.verificationStatus} />
                 <h2 className="mt-4 break-words text-[24px] font-semibold leading-tight tracking-[-0.025em]">{profile.fields.legalName.value ?? profile.query}</h2>
                 <p className="n-mono mt-2 break-all text-[12px] text-[var(--fg-3)]">LEI {profile.fields.lei.value ?? "not resolved"}</p>
-                {profile.companyId ? (
-                  <p className="n-mono mt-1 break-all text-[12px] text-[var(--fg-3)]">
-                    N0RO company ID <span className="text-[var(--fg-1)]" data-testid="verify-company-id">{profile.companyId}</span>
-                  </p>
-                ) : null}
                 <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--line-1)] pt-4 text-[12px]">
                   <div><dt className="text-[var(--fg-4)]">Matched by</dt><dd className="mt-0.5 font-medium">{profile.matchedBy.toLowerCase()}</dd></div>
                   <div><dt className="text-[var(--fg-4)]">Query</dt><dd className="mt-0.5 truncate font-medium">{profile.query}</dd></div>
@@ -289,7 +283,6 @@ function ProfileCard({
             </table>
           </div>
           <p className="n-small">{brandCopy(profile.disclaimer)}</p>
-          {profile.attribution ? <p className="n-small text-[var(--fg-4)]">{profile.attribution}</p> : null}
           <div className="n-panel p-5">
             <VerifyAnalysis profile={profile} />
           </div>
@@ -321,7 +314,6 @@ export default function VerifyDemo({
   const [profile, setProfile] = useState<VerifiedProfile | null>(null);
   const [candidates, setCandidates] = useState<VerifyCandidate[] | null>(null);
   const [altCandidates, setAltCandidates] = useState<VerifyCandidate[] | null>(null);
-  const [ukCandidates, setUkCandidates] = useState<UkCompanyCandidate[] | null>(null);
   const [paywall, setPaywall] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [cacheHit, setCacheHit] = useState(false);
@@ -361,12 +353,11 @@ export default function VerifyDemo({
     }
   }, []);
 
-  function run(body: { query?: string; lei?: string; companyNumber?: string; registry?: string }) {
+  function run(body: { query?: string; lei?: string }) {
     setError(null);
     setNotice(null);
     setCandidates(null);
     setAltCandidates(null);
-    setUkCandidates(null);
     setPaywall(false);
     setHasSearched(true);
     startTransition(async () => {
@@ -388,7 +379,6 @@ export default function VerifyDemo({
           if (data.code === "paywall") setPaywall(true);
           setProfile(null);
           setError(data.message);
-          setUkCandidates(data.ukCandidates?.length ? data.ukCandidates : null);
           return;
         }
         if (data.kind === "ambiguous") {
@@ -439,15 +429,8 @@ export default function VerifyDemo({
             className="mt-4 flex flex-col gap-3 sm:flex-row"
             onSubmit={(e) => {
               e.preventDefault();
-              const text = query.trim();
-              if (!text) return;
-              // A UK company number (8 digits, or 2 letters + 6 digits such as SC123456) goes straight to Companies House.
-              const compact = text.replace(/\s+/g, "").toUpperCase();
-              if (/^(\d{8}|[A-Z]{2}\d{6})$/.test(compact)) {
-                run({ query: text, companyNumber: compact, registry: "CH" });
-                return;
-              }
-              run({ query: text });
+              if (!query.trim()) return;
+              run({ query: query.trim() });
             }}
           >
             <label className="sr-only" htmlFor="verify-query">
@@ -461,7 +444,7 @@ export default function VerifyDemo({
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
-                placeholder="Legal name, domain or UK company number — e.g. Stripe, Inc."
+                placeholder="Legal name, brand or domain — e.g. Stripe, Inc."
                 autoComplete="organization"
               />
             </div>
@@ -505,32 +488,6 @@ export default function VerifyDemo({
             <a href="/data/billing?product=verify#verify" className="n-btn n-btn--light n-btn--sm">Start free trial / Manage billing</a>
             <a href="#pricing" className="n-btn n-btn--secondary n-btn--sm">See plan</a>
           </div>
-        </div>
-      ) : null}
-
-      {ukCandidates?.length ? (
-        <div className="n-panel overflow-hidden" data-testid="verify-uk-candidates">
-          <div className="flex flex-wrap items-center gap-3 border-b border-[var(--line-1)] px-5 py-4">
-            <StatusBadge status="AMBIGUOUS" />
-            <p className="text-[13px] text-[var(--fg-2)]">UK companies on Companies House with a similar name — pick one. N0RO will not guess.</p>
-          </div>
-          <ul className="divide-y divide-[var(--line-1)]">
-            {ukCandidates.map((c) => (
-              <li key={c.companyId}>
-                <button type="button" className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03]" onClick={() => run({ query, companyNumber: c.companyNumber, registry: "CH" })}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{c.legalName}</span>
-                    <span className="n-mono mt-0.5 block text-[12px] text-[var(--fg-3)]">
-                      {c.companyNumber} · {c.status ?? "—"}
-                      {c.incorporatedOn ? ` · since ${c.incorporatedOn}` : ""}
-                    </span>
-                    {c.addressSnippet ? <span className="mt-0.5 block text-[12px] text-[var(--fg-4)]">{c.addressSnippet}</span> : null}
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-[var(--fg-3)]" />
-                </button>
-              </li>
-            ))}
-          </ul>
         </div>
       ) : null}
 

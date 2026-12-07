@@ -7,10 +7,6 @@ export const COMPANIES_HOUSE_ATTRIBUTION =
 export type CompaniesHouseRecord = {
   legalName: string;
   status: string;
-  /** Optional fields from the live API. Fixtures may leave them out. */
-  companyType?: string | null;
-  incorporatedOn?: string | null;
-  registeredAddress?: string | null;
 };
 
 export type CompaniesHouseReader = (companyNumber: string) => Promise<CompaniesHouseRecord | null>;
@@ -20,9 +16,6 @@ export type CompaniesHouseProfile = {
   companyNumber: string;
   legalName: string;
   status: string;
-  companyType: string | null;
-  incorporatedOn: string | null;
-  registeredAddress: string | null;
   country: "GB";
   registry: "CH";
   sourceCode: "uk_ch";
@@ -97,9 +90,6 @@ export async function lookupCompaniesHouse(input: {
     companyNumber: number,
     legalName: found.legalName,
     status: found.status,
-    companyType: found.companyType ?? null,
-    incorporatedOn: found.incorporatedOn ?? null,
-    registeredAddress: found.registeredAddress ?? null,
     country: "GB",
     registry: "CH",
     sourceCode: "uk_ch",

@@ -1,6 +1,5 @@
 import { parseDiscovery, importStores, type StoreDiscoveryProvider } from './discovery';
 import type { StoreRegistry } from './registry';
-import { sameSiteRequest } from '../billing-origin';
 export type DiscoveryDependencies = { account(request: Request): Promise<string | null>; operator(request: Request): Promise<boolean>; rateLimit(account: string): Promise<boolean>; provider: StoreDiscoveryProvider; registry: StoreRegistry };
 export async function discoveryHttp(request: Request, deps: DiscoveryDependencies) {
   const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -9,7 +8,7 @@ export async function discoveryHttp(request: Request, deps: DiscoveryDependencie
     if (!await deps.operator(request)) return reply({ error: 'Operator authorization required' }, 403);
     if (request.method === 'GET') return reply({ data: { enabled: true, formats: ['csv','json','manual'] } });
     if (request.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
-    if (!sameSiteRequest(request)) return reply({ error: 'Same-origin request required' }, 403);
+    if (request.headers.get('origin') !== new URL(request.url).origin) return reply({ error: 'Same-origin request required' }, 403);
     if (await deps.rateLimit(account)) return reply({ error: 'Rate limit exceeded' }, 429);
     const reader = request.body?.getReader(); let bytes = 0; const chunks: Uint8Array[] = [];
     if (reader) while (true) { const chunk = await reader.read(); if (chunk.done) break; bytes += chunk.value.length; if (bytes > 128000) { await reader.cancel(); return reply({ error: 'Import too large' }, 413); } chunks.push(chunk.value); }
